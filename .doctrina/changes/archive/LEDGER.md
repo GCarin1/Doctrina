@@ -279,3 +279,4 @@ One line per archived change, newest last. Appended by
 - 2026-11-30 — 0266-console-on-windows-agents-wheel-git-bash — Console on Windows: agents, wheel, Git Bash (specs: console MODIFIED)
 - 2026-11-30 — 0267-console-second-audit-doctrina-requests-long — Console second audit: doctrina requests, long conversations (specs: console MODIFIED)
 - 2026-11-30 — 0269-hooks-find-doctrina-verify-gate-shows-the-result — Hooks find doctrina, verify gate shows the result, inspected evidence (specs: cli MODIFIED, console MODIFIED, docs MODIFIED, gates MODIFIED, scaffolding MODIFIED, structure MODIFIED, validation MODIFIED)
+- 2026-11-30 — 0268-release-0-22-2 — Release 0.22.2

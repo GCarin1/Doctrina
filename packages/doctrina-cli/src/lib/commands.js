@@ -585,6 +585,7 @@ export const AGENT_CHANGELOG = {
   "0.22.2": [
     "Started from the console, a call you are refused is listed for the person to approve with `/allow`: say which command you need and stop, instead of trying alternatives; the `doctrina` on your PATH there is the console's own.",
     "At a workspace root a command that needs a project says so and names `doctrina delivery new`: do one repository's work in that repository (`cd <repository>`), never `doctrina init` at the root.",
+    "A `[verified]` criterion cites the test or the verify check (`verify:<check>`) that proves it — any other file fails `coverage --strict` as verified by no test; mark it `[inspected]` when reading the file is the proof.",
   ],
   // 0.22.1 fixes the release workflow, the typecheck toolchain and a lost
   // index entry under parallel `work`: nothing an agent does differently.

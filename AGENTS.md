@@ -49,9 +49,9 @@ scaffolds from canonical templates and syncs `index.json`.
 
 - Started from the console, a call you are refused is listed for the person to approve with `/allow`: say which command you need and stop, instead of trying alternatives; the `doctrina` on your PATH there is the console's own.
 - At a workspace root a command that needs a project says so and names `doctrina delivery new`: do one repository's work in that repository (`cd <repository>`), never `doctrina init` at the root.
+- A `[verified]` criterion cites the test or the verify check (`verify:<check>`) that proves it — any other file fails `coverage --strict` as verified by no test; mark it `[inspected]` when reading the file is the proof.
 - An edit that changes nothing a spec says opens no change: `doctrina work` answers `direct` and exits 0 — edit, run `doctrina verify`, commit. `--force` only when a sentence of a spec does change.
 - Run `doctrina hooks install` once in each clone and commit the `.gitattributes` it writes: `index.json` and the ledger then merge across branches. Two open changes with one number: `doctrina change renumber <id>`.
-- A requirement that claims something of every input is proven by a property-based test: claim it with `doctrina change delta <id> <cap> --property "…"`; an example test cited for `[property]` fails `coverage --strict`. `doctrina coverage --properties` lists the candidates.
 <!-- doctrina:changed:end -->
 
 ## Stack

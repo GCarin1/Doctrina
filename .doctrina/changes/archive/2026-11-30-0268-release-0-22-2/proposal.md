@@ -25,11 +25,11 @@ reason is the declaration.
 
 ## Why
 
-Changes 0264–0267 make the console usable and start it on Windows: the agent runs the console's own `doctrina`, refused calls are approved with `/allow`, the wheel scrolls, a command's flags are offered, Claude Code and Cursor start from `.cmd` launchers, and a long conversation stays fast. The maintainer asked for them as release 0.22.2.
+Changes 0264–0267 make the console usable and start it on Windows: the agent runs the console's own `doctrina`, refused calls are approved with `/allow`, the wheel scrolls, a command's flags are offered, Claude Code and Cursor start from `.cmd` launchers, and a long conversation stays fast. Change 0269 fixes three defects reported from a real project: hooks that called a `doctrina` not on the PATH, a verify gate that showed the check count, and coverage that took any file as proof. The maintainer asked for them as release 0.22.2.
 
 ## What
 
-Stamp 0.22.2 with `scripts/release.mjs`: package.json and lockfile, AGENTS.md's changed block, the three READMEs, SECURITY.md and every index's framework_version; the Unreleased CHANGELOG content moves under [0.22.2]. AGENT_CHANGELOG gains two lines on what an agent now does differently: stop and name the command when the console refuses one, and never `doctrina init` at a workspace root.
+Stamp 0.22.2 with `scripts/release.mjs`: package.json and lockfile, AGENTS.md's changed block, the three READMEs, SECURITY.md and every index's framework_version; the Unreleased CHANGELOG content moves under [0.22.2]. AGENT_CHANGELOG gains three lines on what an agent now does differently: stop and name the command when the console refuses one, never `doctrina init` at a workspace root, and prove a `[verified]` criterion with a test or `verify:<check>` — `[inspected]` when reading a file is the proof.
 
 ## Scope boundaries
 
