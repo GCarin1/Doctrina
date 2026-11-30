@@ -9,7 +9,7 @@
 **Depends on:** cli, insight
 **Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.8.0
+**Version:** 0.9.0
 
 ## Purpose
 
@@ -76,6 +76,7 @@ an agent is found, started and relayed.
 - When esc interrupts an agent on Windows, the system shall end the agent's whole process tree.
 - When the terminal delivers the wheel as a burst of arrows — on Windows, where the console asks for alternate scroll — the system shall scroll a line for each arrow of the burst, and keep a single arrow for the input history.
 - When an agent is started on Windows, the system shall give it the console's `doctrina` both as a `.cmd` and, for Git Bash, as an extensionless script.
+- When Cursor refuses to run in a folder it has not trusted, the system shall list the refusal as the numbered rule trust, and /allow shall keep it for the directory, pass it as Cursor's --trust and send the refused request again, never passing --yolo or -f.
 
 ### State-driven
 
@@ -118,6 +119,7 @@ The console is v0 spec-compliant when:
 19. [verified] On Windows npm's extensionless script beside `claude.cmd` is not taken; npm's shim, a launcher with its own `node.exe` and one naming an `.exe` are each started directly, Cursor's prompt passed whole and a rule with a space kept one argument; a launcher that cannot be read goes through cmd.exe with each metacharacter escaped twice; the agent's `doctrina` is a `.cmd` and a Git Bash script; the console asks a Windows terminal for alternate scroll, a burst of arrows scrolls and a single arrow is history; and on Windows a real agent behind each kind of launcher receives the request as typed — verified by `packages/doctrina-cli/test/o-console-no-windows.test.js`.
 20. [verified] `doctrina me ajude a criar o login` goes to the agent while `doctrina next`, `doctrina status --json`, `doctrina --version` and `doctrina` alone are commands; the lines kept between frames equal the lines drawn from nothing after each of 120 appended entries of every kind at two widths; a frame of 20,000 entries draws in under 40 ms; two consoles in one directory keep each other's approval and model, and a removal is kept — verified by `packages/doctrina-cli/test/a-segunda-auditoria-do-console.test.js`.
 21. [verified] With no run the gate is not run; after a failing `doctrina verify` it names the failed check, in `ui --json` too; a green run on this code is passed, and a file written after it makes it changed since — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
+22. [verified] Cursor's Workspace Trust refusal, on stdout or stderr, is listed as trust and its --yolo advice is not shown; /allow 1 keeps it, passes --trust and asks the request again, and a second console in that folder starts trusted; a command rule is refused for Cursor, and no command line carries --yolo or -f — verified by `packages/doctrina-cli/test/o-console-confia-a-pasta-para-o-cursor.test.js`.
 
 ## Out of scope for this spec
 

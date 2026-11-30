@@ -225,7 +225,14 @@ acrescenta uma regra sua, `/allow` lista as regras e `/allow clear` as
 esquece. Uma regra aprovada é um comando exato, guardado por diretório em
 `$DOCTRINA_HOME/console.json` e passado como mais uma regra permitida
 (`--allowedTools` do Claude Code, `--allow-tool` do Copilot); nada é
-escrito no projeto, e nenhuma flag que pule as aprovações é passada.
+escrito no projeto, e nenhuma flag que pule as aprovações é passada. O
+Cursor pergunta uma coisa antes de rodar numa pasta: se você confia nela.
+No modo não interativo ele sai com "Pass --trust, --yolo, or -f"; o
+console mostra `refused  1  trust this folder (--trust)`, e `/allow 1`
+confia na pasta — guardado para este diretório, passado como `--trust` do
+Cursor — e repete o pedido. `--yolo` e `-f`, que rodam todo comando sem
+perguntar, nunca são passados; os comandos do Cursor são aprovados nas
+configurações dele.
 
 **No Windows.** Agentes instalados pelo npm, e o agente do Cursor, são
 lançadores `.cmd`. O console lê o lançador e inicia o que ele aponta — o

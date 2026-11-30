@@ -70,7 +70,8 @@ test("a refused call becomes a numbered rule, /allow approves it, and the agent 
   assert.ok(copilot.args.includes("--allow-tool=write, shell(doctrina:*), shell(npm test)"));
   const codex = agentInvocation({ id: "codex", file: "/bin/codex" }, "go on", { allowed: ["anything"] });
   assert.ok(!codex.args.includes("anything"), "an agent that takes no approvals from the console gets none");
-  assert.equal(AGENTS.filter((a) => a.allows).map((a) => a.id).join(","), "claude,copilot");
+  assert.equal(AGENTS.filter((a) => a.allows === true).map((a) => a.id).join(","), "claude,copilot");
+  assert.deepEqual(AGENTS.find((a) => a.id === "cursor")?.allows, ["trust"], "Cursor takes only the trust of a folder (change 0270)");
 
   // A rule of one's own, the list, and forgetting them.
   const own = key(type(withClaude(), "/allow Bash(npm run lint)"), "enter");

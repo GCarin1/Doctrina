@@ -43,7 +43,7 @@ import { doctrinaHome } from "./workspace-locate.js";
  *   listing: string,
  *   custom?: boolean,
  *   args: (prompt: string, opts: { session: string | null, extra: string[], allowed?: string[] }) => string[],
- *   allows?: boolean,
+ *   allows?: boolean | string[],
  *   parse: (line: string) => AgentEvent[],
  * }} AgentSpec
  *
@@ -53,7 +53,8 @@ import { doctrinaHome } from "./workspace-locate.js";
  * list `/model` completes from, never a limit on what may be typed;
  * `listing` is how the agent itself shows the models an account has.
  * `allows` says the agent takes the calls a person approved in the console
- * on its command line (`allowed`), as Claude Code and Copilot do.
+ * on its command line (`allowed`), as Claude Code and Copilot do — or, as a
+ * list, the only approvals it takes (Cursor: `trust`).
  */
 
 const clip = (/** @type {unknown} */ v, n = 160) => {
@@ -146,6 +147,32 @@ function parseCodex(line) {
   return out;
 }
 
+/**
+ * The approval Cursor asks for before it runs in a folder: Workspace Trust.
+ * In print mode it cannot ask, so it exits 1 and advises `--trust`,
+ * `--yolo` or `-f` (change 0270). Only `--trust` is the person's answer to
+ * that question; `--yolo` and `-f` run every command unasked, and the
+ * console never passes them.
+ */
+export const TRUST_RULE = "trust";
+const TRUST_ADVICE = /\bPass --trust\b/;
+
+/** True when an agent's output is Cursor refusing an untrusted folder. */
+export const isTrustRefusal = (/** @type {string} */ text) => TRUST_ADVICE.test(text) || /Workspace Trust Required/i.test(text);
+
+/**
+ * Cursor's stream-json, with its refusal of an untrusted folder read as a
+ * refused approval: `/allow` trusts the folder, never its `--yolo` advice.
+ * @param {string} line
+ * @returns {AgentEvent[]}
+ */
+function parseCursor(line) {
+  if (!json(line) && TRUST_ADVICE.test(line)) {
+    return [{ type: "result", ok: false, turns: null, ms: null, denials: [], rules: [TRUST_RULE], error: "Cursor runs only in a folder you trust" }];
+  }
+  return parseStreamJson(line);
+}
+
 /** Plain text: every line is something the agent said. */
 const parseText = (/** @type {string} */ line) => (line.trim() === "" ? [] : [{ type: /** @type {const} */ ("text"), text: line.replace(/\s+$/, "") }]);
 
@@ -190,9 +217,14 @@ export const AGENTS = [
   { id: "cursor", label: "Cursor", bins: ["cursor-agent", "agent"], exercised: false, stdin: false,
     about: "the agent of the Cursor IDE",
     model: ["--model", "{model}"], models: [], listing: "`agent models`",
-    args: (prompt, { session, extra }) => ["-p", "--output-format", "stream-json",
+    // A folder the person trusted from the console (/allow trust) is passed
+    // as `--trust`: Cursor's own answer to its Workspace Trust question.
+    // Never `--yolo`/`-f`, which skip every approval (change 0270).
+    args: (prompt, { session, extra, allowed = [] }) => ["-p", "--output-format", "stream-json",
+      ...(allowed.includes(TRUST_RULE) ? ["--trust"] : []),
       ...(session ? ["--resume", session] : []), ...extra, prompt],
-    parse: parseStreamJson },
+    allows: [TRUST_RULE],
+    parse: parseCursor },
   { id: "copilot", label: "GitHub Copilot", bins: ["copilot"], exercised: false, stdin: false,
     about: "the agent of GitHub Copilot, as in VS Code",
     model: ["--model={model}"], models: [], listing: "`/model` inside `copilot`",
@@ -320,7 +352,7 @@ export function findOnPath(bin, env = process.env, platform = process.platform) 
  * whose terminal this is, then the adapters the project installed, then the
  * catalog's; what is not installed comes last.
  * @param {{ env?: NodeJS.ProcessEnv, cwd?: string, platform?: NodeJS.Platform }} [opts]
- * @returns {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean }[]}
+ * @returns {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean, allows: boolean | string[] }[]}
  */
 export function agentCatalog({ env = process.env, cwd = process.cwd(), platform = process.platform } = {}) {
   const pinned = String(env.DOCTRINA_AGENT ?? "").trim().toLowerCase();
@@ -331,7 +363,7 @@ export function agentCatalog({ env = process.env, cwd = process.cwd(), platform 
     // only where Cursor is in use.
     const bins = spec.id === "cursor" && !(inCursor || hasCursor) ? spec.bins.filter((b) => b !== "agent") : spec.bins;
     const file = bins.map((b) => (/[\\/]/.test(b) ? (isFile(b) ? b : null) : findOnPath(b, env, platform))).find(Boolean) ?? null;
-    return { id: spec.id, label: spec.label, file, bins: spec.bins, exercised: spec.exercised, about: spec.about, models: spec.models, listing: spec.listing, takesModel: spec.model !== null, custom: spec.custom === true, allows: spec.allows === true };
+    return { id: spec.id, label: spec.label, file, bins: spec.bins, exercised: spec.exercised, about: spec.about, models: spec.models, listing: spec.listing, takesModel: spec.model !== null, custom: spec.custom === true, allows: Array.isArray(spec.allows) ? [...spec.allows] : spec.allows === true };
   });
   const rank = (/** @type {{ id: string, file: string | null }} */ a) => {
     if (!a.file) return 9;
@@ -395,7 +427,8 @@ export function agentInvocation(agent, prompt, { session = null, model = null, a
   // The model the person chose, the way this agent names one; then their own flags.
   const chosen = model && spec.model ? spec.model.map((x) => x.replaceAll("{model}", model)) : [];
   const extra = [...chosen, ...splitArgs(env.DOCTRINA_AGENT_ARGS)];
-  const args = spec.args(prompt, { session, extra, allowed: spec.allows ? allowed : [] });
+  const takes = Array.isArray(spec.allows) ? allowed.filter((r) => /** @type {string[]} */ (spec.allows).includes(r)) : (spec.allows ? allowed : []);
+  const args = spec.args(prompt, { session, extra, allowed: takes });
   // A .cmd launcher on Windows (change 0266). Through cmd.exe as it was, the
   // arguments went unquoted — a rule with a space split, a `|` or `&` ran —
   // a prompt as an argument was refused (Cursor's whole way in), and esc
