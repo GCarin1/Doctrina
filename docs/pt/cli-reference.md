@@ -227,6 +227,18 @@ esquece. Uma regra aprovada é um comando exato, guardado por diretório em
 (`--allowedTools` do Claude Code, `--allow-tool` do Copilot); nada é
 escrito no projeto, e nenhuma flag que pule as aprovações é passada.
 
+**No Windows.** Agentes instalados pelo npm, e o agente do Cursor, são
+lançadores `.cmd`. O console lê o lançador e inicia o que ele aponta — o
+node e o script, ou um `.exe` — diretamente, então um pedido, um modelo ou
+uma regra aprovada chega ao agente como foi digitado; só um lançador que
+ele não consegue ler passa pelo cmd.exe, com cada argumento escapado. O
+script sem extensão que o npm deixa ao lado de `claude.cmd` (feito para o
+Git Bash) nunca é tomado pelo agente, esc encerra a árvore inteira de
+processos do agente, e o `doctrina` do agente existe como `.cmd` e como
+script para o Git Bash, onde o Claude Code roda seus comandos. Lá a roda do
+mouse chega como uma rajada de setas: uma rajada rola, uma seta sozinha
+continua sendo o histórico.
+
 **Rolagem, flags, comandos como no terminal.** A roda do mouse rola a
 conversa (pgup e pgdn também); shift — ⌥ no macOS — e arrastar selecionam
 texto. Depois de um comando, uma palavra que começa com `-` lista as flags

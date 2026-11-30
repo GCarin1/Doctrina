@@ -49,7 +49,7 @@ under 110 columns, `DOCTRINA_AGENT=none`, `npx doctrina-cli`.
    the fix (`git stash push -- packages/doctrina-cli/src`, run,
    `git stash pop`) and see it fail.
 7. Walk the person's job, not the screen. Change 0264 left a console that
-   rendered well and still could not be used (change 0265): the wheel
+   rendered well and still failed the person using it (change 0265): the wheel
    walked the input history, the agent was refused every command with no
    way to approve it, and a command's flags were nowhere to be found. Ask
    of every console change, with the harness or by hand:

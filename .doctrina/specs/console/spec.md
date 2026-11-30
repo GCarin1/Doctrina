@@ -9,7 +9,7 @@
 **Depends on:** cli, insight
 **Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.5.0
+**Version:** 0.6.0
 
 ## Purpose
 
@@ -70,6 +70,10 @@ an agent is found, started and relayed.
 - When an agent's turn reports calls it was refused and the agent takes approvals from the console, the system shall list them numbered as permission rules, and `/allow <n>`, `/allow all` or `/allow <rule>` shall add them to that agent's allowed rules for the directory, passed on its command line from then on, telling the agent of a conversation what was approved so it goes on.
 - When the word being typed after a command starts with `-`, the system shall list that command's flags as its own `--help` names them, and complete the chosen one on tab.
 - When a line starts with `doctrina` or with `--`, the system shall run it as the command it names, and show it as it was typed.
+- When an agent is looked for on Windows, the system shall take only a file PATHEXT names, start the program and script a `.cmd` launcher names directly, and pass through cmd.exe, every argument escaped, only a launcher it cannot read.
+- When esc interrupts an agent on Windows, the system shall end the agent's whole process tree.
+- When the terminal delivers the wheel as a burst of arrows — on Windows, where the console asks for alternate scroll — the system shall scroll a line for each arrow of the burst, and keep a single arrow for the input history.
+- When an agent is started on Windows, the system shall give it the console's `doctrina` both as a `.cmd` and, for Git Bash, as an extensionless script.
 
 ### State-driven
 
@@ -78,7 +82,7 @@ an agent is found, started and relayed.
 
 ### Unwanted-behavior (must-not)
 
-- The system shall not pass an agent any flag that skips its approvals, and shall not pass a typed request through a shell.
+- The system shall not pass an agent any flag that skips its approvals, and shall not let a shell read a typed request as commands.
 - The system shall not start an agent for anything but a request a person typed into the console.
 - The system shall not read which agent to use from a file of the project.
 - The system shall not take a binary named `agent` for Cursor's where neither Cursor's terminal nor a `.cursor/` directory is present.
@@ -96,7 +100,7 @@ The console is v0 spec-compliant when:
 3. [verified] `@` completes an artifact the index names; in a command it becomes the id, in a request the agent receives the file it names and, for a skill, the instruction to follow it; a mention typed whole is sent with the line, and an e-mail address is not a mention — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
 4. [verified] A request with an agent selected asks it and marks the console busy; a second one is typed but not sent until the first ends; esc interrupts; with no agent the console says where a request can go; the agent's tool calls, words, refused calls and duration land in the conversation and its session id is kept — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
 5. [verified] Every frame is exactly the window's rows and columns at six sizes and four inputs, with the last cell of the last row left empty; the panel shows the open change's stage and task bar and the next step as it is typed in the console; under 84 columns it is one strip; the cursor follows the typed line across a wrap; a running job is named on the input box — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
-6. [verified] Each agent's command line is the documented one with the session resumed, `DOCTRINA_AGENT_ARGS` appended, Claude's and Gemini's prompt on stdin, and no flag that skips approvals for any agent; a `.cmd` launcher runs only with the prompt on stdin and is refused otherwise; Cursor's and Codex's stream events are read as text, tool calls, sessions and results — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
+6. [verified] Each agent's command line is the documented one with the session resumed, `DOCTRINA_AGENT_ARGS` appended, Claude's and Gemini's prompt on stdin, and no flag that skips approvals for any agent; a `.cmd` launcher that cannot be read runs through cmd.exe with every argument escaped and the prompt never unescaped; Cursor's and Codex's stream events are read as text, tool calls, sessions and results — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
 7. [verified] The agent found first follows `DOCTRINA_AGENT`, then the IDE's terminal, then the project's adapter; `none` finds no agent; a bare `agent` binary is Cursor's only where Cursor is in use; a file that cannot be executed is not an agent — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
 8. [verified] `ui --json` reports the kind, gates, open work with its stage, next steps, mentions and agents; `ui --frame` prints exactly the rows asked for; `ui` in a pipe prints one frame and a note; `doctrina` alone in a pipe prints the help; a directory with no project yields a frame that names `/init` — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
 9. [verified] In a terminal the console runs `/next` and shows what it prints, sends two requests in one conversation with the session resumed on the second, starts a new one after `/new`, interrupts an agent that never ends, and on `/quit` exits 0 having restored the terminal — verified by `packages/doctrina-cli/test/o-console-da-um-rosto-ao-doctrina.test.js`.
@@ -109,6 +113,7 @@ The console is v0 spec-compliant when:
 16. [verified] With a planner at a workspace root and a console in one of its repositories, each sees the other; a request sent by the planner runs in the repository and its report returns; `ui --send` waits for the report and speaks as its console, refuses under a served request, exits 3 for a console that is not open and 2 with no request; two requests are answered in order; leaving empties the room — verified by `packages/doctrina-cli/test/os-consoles-se-comunicam.test.js`.
 17. [verified] An agent started with no `doctrina` on PATH runs the console's own version through its launcher, which goes first on PATH under the key the platform spells and quotes what it runs; a workspace root opens on deliveries and a directory with no project on `/init`; prose already wrapped is wrapped once while a break that fits, a list, a table and a lead-in are kept; a wrapped line continues under its text; a notice stands apart from the hints; an unknown command starts nothing and names the closest one; a tiny window says so whole — verified by `packages/doctrina-cli/test/a-auditoria-do-console-pelo-terminal.test.js`.
 18. [verified] The wheel is read from a mouse report, a click is not a key, and a report cut by a chunk boundary waits; the wheel scrolls three lines and, spun past the top, one notch down leaves it; a refused call is numbered once as an exact rule, `/allow 1` keeps it, tells the agent and resumes, and it reaches Claude Code's `--allowedTools` and Copilot's `--allow-tool` while an agent that takes none gets nothing; a rule typed by hand, the list and `/allow clear` work; a command's flags come from its `--help` once and tab completes one; `doctrina status --json` and `--version` run as commands shown as typed, and a request starting with a dash stays a request — verified by `packages/doctrina-cli/test/o-console-rola-aprova-e-completa-flags.test.js`.
+19. [verified] On Windows npm's extensionless script beside `claude.cmd` is not taken; npm's shim, a launcher with its own `node.exe` and one naming an `.exe` are each started directly, Cursor's prompt passed whole and a rule with a space kept one argument; a launcher that cannot be read goes through cmd.exe with each metacharacter escaped twice; the agent's `doctrina` is a `.cmd` and a Git Bash script; the console asks a Windows terminal for alternate scroll, a burst of arrows scrolls and a single arrow is history; and on Windows a real agent behind each kind of launcher receives the request as typed — verified by `packages/doctrina-cli/test/o-console-no-windows.test.js`.
 
 ## Out of scope for this spec
 

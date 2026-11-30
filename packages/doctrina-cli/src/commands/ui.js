@@ -29,11 +29,17 @@ export const flags = { boolean: ["json", "frame", "peers"], string: ["cols", "ro
 const CLI = fileURLToPath(new URL("../index.js", import.meta.url));
 // The alternate screen keeps the terminal's own scrollback out of reach, and
 // without mouse reporting a terminal turns the wheel into ↑/↓ there — which
-// walked the input history. The wheel is reported (SGR, 1000 + 1006) and
-// scrolls the conversation; shift (⌥ on macOS) + drag still selects text
-// (change 0265).
-const ENTER = "\x1b[?1049h\x1b[?2004h\x1b[?1000h\x1b[?1006h";
-const LEAVE = "\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l";
+// walked the input history. Elsewhere the wheel is reported (SGR, 1000 +
+// 1006) and scrolls the conversation; shift (⌥ on macOS) + drag still
+// selects text (change 0265). On Windows Node's raw console input carries no
+// mouse report, so the terminal is asked for "alternate scroll" (1007) — the
+// wheel as a burst of ↑/↓, which parseKeys reads as scrolling (change 0266).
+/** @param {NodeJS.Platform} platform */
+export function terminalModes(platform = process.platform) {
+  const wheel = platform === "win32" ? ["\x1b[?1007h", "\x1b[?1007l"] : ["\x1b[?1000h\x1b[?1006h", "\x1b[?1006l\x1b[?1000l"];
+  return { enter: `\x1b[?1049h\x1b[?2004h${wheel[0]}`, leave: `${wheel[1]}\x1b[?2004l\x1b[?25h\x1b[?1049l` };
+}
+const { enter: ENTER, leave: LEAVE } = terminalModes();
 const SIGNALS = /** @type {const} */ (["SIGTERM", "SIGHUP"]);
 
 const peerView = (/** @type {import("../lib/console-room.js").Peer} */ p) => ({ id: p.id, name: p.name, role: p.role, agent: p.agent, model: p.model, busy: p.busy, listening: p.listening });
@@ -319,7 +325,7 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
     // answering a request another console sent may not hand it on,
     // and the `doctrina` it runs is the CLI this console runs (change 0264).
     const agentEnv = { ...withConsoleCli(env, { execPath: process.execPath, cli: CLI }), DOCTRINA_CONSOLE_NAME: room?.name ?? "", DOCTRINA_CONSOLE_SERVING: origin ?? "" };
-    const proc = spawn(call.file, call.args, { cwd, env: agentEnv, stdio: [call.stdin === null ? "ignore" : "pipe", "pipe", "pipe"], shell: call.shell });
+    const proc = spawn(call.file, call.args, { cwd, env: agentEnv, stdio: [call.stdin === null ? "ignore" : "pipe", "pipe", "pipe"], windowsVerbatimArguments: call.verbatim });
     const job = { proc, kind: /** @type {const} */ ("agent"), finished: false };
     running = job;
     let stderr = "";
@@ -355,6 +361,12 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
   const interrupt = () => {
     const job = running;
     if (!job) return;
+    // On Windows a signal reaches only the process started, not what it
+    // started: the tree goes (change 0266).
+    if (process.platform === "win32" && job.proc.pid) {
+      spawn("taskkill", ["/pid", String(job.proc.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => job.proc.kill());
+      return;
+    }
     job.proc.kill("SIGINT");
     setTimeout(() => {
       if (running === job && !job.finished) job.proc.kill("SIGTERM");

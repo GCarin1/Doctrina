@@ -19,7 +19,7 @@ description: "Give an agent started in its non-interactive mode a way to be appr
 
 An agent in print mode (`claude -p`, `copilot -p`, `codex exec`) cannot
 ask the person anything. Every call outside its settings is refused. The
-console only said "add a rule in the agent's settings", so the agent could
+console only said "add a rule in the agent's settings", so the agent was left to
 edit files and run `doctrina` and nothing else — no test run, no `git`, no
 `ls` — and the person judged the console unusable: "I can't use the LLM
 through it" (change 0265). The opposite fix, a flag that skips the

@@ -35,6 +35,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The console starts Claude Code and Cursor on Windows. npm's
+  extensionless `claude` script (for Git Bash) was taken for the agent and
+  could not start; Cursor's `.cmd` launcher was refused because its prompt
+  is an argument; through cmd.exe the arguments went unquoted and esc left
+  the agent running. A `.cmd` launcher is now read and what it runs started
+  directly; one that cannot be read goes through cmd.exe with every
+  argument escaped; esc ends the agent's process tree; the agent's
+  `doctrina` also exists for Git Bash; the wheel scrolls through the
+  terminal's alternate scroll.
 - The agent the console starts runs the console's own `doctrina`. Opened
   through `npx doctrina-cli`, a devDependency or a checkout, the agent had
   no `doctrina` on its PATH — Claude Code spent six turns looking for one

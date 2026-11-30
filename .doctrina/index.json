@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -4626,6 +4626,20 @@
           }
         ],
         "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0266-console-on-windows-agents-wheel-git-bash",
+        "title": "Console on Windows: agents, wheel, Git Bash",
+        "path": ".doctrina/changes/archive/2026-11-30-0266-console-on-windows-agents-wheel-git-bash",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [
@@ -4706,6 +4720,12 @@
         "path": ".doctrina/skills/stage-a-change-backlog.md",
         "description": "Open two or more changes as a planned-but-not-started backlog that still passes analyze, without the context pack overflowing its budget.",
         "last_updated": "2026-09-07"
+      },
+      {
+        "id": "start-an-agent-on-windows-without-cmd-exe",
+        "path": ".doctrina/skills/start-an-agent-on-windows-without-cmd-exe.md",
+        "description": "Find and start an agent (or any program) on Windows the way Windows installs it — PATHEXT, `.cmd` launchers read and run directly, cmd.exe only with escaped arguments, the process tree killed — and prove it on the Windows CI job.",
+        "last_updated": "2026-11-30"
       },
       {
         "id": "triage-holds-work-on-the-machinery",

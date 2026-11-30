@@ -2,7 +2,7 @@
 import process from "node:process";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { accessSync, chmodSync, constants, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isDir, isFile, read } from "./fs-ops.js";
 import { doctrinaHome } from "./workspace-locate.js";
 
@@ -296,7 +296,10 @@ export const agentById = (/** @type {string} */ id, /** @type {NodeJS.ProcessEnv
 
 /** The file a command name resolves to on PATH, or null. */
 export function findOnPath(bin, env = process.env, platform = process.platform) {
-  const exts = platform === "win32" ? ["", ...String(env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";")] : [""];
+  // On Windows only what PATHEXT names runs. npm also writes an extensionless
+  // `claude` beside `claude.cmd` — a script for Git Bash — and taking it
+  // first left the agent unstartable (change 0266).
+  const exts = platform === "win32" && path.extname(bin) === "" ? String(env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").filter(Boolean) : [""];
   for (const dir of String(env.PATH ?? env.Path ?? "").split(path.delimiter)) {
     if (dir === "") continue;
     for (const ext of exts) {
@@ -388,18 +391,28 @@ export function splitArgs(text) {
  */
 export function agentInvocation(agent, prompt, { session = null, model = null, allowed = [], env = process.env, platform = process.platform } = {}) {
   const spec = agentById(agent.id, env);
-  if (!spec) return { refused: `unknown agent "${agent.id}"`, file: "", args: /** @type {string[]} */ ([]), stdin: null, shell: false };
+  if (!spec) return { refused: `unknown agent "${agent.id}"`, file: "", args: /** @type {string[]} */ ([]), stdin: null, shell: false, verbatim: false };
   // The model the person chose, the way this agent names one; then their own flags.
   const chosen = model && spec.model ? spec.model.map((x) => x.replaceAll("{model}", model)) : [];
   const extra = [...chosen, ...splitArgs(env.DOCTRINA_AGENT_ARGS)];
   const args = spec.args(prompt, { session, extra, allowed: spec.allows ? allowed : [] });
-  // A .cmd launcher only runs through cmd.exe, which would read a prompt as
-  // commands. With the prompt on stdin nothing typed reaches it.
-  const shim = platform === "win32" && /\.(cmd|bat)$/i.test(agent.file);
-  if (shim && !spec.stdin) {
-    return { refused: `${spec.label}'s launcher is a ${path.extname(agent.file)} script, and a prompt is not passed through cmd.exe — put its .exe first on PATH`, file: agent.file, args, stdin: null, shell: false };
+  // A .cmd launcher on Windows (change 0266). Through cmd.exe as it was, the
+  // arguments went unquoted — a rule with a space split, a `|` or `&` ran —
+  // a prompt as an argument was refused (Cursor's whole way in), and esc
+  // killed cmd.exe while the agent behind it went on. The launcher is read:
+  // what it runs is started directly. Only one that cannot be read goes
+  // through cmd.exe, every argument escaped for it.
+  if (platform === "win32" && /\.(cmd|bat)$/i.test(agent.file)) {
+    const direct = resolveLauncher(agent.file);
+    if (direct) return { refused: "", file: direct.file, args: [...direct.prefix, ...args], stdin: spec.stdin ? prompt : null, shell: false, verbatim: false };
+    let reparsed = true;
+    try {
+      reparsed = /%\*/.test(readFileSync(agent.file, "utf8"));
+    } catch { /* unreadable: escape for the worst case */ }
+    const line = [cmdCommand(agent.file), ...args.map((a) => cmdArgument(a.replace(/\r?\n/g, " "), reparsed))].join(" ");
+    return { refused: "", file: env.ComSpec || env.COMSPEC || "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], stdin: spec.stdin ? prompt : null, shell: false, verbatim: true };
   }
-  return { refused: "", file: agent.file, args, stdin: spec.stdin ? prompt : null, shell: shim };
+  return { refused: "", file: agent.file, args, stdin: spec.stdin ? prompt : null, shell: false, verbatim: false };
 }
 
 /**
@@ -434,6 +447,67 @@ export function agentPrompt(text, mentions, { peers = [], origin = null } = {}) 
   return out;
 }
 
+// WINDOWS LAUNCHERS (change 0266).
+
+/**
+ * What a Windows `.cmd` launcher runs, read from it: npm's and similar
+ * shims name a script beside them (`"%dp0%\\node_modules\\…\\cli.js" %*`,
+ * `"%~dp0index.js"`) run by node, or an `.exe`. Null when it names neither.
+ * @param {string} file
+ * @returns {{ file: string, prefix: string[] } | null}
+ */
+export function resolveLauncher(file) {
+  let text = "";
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+  const dir = path.dirname(file);
+  /** @type {string[]} */
+  const named = [];
+  for (const m of text.matchAll(/"([^"\r\n]*%~?dp0%?[^"\r\n]*)"|(%~?dp0%?[^\s"&|<>]+)/gi)) {
+    const raw = (m[1] ?? m[2]).replace(/%~?dp0%?[\\/]?/i, "");
+    named.push(path.join(dir, ...raw.split(/[\\/]+/).filter(Boolean)));
+  }
+  const exists = (/** @type {string} */ f) => {
+    try {
+      return statSync(f).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const script = [...named].reverse().find((f) => /\.[cm]?js$/i.test(f) && exists(f));
+  if (script) {
+    const node = named.find((f) => /(^|[\\/])node(\.exe)?$/i.test(f) && exists(f));
+    return { file: node ?? process.execPath, prefix: [script] };
+  }
+  const exe = [...named].reverse().find((f) => /\.exe$/i.test(f) && !/(^|[\\/])node\.exe$/i.test(f) && exists(f));
+  return exe ? { file: exe, prefix: [] } : null;
+}
+
+// cmd.exe's own metacharacters, escaped with ^ once its line is quoted; a
+// launcher that passes %* on reads the line a second time, so twice then.
+const CMD_META = /([()\][%!^"`<>&|;, *?])/g;
+
+/** The command of a cmd.exe line. @param {string} file */
+export function cmdCommand(file) {
+  return file.replace(CMD_META, "^$1");
+}
+
+/**
+ * One argument of a cmd.exe line, read back verbatim by the program it
+ * starts: quoted for the program's parser, then each metacharacter escaped
+ * for cmd.exe (https://qntm.org/cmd).
+ * @param {string} arg
+ * @param {boolean} [twice]
+ */
+export function cmdArgument(arg, twice = true) {
+  let a = String(arg).replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, "$1$1");
+  a = `"${a}"`.replace(CMD_META, "^$1");
+  return twice ? a.replace(CMD_META, "^$1") : a;
+}
+
 // THE AGENT RUNS THE CONSOLE'S OWN `doctrina` (console audit, change 0264).
 //
 // The console runs its commands as the CLI that opened it, but the agent it
@@ -458,6 +532,10 @@ export function withConsoleCli(env, { execPath, cli, platform = process.platform
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (platform === "win32") {
       writeFileSync(path.join(dir, "doctrina.cmd"), `@"${execPath}" "${cli}" %*\r\n`);
+      // Claude Code on Windows runs its commands in Git Bash, which finds no
+      // `.cmd` by its bare name: the script npm itself writes beside one (change 0266).
+      const sq = (/** @type {string} */ v) => `'${v.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
+      writeFileSync(path.join(dir, "doctrina"), `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`);
     } else {
       const sq = (/** @type {string} */ v) => `'${v.replace(/'/g, "'\\''")}'`;
       const file = path.join(dir, "doctrina");

@@ -34,7 +34,7 @@ import { splitArgs } from "./agent-bridge.js";
 /**
  * @typedef {{ name: "char" | "paste", text: string }
  *   | { name: "enter" | "tab" | "shift-tab" | "backspace" | "delete" | "left" | "right" | "up" | "down" | "home" | "end"
- *       | "pageup" | "pagedown" | "wheel-up" | "wheel-down" | "escape" | "ctrl-c" | "ctrl-d" | "ctrl-u" | "ctrl-w" | "ctrl-k" | "ctrl-l" | "ctrl-r" }} Key
+ *       | "pageup" | "pagedown" | "wheel-up" | "wheel-down" | "scroll-up" | "scroll-down" | "escape" | "ctrl-c" | "ctrl-d" | "ctrl-u" | "ctrl-w" | "ctrl-k" | "ctrl-l" | "ctrl-r" }} Key
  */
 /**
  * @typedef {{
@@ -647,6 +647,10 @@ export function pressKey(s0, key) {
       return { state: { ...s, scroll: s.scroll + 8 }, effects: [] };
     case "pagedown":
       return { state: { ...s, scroll: Math.max(0, s.scroll - 8) }, effects: [] };
+    case "scroll-up":
+      return { state: { ...s, scroll: s.scroll + 1 }, effects: [] };
+    case "scroll-down":
+      return { state: { ...s, scroll: Math.max(0, s.scroll - 1) }, effects: [] };
     case "wheel-up":
       return { state: { ...s, scroll: s.scroll + 3 }, effects: [] };
     case "wheel-down":
@@ -842,5 +846,12 @@ export function parseKeys(data) {
     i++;
   }
   flush();
+  // The wheel under "alternate scroll" (how Windows terminals deliver it,
+  // change 0266) is a burst of the same arrow in one read; a person's ↑ is
+  // one. Two or more and nothing else: a line of scrolling each.
+  if (keys.length >= 2 && (keys.every((k) => k.name === "up") || keys.every((k) => k.name === "down"))) {
+    const name = keys[0].name === "up" ? "scroll-up" : "scroll-down";
+    return { keys: keys.map(() => /** @type {Key} */ ({ name })), rest: "" };
+  }
   return { keys, rest: "" };
 }

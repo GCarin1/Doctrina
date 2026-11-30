@@ -297,7 +297,7 @@ test("an agent is started as its documentation says, and never with a flag that 
   const others = { cursor: "/bin/cursor-agent", codex: "/bin/codex", gemini: "/bin/gemini" };
   assert.deepEqual(agentInvocation({ id: "cursor", file: others.cursor }, "do it", { session: "c1", env: {} }).args, ["-p", "--output-format", "stream-json", "--resume", "c1", "do it"]);
   assert.deepEqual(agentInvocation({ id: "codex", file: others.codex }, "do it", { session: "t1", env: {} }).args, ["exec", "resume", "t1", "--json", "--sandbox", "workspace-write", "do it"]);
-  assert.deepEqual(agentInvocation({ id: "gemini", file: others.gemini }, "do it", { env: {} }), { refused: "", file: others.gemini, args: ["--approval-mode", "auto_edit"], stdin: "do it", shell: false });
+  assert.deepEqual(agentInvocation({ id: "gemini", file: others.gemini }, "do it", { env: {} }), { refused: "", file: others.gemini, args: ["--approval-mode", "auto_edit"], stdin: "do it", shell: false, verbatim: false });
   assert.deepEqual(agentInvocation({ id: "copilot", file: "/bin/copilot" }, "do it", { session: "x", model: "gpt-5.3-codex", env: {} }).args,
     ["-p", "do it", "-s", "--allow-tool=write, shell(doctrina:*)", "--model=gpt-5.3-codex"], "Copilot may write and run doctrina, and resumes nothing");
   assert.deepEqual(agentInvocation({ id: "opencode", file: "/bin/opencode" }, "do it", { model: "big", env: {} }).args, ["run", "do it"], "no model flag is documented for it, so none is passed");
@@ -320,11 +320,17 @@ test("an agent is started as its documentation says, and never with a flag that 
   assert.match(policy, /never through a shell that could read it as commands, and never with a flag that skips the agent's approvals/);
   assert.match(policy, /`DOCTRINA_AGENT` and `DOCTRINA_AGENT_ARGS` in your environment, not a file of the project/);
 
-  // A .cmd launcher runs through cmd.exe: only with the prompt on stdin.
+  // A .cmd launcher that cannot be read runs through cmd.exe with every
+  // argument escaped, never as a shell line (change 0266; the readable ones
+  // are started directly — test/o-console-no-windows.test.js).
   const shim = agentInvocation({ id: "claude", file: "C:\\npm\\claude.cmd" }, "a & del", { env: {}, platform: "win32" });
-  assert.equal(shim.shell, true);
-  assert.ok(!shim.args.includes("a & del"));
-  assert.match(agentInvocation({ id: "cursor", file: "C:\\npm\\cursor-agent.cmd" }, "a & del", { env: {}, platform: "win32" }).refused, /a prompt is not passed through cmd\.exe/);
+  assert.equal(shim.shell, false);
+  assert.equal(shim.verbatim, true);
+  assert.ok(!shim.args.some((a) => a.includes("a & del")), "Claude's prompt goes on stdin");
+  const cursorShim = agentInvocation({ id: "cursor", file: "C:\\npm\\cursor-agent.cmd" }, "a & del", { env: {}, platform: "win32" });
+  assert.equal(cursorShim.refused, "");
+  assert.ok(!cursorShim.args.some((a) => / & /.test(a)), "the prompt never reaches cmd.exe unescaped");
+  assert.match(cursorShim.args[3], /\^\^\^&/);
 
   // Cursor's and Codex's streams, as their documentation shows them.
   assert.deepEqual(byId("cursor").parse('{"type":"tool_call","subtype":"started","call_id":"1","tool_call":{"readToolCall":{"args":{"path":"README.md"}}}}'), [{ type: "tool", name: "Read", detail: "README.md" }]);
@@ -392,7 +398,7 @@ test("an agent of the person's own is declared once, and a broken declaration is
     assert.equal(mine?.custom, true);
     assert.ok(detectAgents({ env, cwd: dir }).some((a) => a.id === "mine"));
     assert.deepEqual(agentInvocation({ id: "mine", file: path.join(bin, "mycli") }, "do it", { session: "s9", model: "large", env }),
-      { refused: "", file: path.join(bin, "mycli"), args: ["run", "--quiet", "do it", "--session", "s9", "--model", "large"], stdin: null, shell: false });
+      { refused: "", file: path.join(bin, "mycli"), args: ["run", "--quiet", "do it", "--session", "s9", "--model", "large"], stdin: null, shell: false, verbatim: false });
     // With no {prompt} in its arguments, the request goes in on stdin.
     assert.equal(agentInvocation({ id: "piped", file: path.join(bin, "mycli") }, "do it", { env }).stdin, "do it");
     assert.equal(specs[1].parse('{"type":"assistant","message":{"content":[{"type":"text","text":"hi"}]}}')[0].type, "text");

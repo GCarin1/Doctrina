@@ -221,6 +221,17 @@ and passed as one more allowed rule (Claude Code's `--allowedTools`,
 Copilot's `--allow-tool`); nothing is written into the project, and no
 flag that skips the approvals is ever passed.
 
+**On Windows.** Agents installed with npm, and Cursor's agent, are `.cmd`
+launchers. The console reads the launcher and starts what it names — node
+and its script, or an `.exe` — directly, so a request, a model or an
+approved rule reaches the agent as typed; only a launcher it cannot read
+goes through cmd.exe, every argument escaped. npm's extensionless script
+beside `claude.cmd` (meant for Git Bash) is never taken for the agent, esc
+ends the agent's whole process tree, and the agent's `doctrina` exists both
+as a `.cmd` and as a script for the Git Bash that Claude Code runs its
+commands in. The wheel arrives as a burst of arrows there: a burst scrolls,
+one arrow is still the input history.
+
 **Scrolling, flags, commands as in the terminal.** The mouse wheel scrolls
 the conversation (pgup and pgdn too); shift — ⌥ on macOS — and a drag
 select text. After a command, a word starting with `-` lists that
