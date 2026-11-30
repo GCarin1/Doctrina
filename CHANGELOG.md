@@ -17,6 +17,17 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.3] — 2026-11-30
+
+### Fixed
+
+- Cursor in the console: in a folder Cursor had not trusted, the agent
+  exited 1 advising `--trust`, `--yolo` or `-f`, and the console offered
+  no answer. The refusal is now listed as `refused  1  trust this folder
+  (--trust)`; `/allow 1` trusts the folder — kept per directory, passed as
+  Cursor's `--trust` — and asks the request again. `--yolo` and `-f`, which
+  run every command unasked, are never passed.
+
 ## [0.22.2] — 2026-11-30
 
 ### Added
