@@ -215,6 +215,25 @@ lançador do CLI que abriu o console vai primeiro no PATH do agente
 (`$DOCTRINA_HOME/console-bin/`), então `npx doctrina-cli ui` ou uma cópia
 antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão.
 
+**Aprovar uma chamada.** Um agente iniciado pelo console roda no modo não
+interativo, em que não pode perguntar: uma chamada que as configurações
+dele não permitem é recusada. O console lista as chamadas recusadas
+numeradas, como regras de permissão — `refused  1  Bash(npm test)` — e
+`/allow 1` (ou `/allow all`) aprova: o agente fica sabendo o que foi
+aprovado e continua na mesma conversa. `/allow Bash(npm run lint)`
+acrescenta uma regra sua, `/allow` lista as regras e `/allow clear` as
+esquece. Uma regra aprovada é um comando exato, guardado por diretório em
+`$DOCTRINA_HOME/console.json` e passado como mais uma regra permitida
+(`--allowedTools` do Claude Code, `--allow-tool` do Copilot); nada é
+escrito no projeto, e nenhuma flag que pule as aprovações é passada.
+
+**Rolagem, flags, comandos como no terminal.** A roda do mouse rola a
+conversa (pgup e pgdn também); shift — ⌥ no macOS — e arrastar selecionam
+texto. Depois de um comando, uma palavra que começa com `-` lista as flags
+dele como o próprio `--help` as nomeia; tab completa. Uma linha digitada
+como no terminal — `doctrina status --json`, `--version`, `--help` — roda
+como o comando em vez de ir para o agente.
+
 **O modelo.** O `/model` mostra o que o agente em uso roda — o nome que
 você escolheu, ou o padrão dele e o modelo que ele relatou — os nomes que
 ele reconhecidamente aceita, e onde o agente lista os modelos da sua conta

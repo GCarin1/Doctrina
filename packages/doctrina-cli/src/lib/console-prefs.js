@@ -13,7 +13,7 @@ import { doctrinaHome } from "./workspace-locate.js";
 
 export const PREFS_FILE = "console.json";
 
-/** @typedef {{ agent: string | null, models: Record<string, string> }} ConsolePrefs */
+/** @typedef {{ agent: string | null, models: Record<string, string>, allowed?: Record<string, string[]> }} ConsolePrefs */
 
 const prefsPath = (/** @type {NodeJS.ProcessEnv} */ env) => path.join(doctrinaHome(env), PREFS_FILE);
 
@@ -44,7 +44,15 @@ export function consolePrefs(cwd, env = process.env) {
       if (typeof name === "string" && name.trim() !== "") models[id] = name;
     }
   }
-  return { agent: typeof entry?.agent === "string" ? entry.agent : null, models };
+  // The calls a person approved from the console, per agent (change 0265).
+  /** @type {Record<string, string[]>} */
+  const allowed = {};
+  if (entry && typeof entry.allowed === "object" && entry.allowed !== null) {
+    for (const [id, rules] of Object.entries(entry.allowed)) {
+      if (Array.isArray(rules)) allowed[id] = rules.filter((r) => typeof r === "string" && r.trim() !== "");
+    }
+  }
+  return { agent: typeof entry?.agent === "string" ? entry.agent : null, models, allowed };
 }
 
 /**
@@ -57,7 +65,7 @@ export function consolePrefs(cwd, env = process.env) {
 export function saveConsolePrefs(cwd, prefs, env = process.env) {
   try {
     const projects = readAll(env);
-    projects[path.resolve(cwd)] = { agent: prefs.agent, models: prefs.models };
+    projects[path.resolve(cwd)] = { agent: prefs.agent, models: prefs.models, allowed: prefs.allowed ?? {} };
     mkdirp(doctrinaHome(env));
     write(prefsPath(env), JSON.stringify({ version: 1, projects }, null, 2) + "\n", { force: true, atomic: true });
     return true;

@@ -329,7 +329,7 @@ test("an agent is started as its documentation says, and never with a flag that 
   // Cursor's and Codex's streams, as their documentation shows them.
   assert.deepEqual(byId("cursor").parse('{"type":"tool_call","subtype":"started","call_id":"1","tool_call":{"readToolCall":{"args":{"path":"README.md"}}}}'), [{ type: "tool", name: "Read", detail: "README.md" }]);
   assert.deepEqual(byId("cursor").parse('{"type":"result","subtype":"success","is_error":false,"duration_ms":5234,"result":"done","session_id":"c6"}'),
-    [{ type: "session", id: "c6" }, { type: "result", ok: true, turns: null, ms: 5234, denials: [], error: "" }]);
+    [{ type: "session", id: "c6" }, { type: "result", ok: true, turns: null, ms: 5234, denials: [], rules: [], error: "" }]);
   assert.deepEqual(byId("codex").parse('{"type":"thread.started","thread_id":"t9"}'), [{ type: "session", id: "t9" }]);
   assert.deepEqual(byId("codex").parse('{"type":"item.completed","item":{"id":"1","type":"agent_message","text":"done"}}'), [{ type: "text", text: "done" }]);
   assert.equal(byId("codex").parse('{"type":"turn.failed","error":{"message":"quota"}}')[0].type, "result");
@@ -402,10 +402,10 @@ test("an agent of the person's own is declared once, and a broken declaration is
 
     // The choices: kept per directory, and a file broken by hand loses them without stopping the console.
     assert.equal(saveConsolePrefs(dir, { agent: "mine", models: { mine: "large" } }, env), true);
-    assert.deepEqual(consolePrefs(dir, env), { agent: "mine", models: { mine: "large" } });
+    assert.deepEqual(consolePrefs(dir, env), { agent: "mine", models: { mine: "large" }, allowed: {} });
     assert.deepEqual(JSON.parse(readFileSync(path.join(home, "console.json"), "utf8")).version, 1);
     writeFileSync(path.join(home, "console.json"), "nope");
-    assert.deepEqual(consolePrefs(dir, env), { agent: null, models: {} });
+    assert.deepEqual(consolePrefs(dir, env), { agent: null, models: {}, allowed: {} });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -539,8 +539,8 @@ test("the console in a terminal: a command, two requests in one conversation, an
     term.inp.write("with a model\r");
     await term.until((s) => /heard: with a model \(resume sess-1, model opus\)/.test(s), "the model on the agent's command line");
     assert.match(term.frame().join("\n"), /╭─ to Claude Code · opus · same conversation ─/);
-    assert.deepEqual(consolePrefs(p.root, env), { agent: "claude", models: { claude: "opus" } });
-    assert.deepEqual(consolePrefs(path.join(p.root, "elsewhere"), env), { agent: null, models: {} }, "a choice belongs to the directory it was made in");
+    assert.deepEqual(consolePrefs(p.root, env), { agent: "claude", models: { claude: "opus" }, allowed: {} });
+    assert.deepEqual(consolePrefs(path.join(p.root, "elsewhere"), env), { agent: null, models: {}, allowed: {} }, "a choice belongs to the directory it was made in");
 
     // An agent that never ends is interrupted with esc, and says so.
     term.inp.write("wait forever\r");

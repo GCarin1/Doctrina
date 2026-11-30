@@ -9,7 +9,7 @@ import { EXIT } from "../lib/exit-codes.js";
 import { consoleState } from "../lib/console-state.js";
 import { agentById, agentCatalog, agentInvocation, agentPrompt, detectAgents, withConsoleCli } from "../lib/agent-bridge.js";
 import { consolePrefs, saveConsolePrefs } from "../lib/console-prefs.js";
-import { agentEvent, agentExit, commandDone, commandLine, initialState, messageReceived, parseKeys, peersSeen, pressKey, settle } from "../lib/console-model.js";
+import { agentEvent, agentExit, commandDone, commandLine, flagsLoaded, initialState, messageReceived, parseHelpFlags, parseKeys, peersSeen, pressKey, settle } from "../lib/console-model.js";
 import { beat, joinRoom, leaveRoom, listPeers, messageId, roomPeers, sendMessage, takeInbox } from "../lib/console-room.js";
 import { renderFrame } from "../lib/console-view.js";
 
@@ -27,8 +27,13 @@ export const jsonNative = true;
 export const flags = { boolean: ["json", "frame", "peers"], string: ["cols", "rows", "send", "timeout"] };
 
 const CLI = fileURLToPath(new URL("../index.js", import.meta.url));
-const ENTER = "\x1b[?1049h\x1b[?2004h";
-const LEAVE = "\x1b[?2004l\x1b[?25h\x1b[?1049l";
+// The alternate screen keeps the terminal's own scrollback out of reach, and
+// without mouse reporting a terminal turns the wheel into ↑/↓ there — which
+// walked the input history. The wheel is reported (SGR, 1000 + 1006) and
+// scrolls the conversation; shift (⌥ on macOS) + drag still selects text
+// (change 0265).
+const ENTER = "\x1b[?1049h\x1b[?2004h\x1b[?1000h\x1b[?1006h";
+const LEAVE = "\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l";
 const SIGNALS = /** @type {const} */ (["SIGTERM", "SIGHUP"]);
 
 const peerView = (/** @type {import("../lib/console-room.js").Peer} */ p) => ({ id: p.id, name: p.name, role: p.role, agent: p.agent, model: p.model, busy: p.busy, listening: p.listening });
@@ -187,7 +192,9 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
   const paint = () => {
     queued = false;
     if (closed) return;
-    const { lines, cursor } = renderFrame(state, { cols: out.columns || 80, rows: out.rows || 24, color });
+    const { lines, cursor, maxScroll } = renderFrame(state, { cols: out.columns || 80, rows: out.rows || 24, color });
+    // A wheel spun past the top stays at the top: the way back down is one turn, not as many as were spun.
+    if (state.scroll > maxScroll) state = { ...state, scroll: maxScroll };
     out.write(`\x1b[?25l\x1b[H${lines.join("\r\n")}\x1b[${cursor.row + 1};${cursor.col + 1}H\x1b[?25h`);
     // The spinner and the clock move while something runs.
     if (state.busy && !ticker) ticker = setInterval(schedule, 120);
@@ -260,6 +267,19 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
     schedule();
   };
 
+  // A command's flags, read from its own --help once, for the `-` list (change 0265).
+  const loadFlags = (/** @type {string} */ command) => {
+    /** @type {NodeJS.ProcessEnv} */
+    const plain = { ...env, NO_COLOR: "1" };
+    delete plain.FORCE_COLOR;
+    let help = "";
+    const proc = spawn(process.execPath, [CLI, command, "--help"], { cwd, env: plain, stdio: ["ignore", "pipe", "pipe"] });
+    proc.stdout.on("data", (d) => { help += d; });
+    proc.stderr.on("data", (d) => { help += d; });
+    proc.on("error", () => { state = flagsLoaded(state, command, []); schedule(); });
+    proc.on("close", () => { state = flagsLoaded(state, command, parseHelpFlags(help)); schedule(); });
+  };
+
   const runCommand = (/** @type {string[]} */ argv) => {
     /** @type {NodeJS.ProcessEnv} */
     const plain = { ...env, NO_COLOR: "1" };
@@ -289,7 +309,7 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
       return;
     }
     const full = agentPrompt(prompt, state.panel?.mentions ?? [], { peers: state.peers, origin });
-    const call = agentInvocation(agent, full, { session: state.session, model: state.models[agent.id] ?? null, env });
+    const call = agentInvocation(agent, full, { session: state.session, model: state.models[agent.id] ?? null, allowed: state.allowed[agent.id] ?? [], env });
     if (call.refused) {
       state = agentExit(state, 1, null, call.refused);
       ended();
@@ -378,9 +398,10 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
           ? { type: "refused", re: effect.re, from, reason: effect.refused, at: Date.now() }
           : { type: "result", re: effect.re, from, ok: effect.ok, summary: effect.summary, detail: effect.detail, at: Date.now() });
       }
+      else if (effect.type === "flags") loadFlags(effect.command);
       else if (effect.type === "interrupt") interrupt();
       else if (effect.type === "refresh") refresh();
-      else if (effect.type === "save") saveConsolePrefs(cwd, { agent: state.agent, models: state.models }, env);
+      else if (effect.type === "save") saveConsolePrefs(cwd, { agent: state.agent, models: state.models, allowed: state.allowed }, env);
       else if (effect.type === "quit") leave();
     }
   };

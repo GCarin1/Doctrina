@@ -48,6 +48,17 @@ under 110 columns, `DOCTRINA_AGENT=none`, `npx doctrina-cli`.
 6. Prove the check catches it: run the harness against the code without
    the fix (`git stash push -- packages/doctrina-cli/src`, run,
    `git stash pop`) and see it fail.
+7. Walk the person's job, not the screen. Change 0264 left a console that
+   rendered well and still failed the person using it (change 0265): the wheel
+   walked the input history, the agent was refused every command with no
+   way to approve it, and a command's flags were nowhere to be found. Ask
+   of every console change, with the harness or by hand:
+   - Can the person READ back — wheel, pgup/pgdn — a long answer?
+   - Can the agent DO the work — run a test, `git`, `ls` — once the
+     person approves it from the console (`/allow`)?
+   - Can the person FIND and type a command the way they know it — a
+     flag after `-`, `doctrina status --json` typed as in the terminal?
+   - Does each of these survive the real agent (`--real-agent`)?
 
 ## Anti-patterns
 
@@ -60,3 +71,5 @@ under 110 columns, `DOCTRINA_AGENT=none`, `npx doctrina-cli`.
   the console's CLI.
 - Testing the agent only with the fake one: the real Claude Code is what
   showed that a missing `doctrina` costs six turns and a `find /`.
+- Judging the console by its frames: a frame that looks right says
+  nothing about whether the person can scroll, approve or find a flag.

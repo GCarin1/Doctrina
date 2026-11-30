@@ -7,9 +7,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli, insight
-**Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`
+**Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.4.0
+**Version:** 0.5.0
 
 ## Purpose
 
@@ -66,6 +66,10 @@ an agent is found, started and relayed.
 - When an agent is started, the system shall put first on its PATH a `doctrina` that runs the same CLI the console runs.
 - When the console opens at a workspace root, the system shall offer the commands of deliveries and not a project's `/work`, `/close` or mentions; where there is no project, `/init` and `/onboard`.
 - When a command typed after `/` is not one the CLI knows, the system shall start no process and name the closest command and `/help`.
+- When the mouse wheel turns over the console, the system shall scroll the conversation three lines a notch, stop at its first line, and give the mouse back to the terminal on leaving.
+- When an agent's turn reports calls it was refused and the agent takes approvals from the console, the system shall list them numbered as permission rules, and `/allow <n>`, `/allow all` or `/allow <rule>` shall add them to that agent's allowed rules for the directory, passed on its command line from then on, telling the agent of a conversation what was approved so it goes on.
+- When the word being typed after a command starts with `-`, the system shall list that command's flags as its own `--help` names them, and complete the chosen one on tab.
+- When a line starts with `doctrina` or with `--`, the system shall run it as the command it names, and show it as it was typed.
 
 ### State-driven
 
@@ -81,6 +85,7 @@ an agent is found, started and relayed.
 - The system shall not write the agent or the model a person chose into the project.
 - The system shall not hand on a request that was handed over: the agent serving it is not told of the other consoles, and `doctrina ui --send` refuses to run under it.
 - The system shall not act on a message found anywhere but in its own inbox, nor write a message to an inbox whose name is not a console id.
+- The system shall not allow an agent a call no person approved in the console, nor keep an approval in the project.
 
 ## Acceptance criteria
 
@@ -103,6 +108,7 @@ The console is v0 spec-compliant when:
 15. [verified] A request from another console starts the agent with its origin, a second one waits and starts when the first is reported, a failed turn is reported as failed and a long last message is cut; a console that is not listening or has no agent refuses with the reason, and stopping to listen sends back what was waiting; the commands of the console still answer while it works — verified by `packages/doctrina-cli/test/os-consoles-se-comunicam.test.js`.
 16. [verified] With a planner at a workspace root and a console in one of its repositories, each sees the other; a request sent by the planner runs in the repository and its report returns; `ui --send` waits for the report and speaks as its console, refuses under a served request, exits 3 for a console that is not open and 2 with no request; two requests are answered in order; leaving empties the room — verified by `packages/doctrina-cli/test/os-consoles-se-comunicam.test.js`.
 17. [verified] An agent started with no `doctrina` on PATH runs the console's own version through its launcher, which goes first on PATH under the key the platform spells and quotes what it runs; a workspace root opens on deliveries and a directory with no project on `/init`; prose already wrapped is wrapped once while a break that fits, a list, a table and a lead-in are kept; a wrapped line continues under its text; a notice stands apart from the hints; an unknown command starts nothing and names the closest one; a tiny window says so whole — verified by `packages/doctrina-cli/test/a-auditoria-do-console-pelo-terminal.test.js`.
+18. [verified] The wheel is read from a mouse report, a click is not a key, and a report cut by a chunk boundary waits; the wheel scrolls three lines and, spun past the top, one notch down leaves it; a refused call is numbered once as an exact rule, `/allow 1` keeps it, tells the agent and resumes, and it reaches Claude Code's `--allowedTools` and Copilot's `--allow-tool` while an agent that takes none gets nothing; a rule typed by hand, the list and `/allow clear` work; a command's flags come from its `--help` once and tab completes one; `doctrina status --json` and `--version` run as commands shown as typed, and a request starting with a dash stays a request — verified by `packages/doctrina-cli/test/o-console-rola-aprova-e-completa-flags.test.js`.
 
 ## Out of scope for this spec
 

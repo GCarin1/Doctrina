@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -53,7 +53,8 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/ui.js",
-          "packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js"
+          "packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js",
+          "scripts/console-audit.py"
         ]
       },
       {
@@ -4611,9 +4612,29 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0265-console-usability-scroll-approvals-flags",
+        "title": "Console usability: scroll, approvals, flags",
+        "path": ".doctrina/changes/archive/2026-11-30-0265-console-usability-scroll-approvals-flags",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
       }
     ],
     "skills": [
+      {
+        "id": "a-print-mode-agent-is-approved-from-the-console",
+        "path": ".doctrina/skills/a-print-mode-agent-is-approved-from-the-console.md",
+        "description": "Give an agent started in its non-interactive mode a way to be approved from the console — refused calls listed as rules, /allow, the conversation resumed — instead of a refusal the person cannot act on.",
+        "last_updated": "2026-11-30"
+      },
       {
         "id": "a-process-the-console-starts-runs-its-own-doctrina",
         "path": ".doctrina/skills/a-process-the-console-starts-runs-its-own-doctrina.md",

@@ -17,6 +17,22 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `/allow` in the console: a call the agent was refused is listed numbered
+  as a permission rule, and `/allow 1` approves it — the agent is told and
+  goes on in the same conversation. An agent in non-interactive mode cannot
+  ask, so before this every call outside its settings (a test run, `git`,
+  `ls`) was refused with no way to approve it from the console. Rules are
+  exact commands, kept per directory under `$DOCTRINA_HOME`, passed as
+  allowed rules to Claude Code and Copilot; no approval-skipping flag.
+- The mouse wheel scrolls the console's conversation. In the alternate
+  screen a terminal turned the wheel into ↑/↓, which walked the input
+  history.
+- After a command, typing `-` lists its flags from its own `--help`; tab
+  completes one. A line typed as in the terminal — `doctrina status
+  --json`, `--version` — runs as the command instead of going to the agent.
+
 ### Fixed
 
 - The agent the console starts runs the console's own `doctrina`. Opened

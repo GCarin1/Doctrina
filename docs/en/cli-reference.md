@@ -209,6 +209,25 @@ the CLI that opened the console goes first on the agent's PATH
 on PATH never leaves the agent without a `doctrina`, or with another
 version.
 
+**Approving a call.** An agent started from the console runs in its
+non-interactive mode, where it cannot ask: a call its settings do not
+allow is refused. The console lists the refused calls numbered, as
+permission rules — `refused  1  Bash(npm test)` — and `/allow 1` (or
+`/allow all`) approves it: the agent is told what was approved and goes on
+in the same conversation. `/allow Bash(npm run lint)` adds a rule of your
+own, `/allow` lists them and `/allow clear` forgets them. An approved rule
+is an exact command, kept per directory in `$DOCTRINA_HOME/console.json`
+and passed as one more allowed rule (Claude Code's `--allowedTools`,
+Copilot's `--allow-tool`); nothing is written into the project, and no
+flag that skips the approvals is ever passed.
+
+**Scrolling, flags, commands as in the terminal.** The mouse wheel scrolls
+the conversation (pgup and pgdn too); shift — ⌥ on macOS — and a drag
+select text. After a command, a word starting with `-` lists that
+command's flags as its own `--help` names them; tab completes one. A line
+typed as in the terminal — `doctrina status --json`, `--version`,
+`--help` — runs as the command instead of going to the agent.
+
 **The model.** `/model` shows what the agent in use runs — the name you
 chose, or its own default and the model it reported — the names it is
 known to accept, and where the agent lists the models your account has

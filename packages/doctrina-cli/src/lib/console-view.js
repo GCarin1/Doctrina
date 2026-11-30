@@ -502,14 +502,14 @@ function spread(left, right, width, color) {
  * One frame.
  * @param {State} s
  * @param {{ cols: number, rows: number, color?: boolean, now?: number }} size
- * @returns {{ lines: string[], cursor: { row: number, col: number } }}
+ * @returns {{ lines: string[], cursor: { row: number, col: number }, maxScroll: number }}
  */
 export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   if (cols < 30 || rows < 10) {
     // Said in words that fit, a line each, rather than cut mid-word.
     const said = wrap([{ t: "Doctrina — the window is too small" }], cols, {}).map((l) => fit(l, cols, color));
     const lines = Array.from({ length: rows }, (_, i) => said[i] ?? " ".repeat(cols));
-    return { lines, cursor: { row: 0, col: 0 } };
+    return { lines, cursor: { row: 0, col: 0 }, maxScroll: 0 };
   }
   const p = s.panel;
   const agent = s.agents.find((a) => a.id === s.agent) ?? null;
@@ -578,7 +578,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   const palette = paletteOf(s);
   const hints = s.busy ? "esc interrupt · keep typing your next request"
     : (palette ? "↑↓ choose · tab complete · enter run · esc close"
-      : (cols >= 80 ? "enter send · / commands · @ mention · ↑↓ history · pgup/pgdn scroll · ? help" : "enter send · / commands · @ mention · ? help"));
+      : (cols >= 80 ? "enter send · / commands · @ mention · ↑↓ history · wheel/pgup scroll · ? help" : "enter send · / commands · @ mention · ? help"));
   // One column short: a character in the last cell of the last row scrolls some terminals.
   bottom.push(spread([{ t: ` ${hints}`, s: "gray" }], s.notice ? [{ t: `${s.notice} `, s: "yellow" }] : [], cols - 1, color));
 
@@ -605,7 +605,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
     // The names share one column, as wide as the longest shown — up to half the line.
     const nameW = Math.min(Math.floor(leftW / 2), Math.max(...palette.items.slice(from, from + rowsShown).map((it) => textWidth(it.value))) + 2);
     const base = bodyH - rowsShown - 1;
-    left[base] = [{ t: ` ${palette.kind === "slash" ? "commands" : "artifacts"} `, s: "gray" }, { t: "─".repeat(Math.max(0, leftW - 14)), s: "gray" },
+    left[base] = [{ t: ` ${palette.kind === "slash" ? "commands" : (palette.kind === "flag" ? "flags" : "artifacts")} `, s: "gray" }, { t: "─".repeat(Math.max(0, leftW - 14)), s: "gray" },
       { t: n > rowsShown ? ` ${at + 1}/${n}` : "", s: "gray" }];
     for (let i = 0; i < rowsShown; i++) {
       const it = palette.items[from + i];
@@ -623,7 +623,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   const lines = [...top, ...body, ...bottom];
   const cursorRow = top.length + bodyH + 1 + (typed === "" ? 0 : allInput.cursorLine - firstShown);
   const cursorCol = 4 + (typed === "" ? 0 : allInput.cursorCol);
-  return { lines: lines.slice(0, rows), cursor: { row: Math.min(cursorRow, rows - 1), col: Math.min(cursorCol, cols - 1) } };
+  return { lines: lines.slice(0, rows), cursor: { row: Math.min(cursorRow, rows - 1), col: Math.min(cursorCol, cols - 1) }, maxScroll };
 }
 
 /**

@@ -35,6 +35,13 @@ process.stdin.on("end", () => {
   say({ type: "system", subtype: "init", session_id: "audit-1", model: "audit-model" });
   if (prompt.includes("wait forever")) { setInterval(() => {}, 1000); return; }
   if (prompt.includes("crash")) { process.stderr.write("boom: agent crashed\n"); process.exit(3); }
+  if (prompt.includes("run the tests") || prompt.includes("approved in the console")) {
+    const allowed = process.argv.includes("Bash(npm test)");
+    if (allowed) say({ type: "assistant", message: { content: [{ type: "text", text: "ran npm test: 12 passing" }] } });
+    say({ type: "result", subtype: "success", is_error: false, num_turns: 1, duration_ms: 10, session_id: "audit-1",
+      permission_denials: allowed ? [] : [{ tool_name: "Bash", tool_input: { command: "npm test" } }] });
+    return;
+  }
   if (prompt.includes("which doctrina")) {
     const r = spawnSync("doctrina", ["--version"], { encoding: "utf8" });
     say({ type: "assistant", message: { content: [{ type: "text", text: "doctrina answered: " + (r.error ? "NOT FOUND" : r.stdout.trim()) }] } });
@@ -197,6 +204,9 @@ class Audit:
         S("notices stand apart from the hints", self.notice)
         S("sizes: wide, narrow, tiny", self.sizes)
         S("keys: unicode, editing, paste, history", self.keys)
+        S("the mouse wheel scrolls the conversation", self.wheel)
+        S("a refused call is approved from the console", self.approve)
+        S("flags are offered, and a line typed as in the terminal runs", self.flags)
         S("workspace root and no project offer what works there", self.kinds)
         S("no agent says why", self.no_agent)
         if self.args.real_agent:
@@ -308,6 +318,47 @@ class Audit:
         t.send("\x1b[A")
         self.check(n, "› /status" in t.text().split("\n")[-3], "↑ brings the last input back", t)
         t.send("\x15/quit\r", 1)
+
+    def wheel(self, n):
+        t = self.open(cols=100, rows=26)
+        self.check(n, b"\x1b[?1000h" in t.raw and b"\x1b[?1006h" in t.raw, "the console asks the terminal to report the wheel")
+        t.send("/work --resume 0001-password-reset\r", 4)
+        t.send("\x1b[<64;10;10M" * 3, 0.8)
+        self.check(n, "more lines below" in t.text(), "the wheel scrolls the conversation up", t)
+        t.send("\x1b[<64;10;10M" * 200, 1.0)
+        t.send("\x1b[<65;10;10M", 0.6)
+        first = next((l for l in t.conversation() if l.strip()), "")
+        self.check(n, "Doctrina" not in first, "spun past the top, one turn down leaves the top")
+        t.send("\x1b[A", 0.4)
+        self.check(n, "› /work --resume" in t.text().split("\n")[-3], "↑ still brings back the last input")
+        t.send("\x15/quit\r", 1)
+        self.check(n, b"\x1b[?1000l" in t.raw, "leaving gives the mouse back to the terminal")
+
+    def approve(self, n):
+        prefs = os.path.join(self.env["DOCTRINA_HOME"], "console.json")
+        if os.path.exists(prefs):
+            os.remove(prefs)
+        t = self.open()
+        t.send("run the tests\r", 2)
+        self.check(n, re.search(r"refused\s+1\s+Bash\(npm test\)", t.text()) is not None, "the refused call is numbered as a rule", t)
+        t.send("/allow 1\r", 2.5)
+        self.check(n, "ran npm test: 12 passing" in t.text(), "/allow 1 approves it and the agent goes on", t)
+        t.send("/quit\r", 1)
+        kept = open(prefs).read() if os.path.exists(prefs) else ""
+        self.check(n, "Bash(npm test)" in kept, "the approval is kept for the directory, under $DOCTRINA_HOME")
+
+    def flags(self, n):
+        t = self.open()
+        t.send("/status --j", 2)
+        self.check(n, "flags" in t.text() and "--json" in t.text().split("╭")[0], "typing a flag lists the command's flags", t)
+        t.send("\t", 0.4)
+        self.check(n, "› /status --json" in t.text(), "tab completes the flag")
+        t.send("\x15doctrina --version\r", 2)
+        self.check(n, VERSION in "\n".join(t.conversation()), "doctrina --version typed as in the terminal runs")
+        t.send("--help\r", 2)
+        conv = " ".join(" ".join(t.conversation()).split())
+        self.check(n, "Exit codes" in conv and "heard:" not in conv, "--help runs as the command, not a request", t)
+        t.send("/quit\r", 1)
 
     def kinds(self, n):
         t = self.open(cwd=self.workspace)

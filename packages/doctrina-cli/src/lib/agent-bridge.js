@@ -28,7 +28,7 @@ import { doctrinaHome } from "./workspace-locate.js";
  * @typedef {{ type: "session", id: string }
  *   | { type: "text", text: string }
  *   | { type: "tool", name: string, detail: string }
- *   | { type: "result", ok: boolean, turns: number | null, ms: number | null, denials: string[], error: string }
+ *   | { type: "result", ok: boolean, turns: number | null, ms: number | null, denials: string[], rules?: string[], error: string }
  *   | { type: "model", name: string }
  *   | { type: "raw", text: string }} AgentEvent
  */
@@ -42,7 +42,8 @@ import { doctrinaHome } from "./workspace-locate.js";
  *   models: string[],
  *   listing: string,
  *   custom?: boolean,
- *   args: (prompt: string, opts: { session: string | null, extra: string[] }) => string[],
+ *   args: (prompt: string, opts: { session: string | null, extra: string[], allowed?: string[] }) => string[],
+ *   allows?: boolean,
  *   parse: (line: string) => AgentEvent[],
  * }} AgentSpec
  *
@@ -51,6 +52,8 @@ import { doctrinaHome } from "./workspace-locate.js";
  * takes none; `models` are names it is known to accept — examples for the
  * list `/model` completes from, never a limit on what may be typed;
  * `listing` is how the agent itself shows the models an account has.
+ * `allows` says the agent takes the calls a person approved in the console
+ * on its command line (`allowed`), as Claude Code and Copilot do.
  */
 
 const clip = (/** @type {unknown} */ v, n = 160) => {
@@ -106,14 +109,18 @@ function parseStreamJson(line) {
     out.push({ type: "tool", name, detail: toolDetail(key === "function" ? body.arguments : body.args) });
   } else if (e.type === "result") {
     if (typeof e.session_id === "string") out.push({ type: "session", id: e.session_id });
-    const denials = (Array.isArray(e.permission_denials) ? e.permission_denials : [])
-      .map((/** @type {any} */ d) => `${d?.tool_name ?? "tool"}(${toolDetail(d?.tool_input)})`);
+    const refused = Array.isArray(e.permission_denials) ? e.permission_denials : [];
+    const denials = refused.map((/** @type {any} */ d) => `${d?.tool_name ?? "tool"}(${toolDetail(d?.tool_input)})`);
+    // The rule that would let each one through, as Claude Code writes its
+    // permission rules: what a person approves with /allow (change 0265).
+    const rules = refused.map((/** @type {any} */ d) => permissionRule(d?.tool_name, d?.tool_input)).filter(Boolean);
     const ok = e.is_error !== true && (e.subtype === undefined || e.subtype === "success");
     out.push({
       type: "result", ok,
       turns: typeof e.num_turns === "number" ? e.num_turns : null,
       ms: typeof e.duration_ms === "number" ? e.duration_ms : null,
       denials: [...new Set(denials)],
+      rules: [...new Set(rules)],
       error: ok ? "" : clip(e.result ?? e.subtype ?? "the agent reported an error", 300),
     });
   }
@@ -142,6 +149,28 @@ function parseCodex(line) {
 /** Plain text: every line is something the agent said. */
 const parseText = (/** @type {string} */ line) => (line.trim() === "" ? [] : [{ type: /** @type {const} */ ("text"), text: line.replace(/\s+$/, "") }]);
 
+/**
+ * The permission rule that lets a refused call through, in Claude Code's
+ * grammar: the exact command for Bash, the domain for WebFetch, the tool's
+ * name otherwise. An exact command, not a prefix: approving `npm test` does
+ * not approve `npm publish`.
+ * @param {unknown} tool
+ * @param {any} input
+ */
+export function permissionRule(tool, input) {
+  const name = typeof tool === "string" && tool.trim() !== "" ? tool.trim() : "";
+  if (!name) return "";
+  if (name === "Bash" && typeof input?.command === "string" && input.command.trim() !== "") return `Bash(${input.command.trim()})`;
+  if (name === "WebFetch" && typeof input?.url === "string") {
+    try {
+      return `WebFetch(domain:${new URL(input.url).hostname})`;
+    } catch {
+      return name;
+    }
+  }
+  return name;
+}
+
 /** @type {AgentSpec[]} */
 export const AGENTS = [
   { id: "claude", label: "Claude Code", bins: ["claude"], exercised: true, stdin: true,
@@ -151,9 +180,12 @@ export const AGENTS = [
     // typed is ever an argument. Edits are accepted and `doctrina` may run —
     // the cycle needs both; every other command still asks, which in print
     // mode means it is refused and reported.
-    args: (_prompt, { session, extra }) => ["-p", "--output-format", "stream-json", "--verbose",
-      "--permission-mode", "acceptEdits", "--allowedTools", "Bash(doctrina:*)",
+    // A call the person approved from the console (/allow) is one more
+    // allowed rule — never a mode that skips the approvals (change 0265).
+    args: (_prompt, { session, extra, allowed = [] }) => ["-p", "--output-format", "stream-json", "--verbose",
+      "--permission-mode", "acceptEdits", "--allowedTools", "Bash(doctrina:*)", ...allowed,
       ...(session ? ["--resume", session] : []), ...extra],
+    allows: true,
     parse: parseStreamJson },
   { id: "cursor", label: "Cursor", bins: ["cursor-agent", "agent"], exercised: false, stdin: false,
     about: "the agent of the Cursor IDE",
@@ -166,7 +198,8 @@ export const AGENTS = [
     model: ["--model={model}"], models: [], listing: "`/model` inside `copilot`",
     // Its programmatic mode documents no session to resume: each request
     // starts a conversation. It may write files and run `doctrina`.
-    args: (prompt, { extra }) => ["-p", prompt, "-s", "--allow-tool=write, shell(doctrina:*)", ...extra],
+    args: (prompt, { extra, allowed = [] }) => ["-p", prompt, "-s", `--allow-tool=${["write", "shell(doctrina:*)", ...allowed].join(", ")}`, ...extra],
+    allows: true,
     parse: parseText },
   { id: "codex", label: "Codex", bins: ["codex"], exercised: false, stdin: false,
     about: "also what the Codex extension for VS Code runs",
@@ -295,7 +328,7 @@ export function agentCatalog({ env = process.env, cwd = process.cwd(), platform 
     // only where Cursor is in use.
     const bins = spec.id === "cursor" && !(inCursor || hasCursor) ? spec.bins.filter((b) => b !== "agent") : spec.bins;
     const file = bins.map((b) => (/[\\/]/.test(b) ? (isFile(b) ? b : null) : findOnPath(b, env, platform))).find(Boolean) ?? null;
-    return { id: spec.id, label: spec.label, file, bins: spec.bins, exercised: spec.exercised, about: spec.about, models: spec.models, listing: spec.listing, takesModel: spec.model !== null, custom: spec.custom === true };
+    return { id: spec.id, label: spec.label, file, bins: spec.bins, exercised: spec.exercised, about: spec.about, models: spec.models, listing: spec.listing, takesModel: spec.model !== null, custom: spec.custom === true, allows: spec.allows === true };
   });
   const rank = (/** @type {{ id: string, file: string | null }} */ a) => {
     if (!a.file) return 9;
@@ -351,15 +384,15 @@ export function splitArgs(text) {
  * write to its stdin. `refused` says why it cannot be started safely.
  * @param {{ id: string, file: string }} agent
  * @param {string} prompt
- * @param {{ session?: string | null, model?: string | null, env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [opts]
+ * @param {{ session?: string | null, model?: string | null, allowed?: string[], env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [opts]
  */
-export function agentInvocation(agent, prompt, { session = null, model = null, env = process.env, platform = process.platform } = {}) {
+export function agentInvocation(agent, prompt, { session = null, model = null, allowed = [], env = process.env, platform = process.platform } = {}) {
   const spec = agentById(agent.id, env);
   if (!spec) return { refused: `unknown agent "${agent.id}"`, file: "", args: /** @type {string[]} */ ([]), stdin: null, shell: false };
   // The model the person chose, the way this agent names one; then their own flags.
   const chosen = model && spec.model ? spec.model.map((x) => x.replaceAll("{model}", model)) : [];
   const extra = [...chosen, ...splitArgs(env.DOCTRINA_AGENT_ARGS)];
-  const args = spec.args(prompt, { session, extra });
+  const args = spec.args(prompt, { session, extra, allowed: spec.allows ? allowed : [] });
   // A .cmd launcher only runs through cmd.exe, which would read a prompt as
   // commands. With the prompt on stdin nothing typed reaches it.
   const shim = platform === "win32" && /\.(cmd|bat)$/i.test(agent.file);

@@ -275,3 +275,4 @@ One line per archived change, newest last. Appended by
 - 2026-11-13 — 0262-release-com-versao-retida-pelo-npm — release com versao retida pelo npm
 - 2026-11-13 — 0263-release-0-22-1 — Release 0.22.1
 - 2026-11-30 — 0264-console-audit-fixes — Console audit fixes (specs: console MODIFIED, workspace MODIFIED)
+- 2026-11-30 — 0265-console-usability-scroll-approvals-flags — Console usability: scroll, approvals, flags (specs: console MODIFIED)

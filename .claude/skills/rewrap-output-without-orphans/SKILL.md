@@ -46,5 +46,5 @@ its column.
 - `for (const line of output) wrap(line)` — each line alone.
 - Joining every line into one paragraph: tables, lists and commands lose
   their shape. Only a line that will wrap anyway takes the next one in.
-- Shortening the CLI's own texts to fit the console: the console is one
-  reader among several; fix the wrapper.
+- Shortening the CLI's own texts to fit the console: agents and a plain
+  terminal read the same text at its own width; fix the wrapper.
