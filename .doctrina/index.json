@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -4701,6 +4701,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0270-the-console-trusts-a-folder-for-cursor-when-the",
+        "title": "The console trusts a folder for Cursor when the person approves",
+        "path": ".doctrina/changes/archive/2026-11-30-0270-the-console-trusts-a-folder-for-cursor-when-the",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
       }
     ],
     "skills": [

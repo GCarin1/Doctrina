@@ -49,6 +49,25 @@ approvals, is forbidden by the console spec.
    grep for `dangerously`, `bypassPermissions`, `--yolo`,
    `skip-permissions`.
 
+## A refusal that is not a call: Cursor's Workspace Trust (change 0270)
+
+`cursor-agent -p` in a folder it has not trusted runs nothing: it prints
+the folder, "Pass --trust, --yolo, or -f if you trust this directory" and
+exits 1. The console showed that advice and "Cursor exited 1", and the
+person had no answer to give.
+
+1. Recognise the refusal in the agent's own words (`parseCursor`, and
+   stderr in `agentExit`) and turn it into the rule `trust`.
+2. An agent that takes a fixed set of approvals lists them:
+   `allows: ["trust"]`. `args` gets only those (`--trust`), and
+   `/allow <rule>` for anything else names the agent's own settings.
+3. The request it refused never started, so there is no session to
+   resume: `/allow 1` asks the same request again.
+4. Of the three flags it advises, pass only the one that answers the
+   question asked. `--yolo` and `-f` approve every command — the fake
+   agent in `test/o-console-confia-a-pasta-para-o-cursor.test.js` fails
+   the test if it ever sees them.
+
 ## Anti-patterns
 
 - A refusal shown with no way to act on it from where the person is.
@@ -58,3 +77,5 @@ approvals, is forbidden by the console spec.
   console never writes an agent's settings into the project.
 - Shipping an agent "from its documentation" without ever seeing what
   its refusals look like: run it once for real (`--real-agent`).
+- Following an agent's own advice to pass `--yolo`/`-f` because it is the
+  shortest way past a refusal.

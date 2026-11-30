@@ -219,7 +219,13 @@ own, `/allow` lists them and `/allow clear` forgets them. An approved rule
 is an exact command, kept per directory in `$DOCTRINA_HOME/console.json`
 and passed as one more allowed rule (Claude Code's `--allowedTools`,
 Copilot's `--allow-tool`); nothing is written into the project, and no
-flag that skips the approvals is ever passed.
+flag that skips the approvals is ever passed. Cursor asks one thing
+before it runs in a folder: whether you trust it. In print mode it exits
+with "Pass --trust, --yolo, or -f"; the console shows
+`refused  1  trust this folder (--trust)`, and `/allow 1` trusts the
+folder — kept for this directory, passed as Cursor's `--trust` — and asks
+the request again. `--yolo` and `-f`, which run every command unasked, are
+never passed; Cursor's commands are approved in its own settings.
 
 **On Windows.** Agents installed with npm, and Cursor's agent, are `.cmd`
 launchers. The console reads the launcher and starts what it names — node

@@ -19,7 +19,7 @@ import { splitArgs } from "./agent-bridge.js";
 /** @typedef {{ id: string, name: string, role: string, agent: string | null, model: string | null, busy: boolean, listening: boolean }} PeerView */
 /** @typedef {{ id: string, from: { id: string, name: string }, text: string }} PeerRequest */
 /** @typedef {{ name: string, summary: string, local: boolean, immediate: boolean }} PaletteCommand */
-/** @typedef {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean, allows?: boolean }} CatalogAgent */
+/** @typedef {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean, allows?: boolean | string[] }} CatalogAgent */
 /** @typedef {{ kind: "slash" | "mention" | "flag", items: { value: string, label: string, immediate: boolean }[], from: number }} Palette */
 /**
  * @typedef {{ type: "run", argv: string[], label: string }
@@ -384,7 +384,8 @@ const refusal = (/** @type {PeerRequest} */ req, /** @type {string} */ reason) =
 function allow(s, args) {
   const agent = s.catalog.find((a) => a.id === s.agent) ?? null;
   if (!agent) return { state: say(s, "note", "No agent is selected — /agent <name> picks one."), effects: [] };
-  if (!agent.allows) return { state: say(s, "note", `${agent.label} takes no approvals from the console: allow a call in its own settings, or in DOCTRINA_AGENT_ARGS.`), effects: [] };
+  const only = Array.isArray(agent.allows) && agent.allows.length > 0 ? agent.allows : null;
+  if (!agent.allows || (Array.isArray(agent.allows) && !only)) return { state: say(s, "note", `${agent.label} takes no approvals from the console: allow a call in its own settings, or in DOCTRINA_AGENT_ARGS.`), effects: [] };
   const kept = s.allowed[agent.id] ?? [];
   const word = args.join(" ").trim();
   if (word === "") {
@@ -393,11 +394,13 @@ function allow(s, args) {
       out = say(out, "note", "Refused in the last turn:");
       for (const [i, r] of s.refused.entries()) out = say(out, "note", `  ${i + 1}  ${r}`);
     } else out = say(out, "note", "Nothing was refused in the last turn.");
-    out = say(out, "note", kept.length > 0 ? `Approved here for ${agent.label}: ${kept.join(" · ")}` : `Nothing is approved here for ${agent.label} beyond editing files and running doctrina.`);
-    return { state: say(out, "note", "/allow <n> or /allow all approves a refused call · /allow <rule> adds one, e.g. /allow Bash(npm test) · /allow clear forgets them"), effects: [] };
+    out = say(out, "note", kept.length > 0 ? `Approved here for ${agent.label}: ${kept.map(ruleLabel).join(" · ")}` : (only ? `Nothing is approved here for ${agent.label}.` : `Nothing is approved here for ${agent.label} beyond editing files and running doctrina.`));
+    return { state: say(out, "note", only
+      ? `/allow ${only.join(" · /allow ")} — all ${agent.label} takes from the console; its commands are approved in its own settings · /allow clear forgets it`
+      : "/allow <n> or /allow all approves a refused call · /allow <rule> adds one, e.g. /allow Bash(npm test) · /allow clear forgets them"), effects: [] };
   }
   if (word === "clear") {
-    return { state: say({ ...s, allowed: { ...s.allowed, [agent.id]: [] } }, "note", `${agent.label} is back to editing files and running doctrina`), effects: [{ type: "save" }] };
+    return { state: say({ ...s, allowed: { ...s.allowed, [agent.id]: [] } }, "note", only ? `nothing is approved here for ${agent.label} any more` : `${agent.label} is back to editing files and running doctrina`), effects: [{ type: "save" }] };
   }
   /** @type {string[]} */
   let picked;
@@ -408,11 +411,20 @@ function allow(s, args) {
     picked = args.map((a) => s.refused[Number(a) - 1]);
   } else picked = [word];
   if (picked.length === 0) return { state: say(s, "note", "Nothing was refused in the last turn."), effects: [] };
+  const foreign = only ? picked.filter((r) => !only.includes(r)) : [];
+  if (foreign.length > 0) return { state: say(s, "note", `${agent.label} takes only ${only?.map((r) => `/allow ${r}`).join(" · ")} from the console — ${foreign.join(", ")} is approved in its own settings.`), effects: [] };
   const allowed = { ...s.allowed, [agent.id]: [...new Set([...kept, ...picked])] };
   const refused = s.refused.filter((r) => !picked.includes(r));
-  let out = say({ ...s, allowed, refused }, "note", `approved for ${agent.label} here: ${picked.join(" · ")}`);
+  let out = say({ ...s, allowed, refused }, "note", `approved for ${agent.label} here: ${picked.map(ruleLabel).join(" · ")}`);
   // A refusal of the last turn is approved: the agent hears it and goes on.
   if (word === "all" || args.every((a) => /^\d+$/.test(a))) {
+    // A folder trusted after Cursor refused it: the request it refused is
+    // sent again — it never started, so there is no conversation to resume.
+    const request = picked.includes(TRUST_RULE) ? lastRequest(s) : "";
+    if (request) {
+      out = { ...out, busy: { kind: "agent", label: agent.label, since: Date.now() }, lastText: "", lastTurn: null };
+      return { state: say(out, "note", `asking ${agent.label} again: ${request.length > 60 ? `${request.slice(0, 59)}…` : request}`), effects: [{ type: "save" }, { type: "ask", prompt: request }] };
+    }
     if (s.session) {
       const prompt = `The person approved in the console what you were refused: ${picked.join(", ")}. Run it now and carry on with the request.`;
       out = { ...out, busy: { kind: "agent", label: agent.label, since: Date.now() }, lastText: "", lastTurn: null };
@@ -421,6 +433,47 @@ function allow(s, args) {
     out = say(out, "note", "it applies from the next request");
   }
   return { state: out, effects: [{ type: "save" }] };
+}
+
+/** Cursor's Workspace Trust, as `/allow` names it (change 0270). */
+const TRUST_RULE = "trust";
+
+/** A rule as a person reads it in the conversation. */
+const ruleLabel = (/** @type {string} */ r) => (r === TRUST_RULE ? "trust this folder (--trust)" : r);
+
+/** Whether the agent takes these rules from the console. */
+function takesRules(/** @type {CatalogAgent | undefined} */ agent, /** @type {string[]} */ rules) {
+  if (!agent || rules.length === 0) return false;
+  if (Array.isArray(agent.allows)) return rules.every((r) => /** @type {string[]} */ (agent.allows).includes(r));
+  return agent.allows === true;
+}
+
+/** The last request a person typed for the agent, not a command. */
+function lastRequest(/** @type {State} */ s) {
+  for (let i = s.transcript.length - 1; i >= 0; i--) {
+    const e = s.transcript[i];
+    if (e.kind === "user" && !e.text.trim().startsWith("/")) return e.text.trim();
+  }
+  return "";
+}
+
+/**
+ * The numbered list of refused rules and how to approve them.
+ * @param {State} s
+ * @param {string[]} rules
+ * @returns {State}
+ */
+function listRefused(s, rules) {
+  /** @type {State} */
+  let out = { ...s, refused: rules };
+  for (const [i, r] of rules.slice(0, 9).entries()) {
+    const label = ruleLabel(r);
+    out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${i + 1}  ${label.length > 70 ? `${label.slice(0, 69)}…` : label}` }] };
+  }
+  const how = rules.length === 1 && rules[0] === TRUST_RULE
+    ? "/allow 1 trusts this folder for the agent and asks again — kept for this directory. Never --yolo or -f: those run every command unasked."
+    : `/allow ${rules.length === 1 ? "1" : "<n>"}${rules.length > 1 ? " or /allow all" : ""} approves it and the agent goes on — kept for this directory.`;
+  return { ...out, transcript: [...out.transcript, { kind: "note", text: how }] };
 }
 
 /** `/peers`: who else is in the room. */
@@ -730,11 +783,12 @@ export function agentEvent(s, ev) {
     case "result": {
       const secs = ev.ms !== null ? `${(ev.ms / 1000).toFixed(1)}s` : (s.busy ? `${((Date.now() - s.busy.since) / 1000).toFixed(1)}s` : "");
       const turns = ev.turns !== null ? `${ev.turns} turn${ev.turns === 1 ? "" : "s"}` : "";
+      /** @type {State} */
       let out = { ...s, busy: null, notice: "" };
       // The calls it was refused become numbered rules a person approves
       // here with /allow, where the agent takes them (change 0265).
       const rules = ev.rules ?? [];
-      const takes = s.catalog.find((a) => a.id === s.agent)?.allows === true && rules.length > 0;
+      const takes = takesRules(s.catalog.find((a) => a.id === s.agent), rules);
       out = { ...out, refused: takes ? rules : [] };
       // What the agent was refused, each on one line, and whose rule it is.
       if (!takes) {
@@ -742,10 +796,8 @@ export function agentEvent(s, ev) {
           out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${d.length > 72 ? `${d.slice(0, 71)}…` : d}` }] };
         }
       }
-      if (takes) {
-        for (const [i, r] of rules.slice(0, 9).entries()) out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${i + 1}  ${r.length > 70 ? `${r.slice(0, 69)}…` : r}` }] };
-        out = { ...out, transcript: [...out.transcript, { kind: "note", text: `/allow ${rules.length === 1 ? "1" : "<n>"}${rules.length > 1 ? " or /allow all" : ""} approves it and the agent goes on — kept for this directory.` }] };
-      } else if (ev.denials.length > 0) {
+      if (takes) out = listRefused(out, rules);
+      else if (ev.denials.length > 0) {
         const more = ev.denials.length > 4 ? ` (and ${ev.denials.length - 4} more)` : "";
         out = { ...out, transcript: [...out.transcript, { kind: "note", text: `The agent runs only what its own settings allow${more} — add a rule there, or flags in DOCTRINA_AGENT_ARGS.` }] };
       }
@@ -765,10 +817,15 @@ export function agentExit(s, code, signal, stderr) {
   let out = { ...s, busy: null, notice: "", lastTurn: { ok: code === 0 && !signal, detail: signal ? `interrupted · ${secs}` : (code === 0 ? secs : `exited ${code} · ${secs}`) } };
   if (signal) return { ...out, transcript: [...out.transcript, { kind: "fail", text: `interrupted · ${secs}` }] };
   if (code !== 0) {
-    for (const l of String(stderr).split("\n").map((x) => x.trim()).filter(Boolean).slice(-4)) {
+    const lines = String(stderr).split("\n").map((x) => x.trim()).filter(Boolean);
+    // Cursor's refusal of an untrusted folder, said on stderr: the same
+    // approval as on stdout, never its --yolo advice (change 0270).
+    const trust = /\bPass --trust\b|Workspace Trust Required/i.test(String(stderr)) && takesRules(s.catalog.find((a) => a.id === s.agent), [TRUST_RULE]);
+    for (const l of lines.filter((x) => !(trust && /--yolo|\b-f\b/.test(x))).slice(-4)) {
       out = { ...out, transcript: [...out.transcript, { kind: "err", text: l }] };
     }
-    return { ...out, transcript: [...out.transcript, { kind: "fail", text: `${s.busy.label} exited ${code} · ${secs}` }] };
+    out = { ...out, transcript: [...out.transcript, { kind: "fail", text: `${s.busy.label} exited ${code} · ${secs}` }] };
+    return trust ? listRefused(out, [TRUST_RULE]) : out;
   }
   return { ...out, transcript: [...out.transcript, { kind: "ok", text: secs }] };
 }
