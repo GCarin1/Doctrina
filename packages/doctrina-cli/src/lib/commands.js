@@ -582,6 +582,10 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.2": [
+    "Started from the console, a call you are refused is listed for the person to approve with `/allow`: say which command you need and stop, instead of trying alternatives; the `doctrina` on your PATH there is the console's own.",
+    "At a workspace root a command that needs a project says so and names `doctrina delivery new`: do one repository's work in that repository (`cd <repository>`), never `doctrina init` at the root.",
+  ],
   // 0.22.1 fixes the release workflow, the typecheck toolchain and a lost
   // index entry under parallel `work`: nothing an agent does differently.
   "0.22.1": [],

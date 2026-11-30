@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.1",
+  "framework_version": "0.22.2",
   "last_updated": "2026-11-30",
   "artifacts": {
     "product": {
@@ -671,7 +671,16 @@
         "summary": "Consoles opened for the same work share a room: the workspace when the"
       }
     ],
-    "changes": [],
+    "changes": [
+      {
+        "id": "0268-release-0-22-2",
+        "title": "Release 0.22.2",
+        "path": ".doctrina/changes/0268-release-0-22-2",
+        "status": "applied",
+        "opened": "2026-11-30",
+        "lane": "product (uncertain) — opened as chore"
+      }
+    ],
     "changes_archive": [
       {
         "id": "0001-review-followups",

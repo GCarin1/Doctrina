@@ -64,8 +64,8 @@ under 110 columns, `DOCTRINA_AGENT=none`, `npx doctrina-cli`.
    once?), two consoles in one directory (does one wipe what the other
    saved?), and a sentence in the person's own words that looks like the
    console's syntax ("doctrina me ajude…", a line starting with `-`).
-   Each new syntax the console accepts is checked against the requests it
-   could swallow.
+   Each new syntax the console accepts is checked against the requests that
+   look like it.
 
 ## Anti-patterns
 

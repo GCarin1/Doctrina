@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.2] — 2026-11-30
+
 ### Added
 
 - `/allow` in the console: a call the agent was refused is listed numbered
