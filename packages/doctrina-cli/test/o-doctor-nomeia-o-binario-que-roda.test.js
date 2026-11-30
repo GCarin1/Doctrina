@@ -71,7 +71,7 @@ test("doctor says which install runs, and names another one ahead on the PATH", 
     // An adapter whose hooks call `doctrina` by name, and nothing on the PATH to answer.
     mkdirSync(path.join(dir, ".cursor"), { recursive: true });
     writeFileSync(path.join(dir, ".cursor", "hooks.json"), '{"version":1,"hooks":{"sessionStart":[{"command":"doctrina prime --hook cursor"}]}}');
-    assert.match(run(path.join(root, "empty")), /warn {2}cli .* no `doctrina` is on the PATH — this project's agent hooks call it by name/);
+    assert.match(run(path.join(root, "empty")), /warn {2}cli .*runs `doctrina` by name, and no doctrina is on the PATH — the hook does nothing/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

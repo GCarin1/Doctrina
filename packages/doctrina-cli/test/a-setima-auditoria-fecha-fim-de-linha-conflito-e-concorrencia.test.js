@@ -94,7 +94,7 @@ test("a CRLF project validates as its LF twin, and a cycle leaves no mixed endin
     s.run(dir, ["decision", "new", "Codes are base62"]);
     writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e 0" }] }));
     const spec = path.join(dir, ".doctrina", "specs", "links", "spec.md");
-    writeFileSync(spec, readFileSync(spec, "utf8").replace(/^1\. .*$/m, "1. [verified] It exists — verified by `.doctrina/verify.json`."));
+    writeFileSync(spec, readFileSync(spec, "utf8").replace(/^1\. .*$/m, "1. [inspected] It exists — verified by `.doctrina/verify.json`."));
     s.run(dir, ["index", "rebuild"]);
     const before = s.run(dir, ["validate"]).out;
     for (const rel of ["AGENTS.md", ".doctrina/specs/links/spec.md", ".doctrina/product.md", ".doctrina/decisions/0001-codes-are-base62.md"]) crlf(path.join(dir, rel));
@@ -110,7 +110,7 @@ test("a CRLF project validates as its LF twin, and a cycle leaves no mixed endin
     for (const f of [proposal, tasks]) crlf(f);
     s.run(dir, ["change", "delta", "0001-create", "links", "--bump", "minor", "--requirement", "event: When a URL is posted, the system shall answer a code."]);
     crlf(path.join(change, "specs", "links", "delta.md"));
-    s.run(dir, ["change", "delta", "0001-create", "links", "--criterion", "[verified] A URL answers a code — verified by `.doctrina/verify.json`."]);
+    s.run(dir, ["change", "delta", "0001-create", "links", "--criterion", "[inspected] A URL answers a code — verified by `.doctrina/verify.json`."]);
     assert.equal(endings(path.join(change, "specs", "links", "delta.md")).lf, 0, "ops added to a CRLF delta are CRLF");
     assert.doesNotMatch(s.run(dir, ["change", "check", "0001-create", "--verbose"]).out, /^-# Spec — links/m, "the preview is a diff of what changes, not of every line");
     s.run(dir, ["change", "tick", "0001-create", "--all"]);

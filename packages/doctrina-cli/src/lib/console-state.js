@@ -1,6 +1,7 @@
 // @ts-check
 import path from "node:path";
-import { isDir } from "./fs-ops.js";
+import { isDir, isFile, read } from "./fs-ops.js";
+import { lastRun, verifyFingerprint } from "./verify-cache.js";
 import * as idx from "./index-json.js";
 import { collectSnapshot } from "./snapshot.js";
 import { invocation } from "./actions.js";
@@ -57,6 +58,32 @@ function blank(kind) {
 }
 
 /**
+ * The verify gate: how its last run went, not how many checks there are.
+ * It read "✓ 3 checks" with every check failing (change 0269). Now: the
+ * last run's result, "changed since" when the code it ran on has moved,
+ * and "not run" when it never ran in this checkout.
+ * @param {string} cwd
+ * @param {{ configured: boolean, invalid: boolean, checks: number }} verify
+ * @returns {Gate}
+ */
+export function verifyGate(cwd, verify) {
+  if (!verify.configured) return { id: "verify", state: "off", text: "not set" };
+  if (verify.invalid) return { id: "verify", state: "fail", text: "invalid" };
+  const last = lastRun(cwd);
+  if (!last) return { id: "verify", state: "off", text: `not run · ${verify.checks} check${verify.checks === 1 ? "" : "s"}` };
+  const config = path.join(cwd, ".doctrina", "verify.json");
+  const now = last.fingerprint && isFile(config) ? verifyFingerprint(cwd, read(config)) : null;
+  const stale = last.fingerprint !== null && now !== null && now !== last.fingerprint;
+  if (!last.ok) {
+    const failed = last.failed.length > 0 ? last.failed.join(", ") : `${last.total - last.passed} of ${last.total}`;
+    return { id: "verify", state: "fail", text: `failed: ${failed}${stale ? " · changed since" : ""}` };
+  }
+  return stale
+    ? { id: "verify", state: "warn", text: `${last.passed}/${last.total} · changed since` }
+    : { id: "verify", state: "ok", text: `${last.passed}/${last.total}` };
+}
+
+/**
  * The panel's state for the directory the console runs in.
  * @param {string} cwd
  * @returns {ConsoleState}
@@ -84,11 +111,7 @@ export function consoleState(cwd) {
     s.trace.anchors === 0
       ? { id: "trace", state: "off", text: "no anchors" }
       : { id: "trace", state: s.trace.realized === s.trace.anchors ? "ok" : "warn", text: `${s.trace.realized}/${s.trace.anchors}` },
-    !s.verify.configured
-      ? { id: "verify", state: "off", text: "not set" }
-      : (s.verify.invalid
-        ? { id: "verify", state: "fail", text: "invalid" }
-        : { id: "verify", state: "ok", text: `${s.verify.checks} check${s.verify.checks === 1 ? "" : "s"}` }),
+    verifyGate(cwd, s.verify),
   ];
   out.counts = { specs: s.specs.total, decisions: s.decisions.total, skills: s.skills, closed: s.archive.length };
   out.open = s.openChanges.map((ch) => ({

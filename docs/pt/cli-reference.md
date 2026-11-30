@@ -208,7 +208,45 @@ projeto. `DOCTRINA_AGENT=<nome>` fixa um (`none` desliga) e
 Doctrina nunca passa uma flag que pule as aprovações de um agente: uma
 chamada que o agente não pode fazer é recusada pelo agente e relatada na
 conversa. Sem agente encontrado, um pedido não tem para onde ir e o
-console diz isso; todo `/comando` continua funcionando.
+console diz por quê — nenhum escolhido, todos desligados por
+`DOCTRINA_AGENT` com um instalado, ou nenhum no PATH; todo `/comando`
+continua funcionando. O agente roda o próprio `doctrina` do console: um
+lançador do CLI que abriu o console vai primeiro no PATH do agente
+(`$DOCTRINA_HOME/console-bin/`), então `npx doctrina-cli ui` ou uma cópia
+antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão.
+
+**Aprovar uma chamada.** Um agente iniciado pelo console roda no modo não
+interativo, em que não pode perguntar: uma chamada que as configurações
+dele não permitem é recusada. O console lista as chamadas recusadas
+numeradas, como regras de permissão — `refused  1  Bash(npm test)` — e
+`/allow 1` (ou `/allow all`) aprova: o agente fica sabendo o que foi
+aprovado e continua na mesma conversa. `/allow Bash(npm run lint)`
+acrescenta uma regra sua, `/allow` lista as regras e `/allow clear` as
+esquece. Uma regra aprovada é um comando exato, guardado por diretório em
+`$DOCTRINA_HOME/console.json` e passado como mais uma regra permitida
+(`--allowedTools` do Claude Code, `--allow-tool` do Copilot); nada é
+escrito no projeto, e nenhuma flag que pule as aprovações é passada.
+
+**No Windows.** Agentes instalados pelo npm, e o agente do Cursor, são
+lançadores `.cmd`. O console lê o lançador e inicia o que ele aponta — o
+node e o script, ou um `.exe` — diretamente, então um pedido, um modelo ou
+uma regra aprovada chega ao agente como foi digitado; só um lançador que
+ele não consegue ler passa pelo cmd.exe, com cada argumento escapado. O
+script sem extensão que o npm deixa ao lado de `claude.cmd` (feito para o
+Git Bash) nunca é tomado pelo agente, esc encerra a árvore inteira de
+processos do agente, e o `doctrina` do agente existe como `.cmd` e como
+script para o Git Bash, onde o Claude Code roda seus comandos. Lá a roda do
+mouse chega como uma rajada de setas: uma rajada rola, uma seta sozinha
+continua sendo o histórico.
+
+**Rolagem, flags, comandos como no terminal.** A roda do mouse rola a
+conversa (pgup e pgdn também); shift — ⌥ no macOS — e arrastar selecionam
+texto. Depois de um comando, uma palavra que começa com `-` lista as flags
+dele como o próprio `--help` as nomeia; tab completa. Uma linha digitada
+como no terminal — `doctrina status --json`, `--version`, `--help` — roda
+como o comando em vez de ir para o agente; quando a palavra depois de
+`doctrina` não é um comando nem uma flag ("doctrina me ajude com o
+login"), a linha é um pedido.
 
 **O modelo.** O `/model` mostra o que o agente em uso roda — o nome que
 você escolheu, ou o padrão dele e o modelo que ele relatou — os nomes que
@@ -640,10 +678,17 @@ de campo). Sem nenhuma flag de edição, sai com código 2.
 Os dois cabeçalhos e a marca do critério têm um **domínio**, imposto em
 toda porta: `Status` é `draft | active | deprecated`, `Implementation` é
 a escada de quatro degraus acima, e a marca de um critério é
-`[verified]`, `[unverified]`, `[orchestration]` ou `[property]`. O `spec set`, o bloco
+`[verified]`, `[unverified]`, `[orchestration]`, `[property]` ou `[inspected]`. O `spec set`, o bloco
 `ops` de um delta e o `validate` leem a mesma lista, então `--status
 bogus` é recusado com a spec intocada, e um valor digitado à mão fora da
-lista é um erro do `validate`, não um estado que o `prime` reporta. Uma
+lista é um erro do `validate`, não um estado que o `prime` reporta.
+`[verified]` (e `[property]`) afirma um teste: o `coverage` o conta como
+provado só por um arquivo de teste, um arquivo que uma verificação do
+verify executa, ou uma verificação que ele nomeia (`verify:<check>`); um
+provado por qualquer outro arquivo é apontado como *verified by no test*,
+e o `coverage --strict` falha. Quando ler o arquivo É a prova — um
+manifesto de pacote, um modelo, uma página de docs — marque o critério
+`[inspected]`: ele é coberto, e contado à parte. Uma
 nota depois da palavra continua válida (`planned — adiado, ver ADR
 0007`): só a palavra é verificada.
 

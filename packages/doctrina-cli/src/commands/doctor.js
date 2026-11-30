@@ -24,6 +24,7 @@ import { installsOnPath, runningPackageDir } from "../lib/install.js";
 import { missingAttributes, configuredDriver } from "../lib/merge-setup.js";
 import { isRepo } from "../lib/git.js";
 import { shadowRootOf } from "../lib/workspace.js";
+import { hookRunnerProblem } from "../lib/adapters.js";
 
 // How many never-invoked operations the usage row names before pointing at
 // `metrics --commands` for the rest. The spec states this number, so it is
@@ -329,6 +330,8 @@ export async function run(_positional, _flags) {
       const here = runningPackageDir();
       const others = installs.filter((i) => !i.running);
       const label = (/** @type {{ bin: string, version: string | null }} */ i) => `${i.bin} (${i.version ?? "version unknown"})`;
+      // Whether this project's agent hooks would run Doctrina here (change 0269).
+      const hookProblem = hookRunnerProblem(projectRoot, () => first !== undefined);
       if (first && !first.running) {
         row("warn", "cli", `${version} is running from ${here}, but \`doctrina\` on the PATH is ${label(first)} — the hooks and every bare \`doctrina\` run that one`,
           `remove or update the other install (npm uninstall -g doctrina-cli under the Node that owns it), or put this one first on the PATH`);
@@ -337,9 +340,8 @@ export async function run(_positional, _flags) {
         row("warn", "cli", `${version} at ${first.bin}; ${others.length} more on the PATH: ${others.map(label).join(", ")}`,
           "remove the copies you do not use — a shell whose PATH orders them differently runs another version");
         warningsTotal += 1;
-      } else if (!first && callsDoctrinaByName(projectRoot)) {
-        row("warn", "cli", `${version} is running from ${here}, and no \`doctrina\` is on the PATH — this project's agent hooks call it by name`,
-          "npm install -g doctrina-cli   (or add its bin directory to the PATH)");
+      } else if (hookProblem) {
+        row("warn", "cli", hookProblem, `doctrina adapter --agent <name>   (rewrites the hooks for how doctrina is installed here)`);
         warningsTotal += 1;
       } else {
         row("ok", "cli", first ? `${version} at ${first.bin} — the only one on the PATH` : `${version}, run from ${here} (no \`doctrina\` on the PATH)`);
@@ -419,14 +421,6 @@ export async function run(_positional, _flags) {
   }
   console.log(c.green("ok") + " every diagnostic is green — `doctrina verify` remains the build gate to execute");
   return 0;
-}
-
-/** Does an agent hook in this project call `doctrina` by its bare name? */
-function callsDoctrinaByName(projectRoot) {
-  return [".cursor/hooks.json", ".claude/settings.json"].some((rel) => {
-    const file = path.join(projectRoot, rel);
-    return isFile(file) && /"(command)":\s*"doctrina /.test(read(file));
-  });
 }
 
 export const help = `

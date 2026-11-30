@@ -201,7 +201,45 @@ disables it) and `DOCTRINA_AGENT_ARGS` adds flags of your own to its
 command line. Doctrina never passes a flag that skips an agent's
 approvals: a call the agent may not make is refused by the agent and
 reported in the conversation. With no agent found, a request has nowhere
-to go and the console says so; every `/command` still works.
+to go and the console says why — none selected, all switched off by
+`DOCTRINA_AGENT` while one is installed, or none on PATH; every `/command`
+still works. The agent runs the console's own `doctrina`: a launcher for
+the CLI that opened the console goes first on the agent's PATH
+(`$DOCTRINA_HOME/console-bin/`), so `npx doctrina-cli ui` or an older copy
+on PATH never leaves the agent without a `doctrina`, or with another
+version.
+
+**Approving a call.** An agent started from the console runs in its
+non-interactive mode, where it cannot ask: a call its settings do not
+allow is refused. The console lists the refused calls numbered, as
+permission rules — `refused  1  Bash(npm test)` — and `/allow 1` (or
+`/allow all`) approves it: the agent is told what was approved and goes on
+in the same conversation. `/allow Bash(npm run lint)` adds a rule of your
+own, `/allow` lists them and `/allow clear` forgets them. An approved rule
+is an exact command, kept per directory in `$DOCTRINA_HOME/console.json`
+and passed as one more allowed rule (Claude Code's `--allowedTools`,
+Copilot's `--allow-tool`); nothing is written into the project, and no
+flag that skips the approvals is ever passed.
+
+**On Windows.** Agents installed with npm, and Cursor's agent, are `.cmd`
+launchers. The console reads the launcher and starts what it names — node
+and its script, or an `.exe` — directly, so a request, a model or an
+approved rule reaches the agent as typed; only a launcher it cannot read
+goes through cmd.exe, every argument escaped. npm's extensionless script
+beside `claude.cmd` (meant for Git Bash) is never taken for the agent, esc
+ends the agent's whole process tree, and the agent's `doctrina` exists both
+as a `.cmd` and as a script for the Git Bash that Claude Code runs its
+commands in. The wheel arrives as a burst of arrows there: a burst scrolls,
+one arrow is still the input history.
+
+**Scrolling, flags, commands as in the terminal.** The mouse wheel scrolls
+the conversation (pgup and pgdn too); shift — ⌥ on macOS — and a drag
+select text. After a command, a word starting with `-` lists that
+command's flags as its own `--help` names them; tab completes one. A line
+typed as in the terminal — `doctrina status --json`, `--version`,
+`--help` — runs as the command instead of going to the agent; when the
+word after `doctrina` is neither a command nor a flag ("doctrina, help me
+with the login"), the line is a request.
 
 **The model.** `/model` shows what the agent in use runs — the name you
 chose, or its own default and the model it reported — the names it is
@@ -624,10 +662,16 @@ papercut). With no edit flag it exits 2.
 The two headers and the criterion mark have a **domain**, enforced at
 every door: `Status` is `draft | active | deprecated`, `Implementation`
 is the four-rung ladder above, and a criterion mark is `[verified]`,
-`[unverified]`, `[orchestration]` or `[property]`. `spec set`, a delta's `ops` block
+`[unverified]`, `[orchestration]`, `[property]` or `[inspected]`. `spec set`, a delta's `ops` block
 and `validate` read the same list, so `--status bogus` is refused with
 the spec untouched, and a value typed by hand outside the list is a
-`validate` error rather than a state `prime` reports. A note after the
+`validate` error rather than a state `prime` reports. `[verified]` (and
+`[property]`) claims a test: `coverage` counts it proven only by a test
+file, a file a verify check runs, or a verify check it names
+(`verify:<check>`); one proven by any other file is reported as *verified
+by no test*, and `coverage --strict` fails. When reading the file IS the
+proof — a package manifest, a template, a page of docs — mark the
+criterion `[inspected]`: it is covered, and counted apart. A note after the
 word stays legal (`planned — deferred, see ADR 0007`): only the word is
 checked.
 

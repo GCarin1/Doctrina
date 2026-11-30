@@ -230,6 +230,24 @@ function citedVerifyChecks(criterion) {
   return [...out];
 }
 
+// The marks that claim a test proves the criterion (change 0269).
+const TESTED_MARKER = /^(?:verified|property)\b/;
+
+/** Every verify check of the project, by name, with the command it runs. */
+function verifyChecksOf(projectRoot) {
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  const configPath = path.join(projectRoot, ".doctrina", "verify.json");
+  if (!isFile(configPath)) return map;
+  try {
+    const config = JSON.parse(read(configPath));
+    for (const ch of Array.isArray(config?.checks) ? config.checks : []) {
+      if (ch?.name) map.set(ch.name, String(ch.command ?? ch.run ?? ""));
+    }
+  } catch { /* an unreadable verify.json names no check */ }
+  return map;
+}
+
 function guardedVerifyChecks(projectRoot) {
   const configPath = path.join(projectRoot, ".doctrina", "verify.json");
   if (!isFile(configPath)) return null;
@@ -313,6 +331,13 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
   }
 
   const cited = extractBacktickPaths(criterion);
+  const checks = verifyChecksOf(projectRoot);
+  // A [verified] criterion proven by the verify checks it names is covered,
+  // whatever else its prose mentions (`.doctrina/`, a command).
+  if (TESTED_MARKER.test(marker)) {
+    const named = citedVerifyChecks(criterion);
+    if (named.length > 0 && named.every((x) => checks.has(x))) return { kind: "covered", n, evidence: [], unverified: false, missing: [] };
+  }
   if (cited.length === 0) return { kind: "bare", n };
   const missing = [];
   const resolved = [];
@@ -376,6 +401,24 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
       };
     }
   }
+  // A [verified] criterion is proven by a test (change 0269). Any file that
+  // existed counted — "verified by `AGENTS.md`" read 100% under --strict
+  // with nothing run. What proves it now: a test, a file a verify check
+  // runs, or a verify check named. When reading the file IS the proof — a
+  // package manifest, a template, a page of docs — the mark says so:
+  // [inspected], counted as covered and shown apart.
+  if (TESTED_MARKER.test(marker)) {
+    // A skipped test is still a test: the criterion is then conditional, below.
+    const tested = resolved.some((r) => r.isTest)
+      || resolved.some((r) => [...checks.values()].some((command) => command.includes(r.token)))
+      || citedVerifyChecks(criterion).some((x) => checks.has(x));
+    if (!tested) {
+      return {
+        kind: "unguarded", n, label: "verified by no test",
+        reason: `${resolved.map((r) => `\`${r.token}\``).join(", ")} ${resolved.length === 1 ? "is" : "are"} not a test — cite the test or the verify check (\`verify:<check>\`) that proves it, or mark it [inspected] when reading the file is the proof`,
+      };
+    }
+  }
   // Runnable evidence: the resolving test-shaped citations, recorded so
   // `coverage --run` can execute them (existence → passing proof).
   const evidence = resolved.filter((r) => r.isTest && !r.skipped).map((r) => r.token);
@@ -397,7 +440,7 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
       !mentions.some((d) => m.startsWith(`${d} `))
       && /[\\/]/.test(m) && !/[\\/]$/.test(m)
       && isClaimed(m));
-    return { kind: "covered", n, evidence, unverified, missing: claims };
+    return { kind: "covered", n, evidence, unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
   }
   return { kind: "conditional", n, skipped: resolved.map((r) => r.token), evidence: [], unverified, missing };
 }
@@ -408,6 +451,8 @@ function looksLikeTestFile(token) {
   if (/(?:^|\/)(?:tests?|__tests__|specs?|e2e)\//i.test(token)) return true;
   if (/(?:\.|_|-)(?:test|spec|e2e)\.[a-z0-9]+$/i.test(token)) return true;
   if (/(?:^|\/)test_[^/]+\.py$/i.test(token)) return true;
+  // An end-to-end harness named for it: `scripts/e2e-packed.mjs`.
+  if (/(?:^|\/)e2e[-_][^/]+\.[a-z0-9]+$/i.test(token)) return true;
   return false;
 }
 

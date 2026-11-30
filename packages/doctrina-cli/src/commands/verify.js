@@ -12,7 +12,7 @@ import { c } from "../lib/colors.js";
 import { loadSignoffs, saveSignoffs, recordSignoff, signoffState, short, SIGNOFF_REL, declaredPaths, workingChanges } from "../lib/signoff.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { collectReproducibility } from "../lib/reproducibility.js";
-import { verifyFingerprint, recordGreen, reusableGreen } from "../lib/verify-cache.js";
+import { verifyFingerprint, recordGreen, recordRun, reusableGreen } from "../lib/verify-cache.js";
 
 // The build/verify gate `validate` is not. `validate` checks the shape of
 // the artifact tree; it never runs the project, so a repo that does not
@@ -222,6 +222,7 @@ export async function run(_positional, flags) {
       console.log(c.green("ok") + ` reused the green run of ${green.at.replace("T", " ").slice(0, 16)} UTC — ` +
         `the code and ${CONFIG_REL} are byte-identical to what it ran on (${green.checks.join(", ")})`);
       console.log(c.gray("   `doctrina verify` runs the checks again"));
+      recordRun(projectRoot, { fingerprint, ok: true, passed: green.checks.length, total: checks.length, failed: [] });
       return 0;
     }
   }
@@ -356,8 +357,12 @@ export async function run(_positional, flags) {
     if (fingerprint !== null && pending.length === 0 && skipped.length === 0) {
       recordGreen(projectRoot, fingerprint, results.map((r) => r.name));
     }
+    // What the console's gate shows: a whole run, not one --affected cut short.
+    if (skipped.length === 0) recordRun(projectRoot, { fingerprint, ok: true, passed: ran, total: results.length, failed: [] });
     return 0;
   }
+  // A failure is shown whatever cut the run short (change 0269).
+  recordRun(projectRoot, { fingerprint, ok: false, passed, total: results.length, failed: cmdFailed.map((r) => r.name) });
   const reasons = [];
   if (cmdFailed.length > 0) reasons.push(`failed: ${cmdFailed.map((r) => r.name).join(", ")}`);
   if (strict && pending.length > 0) reasons.push(`pending sign-off: ${pending.map((r) => r.name).join(", ")}`);

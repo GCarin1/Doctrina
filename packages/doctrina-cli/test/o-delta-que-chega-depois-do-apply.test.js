@@ -32,7 +32,7 @@ function project() {
     run(["spec", "new", cap]);
     // No placeholder criterion: the scoped coverage gate is not this test's subject.
     const spec = path.join(dir, ".doctrina", "specs", cap, "spec.md");
-    writeFileSync(spec, readFileSync(spec, "utf8").replace(/^1\. .*$/m, "1. [verified] The spec exists — verified by `.doctrina/verify.json`."));
+    writeFileSync(spec, readFileSync(spec, "utf8").replace(/^1\. .*$/m, "1. [inspected] The spec exists — verified by `.doctrina/verify.json`."));
   }
   // A build gate that fails until the file `ok` exists.
   writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({

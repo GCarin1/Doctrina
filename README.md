@@ -14,7 +14,7 @@
 
 > Spec-driven, AGENTS.md-native framework for multi-agent AI development.
 
-**Status:** v0.22.1 — released.
+**Status:** v0.22.2 — released.
 **Read this in [Portuguese](./README.pt.md).**
 
 ## Install

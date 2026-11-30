@@ -110,8 +110,8 @@ code won. The rule now carries the change cycle itself — Cursor's
 per-prompt hook cannot add context, so the always-applied rule is the one
 place that reaches every turn — and everything else stays in AGENTS.md.
 The adapter also merges a `sessionStart` hook into `.cursor/hooks.json`
-(`doctrina prime --hook cursor`), and `doctrina index rebuild` exports the
-project's skills to `.agents/skills/`, which Cursor lists on its own.
+(`doctrina prime --hook cursor`, run as Doctrina is installed — see `doctrina doctor`), and
+`doctrina index rebuild` exports the project's skills to `.agents/skills/`, which Cursor lists on its own.
 
 Cursor has four rule modes — Always Apply, Auto-Attached (globs),
 Agent-Requested (description) and Manual (`@name`). Doctrina uses only

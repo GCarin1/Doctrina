@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/validate.js`, `packages/doctrina-cli/src/lib/{ears,pipeline,conflict-markers}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.8.0
+**Version:** 0.8.1
 
 ## Purpose
 
@@ -130,9 +130,7 @@ those stays there, with the cross-cutting claim it belongs to.
 
 ## Acceptance criteria
 
-1. [verified] `doctrina validate` exits 0 against this repository's own
-   `.doctrina/` tree (self-check) — implemented in
-   `packages/doctrina-cli/src/commands/validate.js`.
+1. [verified] `doctrina validate` exits 0 against this repository's own `.doctrina/` tree (self-check) — verified by `verify:self-validate`.
 2. [verified] A fully proven spec still marked planned is warned about by `validate`, and a half-proven spec claiming verified is warned about in the other direction — verified by `packages/doctrina-cli/test/implementation-derived.test.js`.
 3. [verified] The orphan note fires per file even when another changed file matched, and `validate` reports a pattern that matches nothing — verified by `packages/doctrina-cli/test/code-has-an-owner.test.js`.
 4. [verified] A hand-written `Status: bogus` and a `[banana]` mark are reported by `validate` as errors naming the legal values, while `planned — deferred` passes — verified by `packages/doctrina-cli/test/a-header-has-a-domain.test.js`.

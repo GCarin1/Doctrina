@@ -112,6 +112,7 @@ export async function run(_positional, flags) {
   let totalConditional = 0;
   let totalUnguarded = 0;
   let totalDeferred = 0;
+  let totalInspected = 0;
   for (const rep of reports) {
     totalCriteria += rep.rows.length;
     totalCovered += rep.rows.filter((r) => r.kind === "covered").length;
@@ -119,6 +120,7 @@ export async function run(_positional, flags) {
     totalConditional += rep.rows.filter((r) => r.kind === "conditional").length;
     totalUnguarded += rep.rows.filter((r) => r.kind === "unguarded").length;
     totalDeferred += rep.rows.filter((r) => r.kind === "deferred").length;
+    totalInspected += rep.rows.filter((r) => r.kind === "covered" && r.inspected).length;
   }
   // null, not 100: a ratio over nothing is not a perfect score (change 0057).
   const jsonPct = totalCriteria === 0 ? null : Math.round((totalCovered / totalCriteria) * 100);
@@ -129,7 +131,7 @@ export async function run(_positional, flags) {
   if (json) {
     emitJson("coverage", {
       specs: reports.map((rep) => ({ capability: rep.cap, deferred: rep.deferred, criteria: rep.rows })),
-      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, pct: jsonPct },
+      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, inspected: totalInspected, pct: jsonPct },
     });
     return jsonClean ? 0 : strict ? 1 : 0;
   }
@@ -143,8 +145,11 @@ export async function run(_positional, flags) {
     const conditional = rep.rows.filter((r) => r.kind === "conditional").length;
     const unguarded = rep.rows.filter((r) => r.kind === "unguarded").length;
     const deferredN = rep.rows.filter((r) => r.kind === "deferred").length;
+    // Proven by reading a file, not by a test: covered, and said apart (change 0269).
+    const inspectedN = rep.rows.filter((r) => r.kind === "covered" && r.inspected).length;
 
     const notes = [];
+    if (inspectedN > 0) notes.push(c.gray(`${inspectedN} inspected`));
     if (conditional > 0) notes.push(c.yellow(`${conditional} conditional`));
     if (unguarded > 0) notes.push(c.yellow(`${unguarded} unguarded`));
     if (dangling > 0) notes.push(c.yellow(`${dangling} dangling`));

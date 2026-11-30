@@ -1,8 +1,10 @@
 // @ts-check
 import path from "node:path";
-import { readdirSync } from "node:fs";
+import { readdirSync, realpathSync } from "node:fs";
 import { exists, isDir, isFile, mkdirp, pruneEmptyDirs, read, relPath, remove, walk, write } from "./fs-ops.js";
 import { locateTemplatesDir, substitute } from "./templates.js";
+import { runningPackageDir } from "./install.js";
+import { cliVersion } from "./version.js";
 
 // Agent adapters: the thin per-agent files that point at AGENTS.md.
 //
@@ -121,9 +123,93 @@ export function isHubPointer(file) {
 // Render one adapter file's body for this project.
 export function renderAdapterFile(file, tokens) {
   return substitute(read(file.templatePath), {
+    DOCTRINA_RUN: doctrinaRunner(process.cwd()),
     ...tokens,
     AGENTS_MD_PATH: agentsMdPathFor(file.relativePath),
   });
+}
+
+// HOOKS RUN THE DOCTRINA THIS PROJECT HAS (change 0269).
+//
+// The hooks an adapter writes into `.claude/settings.json` and
+// `.cursor/hooks.json` called `doctrina` by name. Installed as a project's
+// devDependency, or run through `npx`, there is no `doctrina` on the PATH:
+// the hook failed, `2>/dev/null || true` hid it, and the agent started every
+// session without the primer. The command is chosen from where the CLI that
+// writes the hook is installed.
+
+/**
+ * How a hook in this project runs Doctrina: `doctrina` for a global install,
+ * `npx --no-install doctrina` for the project's own, `npx --yes
+ * doctrina-cli@<version>` for one run from npx's cache.
+ * @param {string} projectRoot
+ * @param {{ pkgDir?: string, version?: string }} [at]
+ */
+export function doctrinaRunner(projectRoot, { pkgDir = runningPackageDir(), version = cliVersion() } = {}) {
+  let root = path.resolve(projectRoot);
+  try {
+    root = realpathSync(root);
+  } catch { /* a root that is not there yet is compared as written */ }
+  const inside = path.relative(path.join(root, "node_modules"), pkgDir);
+  if (inside !== "" && !inside.startsWith("..") && !path.isAbsolute(inside)) return "npx --no-install doctrina";
+  if (/[\\/]_npx[\\/]/.test(pkgDir)) return `npx --yes doctrina-cli@${version}`;
+  return "doctrina";
+}
+
+/**
+ * Why the Doctrina hooks of this project would not run here, or null: a
+ * bare `doctrina` with none on the PATH, or `npx --no-install doctrina`
+ * with no `doctrina` in the project's node_modules/.bin.
+ * @param {string} projectRoot
+ * @param {(bin: string) => boolean} onPath
+ */
+export function hookRunnerProblem(projectRoot, onPath) {
+  for (const rel of [".claude/settings.json", ".cursor/hooks.json"]) {
+    const file = path.join(projectRoot, rel);
+    if (!isFile(file)) continue;
+    const commands = [...read(file).matchAll(/"command"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).filter((c) => DOCTRINA_HOOK.test(c));
+    for (const command of commands) {
+      if (/^npx --no-install doctrina\b/.test(command)) {
+        const bin = path.join(projectRoot, "node_modules", ".bin");
+        if (!["doctrina", "doctrina.cmd"].some((n) => isFile(path.join(bin, n)))) return `${rel} runs \`npx --no-install doctrina\`, and this project's node_modules has no doctrina — npm install, or reinstall the adapter where doctrina runs`;
+      } else if (/^doctrina\b/.test(command) && !onPath("doctrina")) {
+        return `${rel} runs \`doctrina\` by name, and no doctrina is on the PATH — the hook does nothing; reinstall the adapter (doctrina adapter --agent <name>) from the doctrina you run, or npm install -g doctrina-cli`;
+      }
+    }
+  }
+  return null;
+}
+
+// A hook an earlier Doctrina wrote: the primer or the pulse, run by any of the runners.
+const DOCTRINA_HOOK = /(?:^|[\s"/\\])(?:doctrina(?:\.cmd)?|doctrina-cli(?:@\S+)?)\s+prime\s+--(?:hook|pulse)\b/;
+
+/**
+ * `theirs` without the Doctrina hooks `ours` does not hold — the ones an
+ * earlier version wrote with another command — so reinstalling an adapter
+ * replaces them instead of running the primer twice. A group left with no
+ * hook goes too. Neither argument is modified.
+ */
+export function retireDoctrinaHooks(theirs, ours) {
+  const keep = new Set();
+  const collect = (/** @type {any} */ v) => {
+    if (Array.isArray(v)) v.forEach(collect);
+    else if (isPlainObject(v)) {
+      if (typeof v.command === "string") keep.add(v.command);
+      Object.values(v).forEach(collect);
+    }
+  };
+  collect(ours);
+  const walk = (/** @type {any} */ v) => {
+    if (Array.isArray(v)) {
+      return v
+        .filter((x) => !(isPlainObject(x) && typeof x.command === "string" && DOCTRINA_HOOK.test(x.command) && !keep.has(x.command)))
+        .map(walk)
+        .filter((x) => !(isPlainObject(x) && Array.isArray(x.hooks) && x.hooks.length === 0));
+    }
+    if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return walk(theirs);
 }
 
 export { exists };

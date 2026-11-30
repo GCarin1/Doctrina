@@ -17,6 +17,77 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.2] — 2026-11-30
+
+### Added
+
+- `/allow` in the console: a call the agent was refused is listed numbered
+  as a permission rule, and `/allow 1` approves it — the agent is told and
+  goes on in the same conversation. An agent in non-interactive mode cannot
+  ask, so before this every call outside its settings (a test run, `git`,
+  `ls`) was refused with no way to approve it from the console. Rules are
+  exact commands, kept per directory under `$DOCTRINA_HOME`, passed as
+  allowed rules to Claude Code and Copilot; no approval-skipping flag.
+- The mouse wheel scrolls the console's conversation. In the alternate
+  screen a terminal turned the wheel into ↑/↓, which walked the input
+  history.
+- After a command, typing `-` lists its flags from its own `--help`; tab
+  completes one. A line typed as in the terminal — `doctrina status
+  --json`, `--version` — runs as the command instead of going to the agent.
+
+### Fixed
+
+- The agent hooks an adapter writes run Doctrina the way it is installed:
+  `doctrina`, `npx --no-install doctrina` for a project's own, or `npx
+  --yes doctrina-cli@<version>`. A bare `doctrina` that a local install does
+  not put on the PATH made every hook do nothing, silently. Adding the
+  adapter again replaces the old hook; Claude Code's session hook says when
+  the primer did not run; `doctrina doctor` names a hook that would not.
+- The console's verify gate shows the last run — passed, the checks that
+  failed, changed since, or not run — where it showed "✓ 3 checks" with
+  every check failing.
+- A `[verified]` criterion is proven by a test, a file a verify check runs,
+  or `verify:<check>`; `coverage` took any existing file — `AGENTS.md` —
+  as proof. A criterion proven by reading a file is marked `[inspected]`,
+  covered and counted apart.
+
+- A request that starts with the word "doctrina" ("doctrina me ajude com o
+  login") goes to the agent; only `doctrina` followed by a command or a
+  flag runs as the command.
+- A long conversation keeps the console fast: only the entries that can
+  still change are wrapped again each frame (20,000 entries: from ~186 ms
+  to about a millisecond a frame).
+- Two consoles open in one directory keep each other's approvals and
+  models: a save writes only what that console changed.
+- The console starts Claude Code and Cursor on Windows. npm's
+  extensionless `claude` script (for Git Bash) was taken for the agent and
+  could not start; Cursor's `.cmd` launcher was refused because its prompt
+  is an argument; through cmd.exe the arguments went unquoted and esc left
+  the agent running. A `.cmd` launcher is now read and what it runs started
+  directly; one that cannot be read goes through cmd.exe with every
+  argument escaped; esc ends the agent's process tree; the agent's
+  `doctrina` also exists for Git Bash; the wheel scrolls through the
+  terminal's alternate scroll.
+- The agent the console starts runs the console's own `doctrina`. Opened
+  through `npx doctrina-cli`, a devDependency or a checkout, the agent had
+  no `doctrina` on its PATH — Claude Code spent six turns looking for one
+  before answering "command not found" — and with an older copy first on
+  PATH it ran another version. A launcher for the console's CLI now goes
+  first on the agent's PATH.
+- At a workspace root the console opens on deliveries instead of a
+  project's `/work`, `/close` and mentions, and a command that needs a
+  project says it is a workspace root and names `doctrina delivery new`,
+  where it advised `doctrina init`.
+- Output the CLI had already wrapped no longer breaks into one- and
+  two-word lines in the console's narrower column, keeps its indent, and
+  lists continue under their text.
+- With no agent, the console says why — none selected, switched off by
+  `DOCTRINA_AGENT` while one is installed, or none on PATH — instead of
+  always blaming PATH with four of the six agents.
+- "press ctrl+c again to leave" stands apart from the hints; an unknown
+  `/command` starts nothing and names the closest one; a tiny window says
+  so in whole words.
+
 ## [0.22.1] — 2026-11-13
 
 ### Fixed

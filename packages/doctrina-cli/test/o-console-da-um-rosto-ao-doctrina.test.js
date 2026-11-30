@@ -126,7 +126,16 @@ test("a request goes to the agent, and without one the console says where it can
 
   const alone = key(type(initialState({ panel }), "refuse an expired link"), "enter");
   assert.deepEqual(alone.effects, []);
-  assert.match(alone.state.transcript.map((e) => e.text).join("\n"), /No agent command-line tool was found on PATH \(claude, cursor-agent, codex, gemini\)[\s\S]*\/work "<request>"/);
+  assert.match(alone.state.transcript.map((e) => e.text).join("\n"), /None of the agents the console knows was found on PATH, so a request has nowhere to go[\s\S]*\/work "<request>"/);
+  // The reason is the real one: switched off with an agent installed is not "not found" (change 0264).
+  const claudeHere = { id: "claude", label: "Claude Code", file: "/bin/claude", bins: ["claude"], exercised: true, about: "", models: [], listing: "", takesModel: true, custom: false };
+  const absent = (/** @type {string} */ id, /** @type {string[]} */ bins) => ({ ...claudeHere, id, label: id, file: null, bins });
+  const off = key(type(initialState({ panel, catalog: [claudeHere] }), "refuse an expired link"), "enter");
+  const offText = off.state.transcript.map((e) => e.text).join("\n");
+  assert.match(offText, /DOCTRINA_AGENT turns them off for this console, though Claude Code is installed/);
+  assert.doesNotMatch(offText, /found on PATH|install your agent/);
+  const none = key(type(initialState({ panel, catalog: [absent("claude", ["claude"]), absent("copilot", ["copilot"]), absent("opencode", ["opencode"])] }), "x"), "enter");
+  assert.match(none.state.transcript.map((e) => e.text).join("\n"), /found on PATH \(claude, copilot, opencode\)/, "every agent of the catalog is named");
 
   // What the agent says and does lands in the conversation; a refused call is named.
   let s = asked.state;
@@ -288,7 +297,7 @@ test("an agent is started as its documentation says, and never with a flag that 
   const others = { cursor: "/bin/cursor-agent", codex: "/bin/codex", gemini: "/bin/gemini" };
   assert.deepEqual(agentInvocation({ id: "cursor", file: others.cursor }, "do it", { session: "c1", env: {} }).args, ["-p", "--output-format", "stream-json", "--resume", "c1", "do it"]);
   assert.deepEqual(agentInvocation({ id: "codex", file: others.codex }, "do it", { session: "t1", env: {} }).args, ["exec", "resume", "t1", "--json", "--sandbox", "workspace-write", "do it"]);
-  assert.deepEqual(agentInvocation({ id: "gemini", file: others.gemini }, "do it", { env: {} }), { refused: "", file: others.gemini, args: ["--approval-mode", "auto_edit"], stdin: "do it", shell: false });
+  assert.deepEqual(agentInvocation({ id: "gemini", file: others.gemini }, "do it", { env: {} }), { refused: "", file: others.gemini, args: ["--approval-mode", "auto_edit"], stdin: "do it", shell: false, verbatim: false });
   assert.deepEqual(agentInvocation({ id: "copilot", file: "/bin/copilot" }, "do it", { session: "x", model: "gpt-5.3-codex", env: {} }).args,
     ["-p", "do it", "-s", "--allow-tool=write, shell(doctrina:*)", "--model=gpt-5.3-codex"], "Copilot may write and run doctrina, and resumes nothing");
   assert.deepEqual(agentInvocation({ id: "opencode", file: "/bin/opencode" }, "do it", { model: "big", env: {} }).args, ["run", "do it"], "no model flag is documented for it, so none is passed");
@@ -311,16 +320,22 @@ test("an agent is started as its documentation says, and never with a flag that 
   assert.match(policy, /never through a shell that could read it as commands, and never with a flag that skips the agent's approvals/);
   assert.match(policy, /`DOCTRINA_AGENT` and `DOCTRINA_AGENT_ARGS` in your environment, not a file of the project/);
 
-  // A .cmd launcher runs through cmd.exe: only with the prompt on stdin.
+  // A .cmd launcher that cannot be read runs through cmd.exe with every
+  // argument escaped, never as a shell line (change 0266; the readable ones
+  // are started directly — test/o-console-no-windows.test.js).
   const shim = agentInvocation({ id: "claude", file: "C:\\npm\\claude.cmd" }, "a & del", { env: {}, platform: "win32" });
-  assert.equal(shim.shell, true);
-  assert.ok(!shim.args.includes("a & del"));
-  assert.match(agentInvocation({ id: "cursor", file: "C:\\npm\\cursor-agent.cmd" }, "a & del", { env: {}, platform: "win32" }).refused, /a prompt is not passed through cmd\.exe/);
+  assert.equal(shim.shell, false);
+  assert.equal(shim.verbatim, true);
+  assert.ok(!shim.args.some((a) => a.includes("a & del")), "Claude's prompt goes on stdin");
+  const cursorShim = agentInvocation({ id: "cursor", file: "C:\\npm\\cursor-agent.cmd" }, "a & del", { env: {}, platform: "win32" });
+  assert.equal(cursorShim.refused, "");
+  assert.ok(!cursorShim.args.some((a) => / & /.test(a)), "the prompt never reaches cmd.exe unescaped");
+  assert.match(cursorShim.args[3], /\^\^\^&/);
 
   // Cursor's and Codex's streams, as their documentation shows them.
   assert.deepEqual(byId("cursor").parse('{"type":"tool_call","subtype":"started","call_id":"1","tool_call":{"readToolCall":{"args":{"path":"README.md"}}}}'), [{ type: "tool", name: "Read", detail: "README.md" }]);
   assert.deepEqual(byId("cursor").parse('{"type":"result","subtype":"success","is_error":false,"duration_ms":5234,"result":"done","session_id":"c6"}'),
-    [{ type: "session", id: "c6" }, { type: "result", ok: true, turns: null, ms: 5234, denials: [], error: "" }]);
+    [{ type: "session", id: "c6" }, { type: "result", ok: true, turns: null, ms: 5234, denials: [], rules: [], error: "" }]);
   assert.deepEqual(byId("codex").parse('{"type":"thread.started","thread_id":"t9"}'), [{ type: "session", id: "t9" }]);
   assert.deepEqual(byId("codex").parse('{"type":"item.completed","item":{"id":"1","type":"agent_message","text":"done"}}'), [{ type: "text", text: "done" }]);
   assert.equal(byId("codex").parse('{"type":"turn.failed","error":{"message":"quota"}}')[0].type, "result");
@@ -383,7 +398,7 @@ test("an agent of the person's own is declared once, and a broken declaration is
     assert.equal(mine?.custom, true);
     assert.ok(detectAgents({ env, cwd: dir }).some((a) => a.id === "mine"));
     assert.deepEqual(agentInvocation({ id: "mine", file: path.join(bin, "mycli") }, "do it", { session: "s9", model: "large", env }),
-      { refused: "", file: path.join(bin, "mycli"), args: ["run", "--quiet", "do it", "--session", "s9", "--model", "large"], stdin: null, shell: false });
+      { refused: "", file: path.join(bin, "mycli"), args: ["run", "--quiet", "do it", "--session", "s9", "--model", "large"], stdin: null, shell: false, verbatim: false });
     // With no {prompt} in its arguments, the request goes in on stdin.
     assert.equal(agentInvocation({ id: "piped", file: path.join(bin, "mycli") }, "do it", { env }).stdin, "do it");
     assert.equal(specs[1].parse('{"type":"assistant","message":{"content":[{"type":"text","text":"hi"}]}}')[0].type, "text");
@@ -392,11 +407,11 @@ test("an agent of the person's own is declared once, and a broken declaration is
     assert.match(customAgents(env).errors[0], /agents\.json is not valid JSON/);
 
     // The choices: kept per directory, and a file broken by hand loses them without stopping the console.
-    assert.equal(saveConsolePrefs(dir, { agent: "mine", models: { mine: "large" } }, env), true);
-    assert.deepEqual(consolePrefs(dir, env), { agent: "mine", models: { mine: "large" } });
+    assert.ok(saveConsolePrefs(dir, { agent: "mine", models: { mine: "large" } }, env));
+    assert.deepEqual(consolePrefs(dir, env), { agent: "mine", models: { mine: "large" }, allowed: {} });
     assert.deepEqual(JSON.parse(readFileSync(path.join(home, "console.json"), "utf8")).version, 1);
     writeFileSync(path.join(home, "console.json"), "nope");
-    assert.deepEqual(consolePrefs(dir, env), { agent: null, models: {} });
+    assert.deepEqual(consolePrefs(dir, env), { agent: null, models: {}, allowed: {} });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -493,6 +508,9 @@ process.stdin.on("end", () => {
 
 test("the console in a terminal: a command, two requests in one conversation, an interrupt, and the way out", { skip: process.platform === "win32" }, async () => {
   const p = project();
+  // A failed assertion must not leave the console running: an open session
+  // keeps node --test alive with no end (a CI job hung on it).
+  let closeSession = () => {};
   try {
     const bin = path.join(p.dir, "bin");
     mkdirSync(bin);
@@ -503,6 +521,9 @@ test("the console in a terminal: a command, two requests in one conversation, an
     const term = terminal(82, 30);
     /** @type {Promise<number>} */
     const ended = new Promise((resolve) => { session(p.root, resolve, { inp: term.inp, out: term.out, env, color: false }); });
+    let open = true;
+    ended.then(() => { open = false; });
+    closeSession = () => { if (open) term.inp.write("\x15/quit\r"); };
     assert.ok(term.raw().startsWith("\x1b[?1049h\x1b[?2004h"), "the terminal's own screen is left alone");
 
     // The panel arrives from the tree, not from the console.
@@ -530,8 +551,8 @@ test("the console in a terminal: a command, two requests in one conversation, an
     term.inp.write("with a model\r");
     await term.until((s) => /heard: with a model \(resume sess-1, model opus\)/.test(s), "the model on the agent's command line");
     assert.match(term.frame().join("\n"), /╭─ to Claude Code · opus · same conversation ─/);
-    assert.deepEqual(consolePrefs(p.root, env), { agent: "claude", models: { claude: "opus" } });
-    assert.deepEqual(consolePrefs(path.join(p.root, "elsewhere"), env), { agent: null, models: {} }, "a choice belongs to the directory it was made in");
+    assert.deepEqual(consolePrefs(p.root, env), { agent: "claude", models: { claude: "opus" }, allowed: {} });
+    assert.deepEqual(consolePrefs(path.join(p.root, "elsewhere"), env), { agent: null, models: {}, allowed: {} }, "a choice belongs to the directory it was made in");
 
     // An agent that never ends is interrupted with esc, and says so.
     term.inp.write("wait forever\r");
@@ -544,6 +565,7 @@ test("the console in a terminal: a command, two requests in one conversation, an
     assert.ok(term.raw().endsWith("\x1b[?2004l\x1b[?25h\x1b[?1049l"), "and the terminal is given back");
     assert.equal(readFileSync(path.join(p.root, ".doctrina", "index.json"), "utf8").includes("0001-expired-links"), true);
   } finally {
+    closeSession();
     p.done();
   }
 });

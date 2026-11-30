@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/workspace.js`, `packages/doctrina-cli/src/lib/workspace-locate.js`, `packages/doctrina-cli/src/lib/workspace-guard.js`, `packages/doctrina-cli/src/lib/workspace-tools.js`, `packages/doctrina-cli/src/lib/workspace-agents.js`, `packages/doctrina-cli/src/lib/workspace-view.js`, `packages/doctrina-cli/src/commands/workspace.js`
 **Last updated:** 2026-11-03
-**Version:** 0.10.1
+**Version:** 0.11.0
 
 ## Purpose
 
@@ -61,6 +61,7 @@ single-repository cycle it always ran.
 - When a shadowed project's folder in the workspace is gone, the system shall name `doctrina workspace attach <name>`, and `attach` shall scaffold the shadow again after warning to restore it from the workspace's git.
 - When `doctrina doctor` or `doctrina metrics` runs at a workspace root, the system shall answer for the workspace and print the command that runs it in each project.
 - When the Claude-format `workspace guard` runs under Cursor with no opinion on the call, the system shall answer the Claude-format allow instead of nothing, and read the server from Cursor's own payload.
+- When a command that needs a project runs at a workspace root, the system shall say it is a workspace root, name the repository and `doctrina delivery new` as where the work goes, and not name `doctrina init`.
 
 ### Unwanted behavior
 
@@ -99,6 +100,7 @@ A workspace is spec-compliant when:
 21. [verified] with a tool declared the Cursor guard fails closed, and only then — verified by `packages/doctrina-cli/test/o-cursor-recebe-skills-e-o-guard-falha-fechado.test.js`.
 22. [verified] With `--only "getJiraIssue,search*"` a call the guard knows no verb for is denied and a named one allowed, in the Cursor and the Claude Code format; a named write through a read-only tool is still denied; the lists of two tools on one server add up; `--only none` restores the judgment by name; a pattern with a space exits 2; and the list is printed by `workspace list` and written into the planner hub — verified by `packages/doctrina-cli/test/o-guard-aceita-uma-lista-de-chamadas.test.js`.
 23. [verified] `--only` with no value exits 2 and the list of calls the tool had is still stored — verified by `packages/doctrina-cli/test/a-setima-auditoria-fecha-fim-de-linha-conflito-e-concorrencia.test.js`.
+24. [verified] At a workspace root `work` and `close` exit 3 naming the workspace root and `doctrina delivery new`, and never `doctrina init`, which stays the remedy outside a workspace — verified by `packages/doctrina-cli/test/a-auditoria-do-console-pelo-terminal.test.js`.
 
 ## Out of scope for this spec
 

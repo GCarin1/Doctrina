@@ -111,7 +111,7 @@ era só um ponteiro; uma review de campo achou que, sem o nome do framework no
 pedido, o pedido de código vencia. Como o hook por prompt do Cursor não injeta
 contexto, a regra agora carrega o ciclo; o resto fica no AGENTS.md. O adapter
 também mescla um `sessionStart` no `.cursor/hooks.json` (`doctrina prime --hook
-cursor`), e o `index rebuild` exporta as skills para `.agents/skills/`.
+cursor`, rodado como o Doctrina está instalado — veja o `doctrina doctor`), e o `index rebuild` exporta as skills para `.agents/skills/`.
 
 O Cursor tem quatro modos de regra — Always Apply, Auto-Attached (globs),
 Agent-Requested (descrição) e Manual (`@nome`). O Doctrina usa só o Always

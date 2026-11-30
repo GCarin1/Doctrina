@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`
 **Last updated:** 2026-09-11
-**Version:** 0.64.0
+**Version:** 0.64.1
 
 ## Purpose
 
@@ -213,11 +213,11 @@ The CLI is v0 spec-compliant when:
    `--help` and in the CLI reference docs (EN and PT) — the surface
    catalog is `packages/doctrina-cli/src/lib/commands.js` and the
    drift tests live in `packages/doctrina-cli/test/commands.test.js`.
-4. [verified] `npm pack --dry-run` inside `packages/doctrina-cli/` lists
+4. [inspected] `npm pack --dry-run` inside `packages/doctrina-cli/` lists
    only `src/`, `templates/` (copied from `.doctrina/templates/` by the
    `prepack` script), `README.md`, and `package.json` in the published
    tarball — governed by `packages/doctrina-cli/package.json`.
-5. [verified] The runtime `dependencies` field of the package is absent
+5. [inspected] The runtime `dependencies` field of the package is absent
    or `{}` — see `packages/doctrina-cli/package.json`.
 6. [verified] Operator-review follow-ups behave as specified: change check/tick, batch ids on close/apply/archive/check, the prefilled work delta and `--quiet`, the close advisories, `clarify --lang`, the regenerated doctrina:surface block, and the EARS requirement verbs — verified by `packages/doctrina-cli/test/integration.test.js`, `packages/doctrina-cli/test/spec-ops.test.js`, `packages/doctrina-cli/test/commands.test.js`.
 7. [verified] Every command declares a flag spec, every flag read is declared, and every flag documented in an Options block is declared — verified by `packages/doctrina-cli/test/flag-catalog.test.js`.
@@ -231,7 +231,7 @@ The CLI is v0 spec-compliant when:
 15. [verified] The envelope's success flag and exit code agree with the process exit status, and JSON output carries no ANSI escapes even when colour is forced — verified by `packages/doctrina-cli/test/json-output.test.js`.
 16. [verified] `tsc --noEmit` reports zero errors across every file under the CLI source and `scripts/` — run by `doctrina verify` and by CI — verified by `packages/doctrina-cli/test/typecheck.test.js`.
 17. [verified] Every source file under `src/` carries `// @ts-check`, so the file stays checked in an editor that does not load the project tsconfig — `packages/doctrina-cli/test/typecheck.test.js`.
-18. [verified] The published tarball contains no TypeScript configuration or type declarations, and the package declares no runtime dependencies — `packages/doctrina-cli/package.json`.
+18. [inspected] The published tarball contains no TypeScript configuration or type declarations, and the package declares no runtime dependencies — `packages/doctrina-cli/package.json`.
 19. [verified] No usage file appears unless DOCTRINA_USAGE_LOG names one, and no argument, path, id or prompt reaches the log — `packages/doctrina-cli/test/usage.test.js`.
 20. [verified] An unwritable log target does not throw and does not change the command's exit code — `packages/doctrina-cli/test/usage.test.js`.
 21. [verified] A sub-operation is recorded only when the catalog carries it, so a capability argument is not mistaken for one — `packages/doctrina-cli/test/usage.test.js`.

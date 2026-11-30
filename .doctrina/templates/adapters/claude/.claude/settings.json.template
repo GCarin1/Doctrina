@@ -3,14 +3,14 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "doctrina prime --hook claude 2>/dev/null || true" }
+          { "type": "command", "command": "{{DOCTRINA_RUN}} prime --hook claude 2>/dev/null || echo 'Doctrina: the session primer did not run ({{DOCTRINA_RUN}} prime --hook claude failed here). Run it in a terminal to see why; doctrina doctor checks the hooks.'" }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "doctrina prime --pulse 2>/dev/null || true" }
+          { "type": "command", "command": "{{DOCTRINA_RUN}} prime --pulse 2>/dev/null || true" }
         ]
       }
     ]

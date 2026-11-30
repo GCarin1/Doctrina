@@ -227,7 +227,7 @@ writeFileSync(deltaPath, [
   "set-header Implementation: implemented",
   "set-header Realizes: n/a — fixture capability",
   "append-requirement event: When a refund is requested, the system shall record it.",
-  "replace-criterion 1: [verified] Refunds are recorded — verified by `.doctrina/index.json`.",
+  "replace-criterion 1: [inspected] Refunds are recorded — verified by `.doctrina/index.json`.",
   "```",
   "",
 ].join("\n"));

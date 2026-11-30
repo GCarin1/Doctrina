@@ -25,6 +25,7 @@ replace. No conditionals, loops, or includes.
 | `{{CONTRACT_NAME}}` | Slug for a new integration contract | required, no default |
 | `{{FRAMEWORK_VERSION}}` | Version of the CLI that scaffolded/stamped the tree | running CLI version |
 | `{{AGENTS_MD_PATH}}` | Path to root `AGENTS.md` from the adapter location | per adapter |
+| `{{DOCTRINA_RUN}}` | How an agent hook runs Doctrina: `doctrina`, `npx --no-install doctrina` or `npx --yes doctrina-cli@<version>`, by where the CLI is installed | `doctrina` |
 | `{{DELIVERY_ID}}` | Delivery folder identifier (`NNNN-slug`) | required in `delivery` |
 | `{{DELIVERY_TITLE}}` | The delivery's title | required in `delivery` |
 | `{{DELIVERY_TITLE_ARG}}` | The delivery's title quoted as one shell argument, for a command line | optional in the `delivery` playbook |

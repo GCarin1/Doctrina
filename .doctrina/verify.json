@@ -7,7 +7,7 @@
     },
     {
       "name": "test",
-      "run": "node --test",
+      "run": "node --test --test-timeout=180000",
       "cwd": "packages/doctrina-cli",
       "expect": {
         "require_output_matches": "pass [1-9]"

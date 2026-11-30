@@ -13,7 +13,7 @@ import { doctrinaHome } from "./workspace-locate.js";
 
 export const PREFS_FILE = "console.json";
 
-/** @typedef {{ agent: string | null, models: Record<string, string> }} ConsolePrefs */
+/** @typedef {{ agent: string | null, models: Record<string, string>, allowed?: Record<string, string[]> }} ConsolePrefs */
 
 const prefsPath = (/** @type {NodeJS.ProcessEnv} */ env) => path.join(doctrinaHome(env), PREFS_FILE);
 
@@ -44,7 +44,15 @@ export function consolePrefs(cwd, env = process.env) {
       if (typeof name === "string" && name.trim() !== "") models[id] = name;
     }
   }
-  return { agent: typeof entry?.agent === "string" ? entry.agent : null, models };
+  // The calls a person approved from the console, per agent (change 0265).
+  /** @type {Record<string, string[]>} */
+  const allowed = {};
+  if (entry && typeof entry.allowed === "object" && entry.allowed !== null) {
+    for (const [id, rules] of Object.entries(entry.allowed)) {
+      if (Array.isArray(rules)) allowed[id] = rules.filter((r) => typeof r === "string" && r.trim() !== "");
+    }
+  }
+  return { agent: typeof entry?.agent === "string" ? entry.agent : null, models, allowed };
 }
 
 /**
@@ -53,15 +61,48 @@ export function consolePrefs(cwd, env = process.env) {
  * @param {string} cwd
  * @param {ConsolePrefs} prefs
  * @param {NodeJS.ProcessEnv} [env]
+ * @param {ConsolePrefs | null} [base] what this console read or last saved
+ * @returns {ConsolePrefs | false}
  */
-export function saveConsolePrefs(cwd, prefs, env = process.env) {
+export function saveConsolePrefs(cwd, prefs, env = process.env, base = null) {
   try {
     const projects = readAll(env);
-    projects[path.resolve(cwd)] = { agent: prefs.agent, models: prefs.models };
+    const key = path.resolve(cwd);
+    // Two consoles open in one directory each save from their own copy:
+    // the second wiped what the first had just approved (change 0267). With
+    // `base` — what this console read or last saved — only what it changed
+    // since is written, field by field and agent by agent.
+    const merged = base ? mergePrefs(consolePrefs(cwd, env), base, prefs) : { agent: prefs.agent, models: prefs.models, allowed: prefs.allowed ?? {} };
+    projects[key] = merged;
     mkdirp(doctrinaHome(env));
     write(prefsPath(env), JSON.stringify({ version: 1, projects }, null, 2) + "\n", { force: true, atomic: true });
-    return true;
+    return merged;
   } catch {
     return false;
   }
+}
+
+/**
+ * What is on disk, with what this console changed since `base` laid over it.
+ * @param {ConsolePrefs} disk
+ * @param {ConsolePrefs} base
+ * @param {ConsolePrefs} mine
+ * @returns {ConsolePrefs}
+ */
+export function mergePrefs(disk, base, mine) {
+  const per = (/** @type {Record<string, any>} */ d, /** @type {Record<string, any>} */ b, /** @type {Record<string, any>} */ m) => {
+    /** @type {Record<string, any>} */
+    const out = { ...d };
+    for (const id of new Set([...Object.keys(b), ...Object.keys(m)])) {
+      if (JSON.stringify(m[id]) === JSON.stringify(b[id])) continue;
+      if (m[id] === undefined) delete out[id];
+      else out[id] = m[id];
+    }
+    return out;
+  };
+  return {
+    agent: mine.agent !== base.agent ? mine.agent : disk.agent,
+    models: per(disk.models, base.models, mine.models),
+    allowed: per(disk.allowed ?? {}, base.allowed ?? {}, mine.allowed ?? {}),
+  };
 }

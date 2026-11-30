@@ -6,7 +6,7 @@ import { applyAdapterMigration, planAdapterMigration } from "../lib/adapters.js"
 import { relinkShadow, shadowRootOf } from "../lib/workspace.js";
 import {
   ADAPTER_STATES, adapterFiles, describeAdapter, listAdapterNames, renderAdapterFile,
-  isMergedConfig, mergeJson, unmergeJson, containsJson, holdsAnyOf,
+  isMergedConfig, mergeJson, unmergeJson, containsJson, holdsAnyOf, doctrinaRunner, retireDoctrinaHooks,
 } from "../lib/adapters.js";
 import { flagBool } from "../lib/args.js";
 import { today } from "../lib/dates.js";
@@ -104,6 +104,7 @@ function adapterAdd(projectRoot, name, cmdFlags) {
     PROJECT_NAME: projectName(projectRoot),
     PROJECT_DESCRIPTION: "",
     DATE: today(),
+    DOCTRINA_RUN: doctrinaRunner(projectRoot),
   };
 
   // Additive by construction: only this adapter's own files are touched,
@@ -179,7 +180,7 @@ function adapterRemove(projectRoot, name, cmdFlags) {
   // Only delete files this adapter created AND that still match what it
   // would write. A file the user edited is theirs now; --force overrides.
   const force = flagBool(cmdFlags, "force", false);
-  const tokens = { PROJECT_NAME: projectName(projectRoot), PROJECT_DESCRIPTION: "", DATE: today() };
+  const tokens = { PROJECT_NAME: projectName(projectRoot), PROJECT_DESCRIPTION: "", DATE: today(), DOCTRINA_RUN: doctrinaRunner(projectRoot) };
   let removed = 0;
   let kept = 0;
   // Directories a removed file lived in, innermost first. Only these are
@@ -254,8 +255,10 @@ function mergeInto(dest, rendered) {
   let theirs;
   try { theirs = JSON.parse(read(dest)); } catch { return null; }
   const ours = JSON.parse(rendered);
-  if (containsJson(theirs, ours)) return false;
-  write(dest, JSON.stringify(mergeJson(theirs, ours), null, 2) + "\n", { force: true });
+  // A hook an earlier Doctrina wrote with another command is replaced, not kept beside (change 0269).
+  const current = retireDoctrinaHooks(theirs, ours);
+  if (containsJson(current, ours) && JSON.stringify(current) === JSON.stringify(theirs)) return false;
+  write(dest, JSON.stringify(mergeJson(current, ours), null, 2) + "\n", { force: true });
   return true;
 }
 
@@ -269,8 +272,11 @@ function unmergeFrom(dest, rendered) {
   try { theirs = JSON.parse(read(dest)); } catch { return undefined; }
   // A file holding none of our entries was never ours, or was rewritten by
   // the user since: it is theirs, and stays as it is.
-  if (!holdsAnyOf(theirs, JSON.parse(rendered))) return UNTOUCHED;
-  const left = unmergeJson(theirs, JSON.parse(rendered));
+  // A Doctrina hook another version wrote is taken back too (change 0269).
+  const retired = retireDoctrinaHooks(theirs, {});
+  const changed = JSON.stringify(retired) !== JSON.stringify(theirs);
+  if (!holdsAnyOf(theirs, JSON.parse(rendered)) && !changed) return UNTOUCHED;
+  const left = unmergeJson(retired, JSON.parse(rendered));
   if (left !== null) write(dest, JSON.stringify(left, null, 2) + "\n", { force: true });
   return left;
 }

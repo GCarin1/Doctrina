@@ -172,42 +172,185 @@ function outputSegs(text) {
   return [{ t: m[1] }, { t: m[2], s: LEAD_STYLE[m[2]] ?? "green" }, ...inline(text.slice(m[0].length), undefined)];
 }
 
-/** What the console opens on. */
-function banner(width) {
+/**
+ * What the console opens on, for the kind of directory it opened in. At a
+ * workspace root the commands of a project (`/work`, `/close`) and its
+ * mentions fail, and their error named `doctrina init`, which a workspace
+ * root must never run (console audit, change 0264): the banner offers what
+ * works there instead.
+ * @param {number} width
+ * @param {"project" | "workspace" | "none"} [kind]
+ */
+function banner(width, kind = "project") {
   const lead = { first: [{ t: "    " }], rest: [{ t: "    " }] };
+  const wide = width >= 62;
+  const say = kind === "workspace"
+    ? [{ t: "Say what you want done across the repositories", s: "bold" }, { t: " and the agent opens a delivery, hands each repository its part and follows it to the end." }]
+    : kind === "none"
+      ? [{ t: "This directory is not a Doctrina project yet.", s: "bold" }, { t: " /init sets it up; /onboard walks the whole cycle once." }]
+      : [{ t: "Say what you want changed", s: "bold" }, { t: " and the agent opens the change, writes the delta, implements it and closes it. Every step lands in this window." }];
+  const commands = kind === "workspace"
+    ? (wide ? "/next  /status  /delivery new \"…\"  /peers" : "/next  /delivery new \"…\"")
+    : kind === "none"
+      ? "/init  /onboard  /agent"
+      : (wide ? "/next  /status  /work \"…\"  /close <id>" : "/next  /work \"…\"");
+  const mentions = kind === "project"
+    ? [[{ t: "    @", s: "brandBold" }, { t: wide ? "  an artifact    " : "  an artifact " }, { t: wide ? "@spec:…  @change:…  @skill:…  @adr:…" : "@spec:…  @change:…", s: "gray" }]]
+    : [];
   return [
     [{ t: "  ◆ ", s: "brandBold" }, { t: "Doctrina", s: "bold" }],
     ...wrap([{ t: "specs are the truth · changes go through the gates", s: "gray" }], width, lead),
     [],
-    ...wrap([{ t: "Say what you want changed", s: "bold" }, { t: " and the agent opens the change, writes the delta, implements it and closes it. Every step lands in this window." }], width, lead),
+    ...wrap(say, width, lead),
     [],
-    ...(width >= 62
-      ? [
-        [{ t: "    /", s: "brandBold" }, { t: "  a command      " }, { t: "/next  /status  /work \"…\"  /close <id>", s: "gray" }],
-        [{ t: "    @", s: "brandBold" }, { t: "  an artifact    " }, { t: "@spec:…  @change:…  @skill:…  @adr:…", s: "gray" }],
-      ]
-      : [
-        [{ t: "    /", s: "brandBold" }, { t: "  a command   " }, { t: "/next  /work \"…\"", s: "gray" }],
-        [{ t: "    @", s: "brandBold" }, { t: "  an artifact " }, { t: "@spec:…  @change:…", s: "gray" }],
-      ]),
+    [{ t: "    /", s: "brandBold" }, { t: wide ? "  a command      " : "  a command   " }, { t: commands, s: "gray" }],
+    ...mentions,
     [{ t: "    ?", s: "brandBold" }, { t: "  help" }],
   ];
+}
+
+// PROSE THE CLI ALREADY WRAPPED IS WRAPPED ONCE (console audit, change 0264).
+//
+// Playbooks, spec templates and help text arrive broken at ~72 columns. The
+// conversation is narrower than that below a 110-column terminal, and each
+// line wrapped on its own left an orphan of a word or two after every one:
+// "keeps every" / "tool blind to the link." A line too long for the width
+// takes the next one in when that one continues the same prose — same
+// indent, no list marker, table, box or symbol in front — so a paragraph
+// wraps once. A line that fits keeps the break its author made.
+const NOT_PROSE = /^(?:[-*•+]\s|\d+[.)]\s|[#|│└├┌╭✓✗→►▸>●○·↔◆□■]|```|<!--|-->)/;
+
+/**
+ * @param {string[]} lines
+ * @param {number} width the columns a line has once its lead is drawn
+ * @returns {string[]}
+ */
+export function reflow(lines, width) {
+  /** @type {string[]} */
+  const out = [];
+  for (const line of lines) {
+    const prev = out.length > 0 ? out[out.length - 1] : null;
+    if (prev !== null && continues(prev, line, width)) out[out.length - 1] = `${prev.trimEnd()} ${line.trim()}`;
+    else out.push(line);
+  }
+  return out;
+}
+
+/** @param {string} prev @param {string} next @param {number} width */
+function continues(prev, next, width) {
+  if (prev.trimEnd().length <= width || next.trim() === "") return false;
+  const indent = (/** @type {string} */ l) => l.length - l.trimStart().length;
+  // A list item's text goes on under its text, past the marker: "7. Close…" / "   at the…".
+  const marker = /^(?:[-*•+]|\d+[.)])\s+/.exec(prev.trimStart());
+  const hanging = indent(prev) + (marker ? marker[0].length : 0);
+  if (indent(next) !== indent(prev) && indent(next) !== hanging) return false;
+  if (/:$/.test(prev.trimEnd())) return false; // "Run:" introduces what follows
+  if (NOT_PROSE.test(next.trimStart())) return false;
+  if (/\S\s{2,}\S/.test(prev.trim()) || /\S\s{2,}\S/.test(next.trim())) return false; // columns of a table
+  return true;
+}
+
+/**
+ * Where a line's wrapped continuation starts, so it lines up under the text
+ * it continues: past a list marker ("7. ", "- "), or at the second column of
+ * a term and its description ("/agent       which agent answers…"). Before
+ * change 0264 every continuation went back to the margin and the help, the
+ * agent list and every list item read as one ragged block.
+ * @param {string} text
+ * @param {number} width
+ */
+export function hangOf(text, width) {
+  const lead = text.length - text.trimStart().length;
+  const body = text.trimStart();
+  const marker = /^(?:[-*•+]|\d+[.)])\s+/.exec(body);
+  const column = /^(\S+(?: \S+)?\s{2,})\S/.exec(body);
+  const hang = lead + (marker ? marker[0].length : column ? column[1].length : 0);
+  return hang <= Math.floor(width / 2) ? hang : lead;
+}
+
+/**
+ * The leads of an output line: its own indent kept (wrap drops a line's
+ * leading spaces, which flattened every nested command and list), and its
+ * continuation under the text it continues.
+ * @param {string} text
+ * @param {number} width
+ */
+function indented(text, width) {
+  const own = Math.min(text.length - text.trimStart().length, Math.floor((width - 3) / 3));
+  const hang = Math.max(own, Math.min(hangOf(text, width - 3), own + Math.floor((width - 3) / 2)));
+  return { first: [{ t: "   " + " ".repeat(own) }], rest: [{ t: "   " + " ".repeat(hang) }] };
+}
+
+// A LONG CONVERSATION KEEPS THE FRAME FAST (change 0267).
+//
+// Every frame wrapped the whole conversation again: 46 ms a frame at 5,000
+// entries, 186 ms at 20,000 — every key and every spinner tick of a long
+// session with an agent. Entries are never changed once appended, so the
+// lines of all but the trailing run of command output (reflowed as one
+// block) are kept, and only that tail is wrapped again.
+/** @type {{ width: number, kind: string, entries: Entry[], stableAt: number, lines: Seg[][] } | null} */
+let memo = null;
+
+/**
+ * transcriptLines, remembering what was wrapped before.
+ * @param {Entry[]} transcript
+ * @param {number} width
+ * @param {"project" | "workspace" | "none"} kind
+ */
+export function conversationLines(transcript, width, kind) {
+  let stableAt = transcript.length;
+  while (stableAt > 0 && transcript[stableAt - 1].kind === "out") stableAt--;
+  let from = 0;
+  /** @type {Seg[][]} */
+  let seed = [];
+  if (memo && memo.width === width && memo.kind === kind && memo.stableAt <= stableAt) {
+    let same = true;
+    for (let i = 0; i < memo.stableAt; i++) {
+      if (memo.entries[i] !== transcript[i]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) {
+      from = memo.stableAt;
+      seed = memo.lines;
+    }
+  }
+  const stable = from === stableAt ? seed : transcriptLines(transcript.slice(from, stableAt), width, kind, seed);
+  memo = { width, kind, entries: transcript.slice(0, stableAt), stableAt, lines: stable };
+  return stableAt === transcript.length ? stable : transcriptLines(transcript.slice(stableAt), width, kind, stable);
 }
 
 /**
  * The conversation as wrapped lines.
  * @param {Entry[]} transcript
  * @param {number} width
+ * @param {"project" | "workspace" | "none"} [kind]
+ * @param {Seg[][]} [seed] the lines already drawn before the first entry
  * @returns {Seg[][]}
  */
-function transcriptLines(transcript, width) {
+export function transcriptLines(transcript, width, kind = "project", seed = /** @type {Seg[][]} */ ([])) {
   /** @type {Seg[][]} */
-  const out = [];
+  const out = [...seed];
   let fenced = false;
-  for (const e of transcript) {
+  // A run of output lines is reflowed as one block before it is wrapped.
+  /** @type {Entry[]} */
+  const entries = [];
+  for (let i = 0; i < transcript.length; i++) {
+    const e = transcript[i];
+    if (e.kind !== "out") {
+      entries.push(e);
+      continue;
+    }
+    let j = i;
+    while (j < transcript.length && transcript[j].kind === "out") j++;
+    for (const text of reflow(transcript.slice(i, j).map((x) => x.text), width - 3)) entries.push({ kind: "out", text });
+    i = j - 1;
+  }
+  for (const e of entries) {
     switch (e.kind) {
       case "banner":
-        out.push(...banner(width));
+        out.push(...banner(width, kind));
         break;
       case "blank":
         if (out.length > 0 && out[out.length - 1].length > 0) out.push([]);
@@ -234,7 +377,7 @@ function transcriptLines(transcript, width) {
         break;
       }
       case "note":
-        out.push(...wrap([{ t: e.text, s: "gray" }], width, { first: [{ t: "   " }], rest: [{ t: "   " }] }));
+        out.push(...wrap([{ t: e.text.trimStart(), s: "gray" }], width, indented(e.text, width)));
         break;
       case "peer": {
         // What crossed between consoles: who, then what.
@@ -255,7 +398,7 @@ function transcriptLines(transcript, width) {
         out.push(...wrap([{ t: e.text, s: "red" }], width, { first: [{ t: "   ✗ ", s: "red" }], rest: [{ t: "     " }] }));
         break;
       default:
-        out.push(...wrap(outputSegs(e.text), width, { first: [{ t: "   " }], rest: [{ t: "   " }] }));
+        out.push(...wrap(outputSegs(e.text.trimStart()), width, indented(e.text, width)));
     }
   }
   return out;
@@ -389,6 +532,10 @@ function countsText(p) {
 function spread(left, right, width, color) {
   const rw = segsWidth(right);
   if (rw === 0 || rw + 2 > width) return fit(left, width, color);
+  // What is on the right is a notice ("press ctrl+c again to leave"): when
+  // both do not fit with a gap, it wins alone instead of being glued to a
+  // left side cut short with "…" (console audit, change 0264).
+  if (segsWidth(left) + 2 + rw > width) return fit([], width - rw, color) + fit(right, rw, color);
   return fit(left, width - rw, color) + fit(right, rw, color);
 }
 
@@ -396,12 +543,14 @@ function spread(left, right, width, color) {
  * One frame.
  * @param {State} s
  * @param {{ cols: number, rows: number, color?: boolean, now?: number }} size
- * @returns {{ lines: string[], cursor: { row: number, col: number } }}
+ * @returns {{ lines: string[], cursor: { row: number, col: number }, maxScroll: number }}
  */
 export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   if (cols < 30 || rows < 10) {
-    const lines = Array.from({ length: rows }, (_, i) => (i === 0 ? fit([{ t: "Doctrina — the window is too small" }], cols, color) : " ".repeat(cols)));
-    return { lines, cursor: { row: 0, col: 0 } };
+    // Said in words that fit, a line each, rather than cut mid-word.
+    const said = wrap([{ t: "Doctrina — the window is too small" }], cols, {}).map((l) => fit(l, cols, color));
+    const lines = Array.from({ length: rows }, (_, i) => said[i] ?? " ".repeat(cols));
+    return { lines, cursor: { row: 0, col: 0 }, maxScroll: 0 };
   }
   const p = s.panel;
   const agent = s.agents.find((a) => a.id === s.agent) ?? null;
@@ -470,14 +619,14 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   const palette = paletteOf(s);
   const hints = s.busy ? "esc interrupt · keep typing your next request"
     : (palette ? "↑↓ choose · tab complete · enter run · esc close"
-      : (cols >= 80 ? "enter send · / commands · @ mention · ↑↓ history · pgup/pgdn scroll · ? help" : "enter send · / commands · @ mention · ? help"));
+      : (cols >= 80 ? "enter send · / commands · @ mention · ↑↓ history · wheel/pgup scroll · ? help" : "enter send · / commands · @ mention · ? help"));
   // One column short: a character in the last cell of the last row scrolls some terminals.
   bottom.push(spread([{ t: ` ${hints}`, s: "gray" }], s.notice ? [{ t: `${s.notice} `, s: "yellow" }] : [], cols - 1, color));
 
   // The body: the conversation, and the panel beside it.
   const bodyH = Math.max(1, rows - top.length - bottom.length);
   const leftW = panelW > 0 ? cols - panelW - 1 : cols;
-  const all = transcriptLines(s.transcript, leftW - 1);
+  const all = conversationLines(s.transcript, leftW - 1, s.panel?.kind ?? "project");
   const maxScroll = Math.max(0, all.length - bodyH);
   const scroll = Math.min(s.scroll, maxScroll);
   // The opening screen is read from its first line; a conversation from its last.
@@ -497,7 +646,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
     // The names share one column, as wide as the longest shown — up to half the line.
     const nameW = Math.min(Math.floor(leftW / 2), Math.max(...palette.items.slice(from, from + rowsShown).map((it) => textWidth(it.value))) + 2);
     const base = bodyH - rowsShown - 1;
-    left[base] = [{ t: ` ${palette.kind === "slash" ? "commands" : "artifacts"} `, s: "gray" }, { t: "─".repeat(Math.max(0, leftW - 14)), s: "gray" },
+    left[base] = [{ t: ` ${palette.kind === "slash" ? "commands" : (palette.kind === "flag" ? "flags" : "artifacts")} `, s: "gray" }, { t: "─".repeat(Math.max(0, leftW - 14)), s: "gray" },
       { t: n > rowsShown ? ` ${at + 1}/${n}` : "", s: "gray" }];
     for (let i = 0; i < rowsShown; i++) {
       const it = palette.items[from + i];
@@ -515,7 +664,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   const lines = [...top, ...body, ...bottom];
   const cursorRow = top.length + bodyH + 1 + (typed === "" ? 0 : allInput.cursorLine - firstShown);
   const cursorCol = 4 + (typed === "" ? 0 : allInput.cursorCol);
-  return { lines: lines.slice(0, rows), cursor: { row: Math.min(cursorRow, rows - 1), col: Math.min(cursorCol, cols - 1) } };
+  return { lines: lines.slice(0, rows), cursor: { row: Math.min(cursorRow, rows - 1), col: Math.min(cursorCol, cols - 1) }, maxScroll };
 }
 
 /**

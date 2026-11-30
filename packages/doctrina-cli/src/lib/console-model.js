@@ -1,5 +1,6 @@
 // @ts-check
 import { CORE_SURFACE, OPERATIONS, DEPRECATED } from "./commands.js";
+import { suggest } from "./suggest.js";
 import { splitArgs } from "./agent-bridge.js";
 
 // THE CONSOLE, AS STATE (change 0257).
@@ -18,8 +19,8 @@ import { splitArgs } from "./agent-bridge.js";
 /** @typedef {{ id: string, name: string, role: string, agent: string | null, model: string | null, busy: boolean, listening: boolean }} PeerView */
 /** @typedef {{ id: string, from: { id: string, name: string }, text: string }} PeerRequest */
 /** @typedef {{ name: string, summary: string, local: boolean, immediate: boolean }} PaletteCommand */
-/** @typedef {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean }} CatalogAgent */
-/** @typedef {{ kind: "slash" | "mention", items: { value: string, label: string, immediate: boolean }[], from: number }} Palette */
+/** @typedef {{ id: string, label: string, file: string | null, bins: string[], exercised: boolean, about: string, models: string[], listing: string, takesModel: boolean, custom: boolean, allows?: boolean }} CatalogAgent */
+/** @typedef {{ kind: "slash" | "mention" | "flag", items: { value: string, label: string, immediate: boolean }[], from: number }} Palette */
 /**
  * @typedef {{ type: "run", argv: string[], label: string }
  *   | { type: "ask", prompt: string, origin?: string }
@@ -27,12 +28,13 @@ import { splitArgs } from "./agent-bridge.js";
  *   | { type: "reply", to: string, re: string, ok: boolean, summary: string, detail: string, refused: string }
  *   | { type: "beat" }
  *   | { type: "save" }
+ *   | { type: "flags", command: string }
  *   | { type: "interrupt" } | { type: "refresh" } | { type: "quit" }} Effect
  */
 /**
  * @typedef {{ name: "char" | "paste", text: string }
  *   | { name: "enter" | "tab" | "shift-tab" | "backspace" | "delete" | "left" | "right" | "up" | "down" | "home" | "end"
- *       | "pageup" | "pagedown" | "escape" | "ctrl-c" | "ctrl-d" | "ctrl-u" | "ctrl-w" | "ctrl-k" | "ctrl-l" | "ctrl-r" }} Key
+ *       | "pageup" | "pagedown" | "wheel-up" | "wheel-down" | "scroll-up" | "scroll-down" | "escape" | "ctrl-c" | "ctrl-d" | "ctrl-u" | "ctrl-w" | "ctrl-k" | "ctrl-l" | "ctrl-r" }} Key
  */
 /**
  * @typedef {{
@@ -43,6 +45,8 @@ import { splitArgs } from "./agent-bridge.js";
  *   panel: Panel | null, showPanel: boolean,
  *   agents: { id: string, label: string, file: string, exercised: boolean }[], agent: string | null, session: string | null,
  *   catalog: CatalogAgent[], models: Record<string, string>, reported: Record<string, string>,
+ *   refused: string[], allowed: Record<string, string[]>,
+ *   flags: Record<string, { flag: string, about: string }[] | "loading">,
  *   room: { name: string, role: string, root: string } | null, peers: PeerView[], listening: boolean,
  *   queue: PeerRequest[], serving: PeerRequest | null, lastText: string, lastTurn: { ok: boolean, detail: string } | null,
  *   busy: { kind: "command" | "agent", label: string, since: number } | null,
@@ -56,6 +60,7 @@ const LOCAL = [
   ["agent", "Which agent answers: every one known, installed or not · /agent <name>"],
   ["model", "The model the agent runs: /model <name> · /model default"],
   ["new", "Start a new conversation with the agent"],
+  ["allow", "Approve a call the agent was refused: /allow <n> · /allow all · /allow clear"],
   ["peers", "The other consoles open in this room"],
   ["send", "Hand a request to another console: /send <name> <request> · /send all …"],
   ["listen", "Take requests from other consoles, or stop: /listen off"],
@@ -68,7 +73,7 @@ const LOCAL = [
 // The operations that mean something with no argument: Enter on one runs it.
 const IMMEDIATE = new Set(["prime", "next", "status", "validate", "doctor", "handoff", "onboard", "coverage", "trace",
   "verify", "metrics", "spec list", "decision list", "skill list", "contract list", "intent list", "adapter list",
-  "templates list", "workspace list", "delivery list", "help", "agent", "model", "new", "peers", "listen", "clear", "panel", "refresh", "quit"]);
+  "templates list", "workspace list", "delivery list", "help", "agent", "model", "new", "allow", "peers", "listen", "clear", "panel", "refresh", "quit"]);
 
 /**
  * Every command `/` offers, in the order a person reaches for them: the
@@ -92,8 +97,11 @@ export function paletteCommands() {
 
 const COMMANDS = paletteCommands();
 
+/** The first word of every command the CLI routes. */
+const KNOWN = new Set([...OPERATIONS.map(([n]) => n.split(" ")[0]), ...Object.keys(DEPRECATED).map((n) => n.split(" ")[0])]);
+
 /**
- * @param {{ agents?: State["agents"], panel?: Panel | null, catalog?: CatalogAgent[], prefs?: { agent: string | null, models: Record<string, string> } }} [opts]
+ * @param {{ agents?: State["agents"], panel?: Panel | null, catalog?: CatalogAgent[], prefs?: { agent: string | null, models: Record<string, string>, allowed?: Record<string, string[]> } }} [opts]
  * @returns {State}
  */
 export function initialState({ agents = [], panel = null, catalog = [], prefs = { agent: null, models: {} } } = {}) {
@@ -107,6 +115,7 @@ export function initialState({ agents = [], panel = null, catalog = [], prefs = 
     panel, showPanel: true,
     agents, agent: (kept ?? agents[0])?.id ?? null, session: null,
     catalog, models: { ...prefs.models }, reported: {},
+    refused: [], allowed: { ...(prefs.allowed ?? {}) }, flags: {},
     room: null, peers: [], listening: true, queue: [], serving: null, lastText: "", lastTurn: null,
     busy: null, notice: "", armed: false, said: false,
   };
@@ -138,6 +147,16 @@ export function paletteOf(s) {
     return { kind: "mention", from, items: hits.map((m) => ({ value: m.value, label: m.label, immediate: false })) };
   }
   if (!line.startsWith("/") || s.cursor !== s.input.length) return null;
+  // A word starting with "-" after a command lists that command's flags,
+  // read from its own --help (change 0265): nothing named them before.
+  const command = flagCommand(s);
+  if (command) {
+    const known = s.flags[command];
+    if (!Array.isArray(known)) return null;
+    const hits = known.filter((f) => f.flag.startsWith(word));
+    if (hits.length === 0 || (hits.length === 1 && hits[0].flag === word)) return null;
+    return { kind: "flag", from, items: hits.map((f) => ({ value: f.flag, label: f.about, immediate: false })) };
+  }
   // The argument of /agent, /model and /send is chosen from a list too.
   const arg = /^\/(agent|model|send) (\S*)$/.exec(line);
   if (arg) {
@@ -179,7 +198,9 @@ const HELP = [
   "",
   "  /            a Doctrina command — /next, /work \"<request>\", /close <id>, /status …  (tab completes)",
   "  @            mention an artifact — @spec:auth, @change:0001-login, @skill:…, @adr:0005",
-  "  ↑ ↓          earlier inputs · pgup pgdn scroll the conversation",
+  "  ↑ ↓          earlier inputs · the mouse wheel, pgup and pgdn scroll the conversation; shift (⌥ on macOS) + drag selects text",
+  "  /allow       approve a call the agent was refused — it is numbered in the conversation — and the agent goes on",
+  "  doctrina …   a line typed as in the terminal — doctrina status --json, --help — runs as the command",
   "  esc          interrupt what is running, or clear the line",
   "  /peers       the consoles open in other terminals · /send <name> <request> hands one a request, and its report comes back",
   "  /agent       which agent answers — Claude Code, Cursor, GitHub Copilot, Codex, Gemini, opencode, or your own",
@@ -187,9 +208,66 @@ const HELP = [
   "  ctrl+c       twice to leave (or /quit)",
 ];
 
+/**
+ * The command whose flags the word under the cursor is starting to name —
+ * `/status --j` — or null.
+ * @param {State} s
+ */
+function flagCommand(s) {
+  const line = text(s);
+  if (!line.startsWith("/") || s.cursor !== s.input.length) return null;
+  const m = /^\/(\S+)\s(?:.*\s)?(-[\w-]*)$/.exec(line);
+  if (!m || !KNOWN.has(m[1])) return null;
+  return m[1];
+}
+
+/**
+ * The flags a command's --help names, each with the words that follow it
+ * on its line. A table row (`--title <text>   What it does`) gives both; a
+ * flag named only in the usage line is listed with no words.
+ * @param {string} help
+ * @returns {{ flag: string, about: string }[]}
+ */
+export function parseHelpFlags(help) {
+  /** @type {Map<string, string>} */
+  const found = new Map();
+  for (const line of String(help).split("\n")) {
+    const row = /^\s*(--[a-z][a-z0-9-]*)((?:[ =](?:<[^>]+>|[A-Z_]{2,}|\[[^\]]+\]))?)(?:,\s*-\w)?\s{2,}(\S.*)$/.exec(line);
+    if (row) {
+      found.set(row[1], `${row[2].trim() ? `${row[2].trim()}  ` : ""}${row[3].trim()}`);
+      continue;
+    }
+    for (const m of line.matchAll(/(?:^|[\s[(|])(--[a-z][a-z0-9-]*)/g)) if (!found.has(m[1])) found.set(m[1], "");
+  }
+  if (!found.has("--help")) found.set("--help", "what the command does and every flag it takes");
+  return [...found].map(([flag, about]) => ({ flag, about }));
+}
+
+/** A command's flags arrived from its --help. */
+export function flagsLoaded(s, command, list) {
+  return { ...s, flags: { ...s.flags, [command]: list } };
+}
+
 /** The command line of a `/` input: mentions become the ids they name. */
 export function commandArgv(line) {
   return splitArgs(line.replace(/^\//, "")).map((a) => a.replace(/^@[a-z]+:([A-Za-z0-9._-]+)$/, "$1"));
+}
+
+/**
+ * Why a request has nowhere to go. It named PATH and four agents whatever
+ * the cause, so a console started with DOCTRINA_AGENT=none blamed a PATH
+ * that held Claude Code, and the list missed two agents of the catalog
+ * (console audit, change 0264).
+ * @param {State} s
+ */
+function noAgentReason(s) {
+  if (s.agents.length > 0) return "No agent is selected — /agent <name> picks one.";
+  const installed = s.catalog.filter((a) => a.file);
+  if (installed.length > 0) {
+    return `No agent is connected: DOCTRINA_AGENT turns them off for this console, though ${installed.map((a) => a.label).join(", ")} ${installed.length === 1 ? "is" : "are"} installed. Unset it and open the console again.`;
+  }
+  const bins = [...new Set(s.catalog.flatMap((a) => a.bins ?? []))];
+  return `None of the agents the console knows was found on PATH${bins.length ? ` (${bins.join(", ")})` : ""}, so a request has nowhere to go.`;
 }
 
 /**
@@ -198,22 +276,32 @@ export function commandArgv(line) {
  * @returns {{ state: State, effects: Effect[] }}
  */
 function submit(s, line) {
-  const trimmed = line.trim();
+  // A line typed as in the terminal is the command it names: `doctrina
+  // status --json`, `--help`, `--version`. It went to the agent as a
+  // request (change 0265).
+  const typed = line.trim();
+  // Only when what follows `doctrina` is a command or a flag: "doctrina me
+  // ajude com o login" is a request, and became the command /me (change 0267).
+  const named = /^doctrina(?:\s+(\S+))?/.exec(typed);
+  const asCommand = named && (named[1] === undefined || named[1].startsWith("-") || KNOWN.has(named[1]));
+  const trimmed = asCommand
+    ? `/${typed.replace(/^doctrina\s*/, "") || "help"}`
+    : (/^--[a-z]|^-[hv]$/.test(typed) ? `/${typed}` : typed);
   if (trimmed === "") return { state: s, effects: [] };
   // While something runs, only what starts nothing of its own goes through:
   // the console's own commands, and a request handed to another console.
   if (s.busy && !WHILE_BUSY.test(trimmed)) return { state: { ...s, notice: `${s.busy.label} is still running — esc interrupts it` }, effects: [] };
   /** @type {State} */
-  let next = { ...setInput(s, ""), history: s.history[s.history.length - 1] === trimmed ? s.history : [...s.history, trimmed], historyAt: null, draft: "", said: true };
-  next = say(say(next, "blank", ""), "user", trimmed);
+  let next = { ...setInput(s, ""), history: s.history[s.history.length - 1] === typed ? s.history : [...s.history, typed], historyAt: null, draft: "", said: true };
+  next = say(say(next, "blank", ""), "user", typed);
   if (trimmed === "?") return { state: HELP.reduce((acc, l) => say(acc, "note", l), next), effects: [] };
   if (!trimmed.startsWith("/")) {
     const agent = next.agents.find((a) => a.id === next.agent);
     if (!agent) {
-      next = say(next, "note", next.agents.length > 0
-        ? "No agent is selected — /agent <name> picks one."
-        : "No agent command-line tool was found on PATH (claude, cursor-agent, codex, gemini), so a request has nowhere to go.");
-      next = say(next, "note", "Open the change yourself with /work \"<request>\", or install your agent's CLI and run /agent.");
+      next = say(next, "note", noAgentReason(next));
+      next = say(next, "note", next.agents.length === 0 && next.catalog.every((a) => !a.file)
+        ? "Open the change yourself with /work \"<request>\", or install your agent's CLI and run /agent."
+        : "Open the change yourself with /work \"<request>\" meanwhile.");
       return { state: next, effects: [] };
     }
     return { state: { ...next, busy: { kind: "agent", label: agent.label, since: Date.now() }, lastText: "", lastTurn: null }, effects: [{ type: "ask", prompt: trimmed }] };
@@ -247,6 +335,8 @@ function submit(s, line) {
       const chosen = chooseModel(next, rest.join(" "));
       return { state: chosen, effects: chosen.models !== next.models ? [{ type: "save" }] : [] };
     }
+    case "allow":
+      return allow(next, rest);
     case "ui":
       return { state: say(next, "note", "this is the console already"), effects: [] };
     case "send":
@@ -262,8 +352,16 @@ function submit(s, line) {
       const refusals = on ? [] : next.queue.map((q) => refusal(q, `${next.room?.name ?? "that console"} stopped listening`));
       return { state: { ...said, queue: on ? said.queue : [] }, effects: [{ type: "beat" }, ...refusals] };
     }
-    default:
+    default: {
+      // A name the CLI does not know starts no process: it answered with
+      // "try doctrina --help", a command the console does not take
+      // (console audit, change 0264).
+      if (!name.startsWith("-") && !KNOWN.has(name)) {
+        const guess = suggest(name, [...KNOWN, ...LOCAL.map(([n]) => n)]);
+        return { state: say(next, "note", `unknown command /${name}${guess ? ` — did you mean /${guess}?` : ""} · /help lists what the console understands, / shows every command`), effects: [] };
+      }
       return { state: { ...next, busy: { kind: "command", label: `doctrina ${name}`, since: Date.now() } }, effects: [{ type: "run", argv, label: `doctrina ${argv.join(" ")}` }] };
+    }
   }
 }
 
@@ -271,6 +369,59 @@ const peerLine = (/** @type {PeerView} */ p) => `${p.role === "planner" ? "plann
 
 /** @returns {Effect} */
 const refusal = (/** @type {PeerRequest} */ req, /** @type {string} */ reason) => ({ type: "reply", to: req.from.id, re: req.id, ok: false, summary: "", detail: "", refused: reason });
+
+/**
+ * `/allow`: a person approves, from the console, a call the agent was
+ * refused. In print mode an agent cannot ask, so every call outside its
+ * settings was refused and the console only said "add a rule there" — an
+ * agent that could not run a test, `git` or `ls` (change 0265). The rule is
+ * kept per directory and passed as one more allowed rule from then on; with
+ * a conversation open, the agent is told what was approved and goes on.
+ * @param {State} s
+ * @param {string[]} args
+ * @returns {{ state: State, effects: Effect[] }}
+ */
+function allow(s, args) {
+  const agent = s.catalog.find((a) => a.id === s.agent) ?? null;
+  if (!agent) return { state: say(s, "note", "No agent is selected — /agent <name> picks one."), effects: [] };
+  if (!agent.allows) return { state: say(s, "note", `${agent.label} takes no approvals from the console: allow a call in its own settings, or in DOCTRINA_AGENT_ARGS.`), effects: [] };
+  const kept = s.allowed[agent.id] ?? [];
+  const word = args.join(" ").trim();
+  if (word === "") {
+    let out = s;
+    if (s.refused.length > 0) {
+      out = say(out, "note", "Refused in the last turn:");
+      for (const [i, r] of s.refused.entries()) out = say(out, "note", `  ${i + 1}  ${r}`);
+    } else out = say(out, "note", "Nothing was refused in the last turn.");
+    out = say(out, "note", kept.length > 0 ? `Approved here for ${agent.label}: ${kept.join(" · ")}` : `Nothing is approved here for ${agent.label} beyond editing files and running doctrina.`);
+    return { state: say(out, "note", "/allow <n> or /allow all approves a refused call · /allow <rule> adds one, e.g. /allow Bash(npm test) · /allow clear forgets them"), effects: [] };
+  }
+  if (word === "clear") {
+    return { state: say({ ...s, allowed: { ...s.allowed, [agent.id]: [] } }, "note", `${agent.label} is back to editing files and running doctrina`), effects: [{ type: "save" }] };
+  }
+  /** @type {string[]} */
+  let picked;
+  if (word === "all") picked = s.refused;
+  else if (args.every((a) => /^\d+$/.test(a))) {
+    const bad = args.map(Number).filter((n) => n < 1 || n > s.refused.length);
+    if (bad.length > 0 || s.refused.length === 0) return { state: say(s, "note", s.refused.length === 0 ? "Nothing was refused in the last turn — /allow <rule> adds a rule of your own." : `no refused call ${bad.join(", ")} — /allow lists them`), effects: [] };
+    picked = args.map((a) => s.refused[Number(a) - 1]);
+  } else picked = [word];
+  if (picked.length === 0) return { state: say(s, "note", "Nothing was refused in the last turn."), effects: [] };
+  const allowed = { ...s.allowed, [agent.id]: [...new Set([...kept, ...picked])] };
+  const refused = s.refused.filter((r) => !picked.includes(r));
+  let out = say({ ...s, allowed, refused }, "note", `approved for ${agent.label} here: ${picked.join(" · ")}`);
+  // A refusal of the last turn is approved: the agent hears it and goes on.
+  if (word === "all" || args.every((a) => /^\d+$/.test(a))) {
+    if (s.session) {
+      const prompt = `The person approved in the console what you were refused: ${picked.join(", ")}. Run it now and carry on with the request.`;
+      out = { ...out, busy: { kind: "agent", label: agent.label, since: Date.now() }, lastText: "", lastTurn: null };
+      return { state: out, effects: [{ type: "save" }, { type: "ask", prompt }] };
+    }
+    out = say(out, "note", "it applies from the next request");
+  }
+  return { state: out, effects: [{ type: "save" }] };
+}
 
 /** `/peers`: who else is in the room. */
 function listPeers(s) {
@@ -435,7 +586,16 @@ export function pressKey(s0, key) {
   // Any key but a second ctrl+c disarms the exit, and clears the notice.
   const s = key.name === "ctrl-c" ? s0 : { ...s0, armed: false, notice: "" };
   const palette = paletteOf(s);
-  const edit = (/** @type {string[]} */ input, /** @type {number} */ cursor) => ({ state: { ...s, input, cursor, paletteAt: 0, paletteOff: false, historyAt: null }, effects: [] });
+  const edit = (/** @type {string[]} */ input, /** @type {number} */ cursor) => {
+    /** @type {State} */
+    const next = { ...s, input, cursor, paletteAt: 0, paletteOff: false, historyAt: null };
+    // A flag being typed after a command: its --help is read once.
+    const command = flagCommand(next);
+    if (command && next.flags[command] === undefined) {
+      return { state: { ...next, flags: { ...next.flags, [command]: /** @type {const} */ ("loading") } }, effects: /** @type {Effect[]} */ ([{ type: "flags", command }]) };
+    }
+    return { state: next, effects: /** @type {Effect[]} */ ([]) };
+  };
   const accept = () => {
     if (!palette) return s;
     const item = palette.items[Math.min(s.paletteAt, palette.items.length - 1)];
@@ -491,6 +651,14 @@ export function pressKey(s0, key) {
       return { state: { ...s, scroll: s.scroll + 8 }, effects: [] };
     case "pagedown":
       return { state: { ...s, scroll: Math.max(0, s.scroll - 8) }, effects: [] };
+    case "scroll-up":
+      return { state: { ...s, scroll: s.scroll + 1 }, effects: [] };
+    case "scroll-down":
+      return { state: { ...s, scroll: Math.max(0, s.scroll - 1) }, effects: [] };
+    case "wheel-up":
+      return { state: { ...s, scroll: s.scroll + 3 }, effects: [] };
+    case "wheel-down":
+      return { state: { ...s, scroll: Math.max(0, s.scroll - 3) }, effects: [] };
     case "tab":
     case "shift-tab":
       return { state: accept(), effects: [] };
@@ -563,11 +731,21 @@ export function agentEvent(s, ev) {
       const secs = ev.ms !== null ? `${(ev.ms / 1000).toFixed(1)}s` : (s.busy ? `${((Date.now() - s.busy.since) / 1000).toFixed(1)}s` : "");
       const turns = ev.turns !== null ? `${ev.turns} turn${ev.turns === 1 ? "" : "s"}` : "";
       let out = { ...s, busy: null, notice: "" };
+      // The calls it was refused become numbered rules a person approves
+      // here with /allow, where the agent takes them (change 0265).
+      const rules = ev.rules ?? [];
+      const takes = s.catalog.find((a) => a.id === s.agent)?.allows === true && rules.length > 0;
+      out = { ...out, refused: takes ? rules : [] };
       // What the agent was refused, each on one line, and whose rule it is.
-      for (const d of ev.denials.slice(0, 4)) {
-        out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${d.length > 72 ? `${d.slice(0, 71)}…` : d}` }] };
+      if (!takes) {
+        for (const d of ev.denials.slice(0, 4)) {
+          out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${d.length > 72 ? `${d.slice(0, 71)}…` : d}` }] };
+        }
       }
-      if (ev.denials.length > 0) {
+      if (takes) {
+        for (const [i, r] of rules.slice(0, 9).entries()) out = { ...out, transcript: [...out.transcript, { kind: "note", text: `refused  ${i + 1}  ${r.length > 70 ? `${r.slice(0, 69)}…` : r}` }] };
+        out = { ...out, transcript: [...out.transcript, { kind: "note", text: `/allow ${rules.length === 1 ? "1" : "<n>"}${rules.length > 1 ? " or /allow all" : ""} approves it and the agent goes on — kept for this directory.` }] };
+      } else if (ev.denials.length > 0) {
         const more = ev.denials.length > 4 ? ` (and ${ev.denials.length - 4} more)` : "";
         out = { ...out, transcript: [...out.transcript, { kind: "note", text: `The agent runs only what its own settings allow${more} — add a rule there, or flags in DOCTRINA_AGENT_ARGS.` }] };
       }
@@ -642,6 +820,14 @@ export function parseKeys(data) {
         while (j < data.length && !/[@-~]/.test(data[j])) j++;
         if (j >= data.length) return { keys, rest: data.slice(i) };
         const body = data.slice(i + 2, j + 1).replace(/^1;\d/, "");
+        // A mouse report (SGR): only the wheel means something here.
+        const mouse = /^<(\d+);\d+;\d+[Mm]$/.exec(body);
+        if (mouse) {
+          const button = Number(mouse[1]);
+          if ((button & 64) && body.endsWith("M")) keys.push({ name: (button & 1) ? "wheel-down" : "wheel-up" });
+          i = j + 1;
+          continue;
+        }
         const name = CSI[body];
         if (name) keys.push(/** @type {Key} */ ({ name }));
         i = j + 1;
@@ -664,5 +850,12 @@ export function parseKeys(data) {
     i++;
   }
   flush();
+  // The wheel under "alternate scroll" (how Windows terminals deliver it,
+  // change 0266) is a burst of the same arrow in one read; a person's ↑ is
+  // one. Two or more and nothing else: a line of scrolling each.
+  if (keys.length >= 2 && (keys.every((k) => k.name === "up") || keys.every((k) => k.name === "down"))) {
+    const name = keys[0].name === "up" ? "scroll-up" : "scroll-down";
+    return { keys: keys.map(() => /** @type {Key} */ ({ name })), rest: "" };
+  }
   return { keys, rest: "" };
 }
