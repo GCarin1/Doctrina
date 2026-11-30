@@ -37,6 +37,20 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The agent hooks an adapter writes run Doctrina the way it is installed:
+  `doctrina`, `npx --no-install doctrina` for a project's own, or `npx
+  --yes doctrina-cli@<version>`. A bare `doctrina` that a local install does
+  not put on the PATH made every hook do nothing, silently. Adding the
+  adapter again replaces the old hook; Claude Code's session hook says when
+  the primer did not run; `doctrina doctor` names a hook that would not.
+- The console's verify gate shows the last run — passed, the checks that
+  failed, changed since, or not run — where it showed "✓ 3 checks" with
+  every check failing.
+- A `[verified]` criterion is proven by a test, a file a verify check runs,
+  or `verify:<check>`; `coverage` took any existing file — `AGENTS.md` —
+  as proof. A criterion proven by reading a file is marked `[inspected]`,
+  covered and counted apart.
+
 - A request that starts with the word "doctrina" ("doctrina me ajude com o
   login") goes to the agent; only `doctrina` followed by a command or a
   flag runs as the command.

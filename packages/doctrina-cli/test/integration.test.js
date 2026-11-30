@@ -3488,7 +3488,7 @@ test("coverage reports declared deferrals as deferred and --only scopes the gate
     // ...and a healthy spec whose criterion cites this very test file.
     runCli(["spec", "new", "healthy"], { cwd: tmp });
     writeFileSync(path.join(tmp, ".doctrina", "specs", "healthy", "spec.md"),
-      "# Spec — healthy\n\n**Capability:** healthy\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Acceptance criteria\n\n1. [verified] indexes — verified by `.doctrina/index.json`.\n");
+      "# Spec — healthy\n\n**Capability:** healthy\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Acceptance criteria\n\n1. [inspected] indexes — verified by `.doctrina/index.json`.\n");
     runCli(["index", "rebuild"], { cwd: tmp });
 
     // Whole-tree strict: the deferral is visible but does NOT fail the gate.
@@ -3558,7 +3558,7 @@ test("Depends on: feeds why, context, and review", () => {
     runCli(["spec", "new", "risk-map"], { cwd: tmp });
     const riskPath = path.join(tmp, ".doctrina", "specs", "risk-map", "spec.md");
     writeFileSync(riskPath,
-      "# Spec — risk-map\n\n**Capability:** risk-map\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Depends on:** reporting\n**Version:** 0.1.0\n\n## Purpose\n\nRank risk.\n\n## Acceptance criteria\n\n1. [verified] ranks — verified by `.doctrina/index.json`.\n");
+      "# Spec — risk-map\n\n**Capability:** risk-map\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Depends on:** reporting\n**Version:** 0.1.0\n\n## Purpose\n\nRank risk.\n\n## Acceptance criteria\n\n1. [inspected] ranks — verified by `.doctrina/index.json`.\n");
     runCli(["index", "rebuild"], { cwd: tmp });
 
     const why = runCli(["why", "risk-map"], { cwd: tmp });
@@ -3690,7 +3690,7 @@ test("close scopes the coverage gate to the change's touched capabilities", () =
     const deltaDir = path.join(tmp, ".doctrina", "changes", "0001-touch", "specs", "touched");
     mkdirSync(deltaDir, { recursive: true });
     writeFileSync(path.join(deltaDir, "delta.md"),
-      "# Spec Delta — capability: touched\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/touched/spec.md`\n\n---\n\n# Spec — touched\n\n**Capability:** touched\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nTouch.\n\n## Acceptance criteria\n\n1. [verified] touched — verified by `.doctrina/index.json`.\n");
+      "# Spec Delta — capability: touched\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/touched/spec.md`\n\n---\n\n# Spec — touched\n\n**Capability:** touched\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nTouch.\n\n## Acceptance criteria\n\n1. [inspected] touched — verified by `.doctrina/index.json`.\n");
     completeChange(tmp, "0001-touch");
     runCli(["index", "rebuild"], { cwd: tmp });
 
@@ -3809,7 +3809,7 @@ test("close accepts multiple ids and runs the ADR checkpoint advisory", () => {
       const deltaDir = path.join(tmp, ".doctrina", "changes", id, "specs", cap);
       mkdirSync(deltaDir, { recursive: true });
       writeFileSync(path.join(deltaDir, "delta.md"),
-        "# Spec Delta — capability: " + cap + "\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/" + cap + "/spec.md`\n\n---\n\n# Spec — " + cap + "\n\n**Capability:** " + cap + "\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nX.\n\n## Acceptance criteria\n\n1. [verified] present — verified by `.doctrina/index.json`.\n");
+        "# Spec Delta — capability: " + cap + "\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/" + cap + "/spec.md`\n\n---\n\n# Spec — " + cap + "\n\n**Capability:** " + cap + "\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nX.\n\n## Acceptance criteria\n\n1. [inspected] present — verified by `.doctrina/index.json`.\n");
       planTasks(tmp, id);
       runCli(["change", "tick", id, "--all"], { cwd: tmp });
     };
@@ -4599,7 +4599,7 @@ test("the close self-reviews: a spec left still while its code moved is reported
     writeFileSync(path.join(tmp, ".doctrina", "specs", "billing", "spec.md"),
       "# Spec — billing\n\n**Capability:** billing\n**Status:** active\n**Implementation:** implemented\n" +
       "**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nBilling.\n\n" +
-      "## Acceptance criteria\n\n1. [verified] proven — verified by `.doctrina/index.json`.\n");
+      "## Acceptance criteria\n\n1. [inspected] proven — verified by `.doctrina/index.json`.\n");
     mkdirSync(path.join(tmp, "src", "billing"), { recursive: true });
     writeFileSync(path.join(tmp, "src", "billing", "invoice.js"), "// code moved, spec did not\n");
     runCli(["index", "rebuild"], { cwd: tmp });

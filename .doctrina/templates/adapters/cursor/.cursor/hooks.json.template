@@ -2,7 +2,7 @@
   "version": 1,
   "hooks": {
     "sessionStart": [
-      { "command": "doctrina prime --hook cursor" }
+      { "command": "{{DOCTRINA_RUN}} prime --hook cursor" }
     ]
   }
 }

@@ -6,7 +6,7 @@
 **Realizes:** SC1, SC2, SC3
 **Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.15.2
+**Version:** 0.15.3
 
 ## Purpose
 
@@ -152,14 +152,14 @@ itself delivers). A run is protocol-compliant when:
 
 The validation capability is delivered when:
 
-1. [verified] The protocol is published in both languages —
+1. [inspected] The protocol is published in both languages —
    `docs/en/validation.md` and `docs/pt/validation.md`.
-2. [verified] The protocol defines the seven required metrics with
+2. [inspected] The protocol defines the seven required metrics with
    cohort-identical definitions and pairs every velocity metric with a
    quality metric — the table in `docs/en/validation.md`.
-3. [verified] The four decision triggers are pre-declared with their
+3. [inspected] The four decision triggers are pre-declared with their
    thresholds (Faros 50%, AGENTbench 20%) — `docs/en/validation.md`.
-4. [verified] The recording shape for baseline and treatment cohorts
+4. [inspected] The recording shape for baseline and treatment cohorts
    is documented with a concrete example record —
    `docs/en/validation.md`.
 5. [verified] The tooling half of the protocol ships in the CLI:

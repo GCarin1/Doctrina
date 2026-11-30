@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.56.0
+**Version:** 1.57.0
 
 ## Purpose
 
@@ -62,6 +62,7 @@ codes, zero-deps, no-network).
 - The system shall measure a gate's sensitivity against a fixed sample of the project's own history, excluding the artifacts that silence the gate by declaration, so that ordinary new work cannot move the measurement and only a weakened check can.
 - The system shall offer the same smell categories in every language lexicon it carries, so that a document and its translation receive the same verdict; a term that belongs to one language only shall carry, beside it, the reason it cannot cross.
 - The system shall hold every prose enumeration of what a driver runs to that driver's own declaration — the gate sequence for a sequence, the shipped template for a hook — so that an abridged list is a failure rather than a reading.
+- The system shall count a `[verified]` or `[property]` criterion as proven only by a test, a file a verify check runs, or a verify check it names, report one proven by any other file as verified by no test, and count a criterion marked `[inspected]` — proven by reading the file it cites — as covered and apart.
 
 ### Event-driven
 
@@ -270,10 +271,7 @@ The gate surface is spec-compliant when:
 1. [verified] Every gate command listed under "Event-driven" runs and
    produces the documented effect — proven by
    `packages/doctrina-cli/test/integration.test.js`.
-2. [verified] `doctrina coverage --strict` and `doctrina trace --strict`
-   exit 0 against this repository — the gates hold on the framework
-   itself; see `packages/doctrina-cli/src/commands/coverage.js` and
-   `packages/doctrina-cli/src/commands/trace.js`.
+2. [verified] `doctrina coverage --strict` and `doctrina trace --strict` exit 0 against this repository — the gates hold on the framework itself — verified by `verify:coverage` and `verify:trace`.
 3. [verified] The hub-drift and self-certified-criterion gates are
    regression-tested — `packages/doctrina-cli/test/commands.test.js`.
 4. [verified] A change altering a documented surface with no accompanying documentation is refused by `doctrina close`, closes under `--force`, and the gap is written to the ledger — verified by `packages/doctrina-cli/test/integration.test.js`.
@@ -283,7 +281,7 @@ The gate surface is spec-compliant when:
 8. [verified] A refused transition mutates nothing, and a forced one records the waived blockers in the ledger — verified by `packages/doctrina-cli/test/gate-parity.test.js`.
 9. [verified] A freshly scaffolded change fails analyze naming each unwritten section, and passes once they carry prose — `packages/doctrina-cli/test/integration.test.js`.
 10. [verified] The test suite passes on a checkout with no node_modules, skipping the typecheck rather than fetching a compiler — `packages/doctrina-cli/test/typecheck.test.js`.
-11. [verified] No workflow or verification check invokes a gate tool through `npx` — `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.doctrina/verify.json`.
+11. [inspected] No workflow or verification check invokes a gate tool through `npx` — `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.doctrina/verify.json`.
 12. [verified] A declared wiring row whose workflow exports nothing fails `contract check` with RT01, and passes once the env: line exists — verified by `packages/doctrina-cli/test/runtime.test.js`.
 13. [verified] A consumer default that an empty CI value never triggers is reported (RT03), while an empty-safe form is not — verified by `packages/doctrina-cli/test/runtime.test.js`.
 14. [verified] A selector matching zero targets fails with RT05 and names the separator near-miss — verified by `packages/doctrina-cli/test/runtime.test.js`.
@@ -375,6 +373,7 @@ The gate surface is spec-compliant when:
 100. [verified] `doctor` reports a CLI run by path with no `doctrina` on the PATH as ok, names an older install found first on the PATH with its version as the one the hooks run, warns when a hook calls `doctrina` by name and the PATH holds none, and reports the merge setup as missing before `hooks install` and in place after it — verified by `packages/doctrina-cli/test/o-doctor-nomeia-o-binario-que-roda.test.js`.
 101. [verified] A `[property]` criterion citing an example test is reported unguarded and fails `coverage --strict`, the same criterion citing a Hypothesis test is covered, and `validate` accepts the mark while refusing an unknown one — verified by `packages/doctrina-cli/test/um-requisito-que-e-invariante-pede-uma-propriedade.test.js`.
 102. [verified] `coverage --properties` lists the requirements that read as invariants with the more specific shape first, leaves out a one-event requirement, names the library the project declares and exits 0; `change delta --property` writes an `append-criterion [property]` op, and `change delta --requirement` notes an invariant once — verified by `packages/doctrina-cli/test/um-requisito-que-e-invariante-pede-uma-propriedade.test.js`.
+103. [verified] A [verified] criterion citing only `AGENTS.md` fails `coverage --strict` as verified by no test; `[inspected]` on the same citation is covered and reported apart, in the JSON summary too; a test, a script a verify check runs and `verify:<check>` each prove a [verified] criterion; `inspected` is a mark `spec set` writes — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 
 ## Out of scope for this spec
 

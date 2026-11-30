@@ -11,7 +11,7 @@ import { today } from "../lib/dates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { applyPreset, describePreset, planPreset, presetPending, readPreset } from "../lib/preset.js";
 import { planSkillExport, applySkillExport } from "../lib/skill-export.js";
-import { applyAdapterMigration, planAdapterMigration } from "../lib/adapters.js";
+import { applyAdapterMigration, doctrinaRunner, planAdapterMigration } from "../lib/adapters.js";
 import { projectName } from "../lib/project.js";
 import { relinkShadow, shadowRootOf } from "../lib/workspace.js";
 import { collectFindings } from "../lib/templates-model.js";
@@ -104,7 +104,7 @@ export async function run(_positional, flags) {
   // write, reported by the preview.
   const exportPlan = planSkillExport(projectRoot);
   // Adapter files that moved (change 0238): Cursor's slash commands became skills.
-  const movePlan = planAdapterMigration(projectRoot, { PROJECT_NAME: projectName(projectRoot), PROJECT_DESCRIPTION: "", DATE: today() }, shadowRootOf(projectRoot) ?? projectRoot);
+  const movePlan = planAdapterMigration(projectRoot, { PROJECT_NAME: projectName(projectRoot), PROJECT_DESCRIPTION: "", DATE: today(), DOCTRINA_RUN: doctrinaRunner(projectRoot) }, shadowRootOf(projectRoot) ?? projectRoot);
   const exportChanges = exportPlan.writes.length + exportPlan.removes.length;
 
   // 3. Index: rebuild from the tree, which also migrates the framework stamp.

@@ -662,10 +662,16 @@ papercut). With no edit flag it exits 2.
 The two headers and the criterion mark have a **domain**, enforced at
 every door: `Status` is `draft | active | deprecated`, `Implementation`
 is the four-rung ladder above, and a criterion mark is `[verified]`,
-`[unverified]`, `[orchestration]` or `[property]`. `spec set`, a delta's `ops` block
+`[unverified]`, `[orchestration]`, `[property]` or `[inspected]`. `spec set`, a delta's `ops` block
 and `validate` read the same list, so `--status bogus` is refused with
 the spec untouched, and a value typed by hand outside the list is a
-`validate` error rather than a state `prime` reports. A note after the
+`validate` error rather than a state `prime` reports. `[verified]` (and
+`[property]`) claims a test: `coverage` counts it proven only by a test
+file, a file a verify check runs, or a verify check it names
+(`verify:<check>`); one proven by any other file is reported as *verified
+by no test*, and `coverage --strict` fails. When reading the file IS the
+proof — a package manifest, a template, a page of docs — mark the
+criterion `[inspected]`: it is covered, and counted apart. A note after the
 word stays legal (`planned — deferred, see ADR 0007`): only the word is
 checked.
 

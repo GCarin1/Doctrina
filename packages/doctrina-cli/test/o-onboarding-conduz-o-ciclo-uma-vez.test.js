@@ -75,7 +75,7 @@ test("the first task is suggested from the repository, and each step ticks when 
     const text = readFileSync(spec, "utf8");
     const at = text.indexOf("## Acceptance criteria");
     const after = text.indexOf("\n## ", at + 5);
-    writeFileSync(spec, `${text.slice(0, at)}## Acceptance criteria\n\n1. [unverified] Two URLs get two codes.\n2. [verified] It exists — verified by \`app.py\`.\n${after < 0 ? "" : text.slice(after)}`);
+    writeFileSync(spec, `${text.slice(0, at)}## Acceptance criteria\n\n1. [unverified] Two URLs get two codes.\n2. [inspected] It exists — verified by \`app.py\`.\n${after < 0 ? "" : text.slice(after)}`);
     p.run(["index", "rebuild"]);
 
     const pick = p.run(["onboard"]);
@@ -112,7 +112,8 @@ test("the first task is suggested from the repository, and each step ticks when 
     assert.match(close.out, new RegExp(`Run:\\n {4}doctrina close ${id}`));
 
     // The work itself: the criterion that had no proof now cites one.
-    writeFileSync(spec, readFileSync(spec, "utf8").replace("1. [unverified] Two URLs get two codes.", "1. [verified] Two URLs get two codes — verified by `app.py`."));
+    writeFileSync(path.join(p.dir, "test_app.py"), "def test_two_codes():\n    assert True\n");
+    writeFileSync(spec, readFileSync(spec, "utf8").replace("1. [unverified] Two URLs get two codes.", "1. [verified] Two URLs get two codes — verified by `test_app.py`."));
     p.run(["index", "rebuild"]);
     const closed = p.run(["close", id]);
     assert.equal(closed.status, 0, closed.out);

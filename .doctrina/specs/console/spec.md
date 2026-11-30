@@ -9,7 +9,7 @@
 **Depends on:** cli, insight
 **Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.7.0
+**Version:** 0.8.0
 
 ## Purpose
 
@@ -37,6 +37,7 @@ an agent is found, started and relayed.
 - The system shall show each line a command prints with its own indent, wrap once the prose the command had already wrapped, and continue a wrapped line under the text it continues — past a list marker, at the column of a description.
 - The system shall show a notice on the bottom line apart from the key hints, alone when both do not fit.
 - The system shall wrap again, from one frame to the next, only the entries of the conversation that can still change, so a frame of a long conversation is drawn in milliseconds.
+- The system shall show the verify gate as the result of the last run of `doctrina verify` in this checkout — passed, the checks that failed, changed since when the code it ran on has moved, or not run — never as the number of checks.
 
 ### Event-driven
 
@@ -116,6 +117,7 @@ The console is v0 spec-compliant when:
 18. [verified] The wheel is read from a mouse report, a click is not a key, and a report cut by a chunk boundary waits; the wheel scrolls three lines and, spun past the top, one notch down leaves it; a refused call is numbered once as an exact rule, `/allow 1` keeps it, tells the agent and resumes, and it reaches Claude Code's `--allowedTools` and Copilot's `--allow-tool` while an agent that takes none gets nothing; a rule typed by hand, the list and `/allow clear` work; a command's flags come from its `--help` once and tab completes one; `doctrina status --json` and `--version` run as commands shown as typed, and a request starting with a dash stays a request — verified by `packages/doctrina-cli/test/o-console-rola-aprova-e-completa-flags.test.js`.
 19. [verified] On Windows npm's extensionless script beside `claude.cmd` is not taken; npm's shim, a launcher with its own `node.exe` and one naming an `.exe` are each started directly, Cursor's prompt passed whole and a rule with a space kept one argument; a launcher that cannot be read goes through cmd.exe with each metacharacter escaped twice; the agent's `doctrina` is a `.cmd` and a Git Bash script; the console asks a Windows terminal for alternate scroll, a burst of arrows scrolls and a single arrow is history; and on Windows a real agent behind each kind of launcher receives the request as typed — verified by `packages/doctrina-cli/test/o-console-no-windows.test.js`.
 20. [verified] `doctrina me ajude a criar o login` goes to the agent while `doctrina next`, `doctrina status --json`, `doctrina --version` and `doctrina` alone are commands; the lines kept between frames equal the lines drawn from nothing after each of 120 appended entries of every kind at two widths; a frame of 20,000 entries draws in under 40 ms; two consoles in one directory keep each other's approval and model, and a removal is kept — verified by `packages/doctrina-cli/test/a-segunda-auditoria-do-console.test.js`.
+21. [verified] With no run the gate is not run; after a failing `doctrina verify` it names the failed check, in `ui --json` too; a green run on this code is passed, and a file written after it makes it changed since — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 
 ## Out of scope for this spec
 

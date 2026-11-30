@@ -17,7 +17,7 @@ import { flagBool, flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ask, isInteractive } from "../lib/prompt.js";
-import { mergeJson } from "../lib/adapters.js";
+import { doctrinaRunner, mergeJson, retireDoctrinaHooks } from "../lib/adapters.js";
 import { looksLikePath, writeIntakeFile, printBootstrapPlaybook, warnIfThinIntake, nextStepAfterInit } from "../lib/intake-model.js";
 
 const SUPPORTED_AGENTS = [
@@ -221,6 +221,8 @@ export async function run(_positional, flags) {
     // it straight from the template (bypassing idx.save), so the token is the
     // stamp point here. (3.6)
     FRAMEWORK_VERSION: cliVersion(),
+    // How the agent hooks run Doctrina, from where this CLI is installed (change 0269).
+    DOCTRINA_RUN: doctrinaRunner(projectRoot),
   };
 
   // Root AGENTS.md — with optional --from base content prepended. The
@@ -463,7 +465,8 @@ function installAdapter(templatesDir, projectRoot, agent, tokens, opts) {
     const dest = path.join(projectRoot, entry.relativePath.replace(/\.template$/, ""));
     if (dest.endsWith(".json") && isFile(dest)) {
       try {
-        const merged = mergeJson(JSON.parse(read(dest)), JSON.parse(substitute(entry.body, adapterTokens)));
+        const ours = JSON.parse(substitute(entry.body, adapterTokens));
+        const merged = mergeJson(retireDoctrinaHooks(JSON.parse(read(dest)), ours), ours);
         write(dest, JSON.stringify(merged, null, 2) + "\n", { force: true });
         console.log(c.green(`adapter[${agent}]`) + ` ${relPath(projectRoot, dest)} (merged)`);
       } catch {

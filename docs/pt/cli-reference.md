@@ -678,10 +678,17 @@ de campo). Sem nenhuma flag de edição, sai com código 2.
 Os dois cabeçalhos e a marca do critério têm um **domínio**, imposto em
 toda porta: `Status` é `draft | active | deprecated`, `Implementation` é
 a escada de quatro degraus acima, e a marca de um critério é
-`[verified]`, `[unverified]`, `[orchestration]` ou `[property]`. O `spec set`, o bloco
+`[verified]`, `[unverified]`, `[orchestration]`, `[property]` ou `[inspected]`. O `spec set`, o bloco
 `ops` de um delta e o `validate` leem a mesma lista, então `--status
 bogus` é recusado com a spec intocada, e um valor digitado à mão fora da
-lista é um erro do `validate`, não um estado que o `prime` reporta. Uma
+lista é um erro do `validate`, não um estado que o `prime` reporta.
+`[verified]` (e `[property]`) afirma um teste: o `coverage` o conta como
+provado só por um arquivo de teste, um arquivo que uma verificação do
+verify executa, ou uma verificação que ele nomeia (`verify:<check>`); um
+provado por qualquer outro arquivo é apontado como *verified by no test*,
+e o `coverage --strict` falha. Quando ler o arquivo É a prova — um
+manifesto de pacote, um modelo, uma página de docs — marque o critério
+`[inspected]`: ele é coberto, e contado à parte. Uma
 nota depois da palavra continua válida (`planned — adiado, ver ADR
 0007`): só a palavra é verificada.
 

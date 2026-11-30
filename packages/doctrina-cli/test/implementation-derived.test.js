@@ -57,10 +57,10 @@ function project() {
 function writeSpec(dir, cap, { implementation, covered, bare = 0 }) {
   const specDir = path.join(dir, ".doctrina", "specs", cap);
   mkdirSync(specDir, { recursive: true });
-  writeFileSync(path.join(dir, "proof.js"), "// evidence\n");
+  writeFileSync(path.join(dir, "proof.test.js"), "// evidence\n");
   const criteria = [];
   let n = 0;
-  for (let i = 0; i < covered; i++) criteria.push(`${++n}. [verified] proven — verified by \`proof.js\`.`);
+  for (let i = 0; i < covered; i++) criteria.push(`${++n}. [verified] proven — verified by \`proof.test.js\`.`);
   for (let i = 0; i < bare; i++) criteria.push(`${++n}. [unverified] nothing cited yet.`);
   writeFileSync(path.join(specDir, "spec.md"),
     `# Spec — ${cap}\n\n**Capability:** ${cap}\n**Status:** active\n` +

@@ -74,3 +74,43 @@ export function reusableGreen(projectRoot, fingerprint) {
     return null;
   }
 }
+
+// THE LAST RUN, GREEN OR NOT (change 0269).
+//
+// Only a green run was remembered — for the close to stand on — so the
+// console's gate had nothing to show but how many checks were configured:
+// "verify ✓ 3 checks" with every one of them failing. Each run is now kept
+// too, failed or passed, with the fingerprint it ran on, so a view can say
+// whether the code has changed since.
+
+const LAST = "doctrina-verify-last.json";
+
+/**
+ * Remember how the last run went.
+ * @param {string} projectRoot
+ * @param {{ fingerprint: string | null, ok: boolean, passed: number, total: number, failed: string[] }} run
+ */
+export function recordRun(projectRoot, run) {
+  const file = recordPath(projectRoot);
+  if (!file) return;
+  try {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(path.join(path.dirname(file), LAST), JSON.stringify({ ...run, at: new Date().toISOString() }, null, 2) + "\n");
+  } catch { /* nothing remembered is a run the view calls "not run" */ }
+}
+
+/**
+ * The last run of verify in this checkout, or null.
+ * @param {string} projectRoot
+ * @returns {{ fingerprint: string | null, ok: boolean, passed: number, total: number, failed: string[], at: string } | null}
+ */
+export function lastRun(projectRoot) {
+  const file = recordPath(projectRoot);
+  if (!file) return null;
+  try {
+    const rec = JSON.parse(readFileSync(path.join(path.dirname(file), LAST), "utf8"));
+    return rec && typeof rec.ok === "boolean" ? rec : null;
+  } catch {
+    return null;
+  }
+}
