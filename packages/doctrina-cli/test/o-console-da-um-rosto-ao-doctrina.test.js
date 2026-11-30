@@ -508,6 +508,9 @@ process.stdin.on("end", () => {
 
 test("the console in a terminal: a command, two requests in one conversation, an interrupt, and the way out", { skip: process.platform === "win32" }, async () => {
   const p = project();
+  // A failed assertion must not leave the console running: an open session
+  // keeps node --test alive with no end (a CI job hung on it).
+  let closeSession = () => {};
   try {
     const bin = path.join(p.dir, "bin");
     mkdirSync(bin);
@@ -518,6 +521,9 @@ test("the console in a terminal: a command, two requests in one conversation, an
     const term = terminal(82, 30);
     /** @type {Promise<number>} */
     const ended = new Promise((resolve) => { session(p.root, resolve, { inp: term.inp, out: term.out, env, color: false }); });
+    let open = true;
+    ended.then(() => { open = false; });
+    closeSession = () => { if (open) term.inp.write("\x15/quit\r"); };
     assert.ok(term.raw().startsWith("\x1b[?1049h\x1b[?2004h"), "the terminal's own screen is left alone");
 
     // The panel arrives from the tree, not from the console.
@@ -559,6 +565,7 @@ test("the console in a terminal: a command, two requests in one conversation, an
     assert.ok(term.raw().endsWith("\x1b[?2004l\x1b[?25h\x1b[?1049l"), "and the terminal is given back");
     assert.equal(readFileSync(path.join(p.root, ".doctrina", "index.json"), "utf8").includes("0001-expired-links"), true);
   } finally {
+    closeSession();
     p.done();
   }
 });

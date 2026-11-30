@@ -57,6 +57,9 @@ function terminal(cols = 100, rows = 30) {
 
 test("the agent the console starts runs the console's own doctrina, even with none on PATH", { skip: process.platform === "win32" }, async () => {
   const p = project();
+  // A failed assertion must not leave the console running: an open session
+  // keeps node --test alive with no end (a CI job hung on it).
+  let closeSession = () => {};
   try {
     const bin = path.join(p.dir, "bin");
     mkdirSync(bin);
@@ -80,6 +83,9 @@ process.stdin.on("end", () => {
     const term = terminal(100, 30);
     /** @type {Promise<number>} */
     const ended = new Promise((resolve) => { session(p.root, resolve, { inp: term.inp, out: term.out, env, color: false }); });
+    let open = true;
+    ended.then(() => { open = false; });
+    closeSession = () => { if (open) term.inp.write("\x15/quit\r"); };
     await term.until((s) => /loja/.test(s), "the console");
     term.inp.write("which doctrina do you run?\r");
     const screen = await term.until((s) => /doctrina \S+ at /.test(s), "the agent's answer");
@@ -88,6 +94,7 @@ process.stdin.on("end", () => {
     term.inp.write("/quit\r");
     assert.equal(await ended, 0);
   } finally {
+    closeSession();
     p.done();
   }
 });

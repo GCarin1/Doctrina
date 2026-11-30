@@ -18,7 +18,7 @@
     "doctrina": "src/index.js"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-timeout=180000",
     "prepack": "node scripts/copy-templates.js",
     "test:e2e": "node ../../scripts/e2e-packed.mjs"
   },
