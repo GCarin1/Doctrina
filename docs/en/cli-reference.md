@@ -201,7 +201,13 @@ disables it) and `DOCTRINA_AGENT_ARGS` adds flags of your own to its
 command line. Doctrina never passes a flag that skips an agent's
 approvals: a call the agent may not make is refused by the agent and
 reported in the conversation. With no agent found, a request has nowhere
-to go and the console says so; every `/command` still works.
+to go and the console says why — none selected, all switched off by
+`DOCTRINA_AGENT` while one is installed, or none on PATH; every `/command`
+still works. The agent runs the console's own `doctrina`: a launcher for
+the CLI that opened the console goes first on the agent's PATH
+(`$DOCTRINA_HOME/console-bin/`), so `npx doctrina-cli ui` or an older copy
+on PATH never leaves the agent without a `doctrina`, or with another
+version.
 
 **The model.** `/model` shows what the agent in use runs — the name you
 chose, or its own default and the model it reported — the names it is

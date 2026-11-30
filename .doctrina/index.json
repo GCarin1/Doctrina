@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.22.1",
-  "last_updated": "2026-11-13",
+  "last_updated": "2026-11-30",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -228,7 +228,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.10.1",
+        "version": "0.11.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -4593,14 +4593,50 @@
         "applied": "2026-11-13",
         "specs_affected": [],
         "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0264-console-audit-fixes",
+        "title": "Console audit fixes",
+        "path": ".doctrina/changes/archive/2026-11-30-0264-console-audit-fixes",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [
+      {
+        "id": "a-process-the-console-starts-runs-its-own-doctrina",
+        "path": ".doctrina/skills/a-process-the-console-starts-runs-its-own-doctrina.md",
+        "description": "Start an agent, hook or child process from the CLI with the CLI's own `doctrina` first on its PATH, never trusting that `doctrina` on PATH is the running one.",
+        "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-remedy-follows-the-kind-of-directory",
+        "path": ".doctrina/skills/a-remedy-follows-the-kind-of-directory.md",
+        "description": "Make every hint, remedy and suggested command depend on where it runs — project, workspace root, shadowed clone or no project — so none advises what that place forbids.",
+        "last_updated": "2026-11-30"
+      },
       {
         "id": "add-cli-command",
         "path": ".doctrina/skills/add-cli-command.md",
         "description": "Add or change a doctrina CLI command or subcommand without leaving any surface (help, hub, docs, tests) behind.",
         "last_updated": "2026-07-19"
+      },
+      {
+        "id": "audit-the-console-through-a-real-terminal",
+        "path": ".doctrina/skills/audit-the-console-through-a-real-terminal.md",
+        "description": "Drive `doctrina ui` through a real pseudo-terminal, with a fake and a real agent, before a console change ships — the tests drive the model, not what a person sees.",
+        "last_updated": "2026-11-30"
       },
       {
         "id": "check-the-line-ending-before-patching",
@@ -4631,6 +4667,12 @@
         "path": ".doctrina/skills/read-the-grammar-through-the-document-model.md",
         "description": "Read checkboxes, headers, sections and comments of a .doctrina artifact through lib/doc-model.js instead of a new regex, so every surface counts the same thing.",
         "last_updated": "2026-11-04"
+      },
+      {
+        "id": "rewrap-output-without-orphans",
+        "path": ".doctrina/skills/rewrap-output-without-orphans.md",
+        "description": "Show text a command already wrapped in a narrower column without leaving one- and two-word lines, losing its indent, or flattening its lists.",
+        "last_updated": "2026-11-30"
       },
       {
         "id": "split-an-oversized-spec",

@@ -1,5 +1,6 @@
 // @ts-check
 import { CORE_SURFACE, OPERATIONS, DEPRECATED } from "./commands.js";
+import { suggest } from "./suggest.js";
 import { splitArgs } from "./agent-bridge.js";
 
 // THE CONSOLE, AS STATE (change 0257).
@@ -91,6 +92,9 @@ export function paletteCommands() {
 }
 
 const COMMANDS = paletteCommands();
+
+/** The first word of every command the CLI routes. */
+const KNOWN = new Set([...OPERATIONS.map(([n]) => n.split(" ")[0]), ...Object.keys(DEPRECATED).map((n) => n.split(" ")[0])]);
 
 /**
  * @param {{ agents?: State["agents"], panel?: Panel | null, catalog?: CatalogAgent[], prefs?: { agent: string | null, models: Record<string, string> } }} [opts]
@@ -193,6 +197,23 @@ export function commandArgv(line) {
 }
 
 /**
+ * Why a request has nowhere to go. It named PATH and four agents whatever
+ * the cause, so a console started with DOCTRINA_AGENT=none blamed a PATH
+ * that held Claude Code, and the list missed two agents of the catalog
+ * (console audit, change 0264).
+ * @param {State} s
+ */
+function noAgentReason(s) {
+  if (s.agents.length > 0) return "No agent is selected — /agent <name> picks one.";
+  const installed = s.catalog.filter((a) => a.file);
+  if (installed.length > 0) {
+    return `No agent is connected: DOCTRINA_AGENT turns them off for this console, though ${installed.map((a) => a.label).join(", ")} ${installed.length === 1 ? "is" : "are"} installed. Unset it and open the console again.`;
+  }
+  const bins = [...new Set(s.catalog.flatMap((a) => a.bins ?? []))];
+  return `None of the agents the console knows was found on PATH${bins.length ? ` (${bins.join(", ")})` : ""}, so a request has nowhere to go.`;
+}
+
+/**
  * @param {State} s
  * @param {string} line
  * @returns {{ state: State, effects: Effect[] }}
@@ -210,10 +231,10 @@ function submit(s, line) {
   if (!trimmed.startsWith("/")) {
     const agent = next.agents.find((a) => a.id === next.agent);
     if (!agent) {
-      next = say(next, "note", next.agents.length > 0
-        ? "No agent is selected — /agent <name> picks one."
-        : "No agent command-line tool was found on PATH (claude, cursor-agent, codex, gemini), so a request has nowhere to go.");
-      next = say(next, "note", "Open the change yourself with /work \"<request>\", or install your agent's CLI and run /agent.");
+      next = say(next, "note", noAgentReason(next));
+      next = say(next, "note", next.agents.length === 0 && next.catalog.every((a) => !a.file)
+        ? "Open the change yourself with /work \"<request>\", or install your agent's CLI and run /agent."
+        : "Open the change yourself with /work \"<request>\" meanwhile.");
       return { state: next, effects: [] };
     }
     return { state: { ...next, busy: { kind: "agent", label: agent.label, since: Date.now() }, lastText: "", lastTurn: null }, effects: [{ type: "ask", prompt: trimmed }] };
@@ -262,8 +283,16 @@ function submit(s, line) {
       const refusals = on ? [] : next.queue.map((q) => refusal(q, `${next.room?.name ?? "that console"} stopped listening`));
       return { state: { ...said, queue: on ? said.queue : [] }, effects: [{ type: "beat" }, ...refusals] };
     }
-    default:
+    default: {
+      // A name the CLI does not know starts no process: it answered with
+      // "try doctrina --help", a command the console does not take
+      // (console audit, change 0264).
+      if (!name.startsWith("-") && !KNOWN.has(name)) {
+        const guess = suggest(name, [...KNOWN, ...LOCAL.map(([n]) => n)]);
+        return { state: say(next, "note", `unknown command /${name}${guess ? ` — did you mean /${guess}?` : ""} · /help lists what the console understands, / shows every command`), effects: [] };
+      }
       return { state: { ...next, busy: { kind: "command", label: `doctrina ${name}`, since: Date.now() } }, effects: [{ type: "run", argv, label: `doctrina ${argv.join(" ")}` }] };
+    }
   }
 }
 

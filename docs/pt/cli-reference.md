@@ -208,7 +208,12 @@ projeto. `DOCTRINA_AGENT=<nome>` fixa um (`none` desliga) e
 Doctrina nunca passa uma flag que pule as aprovações de um agente: uma
 chamada que o agente não pode fazer é recusada pelo agente e relatada na
 conversa. Sem agente encontrado, um pedido não tem para onde ir e o
-console diz isso; todo `/comando` continua funcionando.
+console diz por quê — nenhum escolhido, todos desligados por
+`DOCTRINA_AGENT` com um instalado, ou nenhum no PATH; todo `/comando`
+continua funcionando. O agente roda o próprio `doctrina` do console: um
+lançador do CLI que abriu o console vai primeiro no PATH do agente
+(`$DOCTRINA_HOME/console-bin/`), então `npx doctrina-cli ui` ou uma cópia
+antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão.
 
 **O modelo.** O `/model` mostra o que o agente em uso roda — o nome que
 você escolheu, ou o padrão dele e o modelo que ele relatou — os nomes que

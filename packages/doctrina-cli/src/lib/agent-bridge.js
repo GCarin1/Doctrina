@@ -1,6 +1,8 @@
 // @ts-check
+import process from "node:process";
 import path from "node:path";
-import { accessSync, constants, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { accessSync, chmodSync, constants, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { isDir, isFile, read } from "./fs-ops.js";
 import { doctrinaHome } from "./workspace-locate.js";
 
@@ -397,4 +399,42 @@ export function agentPrompt(text, mentions, { peers = [], origin = null } = {}) 
     }
   }
   return out;
+}
+
+// THE AGENT RUNS THE CONSOLE'S OWN `doctrina` (console audit, change 0264).
+//
+// The console runs its commands as the CLI that opened it, but the agent it
+// starts inherited the PATH as it was. Opened through `npx doctrina-cli`, a
+// project's devDependency or a checkout, `doctrina` was not on that PATH at
+// all: Claude Code spent six turns and a `find /` looking for it before it
+// answered "command not found". With an older copy first on PATH, the agent
+// ran another version than the console. A launcher for the console's own CLI
+// now goes first on the agent's PATH.
+
+/**
+ * The agent's environment with a `doctrina` that runs `cli` under `execPath`
+ * first on its PATH. The launcher lives under `$DOCTRINA_HOME/console-bin/`,
+ * one folder per CLI, and is rewritten on every start.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {{ execPath: string, cli: string, platform?: NodeJS.Platform }} at
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function withConsoleCli(env, { execPath, cli, platform = process.platform }) {
+  const dir = path.join(doctrinaHome(env), "console-bin", createHash("sha256").update(`${execPath}\0${cli}`).digest("hex").slice(0, 12));
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (platform === "win32") {
+      writeFileSync(path.join(dir, "doctrina.cmd"), `@"${execPath}" "${cli}" %*\r\n`);
+    } else {
+      const sq = (/** @type {string} */ v) => `'${v.replace(/'/g, "'\\''")}'`;
+      const file = path.join(dir, "doctrina");
+      writeFileSync(file, `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`);
+      chmodSync(file, 0o755);
+    }
+  } catch {
+    return env; // a home that cannot be written: the agent keeps the PATH it had
+  }
+  const key = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+  const rest = env[key];
+  return { ...env, [key]: rest ? `${dir}${path.delimiter}${rest}` : dir };
 }

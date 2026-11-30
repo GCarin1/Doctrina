@@ -7,7 +7,7 @@ import { c } from "../lib/colors.js";
 import { emitJson } from "../lib/json-out.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { consoleState } from "../lib/console-state.js";
-import { agentById, agentCatalog, agentInvocation, agentPrompt, detectAgents } from "../lib/agent-bridge.js";
+import { agentById, agentCatalog, agentInvocation, agentPrompt, detectAgents, withConsoleCli } from "../lib/agent-bridge.js";
 import { consolePrefs, saveConsolePrefs } from "../lib/console-prefs.js";
 import { agentEvent, agentExit, commandDone, commandLine, initialState, messageReceived, parseKeys, peersSeen, pressKey, settle } from "../lib/console-model.js";
 import { beat, joinRoom, leaveRoom, listPeers, messageId, roomPeers, sendMessage, takeInbox } from "../lib/console-room.js";
@@ -296,8 +296,9 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
       return;
     }
     // The agent's own `doctrina ui --send` speaks as this console, and one
-    // answering a request another console sent may not hand it on.
-    const agentEnv = { ...env, DOCTRINA_CONSOLE_NAME: room?.name ?? "", DOCTRINA_CONSOLE_SERVING: origin ?? "" };
+    // answering a request another console sent may not hand it on,
+    // and the `doctrina` it runs is the CLI this console runs (change 0264).
+    const agentEnv = { ...withConsoleCli(env, { execPath: process.execPath, cli: CLI }), DOCTRINA_CONSOLE_NAME: room?.name ?? "", DOCTRINA_CONSOLE_SERVING: origin ?? "" };
     const proc = spawn(call.file, call.args, { cwd, env: agentEnv, stdio: [call.stdin === null ? "ignore" : "pipe", "pipe", "pipe"], shell: call.shell });
     const job = { proc, kind: /** @type {const} */ ("agent"), finished: false };
     running = job;

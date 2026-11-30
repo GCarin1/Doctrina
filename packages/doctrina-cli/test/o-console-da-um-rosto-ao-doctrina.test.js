@@ -126,7 +126,16 @@ test("a request goes to the agent, and without one the console says where it can
 
   const alone = key(type(initialState({ panel }), "refuse an expired link"), "enter");
   assert.deepEqual(alone.effects, []);
-  assert.match(alone.state.transcript.map((e) => e.text).join("\n"), /No agent command-line tool was found on PATH \(claude, cursor-agent, codex, gemini\)[\s\S]*\/work "<request>"/);
+  assert.match(alone.state.transcript.map((e) => e.text).join("\n"), /None of the agents the console knows was found on PATH, so a request has nowhere to go[\s\S]*\/work "<request>"/);
+  // The reason is the real one: switched off with an agent installed is not "not found" (change 0264).
+  const claudeHere = { id: "claude", label: "Claude Code", file: "/bin/claude", bins: ["claude"], exercised: true, about: "", models: [], listing: "", takesModel: true, custom: false };
+  const absent = (/** @type {string} */ id, /** @type {string[]} */ bins) => ({ ...claudeHere, id, label: id, file: null, bins });
+  const off = key(type(initialState({ panel, catalog: [claudeHere] }), "refuse an expired link"), "enter");
+  const offText = off.state.transcript.map((e) => e.text).join("\n");
+  assert.match(offText, /DOCTRINA_AGENT turns them off for this console, though Claude Code is installed/);
+  assert.doesNotMatch(offText, /found on PATH|install your agent/);
+  const none = key(type(initialState({ panel, catalog: [absent("claude", ["claude"]), absent("copilot", ["copilot"]), absent("opencode", ["opencode"])] }), "x"), "enter");
+  assert.match(none.state.transcript.map((e) => e.text).join("\n"), /found on PATH \(claude, copilot, opencode\)/, "every agent of the catalog is named");
 
   // What the agent says and does lands in the conversation; a refused call is named.
   let s = asked.state;

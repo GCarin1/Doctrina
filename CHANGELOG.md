@@ -17,6 +17,28 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The agent the console starts runs the console's own `doctrina`. Opened
+  through `npx doctrina-cli`, a devDependency or a checkout, the agent had
+  no `doctrina` on its PATH — Claude Code spent six turns looking for one
+  before answering "command not found" — and with an older copy first on
+  PATH it ran another version. A launcher for the console's CLI now goes
+  first on the agent's PATH.
+- At a workspace root the console opens on deliveries instead of a
+  project's `/work`, `/close` and mentions, and a command that needs a
+  project says it is a workspace root and names `doctrina delivery new`,
+  where it advised `doctrina init`.
+- Output the CLI had already wrapped no longer breaks into one- and
+  two-word lines in the console's narrower column, keeps its indent, and
+  lists continue under their text.
+- With no agent, the console says why — none selected, switched off by
+  `DOCTRINA_AGENT` while one is installed, or none on PATH — instead of
+  always blaming PATH with four of the six agents.
+- "press ctrl+c again to leave" stands apart from the hints; an unknown
+  `/command` starts nothing and names the closest one; a tiny window says
+  so in whole words.
+
 ## [0.22.1] — 2026-11-13
 
 ### Fixed
