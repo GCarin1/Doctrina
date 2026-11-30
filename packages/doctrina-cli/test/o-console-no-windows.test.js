@@ -145,7 +145,7 @@ test("on Windows a real agent behind each kind of launcher gets the request as i
     writeFileSync(path.join(rawDir, "fake.cmd"), `@"${process.execPath}" "${agentJs}" %*\r\n`);
     for (const [dir, kind] of [[npmDir, "npm shim, started directly"], [rawDir, "through cmd.exe, escaped"]]) {
       const file = findOnPath("fake", { PATH: dir, PATHEXT: process.env.PATHEXT }, "win32");
-      assert.ok(file && file.endsWith(".cmd"), `found ${file}`);
+      assert.ok(file && /\.cmd$/i.test(file), `found ${file}`);
       // opencode takes the request as an argument: `run <request>`.
       const call = agentInvocation({ id: "opencode", file }, request, { platform: "win32", env: { ...process.env, DOCTRINA_AGENT_ARGS: "" } });
       assert.equal(call.refused, "");
