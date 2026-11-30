@@ -407,7 +407,7 @@ test("an agent of the person's own is declared once, and a broken declaration is
     assert.match(customAgents(env).errors[0], /agents\.json is not valid JSON/);
 
     // The choices: kept per directory, and a file broken by hand loses them without stopping the console.
-    assert.equal(saveConsolePrefs(dir, { agent: "mine", models: { mine: "large" } }, env), true);
+    assert.ok(saveConsolePrefs(dir, { agent: "mine", models: { mine: "large" } }, env));
     assert.deepEqual(consolePrefs(dir, env), { agent: "mine", models: { mine: "large" }, allowed: {} });
     assert.deepEqual(JSON.parse(readFileSync(path.join(home, "console.json"), "utf8")).version, 1);
     writeFileSync(path.join(home, "console.json"), "nope");

@@ -42,6 +42,9 @@ process.stdin.on("end", () => {
       permission_denials: allowed ? [] : [{ tool_name: "Bash", tool_input: { command: "npm test" } }] });
     return;
   }
+  if (prompt.includes("flood")) {
+    for (let i = 0; i < 4000; i++) say({ type: "assistant", message: { content: [{ type: "text", text: "flood line " + i + " of a long session with the agent" }] } });
+  }
   if (prompt.includes("which doctrina")) {
     const r = spawnSync("doctrina", ["--version"], { encoding: "utf8" });
     say({ type: "assistant", message: { content: [{ type: "text", text: "doctrina answered: " + (r.error ? "NOT FOUND" : r.stdout.trim()) }] } });
@@ -207,6 +210,8 @@ class Audit:
         S("the mouse wheel scrolls the conversation", self.wheel)
         S("a refused call is approved from the console", self.approve)
         S("flags are offered, and a line typed as in the terminal runs", self.flags)
+        S("a request that starts with the word doctrina stays a request", self.doctrina_request)
+        S("a long conversation keeps typing fast", self.long_session)
         S("workspace root and no project offer what works there", self.kinds)
         S("no agent says why", self.no_agent)
         if self.args.real_agent:
@@ -359,6 +364,25 @@ class Audit:
         conv = " ".join(" ".join(t.conversation()).split())
         self.check(n, "Exit codes" in conv and "heard:" not in conv, "--help runs as the command, not a request", t)
         t.send("/quit\r", 1)
+
+    def doctrina_request(self, n):
+        t = self.open()
+        t.send("doctrina me ajude a criar o login\r", 2)
+        self.check(n, "heard: doctrina me ajude" in t.text() and "unknown command" not in t.text(), "it goes to the agent, not to a command /me", t)
+        t.send("doctrina next\r", 2)
+        self.check(n, "heard: doctrina next" not in t.text(), "doctrina and a command is still the command")
+        t.send("/quit\r", 1)
+
+    def long_session(self, n):
+        t = self.open()
+        t.send("flood\r")
+        t.until(r"heard: flood", 60)
+        started = time.time()
+        t.send("z", 0)
+        t.until(r"› z", 5)
+        took = time.time() - started
+        self.check(n, took < 0.5, f"a key after 4,000 lines of answer shows in {took:.2f}s", t)
+        t.send("\x15/quit\r", 1)
 
     def kinds(self, n):
         t = self.open(cwd=self.workspace)

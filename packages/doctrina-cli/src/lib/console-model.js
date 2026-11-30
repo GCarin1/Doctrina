@@ -280,7 +280,11 @@ function submit(s, line) {
   // status --json`, `--help`, `--version`. It went to the agent as a
   // request (change 0265).
   const typed = line.trim();
-  const trimmed = /^doctrina(\s|$)/.test(typed)
+  // Only when what follows `doctrina` is a command or a flag: "doctrina me
+  // ajude com o login" is a request, and became the command /me (change 0267).
+  const named = /^doctrina(?:\s+(\S+))?/.exec(typed);
+  const asCommand = named && (named[1] === undefined || named[1].startsWith("-") || KNOWN.has(named[1]));
+  const trimmed = asCommand
     ? `/${typed.replace(/^doctrina\s*/, "") || "help"}`
     : (/^--[a-z]|^-[hv]$/.test(typed) ? `/${typed}` : typed);
   if (trimmed === "") return { state: s, effects: [] };

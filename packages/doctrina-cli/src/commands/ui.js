@@ -173,7 +173,9 @@ function byLine(stream, onLine) {
  * @param {{ inp?: any, out?: any, env?: NodeJS.ProcessEnv, color?: boolean, poll?: number }} [io]
  */
 export function session(cwd, done, { inp = process.stdin, out = process.stdout, env = process.env, color = c.enabled, poll = 700 } = {}) {
-  let state = initialState({ agents: detectAgents({ cwd, env }), catalog: agentCatalog({ cwd, env }), prefs: consolePrefs(cwd, env) });
+  // What this console read of the kept choices: a save writes only what it changed since (change 0267).
+  let prefsBase = consolePrefs(cwd, env);
+  let state = initialState({ agents: detectAgents({ cwd, env }), catalog: agentCatalog({ cwd, env }), prefs: prefsBase });
   // The room: the other consoles opened for the same work. A home that
   // cannot be written leaves this console alone, and working.
   /** @type {import("../lib/console-room.js").Room | null} */
@@ -413,7 +415,14 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
       else if (effect.type === "flags") loadFlags(effect.command);
       else if (effect.type === "interrupt") interrupt();
       else if (effect.type === "refresh") refresh();
-      else if (effect.type === "save") saveConsolePrefs(cwd, { agent: state.agent, models: state.models, allowed: state.allowed }, env);
+      else if (effect.type === "save") {
+        const saved = saveConsolePrefs(cwd, { agent: state.agent, models: state.models, allowed: state.allowed }, env, prefsBase);
+        if (saved) {
+          prefsBase = saved;
+          // What another console here kept is this one's too, from now on.
+          state = { ...state, models: { ...saved.models }, allowed: { ...(saved.allowed ?? {}) } };
+        }
+      }
       else if (effect.type === "quit") leave();
     }
   };

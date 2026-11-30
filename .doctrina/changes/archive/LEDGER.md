@@ -277,3 +277,4 @@ One line per archived change, newest last. Appended by
 - 2026-11-30 — 0264-console-audit-fixes — Console audit fixes (specs: console MODIFIED, workspace MODIFIED)
 - 2026-11-30 — 0265-console-usability-scroll-approvals-flags — Console usability: scroll, approvals, flags (specs: console MODIFIED)
 - 2026-11-30 — 0266-console-on-windows-agents-wheel-git-bash — Console on Windows: agents, wheel, Git Bash (specs: console MODIFIED)
+- 2026-11-30 — 0267-console-second-audit-doctrina-requests-long — Console second audit: doctrina requests, long conversations (specs: console MODIFIED)

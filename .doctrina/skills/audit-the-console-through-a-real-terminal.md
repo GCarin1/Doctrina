@@ -59,6 +59,13 @@ under 110 columns, `DOCTRINA_AGENT=none`, `npx doctrina-cli`.
    - Can the person FIND and type a command the way they know it — a
      flag after `-`, `doctrina status --json` typed as in the terminal?
    - Does each of these survive the real agent (`--real-agent`)?
+8. Then the paths a short session never takes (change 0267): a session
+   long enough to reach thousands of entries (does a key still show at
+   once?), two consoles in one directory (does one wipe what the other
+   saved?), and a sentence in the person's own words that looks like the
+   console's syntax ("doctrina me ajude…", a line starting with `-`).
+   Each new syntax the console accepts is checked against the requests that
+   look like it.
 
 ## Anti-patterns
 

@@ -237,7 +237,9 @@ the conversation (pgup and pgdn too); shift — ⌥ on macOS — and a drag
 select text. After a command, a word starting with `-` lists that
 command's flags as its own `--help` names them; tab completes one. A line
 typed as in the terminal — `doctrina status --json`, `--version`,
-`--help` — runs as the command instead of going to the agent.
+`--help` — runs as the command instead of going to the agent; when the
+word after `doctrina` is neither a command nor a flag ("doctrina, help me
+with the login"), the line is a request.
 
 **The model.** `/model` shows what the agent in use runs — the name you
 chose, or its own default and the model it reported — the names it is

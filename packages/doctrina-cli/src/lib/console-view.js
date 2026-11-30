@@ -281,16 +281,57 @@ function indented(text, width) {
   return { first: [{ t: "   " + " ".repeat(own) }], rest: [{ t: "   " + " ".repeat(hang) }] };
 }
 
+// A LONG CONVERSATION KEEPS THE FRAME FAST (change 0267).
+//
+// Every frame wrapped the whole conversation again: 46 ms a frame at 5,000
+// entries, 186 ms at 20,000 — every key and every spinner tick of a long
+// session with an agent. Entries are never changed once appended, so the
+// lines of all but the trailing run of command output (reflowed as one
+// block) are kept, and only that tail is wrapped again.
+/** @type {{ width: number, kind: string, entries: Entry[], stableAt: number, lines: Seg[][] } | null} */
+let memo = null;
+
+/**
+ * transcriptLines, remembering what was wrapped before.
+ * @param {Entry[]} transcript
+ * @param {number} width
+ * @param {"project" | "workspace" | "none"} kind
+ */
+export function conversationLines(transcript, width, kind) {
+  let stableAt = transcript.length;
+  while (stableAt > 0 && transcript[stableAt - 1].kind === "out") stableAt--;
+  let from = 0;
+  /** @type {Seg[][]} */
+  let seed = [];
+  if (memo && memo.width === width && memo.kind === kind && memo.stableAt <= stableAt) {
+    let same = true;
+    for (let i = 0; i < memo.stableAt; i++) {
+      if (memo.entries[i] !== transcript[i]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) {
+      from = memo.stableAt;
+      seed = memo.lines;
+    }
+  }
+  const stable = from === stableAt ? seed : transcriptLines(transcript.slice(from, stableAt), width, kind, seed);
+  memo = { width, kind, entries: transcript.slice(0, stableAt), stableAt, lines: stable };
+  return stableAt === transcript.length ? stable : transcriptLines(transcript.slice(stableAt), width, kind, stable);
+}
+
 /**
  * The conversation as wrapped lines.
  * @param {Entry[]} transcript
  * @param {number} width
  * @param {"project" | "workspace" | "none"} [kind]
+ * @param {Seg[][]} [seed] the lines already drawn before the first entry
  * @returns {Seg[][]}
  */
-function transcriptLines(transcript, width, kind = "project") {
+export function transcriptLines(transcript, width, kind = "project", seed = /** @type {Seg[][]} */ ([])) {
   /** @type {Seg[][]} */
-  const out = [];
+  const out = [...seed];
   let fenced = false;
   // A run of output lines is reflowed as one block before it is wrapped.
   /** @type {Entry[]} */
@@ -585,7 +626,7 @@ export function renderFrame(s, { cols, rows, color = true, now = Date.now() }) {
   // The body: the conversation, and the panel beside it.
   const bodyH = Math.max(1, rows - top.length - bottom.length);
   const leftW = panelW > 0 ? cols - panelW - 1 : cols;
-  const all = transcriptLines(s.transcript, leftW - 1, s.panel?.kind ?? "project");
+  const all = conversationLines(s.transcript, leftW - 1, s.panel?.kind ?? "project");
   const maxScroll = Math.max(0, all.length - bodyH);
   const scroll = Math.min(s.scroll, maxScroll);
   // The opening screen is read from its first line; a conversation from its last.

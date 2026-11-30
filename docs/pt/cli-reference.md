@@ -244,7 +244,9 @@ conversa (pgup e pgdn também); shift — ⌥ no macOS — e arrastar selecionam
 texto. Depois de um comando, uma palavra que começa com `-` lista as flags
 dele como o próprio `--help` as nomeia; tab completa. Uma linha digitada
 como no terminal — `doctrina status --json`, `--version`, `--help` — roda
-como o comando em vez de ir para o agente.
+como o comando em vez de ir para o agente; quando a palavra depois de
+`doctrina` não é um comando nem uma flag ("doctrina me ajude com o
+login"), a linha é um pedido.
 
 **O modelo.** O `/model` mostra o que o agente em uso roda — o nome que
 você escolheu, ou o padrão dele e o modelo que ele relatou — os nomes que

@@ -35,6 +35,14 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A request that starts with the word "doctrina" ("doctrina me ajude com o
+  login") goes to the agent; only `doctrina` followed by a command or a
+  flag runs as the command.
+- A long conversation keeps the console fast: only the entries that can
+  still change are wrapped again each frame (20,000 entries: from ~186 ms
+  to about a millisecond a frame).
+- Two consoles open in one directory keep each other's approvals and
+  models: a save writes only what that console changed.
 - The console starts Claude Code and Cursor on Windows. npm's
   extensionless `claude` script (for Git Bash) was taken for the agent and
   could not start; Cursor's `.cmd` launcher was refused because its prompt

@@ -9,7 +9,7 @@
 **Depends on:** cli, insight
 **Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.6.0
+**Version:** 0.7.0
 
 ## Purpose
 
@@ -36,6 +36,7 @@ an agent is found, started and relayed.
 - The system shall put the consoles opened for the same work in one room — the workspace when the directory is its root or one of its registered repositories, the directory itself otherwise — kept as files under `$DOCTRINA_HOME`, in a folder created for the person alone, opening no port and starting no daemon.
 - The system shall show each line a command prints with its own indent, wrap once the prose the command had already wrapped, and continue a wrapped line under the text it continues — past a list marker, at the column of a description.
 - The system shall show a notice on the bottom line apart from the key hints, alone when both do not fit.
+- The system shall wrap again, from one frame to the next, only the entries of the conversation that can still change, so a frame of a long conversation is drawn in milliseconds.
 
 ### Event-driven
 
@@ -53,7 +54,7 @@ an agent is found, started and relayed.
 - When the console runs at a workspace root, the system shall show the projects with their state and the open deliveries in place of the open changes.
 - When `/agent` is run with no name, the system shall list every agent it knows, installed or not, each with the path it was found at or the binaries it looked for, and complete a name typed after `/agent` from that list.
 - When `/model <name>` is run, the system shall pass that name on the command line of the agent in use from the next request, keeping one model per agent; `/model default` shall remove it, and `/model` alone shall show the model chosen or the one the agent reported, the names the agent is known to accept, and where the agent lists the models of the account.
-- When an agent or a model is chosen, the system shall keep the choice in `$DOCTRINA_HOME/console.json` under the directory the console was opened in.
+- When an agent, a model or an approval is chosen, the system shall keep it in `$DOCTRINA_HOME/console.json` under the directory the console was opened in, writing only what this console changed since it last read the file, so two consoles in one directory keep each other's choices.
 - When `$DOCTRINA_HOME/agents.json` declares an agent, the system shall offer it beside the catalog, passing the request where its arguments hold `{prompt}` and on standard input when they hold none, and shall name and skip a declaration that is wrong.
 - When a console opens, the system shall enter the room under the name of its repository — the workspace name, as the planner, at a workspace root; a number added when the name is taken — and rewrite its card while it runs; a console that closes shall leave the room, and one whose card is ten seconds old shall no longer be listed.
 - When `/send <name> <request>` is run, the system shall put the request in that console inbox, and with `all` in the inbox of every console that is listening, and name the consoles that are open when none has that name.
@@ -69,7 +70,7 @@ an agent is found, started and relayed.
 - When the mouse wheel turns over the console, the system shall scroll the conversation three lines a notch, stop at its first line, and give the mouse back to the terminal on leaving.
 - When an agent's turn reports calls it was refused and the agent takes approvals from the console, the system shall list them numbered as permission rules, and `/allow <n>`, `/allow all` or `/allow <rule>` shall add them to that agent's allowed rules for the directory, passed on its command line from then on, telling the agent of a conversation what was approved so it goes on.
 - When the word being typed after a command starts with `-`, the system shall list that command's flags as its own `--help` names them, and complete the chosen one on tab.
-- When a line starts with `doctrina` or with `--`, the system shall run it as the command it names, and show it as it was typed.
+- When a line starts with `doctrina` followed by nothing, a command or a flag, or starts with `--`, the system shall run it as the command it names and show it as it was typed; a line in which `doctrina` is followed by other words is a request.
 - When an agent is looked for on Windows, the system shall take only a file PATHEXT names, start the program and script a `.cmd` launcher names directly, and pass through cmd.exe, every argument escaped, only a launcher it cannot read.
 - When esc interrupts an agent on Windows, the system shall end the agent's whole process tree.
 - When the terminal delivers the wheel as a burst of arrows — on Windows, where the console asks for alternate scroll — the system shall scroll a line for each arrow of the burst, and keep a single arrow for the input history.
@@ -114,6 +115,7 @@ The console is v0 spec-compliant when:
 17. [verified] An agent started with no `doctrina` on PATH runs the console's own version through its launcher, which goes first on PATH under the key the platform spells and quotes what it runs; a workspace root opens on deliveries and a directory with no project on `/init`; prose already wrapped is wrapped once while a break that fits, a list, a table and a lead-in are kept; a wrapped line continues under its text; a notice stands apart from the hints; an unknown command starts nothing and names the closest one; a tiny window says so whole — verified by `packages/doctrina-cli/test/a-auditoria-do-console-pelo-terminal.test.js`.
 18. [verified] The wheel is read from a mouse report, a click is not a key, and a report cut by a chunk boundary waits; the wheel scrolls three lines and, spun past the top, one notch down leaves it; a refused call is numbered once as an exact rule, `/allow 1` keeps it, tells the agent and resumes, and it reaches Claude Code's `--allowedTools` and Copilot's `--allow-tool` while an agent that takes none gets nothing; a rule typed by hand, the list and `/allow clear` work; a command's flags come from its `--help` once and tab completes one; `doctrina status --json` and `--version` run as commands shown as typed, and a request starting with a dash stays a request — verified by `packages/doctrina-cli/test/o-console-rola-aprova-e-completa-flags.test.js`.
 19. [verified] On Windows npm's extensionless script beside `claude.cmd` is not taken; npm's shim, a launcher with its own `node.exe` and one naming an `.exe` are each started directly, Cursor's prompt passed whole and a rule with a space kept one argument; a launcher that cannot be read goes through cmd.exe with each metacharacter escaped twice; the agent's `doctrina` is a `.cmd` and a Git Bash script; the console asks a Windows terminal for alternate scroll, a burst of arrows scrolls and a single arrow is history; and on Windows a real agent behind each kind of launcher receives the request as typed — verified by `packages/doctrina-cli/test/o-console-no-windows.test.js`.
+20. [verified] `doctrina me ajude a criar o login` goes to the agent while `doctrina next`, `doctrina status --json`, `doctrina --version` and `doctrina` alone are commands; the lines kept between frames equal the lines drawn from nothing after each of 120 appended entries of every kind at two widths; a frame of 20,000 entries draws in under 40 ms; two consoles in one directory keep each other's approval and model, and a removal is kept — verified by `packages/doctrina-cli/test/a-segunda-auditoria-do-console.test.js`.
 
 ## Out of scope for this spec
 
