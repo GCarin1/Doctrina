@@ -403,7 +403,8 @@ function guessNote(id, guess, runnerUp) {
     "     capability, delete this folder and write the right one instead:",
     `         rm -r .doctrina/changes/${id}/specs/${guess.id}`,
     `         .doctrina/changes/${id}/specs/<capability>/delta.md`,
-    "     Delete this comment once the capability is confirmed. -->",
+    "     If it is right, `doctrina change delta` confirms it: writing the first",
+    "     op removes this comment. Do not delete it by hand. -->",
   ].join("\n");
 }
 

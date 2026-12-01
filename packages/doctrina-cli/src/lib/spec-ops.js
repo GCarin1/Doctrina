@@ -398,7 +398,15 @@ export function citeCriterion(text, n, paths) {
   const item = loc.items.find((it) => it.n === n);
   if (!item) return { error: `set-criterion: no criterion #${n} found`, cause: "argument" };
   const end = endOfItem(loc.lines, item.lineIndex);
-  loc.lines[end] = `${loc.lines[end].replace(/\s+$/, "")} — verified by ${paths.map((p) => `\`${p}\``).join(", ")}`;
+  // A criterion that already says "verified by" gains the new paths after
+  // its own, never a second "— verified by" (round-5 dogfood).
+  const whole = loc.lines.slice(item.lineIndex, end + 1).join("\n");
+  const fresh = paths.filter((p) => !whole.includes(`\`${p}\``));
+  if (fresh.length === 0) return { text: loc.lines.join("\n"), summary: `criterion ${n} already cites ${paths.join(", ")}` };
+  const list = fresh.map((p) => `\`${p}\``).join(", ");
+  loc.lines[end] = /\bverified by\b/i.test(whole)
+    ? `${loc.lines[end].replace(/[\s.]+$/, "")}, ${list}`
+    : `${loc.lines[end].replace(/\s+$/, "")} — verified by ${list}`;
   return { text: loc.lines.join("\n"), summary: `criterion ${n} cites ${paths.join(", ")}` };
 }
 

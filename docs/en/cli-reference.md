@@ -3021,7 +3021,9 @@ and `close` read and write the shadow through the link.
 yet: absorb it with `doctrina intake --from-code`) or `missing` (its path
 is gone) — and its open changes, and refreshes the orchestrator files when
 a project's state or `workspace.json` changed since they were written (an
-absorbed project, an executor model). The workspace is found from
+absorbed project, an executor model). A project that converts its intake
+(`doctrina intake --converted`, run inside it) refreshes them itself, so
+the root `AGENTS.md` says `ready` without waiting for `list`. The workspace is found from
 `$DOCTRINA_WORKSPACE`, the current directory or an ancestor holding
 `workspace.json`, a shadow's link, or the pointer `init` writes under
 `$DOCTRINA_HOME` (default `~/.doctrina`). Commit the workspace yourself:

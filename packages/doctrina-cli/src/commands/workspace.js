@@ -16,7 +16,7 @@ import {
 } from "../lib/workspace.js";
 import { TOOL_PRESETS, toolEntry } from "../lib/workspace-tools.js";
 import { workspaceGuard } from "../lib/workspace-guard.js";
-import { writeOrchestratorFiles } from "../lib/workspace-agents.js";
+import { refreshOrchestratorFiles } from "../lib/workspace-agents.js";
 import { cdThen } from "../lib/shell.js";
 import { mcpServerNames } from "../lib/workspace-view.js";
 
@@ -279,9 +279,7 @@ function workspaceDetach(wsDir, name) {
 
 // The orchestrator's files follow the registry on every write (change 0223).
 function regenerate(wsDir) {
-  const ws = readWorkspace(wsDir);
-  const states = new Map(ws.projects.map((p) => [p.name, projectState(wsDir, p).state]));
-  const written = writeOrchestratorFiles(ws, wsDir, states);
+  const written = refreshOrchestratorFiles(wsDir);
   if (written.length > 0) console.log(c.gray(`orchestrator files: ${written.join(", ")}`));
 }
 

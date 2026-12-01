@@ -2,7 +2,7 @@
 import path from "node:path";
 import { isFile, read, relPath, toPosix, write } from "./fs-ops.js";
 import { mergeJson } from "./adapters.js";
-import { absorbCommand, projectState, shadowDirOf } from "./workspace.js";
+import { absorbCommand, projectState, readWorkspace, shadowDirOf } from "./workspace.js";
 import { isDir } from "./fs-ops.js";
 
 // The ORCHESTRATOR's files, generated at the workspace root from
@@ -304,3 +304,17 @@ export const GUARD_HOOKS = {
   cursor: { version: 1, hooks: { beforeMCPExecution: CURSOR_HOOKS.hooks.beforeMCPExecution } },
   claude: { hooks: { PreToolUse: CLAUDE_SETTINGS.hooks.PreToolUse } },
 };
+
+/**
+ * Rewrite the orchestrator's files from the registry and each project's
+ * state now (changes 0223, 0305). `workspace` commands did it on every
+ * write; a repository converting its intake from inside did not, and the
+ * root AGENTS.md said "pending" for a project that was ready.
+ * @param {string} wsDir
+ * @returns {string[]} the files written
+ */
+export function refreshOrchestratorFiles(wsDir) {
+  const ws = readWorkspace(wsDir);
+  const states = new Map(ws.projects.map((p) => [p.name, projectState(wsDir, p).state]));
+  return writeOrchestratorFiles(ws, wsDir, states);
+}

@@ -14,6 +14,7 @@ import { looksLikePath, markIntakeConverted, printBootstrapPlaybook, warnIfThinI
 import { fallbackAreas, inventory, inventoryMarkdown } from "../lib/code-inventory.js";
 import { printPlaybookTemplate } from "../lib/playbook.js";
 import { findWorkspace } from "../lib/workspace.js";
+import { refreshOrchestratorFiles } from "../lib/workspace-agents.js";
 
 // `init --intake` performs the same operations; they live in
 // lib/intake-model.js so neither command imports out of the other (F7).
@@ -78,6 +79,15 @@ export async function run(positional, flags) {
       return EXIT.PRECONDITION;
     }
     console.log(c.green("converted") + ` ${relPath(projectRoot, written)} — specs are the source of truth now`);
+    // The workspace's own AGENTS.md lists this project as pending until its
+    // intake converts: say ready now, not at the next `workspace list`.
+    const ws = findWorkspace(projectRoot);
+    if (ws) {
+      try {
+        const files = refreshOrchestratorFiles(ws.dir);
+        if (files.length > 0) console.log(c.gray(`workspace ${relPath(projectRoot, ws.dir) || "."}: ${files.join(", ")} now say${files.length === 1 ? "s" : ""} this project is ready`));
+      } catch { /* the workspace is `workspace list`'s to report on */ }
+    }
     console.log(c.gray("next: ") + 'doctrina next');
     return EXIT.OK;
   }

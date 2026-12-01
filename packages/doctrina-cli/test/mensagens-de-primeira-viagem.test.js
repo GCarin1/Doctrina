@@ -73,6 +73,12 @@ test("spec set refuses [verified] with no cited proof, and cites the test it is 
     const cited = run(["spec", "set", "carrinho", "--criterion", "1:verified:test/carrinho.test.js"]);
     assert.equal(cited.status, 0, cited.stdout + cited.stderr);
     assert.match(readFileSync(specPath, "utf8"), /1\. \[verified\] an empty cart totals 0 — verified by `test\/carrinho\.test\.js`/);
+    // A criterion that already cites its proof is not cited twice.
+    assert.equal(run(["spec", "set", "carrinho", "--criterion", "1:verified:test/carrinho.test.js"]).status, 0);
+    const line = readFileSync(specPath, "utf8").split("\n").find((l) => l.startsWith("1. ")) ?? "";
+    assert.equal((line.match(/verified by/g) ?? []).length, 1, line);
+    assert.equal(run(["spec", "set", "carrinho", "--criterion", "1:verified:test/total.test.js"]).status, 0);
+    assert.match(readFileSync(specPath, "utf8"), /1\. \[verified\] an empty cart totals 0 — verified by `test\/carrinho\.test\.js`, `test\/total\.test\.js`/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

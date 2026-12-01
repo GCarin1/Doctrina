@@ -3096,7 +3096,10 @@ O `list` mostra o modo e o estado de cada projeto — `ready`, `pending`
 (sem spec ainda: absorva com `doctrina intake --from-code`) ou `missing`
 (o caminho sumiu) — e as changes abertas, e atualiza os arquivos do
 orquestrador quando o estado de um projeto ou o `workspace.json` mudou
-desde que foram escritos (um projeto absorvido, um modelo de executor). O
+desde que foram escritos (um projeto absorvido, um modelo de executor).
+Um projeto que converte o seu intake (`doctrina intake --converted`, rodado
+dentro dele) os atualiza sozinho, e o `AGENTS.md` da raiz diz `ready` sem
+esperar o `list`. O
 workspace é encontrado por
 `$DOCTRINA_WORKSPACE`, pelo diretório atual ou um ancestral com
 `workspace.json`, pelo link de uma sombra, ou pelo ponteiro que o `init`

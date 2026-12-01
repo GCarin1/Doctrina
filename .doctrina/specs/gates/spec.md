@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.66.0
+**Version:** 1.67.0
 
 ## Purpose
 
@@ -217,6 +217,7 @@ codes, zero-deps, no-network).
 - When an acceptance criterion is marked [manual], the system shall count it covered only once every manual verify check it cites carries a current sign-off, and shall otherwise name it with the declaration or sign-off command that closes it.
 - When the Release workflow runs on main, the system shall create the GitHub Release of each version tag newer than the newest Release, with the version's CHANGELOG section as its notes and the highest version marked latest.
 - When `verify --init` seeds a test-shaped check and the code inventory found no test file, the system shall say that the check will fail as running no test and show the `expect` block that declares an honest run.
+- When the docs gate of `close` refuses on a command signal, the system shall name the file and line of the change's authored text that names each command, never the scaffold's own Verification box.
 
 ### State-driven
 
@@ -389,6 +390,7 @@ The gate surface is spec-compliant when:
 110. [verified] auto on an active spec with nothing proven writes planned with its note and validate does not warn about it; trace offers the n/a remedy, then reports ok once every spec answers n/a — verified by `packages/doctrina-cli/test/conselho-nao-contradiz-a-proxima-checagem.test.js`.
 111. [verified] A change on an absorbed spec closes with the baseline's unproven criterion carried, while a criterion it writes unproven stops the close naming the spec file — verified by `packages/doctrina-cli/test/close-cobra-so-o-que-a-mudanca-escreve.test.js`
 112. [verified] verify --init warns of a seeded test check over no test file, and a hand-written launcher with an unquoted path is read as the running CLI — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
+113. [verified] A command signal is located at the proposal line that names it, and the scaffold's Verification box is never that line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 
 ## Out of scope for this spec
 
