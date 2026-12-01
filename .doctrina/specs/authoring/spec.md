@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.42.0
+**Version:** 0.43.0
 
 ## Purpose
 
@@ -276,6 +276,7 @@ keep the checks and the read path.
 - When `doctrina change apply` runs on a change already stamped `applied`, the system shall apply the deltas and the ops its record in `proposal.md` does not name, each once, and shall refuse with exit 1 when an op the record names changed or is gone; a change with no record shall be left as it is.
 - When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
 - When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
+- When work finds no term match and the project has exactly one spec, the system shall scaffold that spec's delta as a marked guess, and the duplicate check shall not count a one-term title as covered.
 
 ### Unwanted-behavior (must-not)
 
@@ -376,6 +377,7 @@ The authoring commands are v0 spec-compliant when:
 59. [verified] A replaced value still cited in Purpose, Maturity or an untouched criterion is reported and a rewritten one is not; an unwanted requirement with no negation is reported before the close; change delta and change check print both and rewrite nothing — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`.
 60. [verified] --replace-requirement and --replace-criterion rewrite in place and the next criterion keeps its number, nothing stale is left, and change --help names both flags and the replace-criterion verb — verified by `packages/doctrina-cli/test/change-delta-substitui-no-lugar.test.js`.
 61. [verified] The inventory of a freshly initialised project lists no .claude folder and names src/ as the area to read, not test/; the review lists no adapter file or AGENTS.md as code with no capability — verified by `packages/doctrina-cli/test/arquivos-do-doctrina-nao-sao-codigo.test.js`.
+62. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
 
 ## Out of scope for this spec
 

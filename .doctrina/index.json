@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.42.0",
+        "version": "0.43.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -4982,6 +4982,20 @@
           }
         ],
         "lane": "product (uncertain)"
+      },
+      {
+        "id": "0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "title": "work takes the only spec as its guess and a one-word title is no duplicate",
+        "path": ".doctrina/changes/archive/2026-12-01-0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, spec)"
       }
     ],
     "skills": [

@@ -33,6 +33,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no bullet.
 - `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
   Realizes header; agents edited it by hand and met the index drift error.
+- `work` in a repository with one spec takes it as its guess (marked, in
+  the delta) when the prompt shares no term with it; it used to scaffold no
+  delta and call it "likely a new capability". An archived change with a
+  one-word title (`Release 0.22.2`) no longer holds a new request that
+  merely says the word as a duplicate.
 - Doctrina's own files are not the project's code: `intake --from-code`
   leaves the adapter folders (`.claude/`, `.cursor/`, `.agents/`) out, and
   the close's review stops listing them and `AGENTS.md` as files that
