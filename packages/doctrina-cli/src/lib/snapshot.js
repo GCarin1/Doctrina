@@ -159,7 +159,11 @@ export function openChanges(projectRoot) {
     // repository — an executor's, or a human's — sees it is one part of a
     // larger item of work, not a change on its own.
     const delivery = proposal ? (listHeader(proposal, "Delivery") ?? null) : null;
-    out.push({ id, title, status, tasksDone, tasksTotal, unchecked, date, ageDays: ageInDays(date), capabilities, delivery });
+    // The proposal's own boxes (change 0281): "tasks 3/3" read as ready
+    // while the archive refused two unmet Verification items nobody named.
+    const verification = proposal ? checklistProgress(proposal, { section: "Verification" }) : { total: 0, done: 0, open: [] };
+    const verificationOpen = verification.open.map((t) => t || "(unwritten verification item)");
+    out.push({ id, title, status, tasksDone, tasksTotal, unchecked, verificationOpen, date, ageDays: ageInDays(date), capabilities, delivery });
   }
   return out;
 }

@@ -6,6 +6,7 @@ import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import * as idx from "./index-json.js";
 import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
 import { checklistProgress } from "./doc-model.js";
+import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
 import { summarize as coverageSummary } from "./coverage-model.js";
@@ -225,13 +226,18 @@ export function computeActions(projectRoot, gates = {}) {
         // hand-driven tail — `close` skips the apply it already did and
         // still runs verify, coverage and the docs gate — but this line kept
         // teaching `change archive`, the one path past every one of them.
+        // What the archive will refuse, named here (change 0281): the
+        // close found it only at its last step.
+        const blocked = safely(() => checkTransition(projectRoot, path.join(changesDir, id), "archive").blockers) ?? [];
         actions.push(action({
           id: "change-archive-pending",
           command: "close",
           args: [id],
           gate: "archive",
           runnable: true,
-          why: "applied but not archived",
+          why: blocked.length > 0
+            ? `applied but not archived — the archive refuses it: ${blocked.map((b) => b.message).join("; ")}`
+            : "applied but not archived",
         }));
         continue;
       }
@@ -268,9 +274,9 @@ export function computeActions(projectRoot, gates = {}) {
           args: [id],
           gate: "structure",
           runnable: true,
-          why: `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready`,
+          why: `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready${verificationNote(proposalPath)}`,
           text: `doctrina change check ${id}, then doctrina close ${id} — ` +
-            `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready`,
+            `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready${verificationNote(proposalPath)}`,
         }));
       } else {
         actions.push(action({
@@ -563,4 +569,16 @@ function activeButUnbuilt(projectRoot) {
     if (impl.toLowerCase() === "planned") out.push(entry.name);
   }
   return out.sort();
+}
+
+/**
+ * The proposal's unmet Verification boxes, as a clause (change 0281): the
+ * archive refuses them, so "ready" has to say so.
+ * @param {string} proposalPath
+ */
+function verificationNote(proposalPath) {
+  if (!isFile(proposalPath)) return "";
+  const v = checklistProgress(read(proposalPath), { section: "Verification" });
+  const open = v.total - v.done;
+  return open > 0 ? ` — and ${open} Verification item${open === 1 ? "" : "s"} in proposal.md to prove and tick before the archive` : "";
 }

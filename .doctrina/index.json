@@ -23,7 +23,7 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
+          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
         ]
       },
       {
@@ -130,7 +130,7 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.23.0",
+        "version": "0.24.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
@@ -4845,6 +4845,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0281-next-and-handoff-name-what-blocks-the-archive",
+        "title": "next and handoff name what blocks the archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0281-next-and-handoff-name-what-blocks-the-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
       }
     ],
     "skills": [

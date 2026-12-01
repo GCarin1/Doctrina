@@ -38,6 +38,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `next` and `handoff` name what the archive will refuse: an applied change
+  lists its archive blockers, a change with its tasks done says how many
+  Verification items in `proposal.md` are still unchecked, and the handoff
+  lists them. They used to read "ready" until the close's last step.
 - A delta says what it leaves behind before it lands: `change delta`,
   `change check` and `apply` warn about a requirement written in a shape
   the EARS check flags, and about every spec line — prose or an untouched
