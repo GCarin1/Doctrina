@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.5] — 2026-12-01
+
 ### Added
 
 - `change delta --replace-requirement "<section> <n>: <text>"` and

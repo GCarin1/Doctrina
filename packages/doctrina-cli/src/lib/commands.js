@@ -586,6 +586,12 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.5": [
+    "`doctrina close` refuses before applying anything while a task or Verification box is unchecked: prove each, tick it, then close. A delivery done locally records why a Release box does not apply: `doctrina delivery tick <id> <n> --na \"<reason>\"`.",
+    "Change a requirement or a criterion in place with `doctrina change delta <id> <cap> --replace-requirement \"<section> <n>: <text>\"` / `--replace-criterion \"<n>: <text>\"`; set headers with `doctrina spec set` (`--status`, `--implementation`, `--realizes`), not by hand.",
+    "When the intake states no success criterion, each spec says `**Realizes:** n/a — <why>` (`spec set <cap> --realizes`); `next` stops asking for `[SC1]` anchors.",
+    "`doctrina verify` fails a test check that ran no test (`# tests 0`): write the test, or declare an `expect` block.",
+  ],
   "0.22.4": [
     "Write a criterion `[unverified]` with NO citation until a test proves it — a placeholder (\"verified by `a definir`\", `TBD`, a path that does not exist) is named by `coverage` and `validate` as proving nothing. A person's QA run is `[manual]` citing a manual check of verify.json (`verify:<check>`), counted once `doctrina verify --signoff \"<check>=<note>\"` records it.",
     "Requirements may be written in Portuguese EARS (`O sistema deve…`, `Quando …, o sistema deve…`, `Enquanto…`, `não deve…`, `Onde …, o sistema pode…`); `validate` reads both languages.",
