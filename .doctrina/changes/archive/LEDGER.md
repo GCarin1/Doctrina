@@ -291,3 +291,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0279-a-manual-qa-proof-has-its-own-mark — A manual QA proof has its own mark (specs: gates MODIFIED)
 - 2026-12-01 — 0280-a-delta-says-what-it-leaves-behind — A delta says what it leaves behind: stale prose and EARS shape (specs: authoring MODIFIED)
 - 2026-12-01 — 0281-next-and-handoff-name-what-blocks-the-archive — next and handoff name what blocks the archive (specs: insight MODIFIED)
+- 2026-12-01 — 0282-release-0-22-4 — Release 0.22.4

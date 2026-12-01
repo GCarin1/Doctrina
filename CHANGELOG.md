@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.4] — 2026-12-01
+
 ### Added
 
 - `doctrina help`, `doctrina help <command>` and `doctrina help <command>
