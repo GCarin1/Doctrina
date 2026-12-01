@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.38.0",
+        "version": "0.39.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -4803,6 +4803,20 @@
           }
         ],
         "lane": "product (confident; signals: build, change)"
+      },
+      {
+        "id": "0278-the-spec-template-cites-no-placeholder-proof",
+        "title": "The spec template cites no placeholder as proof",
+        "path": ".doctrina/changes/archive/2026-12-01-0278-the-spec-template-cites-no-placeholder-proof",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add, spec, definir)"
       }
     ],
     "skills": [

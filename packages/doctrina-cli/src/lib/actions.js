@@ -391,6 +391,19 @@ export function computeActions(projectRoot, gates = {}) {
         gate: "coverage",
         why: `${cov.totalDangling} acceptance criterion(s) cite evidence missing on disk`,
       }));
+    } else if (cov.totalCriteria > 0 && cov.totalCovered + cov.totalDeferred < cov.totalCriteria) {
+      // Where doctor warns, next recommends (change 0278): criteria with no
+      // linked proof are debt doctor reports as coverage below 100%. The
+      // template no longer cites a placeholder, so this is no longer hidden
+      // behind a "dangling" one.
+      const open = cov.totalCriteria - cov.totalCovered - cov.totalDeferred;
+      actions.push(action({
+        id: "coverage-unproven",
+        command: "coverage",
+        gate: "coverage",
+        severity: "advisory",
+        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each, or keep it [unverified] as declared debt`,
+      }));
     } else if (cov.totalCriteria === 0) {
       actions.push(action({
         id: "coverage-none",

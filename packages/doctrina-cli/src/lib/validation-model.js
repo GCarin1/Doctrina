@@ -678,9 +678,10 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
           if (!placeholder) continue;
           warnings.push(
             `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} is still the ` +
-              `scaffold's placeholder — write the observable signal and cite proof that exists, ` +
-              `or delete the criterion (it resolves nowhere, so \`coverage\` reports it dangling ` +
-              `in the close of whatever change touches this capability next)`,
+              `scaffold's placeholder — write the observable signal and leave it [unverified] with ` +
+              `no citation until a test or check proves it, or delete the criterion (a placeholder ` +
+              `citation resolves nowhere, so \`coverage\` reports it dangling in the close of ` +
+              `whatever change touches this capability next)`,
           );
         }
 

@@ -34,6 +34,12 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The spec template's example criterion no longer cites `path/to/test` as
+  its proof: agents copied the shape and wrote "verified by `a definir`".
+  It reads `[unverified] <observable signal>`, says to cite a test only
+  once it exists, shows the Portuguese EARS forms and the `**Source:**`
+  header. `next` recommends criteria with no linked proof, as `doctor`
+  already warned.
 - A repository with no code (a QA or product reference) can close a change:
   `verify --init` declares a gate over the specs (`validate`,
   `clarify --all`) instead of an example that exits 1, and the archive
