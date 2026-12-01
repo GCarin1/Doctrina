@@ -4920,6 +4920,12 @@
         "last_updated": "2026-07-19"
       },
       {
+        "id": "dogfood-with-smaller-models",
+        "path": ".doctrina/skills/dogfood-with-smaller-models.md",
+        "description": "Run Doctrina as a first-time user with smaller models (Haiku, Sonnet) in isolated projects — QA reference, code, multi-agent workspace — and turn their friction logs into changes and a release, round after round.",
+        "last_updated": "2026-12-01"
+      },
+      {
         "id": "keep-docs-en-pt-parity",
         "path": ".doctrina/skills/keep-docs-en-pt-parity.md",
         "description": "Keep docs/en and docs/pt as true mirrors — same files, same structure, EN as the source of truth.",
