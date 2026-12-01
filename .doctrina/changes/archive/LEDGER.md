@@ -283,3 +283,4 @@ One line per archived change, newest last. Appended by
 - 2026-11-30 — 0270-the-console-trusts-a-folder-for-cursor-when-the — The console trusts a folder for Cursor when the person approves (specs: console MODIFIED)
 - 2026-11-30 — 0271-release-0-22-3 — Release 0.22.3
 - 2026-12-01 — 0272-the-console-takes-allow-trust-and-names-the — The console takes /allow --trust and names the remedy for a certificate an agent cannot verify (specs: console MODIFIED)
+- 2026-12-01 — 0273-the-ears-check-reads-portuguese-requirements — The EARS check reads Portuguese requirements (specs: validation MODIFIED)

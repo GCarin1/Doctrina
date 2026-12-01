@@ -213,7 +213,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.15.3",
+        "version": "0.16.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -4738,6 +4738,20 @@
           }
         ],
         "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0273-the-ears-check-reads-portuguese-requirements",
+        "title": "The EARS check reads Portuguese requirements",
+        "path": ".doctrina/changes/archive/2026-12-01-0273-the-ears-check-reads-portuguese-requirements",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec, deve)"
       }
     ],
     "skills": [

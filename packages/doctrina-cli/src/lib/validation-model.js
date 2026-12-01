@@ -513,6 +513,8 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
     // The coverage arithmetic, read once for the whole tree: every spec's
     // Implementation header is checked against it below (8d).
     const derived = derivedImplementations(projectRoot);
+    // The project's language words the EARS warnings; null reads each spec.
+    const earsLanguage = loadConfig(projectRoot).language;
     for (const cap of readdirSync(specsDir)) {
       const specPath = path.join(specsDir, cap, "spec.md");
       if (isFile(specPath)) {
@@ -522,7 +524,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
         // 8b. EARS grammar shape — section-appropriate When/While/Where/shall.
         const text = read(specPath);
         if (isEarsSpec(text)) {
-          for (const f of checkEars(text)) {
+          for (const f of checkEars(text, { language: earsLanguage })) {
             warnings.push(`${relPath(projectRoot, specPath)}:${f.line} ${f.message}`);
           }
         }

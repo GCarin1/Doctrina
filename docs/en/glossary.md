@@ -100,7 +100,10 @@ ubiquitous (`the system shall...`), event-driven (`when X, the system
 shall...`), state-driven (`while X, the system shall...`),
 unwanted-behaviour (`the system shall not...`), and optional
 (`where X, the system may...`). Doctrina spec templates use EARS
-section headings.
+section headings. `doctrina validate` reads the Portuguese forms too —
+`o sistema deve…`, `quando X, o sistema deve…`, `enquanto X…`,
+`o sistema não deve…`, `onde X, o sistema pode…` — and words its
+warnings in the project's `language` (or the spec's own, when unset).
 
 ## Executor
 
