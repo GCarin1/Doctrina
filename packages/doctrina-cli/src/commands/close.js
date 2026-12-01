@@ -10,7 +10,7 @@ import { docsRemedy, checkDocsImpact, checkChangelogImpact } from "../lib/docs-i
 import { collectRuntimeFindings } from "../lib/runtime.js";
 import { derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities } from "../lib/scan.js";
-import { sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
+import { GATES, sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
 import { unfinishedChanges } from "../lib/snapshot.js";
@@ -134,6 +134,21 @@ async function closeOne(projectRoot, id, flags) {
   }
   const force = flagBool(flags, "force", false);
   const archiveFlags = force ? new Map([["force", true]]) : new Map();
+
+  // What the archive will refuse, asked BEFORE anything is applied (change
+  // 0284). No step of the close ticks a box, so an unchecked task or
+  // Verification item now is still unchecked at the archive — and the close
+  // used to apply the delta to the spec first, leaving a change applied and
+  // unarchivable. --force keeps its meaning: archive anyway, record the gap.
+  if (!force) {
+    const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+    if (blockers.length > 0) {
+      console.error(c.red("error:") + ` close stopped before applying anything — the archive would refuse "${id}":`);
+      for (const b of blockers) console.error(`  - ${b}`);
+      console.error(c.gray("hint: ") + `prove each box and tick it (\`doctrina change tick ${id}\` lists them; \`doctrina change check ${id}\` lists every blocker), then \`doctrina close ${id}\` again — nothing was written`);
+      return EXIT.GATE;
+    }
+  }
   // Set by the docs gate when it fails, so a --force close can record the
   // gap in the ledger after the archive lands.
   /** @type {{ signals: string[] } | null} */

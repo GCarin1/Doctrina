@@ -2,6 +2,7 @@ created .doctrina/changes/0005-thin/proposal.md
 created .doctrina/changes/0005-thin/tasks.md
 
 Change opened. Add spec deltas under .doctrina/changes/0005-thin/specs/<capability>/delta.md
+created .doctrina/changes/0005-thin/specs/billing/delta.md (Operation: MODIFIED prefilled — ranked guess, correct it if wrong)
 
 Work playbook — change 0005-thin — agent-executed (ADR 0005).
 
@@ -9,12 +10,12 @@ Prompt: "fix"
 
 ⚠ thin prompt — clarify with the user before writing spec deltas:
     - only 1 word — say what the behaviour is, what the inputs are, and how you'll know it's done
-No existing spec matches the prompt — likely a new capability.
+Likely capability: billing — the project's only spec, guessed though the prompt shares no term with it; a new capability instead: --capability <name>
 
 Execute in order, in a single linear pass:
 
 1. Read the context pack and confirm (or correct) the capability:
-       doctrina context <capability> --for "fix" --concat
+       doctrina context billing --for "fix" --concat
 
 2. If the capability has no spec yet:
        doctrina spec new <capability>
@@ -23,8 +24,11 @@ Execute in order, in a single linear pass:
    "**Realizes:** SC1" header (or "n/a — <why>"). `doctrina validate` warns
    on an active spec with no Realizes; `doctrina trace` reports the link.
 
-3. Write one delta per affected capability at
-   .doctrina/changes/0005-thin/specs/<capability>/delta.md:
+3. A delta is already scaffolded (Operation prefilled) at
+   .doctrina/changes/0005-thin/specs/billing/delta.md — fill its body.
+   It was RANKED, not pinned — confirm the capability first; the file
+   says how to correct it if the ranking got it wrong.
+   Add one more delta per additional affected capability:
        # Spec Delta — capability: <capability>
        **Operation:** ADDED | MODIFIED | REMOVED
        **Target spec on apply:** `.doctrina/specs/<capability>/spec.md`

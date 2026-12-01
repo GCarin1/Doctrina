@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "doctrina-example-urls",
-  "framework_version": "0.22.4",
+  "framework_version": "0.22.5",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {

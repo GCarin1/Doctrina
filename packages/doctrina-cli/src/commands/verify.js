@@ -7,6 +7,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { exists, isDir, isFile, read, write, relPath } from "../lib/fs-ops.js";
 import { holdsNoCode, inventory } from "../lib/code-inventory.js";
 import { doctrinaRunner } from "../lib/adapters.js";
+import { withConsoleCli } from "../lib/agent-bridge.js";
+import { fileURLToPath } from "node:url";
 import { flagBool, flagString } from "../lib/args.js";
 import { today } from "../lib/dates.js";
 import { c } from "../lib/colors.js";
@@ -24,6 +26,21 @@ import { verifyFingerprint, recordGreen, recordRun, reusableGreen } from "../lib
 // `.doctrina/verify.json`, and `verify` runs exactly that, in order.
 
 const CONFIG_REL = ".doctrina/verify.json";
+
+// The checks run with THIS CLI's `doctrina` first on PATH (change 0285): the
+// specs gate `verify --init` writes for a repository with no code calls
+// `doctrina validate`, and a checkout or an npx run has no `doctrina` on
+// PATH — the gate failed with "doctrina: not found".
+const SELF = fileURLToPath(new URL("../index.js", import.meta.url));
+
+// A test check that ran no test (change 0285): `node --test` over no file
+// prints "# tests 0" and exits 0, and the gate went green on nothing. A
+// check whose name or command says it runs tests is read for the runners'
+// own words for an empty run; one that declares an "expect" block is judged
+// by that instead.
+const TEST_NAME = /\b(?:unit|e2e|integration)?[-_ ]?tests?\b/i;
+const TEST_RUN = /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\s--test\b|\bpytest\b|\bjest\b|\bvitest\b|\bmocha\b|\bgo test\b|\bcargo test\b/;
+const EMPTY_TEST_RUN = /^\s*(?:#|ℹ)\s*tests 0\s*$|\b0 passing\b|^No tests found|\bno tests? (?:to run|ran|were run)\b|\bRan 0 tests\b|\bcollected 0 items\b|\b0 tests? (?:passed|run|executed)\b/im;
 
 
 const STARTER = {
@@ -315,12 +332,15 @@ export async function run(_positional, flags) {
     // `stdio: "inherit"` its bytes go straight to the file descriptors,
     // past the envelope's capture, so a failing check's diagnostics landed
     // on the real stderr while the JSON said `"stderr": []`.
-    const res = expectation || wantsJson(flags)
-      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot)
+    const testShaped = !expectation && (TEST_NAME.test(String(ch.name ?? "")) || TEST_RUN.test(String(ch.run ?? "")));
+    const checkEnv = withConsoleCli(process.env, { execPath: process.execPath, cli: SELF });
+    const res = expectation || testShaped || wantsJson(flags)
+      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot, checkEnv)
       : spawnSync(ch.run, {
         cwd: ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot,
         shell: true,
         stdio: "inherit",
+        env: checkEnv,
       });
 
     let ok = !res.error && res.status === 0;
@@ -340,6 +360,11 @@ export async function run(_positional, flags) {
         ok = false;
         expectationNote = verdict.reason ?? null;
       }
+    }
+
+    if (ok && testShaped && EMPTY_TEST_RUN.test(res.output ?? "")) {
+      ok = false;
+      expectationNote = "it ran no test — add a test file, or declare what an honest run prints: \"expect\": {\"require_output_matches\": \"<regex>\"}";
     }
 
     if (res.error) {
@@ -399,11 +424,11 @@ export async function run(_positional, flags) {
 // echoed to stderr so redirection still behaves.
 //
 // @returns {Promise<{status: number|null, output: string, error?: Error}>}
-function runTee(command, cwd) {
+function runTee(command, cwd, env = process.env) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"] });
+      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], env });
     } catch (err) {
       resolve({ status: null, output: "", error: /** @type {Error} */ (err) });
       return;

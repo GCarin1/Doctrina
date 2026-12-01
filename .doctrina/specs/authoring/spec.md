@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.40.0
+**Version:** 0.44.0
 
 ## Purpose
 
@@ -53,6 +53,8 @@ keep the checks and the read path.
 - The system shall number a new change past every id the ledger records, abandoned ones included, and past every number another `doctrina work` running at the same moment takes.
 - The system shall number a new change past every change another branch added in the last 180 days, as far as the git history of the clone records one.
 - The system shall scaffold a spec whose example acceptance criterion cites no proof, with the advice to cite a test only once it exists, the Portuguese EARS forms and the Source header.
+- The system shall leave the files its adapters write out of the code inventory and out of the review's files with no capability, and shall name the top-level folders holding code when the inventory finds no conventional area.
+- The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
 
 ### Event-driven
 
@@ -274,6 +276,8 @@ keep the checks and the read path.
 - When `doctrina validate` runs and an open change shares its number with another change, the system shall warn, naming `doctrina change renumber <id>` for one of the two — the same one from either side.
 - When `doctrina change apply` runs on a change already stamped `applied`, the system shall apply the deltas and the ops its record in `proposal.md` does not name, each once, and shall refuse with exit 1 when an op the record names changed or is gone; a change with no record shall be left as it is.
 - When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
+- When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
+- When work finds no term match and the project has exactly one spec, the system shall scaffold that spec's delta as a marked guess, and the duplicate check shall not count a one-term title as covered.
 
 ### Unwanted-behavior (must-not)
 
@@ -372,6 +376,10 @@ The authoring commands are v0 spec-compliant when:
 57. [verified] After a close that applied and stopped at a later gate, an op added to the same delta and a delta added for another capability are applied by the next close exactly once, with one version bump; an applied op that was edited stops the apply with nothing written; an applied change with no record answers "already applied" — verified by `packages/doctrina-cli/test/o-delta-que-chega-depois-do-apply.test.js`.
 58. [verified] spec new writes `[unverified] <observable signal>` with no citation, the Portuguese EARS forms and the Source header; validate's scaffold warning advises [unverified] with no citation; next recommends criteria with no linked proof — verified by `packages/doctrina-cli/test/o-modelo-de-spec-nao-cita-prova-provisoria.test.js`.
 59. [verified] A replaced value still cited in Purpose, Maturity or an untouched criterion is reported and a rewritten one is not; an unwanted requirement with no negation is reported before the close; change delta and change check print both and rewrite nothing — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`.
+60. [verified] --replace-requirement and --replace-criterion rewrite in place and the next criterion keeps its number, nothing stale is left, and change --help names both flags and the replace-criterion verb — verified by `packages/doctrina-cli/test/change-delta-substitui-no-lugar.test.js`.
+61. [verified] The inventory of a freshly initialised project lists no .claude folder and names src/ as the area to read, not test/; the review lists no adapter file or AGENTS.md as code with no capability — verified by `packages/doctrina-cli/test/arquivos-do-doctrina-nao-sao-codigo.test.js`.
+62. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
+63. [verified] The absorb playbook says what to do with no second reader, an uncertain Lane says it is a record, and coverage's bare criterion line shows an example citation — verified by `packages/doctrina-cli/test/passos-opcionais-dizem-que-sao.test.js`.
 
 ## Out of scope for this spec
 

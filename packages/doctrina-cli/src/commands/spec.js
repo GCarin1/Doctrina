@@ -20,7 +20,7 @@ const SUBCOMMANDS = ["new", "list", "set"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version"] };
+export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -146,8 +146,11 @@ function specSet(args, flags) {
   const bump = flagString(flags, "bump");
   const versionExplicit = flagString(flags, "version");
   const criterion = flagString(flags, "criterion");
-  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined) {
-    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --bump, --version, --criterion");
+  // The Realizes header through the CLI (change 0287): agents edited it by
+  // hand — and met the index drift error right after.
+  const realizes = flagString(flags, "realizes");
+  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined) {
+    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --bump, --version, --criterion");
     console.error(c.gray("hint: ") + `example: doctrina spec set ${capability} --implementation "verified — \`src/x.js\`" --bump minor`);
     return 2;
   }
@@ -166,6 +169,10 @@ function specSet(args, flags) {
   // Order: headers, then version, then criterion — independent edits, all or
   // none (a failed op leaves the spec untouched, like `change apply`).
   if (status !== undefined) apply(setHeader(text, "Status", status));
+  if (realizes !== undefined) {
+    if (String(realizes).trim() === "") refused(`--realizes needs anchors ("SC1, SC2") or "n/a — <why>"`);
+    else apply(setHeader(text, "Realizes", String(realizes).trim()));
+  }
   if (impl !== undefined) {
     // `--implementation auto` reads the value off the coverage arithmetic
     // instead of the author's memory (audit finding F10): coverage already
@@ -255,6 +262,8 @@ Options:
   --force                Overwrite an existing spec (with \`new\`).
   --implementation "..." With \`set\`: set the Implementation header.
   --status "..."         With \`set\`: set the Status header.
+  --realizes "..."       With \`set\`: set the Realizes header — the product.md
+                         anchors it delivers ("SC1, SC2"), or "n/a — <why>".
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).

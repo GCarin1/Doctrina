@@ -179,7 +179,7 @@ export async function run(_positional, flags) {
         console.log(`    ${c.yellow("!")} #${r.n}  manual QA proof ${r.reason}`);
       } else if (r.kind === "bare") {
         if (r.placeholder) console.log(`    ${c.red("✗")} #${r.n}  "${r.placeholder}" is a placeholder, not a proof — mark it [unverified] with no "verified by" until a test or check proves it`);
-        else console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the file/test that proves it in backticks`);
+        else console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the test that proves it, e.g. "… — verified by \`test/x.test.js\`", or keep it [unverified] as declared debt`);
       } else if (r.kind === "conditional") {
         console.log(`    ${c.yellow("!")} #${r.n}  evidence is a skipped test (proves nothing): ${r.skipped.map((m) => `\`${m}\``).join(", ")}`);
       } else if (r.kind === "unguarded") {

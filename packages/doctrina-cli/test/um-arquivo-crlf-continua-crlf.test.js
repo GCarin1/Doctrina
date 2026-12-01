@@ -88,7 +88,10 @@ test("the delivery header writer keeps a CRLF delivery CRLF when it adds a line"
 
 test("delivery check holds every Release box tick can see, whatever its bullet", () => {
   const text = "# D\n\n## Story\n\nx\n\n## Release\n\n+ [ ] Plus bullet claim\n* [x] Star done\n\n## Observability\n\nwatched\n";
-  assert.deepEqual(recordBlockers({ text }), ["## Release: unticked — Plus bullet claim"]);
+  // The blocker names the box and, since change 0286, the --na way out.
+  const blocked = recordBlockers({ text });
+  assert.equal(blocked.length, 1);
+  assert.match(blocked[0], /^## Release: unticked — Plus bullet claim \(tick it once proven, or record why it does not apply: `doctrina delivery tick .* 1 --na "<reason>"`\)$/);
   assert.deepEqual(releaseBoxes(text).map((b) => b.text), ["Plus bullet claim", "Star done"]);
 });
 

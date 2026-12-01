@@ -30,7 +30,10 @@ whose team does not allow the folder — becomes a **shadow**: its
 `.doctrina/`, AGENTS.md and agent adapter live in `projects/<name>/` of
 the workspace, are linked into the repository, and are hidden from that
 repository's git by `.git/info/exclude`. Nothing is ever committed there;
-the workspace's own history is the context's version history.
+the workspace's own history is the context's version history. A
+repository that sits inside the workspace folder is written to the
+workspace's `.gitignore`, so the workspace never versions it as an
+embedded repository.
 
 ## 2. Absorb what has no specs
 
@@ -134,7 +137,9 @@ and follows the playbook it prints:
    `doctrina close <id>`. Executors never close.
 6. Record the release under `## Release` (pipeline, environment, evidence)
    and tick each claim there — `doctrina delivery tick <id>` lists them,
-   `doctrina delivery tick <id> <n>` ticks one. Record what was watched
+   `doctrina delivery tick <id> <n>` ticks one. Work done locally, with no
+   pipeline or target environment: `doctrina delivery tick <id> <n> --na
+   "<reason>"` records why the box does not apply. Record what was watched
    after it under `## Observability` — `doctrina-observer` reads the
    monitors.
 7. `doctrina delivery check <id>` → `doctrina delivery close <id>`, then

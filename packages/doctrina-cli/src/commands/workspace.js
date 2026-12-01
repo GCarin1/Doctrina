@@ -4,7 +4,7 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { exists, isDir, mkdirp, relPath, write } from "../lib/fs-ops.js";
+import { exists, isDir, mkdirp, read, relPath, write } from "../lib/fs-ops.js";
 import { flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
@@ -147,6 +147,19 @@ function workspaceAdd(wsDir, pathArg, flags) {
   ws.projects.push(project);
   writeWorkspace(wsDir, ws);
   console.log(c.green("registered") + ` ${name} (${mode}) → ${repo}`);
+  // A repository inside the workspace directory (change 0289): the
+  // workspace's own git staged it as an embedded repository on the first
+  // `git add -A`. It is the repository's history, not the workspace's.
+  const inside = path.relative(wsDir, repo);
+  if (inside !== "" && !inside.startsWith("..") && !path.isAbsolute(inside)) {
+    const ignore = path.join(wsDir, ".gitignore");
+    const entry = `/${inside.split(path.sep).join("/")}/`;
+    const current = exists(ignore) ? read(ignore) : "";
+    if (!current.split(/\r?\n/).includes(entry)) {
+      write(ignore, `${current}${current === "" || current.endsWith("\n") ? "" : "\n"}${entry}\n`, { force: true });
+      console.log(c.green("ignored") + `    ${entry} in the workspace's .gitignore — the repository keeps its own git`);
+    }
+  }
   if (mode === "shadow") attachShadow(wsDir, project);
   printProjectNext(wsDir, project);
   return EXIT.OK;

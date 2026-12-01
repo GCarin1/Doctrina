@@ -2,6 +2,7 @@
 import path from "node:path";
 import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
+import { readdirSync } from "node:fs";
 import { flagString, flagBool } from "../lib/args.js";
 import * as idx from "../lib/index-json.js";
 import { c } from "../lib/colors.js";
@@ -277,7 +278,15 @@ export async function run(positional, flags) {
   // 0233): the title of a tracker item rarely names the capability — "lock
   // the account after 3 wrong passwords" — while its story says "login".
   const promptMatches = pinned || fromDiff ? [] : rankCapabilities(projectRoot, deliveryStory ? `${effPrompt}\n${deliveryStory}` : effPrompt);
-  const matches = pinned ? [] : (fromDiff ? diffMatches : promptMatches);
+  let matches = pinned ? [] : (fromDiff ? diffMatches : promptMatches);
+  // The only spec is the guess (change 0291): a repository with one
+  // capability scaffolded no delta when the prompt shared no term with it,
+  // and said "likely a new capability" about the code the spec describes.
+  if (!pinned && !fromDiff && matches.length === 0) {
+    const specsDir = path.join(projectRoot, ".doctrina", "specs");
+    const only = isDir(specsDir) ? readdirSync(specsDir).filter((d) => isFile(path.join(specsDir, d, "spec.md"))) : [];
+    if (only.length === 1) matches = [/** @type {any} */ ({ id: only[0], score: 0, path: `.doctrina/specs/${only[0]}/spec.md`, only: true })];
+  }
   const capability = pinned ?? matches[0]?.id ?? null;
   const clarity = assessBrief(effPrompt, { kind: "prompt" });
 
@@ -297,7 +306,8 @@ export async function run(positional, flags) {
   // not transfer to it, and a backfill normally touches several capabilities
   // at once — one scaffolded winner would be the wrong shape there.
   const winner = promptMatches[0];
-  const guess = winner && winner.margin >= CONFIDENT_MARGIN ? winner : null;
+  const onlySpec = /** @type {any} */ (matches[0])?.only ? matches[0] : null;
+  const guess = winner && winner.margin >= CONFIDENT_MARGIN ? winner : onlySpec;
   const scaffolded = chore || !capability || (!pinned && !guess)
     ? null
     : scaffoldDelta(projectRoot, { id, capability, guess, runnerUp: promptMatches[1] ?? null });
@@ -386,7 +396,9 @@ function guessNote(id, guess, runnerUp) {
     : "the only spec the prompt matched";
   return [
     `<!-- ${GUESS_MARK} — no --capability was given. \`doctrina work\` picked`,
-    `     \`${guess.id}\` by deterministic term overlap (score ${guess.score}, ${beat}).`,
+    guess.only
+      ? `     \`${guess.id}\` because it is the project's only spec — the prompt shares no term with it.`
+      : `     \`${guess.id}\` by deterministic term overlap (score ${guess.score}, ${beat}).`,
     "     It is a hint, never a decision (ADR 0005). If it is the wrong",
     "     capability, delete this folder and write the right one instead:",
     `         rm -r .doctrina/changes/${id}/specs/${guess.id}`,
@@ -403,7 +415,9 @@ function laneRecord(verdict, { forced, chore, fromDiff }) {
   if (!verdict) return override ? `${override} (no prompt to classify)` : "";
   const hits = [...new Set(verdict.scores[verdict.lane]?.hits ?? [])].slice(0, 6);
   const detail = hits.length > 0 ? `; signals: ${hits.join(", ")}` : "";
-  let line = `${verdict.lane} (${verdict.confident ? "confident" : "uncertain"}${detail})`;
+  // "uncertain" read as something to resolve (change 0292): it is the
+  // classifier's record, kept for calibration — nothing gates on it.
+  let line = `${verdict.lane} (${verdict.confident ? "confident" : "uncertain — a record, nothing to act on"}${detail})`;
   // The operator disagreed with the classifier, or overrode its hold. That is
   // the row calibration actually needs: recording only the agreements would
   // make the set exactly the one that needs no calibrating.
@@ -655,6 +669,9 @@ function capabilityBlock(projectRoot, { pinned, matches, fromDiff }) {
   }
   if (matches.length > 0) {
     const how = fromDiff ? "touched by your working tree" : "deterministic term match";
+    if (matches.length === 1 && /** @type {any} */ (matches[0]).only) {
+      return `Likely capability: ${c.cyan(matches[0].id)} ${c.gray("— the project's only spec, guessed though the prompt shares no term with it; a new capability instead: --capability <name>")}`;
+    }
     return [`Likely capabilities (${how} — a hint, not a decision):`,
       ...matches.map((m) => `    ${c.cyan(m.id.padEnd(20))} score ${String(m.score).padStart(3)}   ${c.gray(m.path)}`),
     ].join("\n");

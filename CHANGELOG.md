@@ -17,6 +17,63 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.5] — 2026-12-01
+
+### Added
+
+- `change delta --replace-requirement "<section> <n>: <text>"` and
+  `--replace-criterion "<n>: <text>"` rewrite one in place, keeping its
+  number; `change --help` lists every op verb, `replace-criterion` included.
+
+### Fixed
+
+- Three messages name their fix: the index drift error after a hand edit
+  says which field moved; the "active but planned with no note" warning
+  gives the `spec set --implementation` command; `next` stops recommending
+  `[SC1]` anchors once every spec answers `Realizes: n/a — <why>`. The
+  bootstrap playbook says so, and that a section with no requirement keeps
+  no bullet.
+- `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
+  Realizes header; agents edited it by hand and met the index drift error.
+- What is optional says so: the absorb playbook's independent-reader step
+  says what an agent working alone does; the proposal's `Lane:` line says
+  an uncertain verdict is a record, nothing to act on; a bare criterion in
+  `coverage` shows an example citation and the `[unverified]` alternative.
+- `work` in a repository with one spec takes it as its guess (marked, in
+  the delta) when the prompt shares no term with it; it used to scaffold no
+  delta and call it "likely a new capability". An archived change with a
+  one-word title (`Release 0.22.2`) no longer holds a new request that
+  merely says the word as a duplicate.
+- Doctrina's own files are not the project's code: `intake --from-code`
+  leaves the adapter folders (`.claude/`, `.cursor/`, `.agents/`) out, and
+  the close's review stops listing them and `AGENTS.md` as files that
+  belong to no capability. With no conventional root, the inventory names
+  the top-level folders holding code as the areas to read.
+- A repository inside the workspace folder is written to the workspace's
+  `.gitignore` by `workspace add`: the first `git add -A` used to stage it
+  as an embedded repository.
+- A delivery done locally can close: `doctrina delivery tick <id> <n> --na
+  "<reason>"` ticks a Release box as not applicable and writes the reason
+  on it — there was no honest way past "merged with a green pipeline" and
+  "validated in the target environment" without CI. With no `--ref`, the
+  playbook takes the human's request as the story instead of telling the
+  planner to ask; `delivery new --projects` no longer says "route again";
+  `delivery status` of a closed delivery no longer says "ready to close".
+- `verify` runs its checks with its own `doctrina` first on PATH: the
+  specs gate of a repository with no code failed with "doctrina: not found"
+  in a checkout or an `npx` run. A test check whose output says it ran no
+  test (`# tests 0`, `0 passing`, `Ran 0 tests`, …) fails instead of passing
+  green; an `expect` block on the check is the judge when declared.
+- `doctor` reads a launcher that runs this CLI's `index.js` (the console's
+  `console-bin`, a person's wrapper) as this install; it warned about
+  another `doctrina` "of unknown version" first on the PATH.
+- `close` refuses before applying anything while a task or Verification box
+  the archive needs is unchecked — it used to apply the delta to the spec,
+  then refuse the archive, leaving the change applied and stuck. The
+  proposal's second Verification box asks what can be true in a repository
+  with no tests: each criterion cites the proof that exists, or stays
+  `[unverified]` as declared debt.
+
 ## [0.22.4] — 2026-12-01
 
 ### Added

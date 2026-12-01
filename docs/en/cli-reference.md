@@ -661,6 +661,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--implementation "<state>"` | Set the `Implementation:` header (`planned` → `partial` → `implemented` → `verified`). |
 | `--implementation auto` | Set it to the state the **coverage arithmetic** supports: `verified` when every criterion cites resolving proof, `partial` when some do, `planned` when none does. Refuses a spec with no acceptance criteria rather than guessing, leaving it untouched. The same derivation `validate` warns from and `close` proposes as a `set-header` op — see [Gating](gating.md#the-header-you-do-not-maintain-implementation). |
 | `--status "<state>"` | Set the document `Status:` header (`draft` / `active` / `deprecated`). |
+| `--realizes "<anchors>"` | Set the `Realizes:` header — the product.md anchors the spec delivers (`SC1, SC2`), or `n/a — <why>` when there is none to trace to. |
 | `--bump major\|minor\|patch` | Bump the spec `Version:`. |
 | `--version X.Y.Z` | Set the spec `Version:` explicitly. |
 | `--criterion "<n>:<mark>"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. |
@@ -971,8 +972,10 @@ doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The 
 Each flag becomes one op line — `--requirement` an `append-requirement`,
 `--criterion` an `append-criterion`, `--property` an `append-criterion`
 marked `[property]` (see [Property criteria](#property-criteria)),
-`--bump` a `bump-version`, and `--op "<line>"` (or the words after the
-capability) any op verb as written. `--requirement`, `--criterion`,
+`--bump` a `bump-version`, `--replace-requirement "<section> <n>: <text>"`
+a `replace-requirement` and `--replace-criterion "<n>: <text>"` a
+`replace-criterion` — both rewrite in place, keeping the number — and
+`--op "<line>"` (or the words after the capability) any op verb as written. `--requirement`, `--criterion`,
 `--property` and `--op` repeat: each occurrence is one op, written in the
 order given.
 The lines are parsed by the grammar `apply` reads, and the whole block —
@@ -2086,8 +2089,14 @@ it was a human's word.
 An exit code answers "did the runner crash", never "did the runner run
 anything". A suite whose filter matched no cases prints `0 scenarios` and
 exits 0, and every gate calls that a pass — a green job that tested
-nothing. Add an `expect` block to make the run's own output part of the
-verdict:
+nothing. A check named like a test run (`test`, `unit-tests`, …) or
+running a known runner (`npm test`, `node --test`, `pytest`, `jest`,
+`vitest`, `mocha`, `go test`, `cargo test`) is read for the runners' own
+words for an empty run — `# tests 0`, `0 passing`, `Ran 0 tests`,
+`collected 0 items` — and fails on them. Checks run with this CLI's own
+`doctrina` first on PATH, so a check calling `doctrina validate` works in a
+checkout or an `npx` run. Add an `expect` block to make the run's own output
+part of the verdict:
 
 ```
 {

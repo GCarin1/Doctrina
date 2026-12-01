@@ -179,7 +179,10 @@ export function similarChanges(projectRoot, prompt) {
     // work" matched "trabalho aparece para o humano" through its Why).
     const titleTerms = terms(title);
     const titleShared = asked.filter((t) => titleTerms.includes(t));
-    const cover = Math.max(shared.length / asked.length, titleTerms.length > 0 ? titleShared.length / titleTerms.length : 0);
+    // A title of one term is covered by any prompt that says that word
+    // (change 0291): "Release 0.22.2" held a request that merely mentioned
+    // a release. The title side counts from two terms up.
+    const cover = Math.max(shared.length / asked.length, titleTerms.length > 1 ? titleShared.length / titleTerms.length : 0);
     if (cover >= SIMILAR_MIN_COVER) out.push({ id: cand.id, title, where: cand.where, path: cand.rel, shared, cover });
   }
   return out.sort((a, b) => b.cover - a.cover).map(({ cover: _c, ...rest }) => rest);

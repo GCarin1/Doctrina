@@ -293,3 +293,13 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0281-next-and-handoff-name-what-blocks-the-archive — next and handoff name what blocks the archive (specs: insight MODIFIED)
 - 2026-12-01 — 0282-release-0-22-4 — Release 0.22.4
 - 2026-12-01 — 0283-the-release-workflow-publishes-the-github-release — The Release workflow publishes the GitHub Release (specs: gates MODIFIED)
+- 2026-12-01 — 0284-close-refuses-before-applying-what-it-cannot-archive — close refuses before applying what it cannot archive (specs: gates MODIFIED)
+- 2026-12-01 — 0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run — verify runs its own doctrina and refuses a test run that ran nothing (specs: gates MODIFIED)
+- 2026-12-01 — 0286-a-local-delivery-records-why-a-release-box-does-not-apply — A local delivery records why a Release box does not apply (specs: delivery MODIFIED)
+- 2026-12-01 — 0287-three-messages-name-their-fix — Three messages name their fix: index drift, planned with no note, no intent anchors (specs: validation MODIFIED)
+- 2026-12-01 — 0288-change-delta-replaces-in-place — change delta replaces a requirement or a criterion in place (specs: authoring MODIFIED)
+- 2026-12-01 — 0289-a-repository-inside-the-workspace-stays-out-of-its-git — A repository inside the workspace stays out of the workspace's git (specs: workspace MODIFIED)
+- 2026-12-01 — 0290-doctrinas-own-files-are-not-the-projects-code — Doctrina's own files are not the project's code (specs: authoring MODIFIED)
+- 2026-12-01 — 0291-work-guesses-the-only-spec-and-ignores-a-one-word-title — work takes the only spec as its guess and a one-word title is no duplicate (specs: authoring MODIFIED)
+- 2026-12-01 — 0292-optional-steps-and-records-say-so — Optional steps and records say so; a bare criterion shows an example (specs: authoring MODIFIED)
+- 2026-12-01 — 0293-release-0-22-5 — Release 0.22.5

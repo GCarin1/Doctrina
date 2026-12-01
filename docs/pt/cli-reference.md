@@ -677,6 +677,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--implementation "<estado>"` | Define o header `Implementation:` (`planned` → `partial` → `implemented` → `verified`). |
 | `--implementation auto` | Define o estado que a **aritmética do coverage** sustenta: `verified` quando todo critério cita prova que resolve, `partial` quando alguns citam, `planned` quando nenhum cita. Recusa uma spec sem critérios de aceite em vez de chutar, deixando-a intacta. É a mesma derivação de que o `validate` avisa e que o `close` propõe como op `set-header` — veja [Gating](gating.md). |
 | `--status "<estado>"` | Define o header `Status:` do documento (`draft` / `active` / `deprecated`). |
+| `--realizes "<âncoras>"` | Define o header `Realizes:` — as âncoras do product.md que a spec entrega (`SC1, SC2`), ou `n/a — <por quê>` quando não há nenhuma a rastrear. |
 | `--bump major\|minor\|patch` | Incrementa o `Version:` da spec. |
 | `--version X.Y.Z` | Define o `Version:` da spec explicitamente. |
 | `--criterion "<n>:<marca>"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. |
@@ -997,8 +998,11 @@ doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The 
 Cada flag vira uma linha de op — `--requirement` um `append-requirement`,
 `--criterion` um `append-criterion`, `--property` um `append-criterion`
 marcado `[property]` (veja [Critérios de propriedade](#critérios-de-propriedade)),
-`--bump` um `bump-version`, e `--op "<linha>"` (ou as palavras depois da
-capability) qualquer verbo de op como escrito. `--requirement`,
+`--bump` um `bump-version`, `--replace-requirement "<seção> <n>: <texto>"`
+um `replace-requirement` e `--replace-criterion "<n>: <texto>"` um
+`replace-criterion` — os dois reescrevem no lugar, mantendo o número — e
+`--op "<linha>"` (ou as palavras depois da capability) qualquer verbo de op
+como escrito. `--requirement`,
 `--criterion`, `--property` e `--op` se repetem: cada ocorrência é uma op,
 escrita na ordem dada. As linhas são lidas pela gramática que o `apply` lê, e o bloco
 inteiro — o que já havia mais o que entra — é executado em memória contra a
@@ -2138,7 +2142,14 @@ dele foi a palavra de uma pessoa.
 Um exit code responde "o runner quebrou?", nunca "o runner rodou alguma
 coisa?". Uma suíte cujo filtro não casou nenhum caso imprime `0 scenarios`
 e sai 0, e todo gate chama isso de aprovação — um job verde que não testou
-nada. Adicione um bloco `expect` para tornar a saída da execução parte do
+nada. Uma checagem com nome de rodada de testes (`test`, `unit-tests`, …)
+ou que roda um runner conhecido (`npm test`, `node --test`, `pytest`,
+`jest`, `vitest`, `mocha`, `go test`, `cargo test`) é lida em busca das
+palavras do próprio runner para uma rodada vazia — `# tests 0`,
+`0 passing`, `Ran 0 tests`, `collected 0 items` — e falha nelas. As
+checagens rodam com o `doctrina` deste CLI primeiro no PATH, então uma
+checagem que chama `doctrina validate` funciona num checkout ou via `npx`.
+Adicione um bloco `expect` para tornar a saída da execução parte do
 veredito:
 
 ```

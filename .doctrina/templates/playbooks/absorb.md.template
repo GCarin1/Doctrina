@@ -52,6 +52,8 @@ to do. Execute in order, in a single linear pass:
    reader that did not write it (a reviewer subagent, or a fresh session):
    for every requirement, find the code that does it; strike what cannot
    be found, and list what the code does that no requirement says.
+   Working alone, with no second reader: do the same pass yourself, file
+   by file, and tell the human the check was not independent.
 
 8. Gates — fix everything they report:
        [[c]]doctrina clarify --all[[/c]]

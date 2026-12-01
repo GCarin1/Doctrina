@@ -22,7 +22,7 @@ import { cdThen, qarg } from "../lib/shell.js";
 
 const SUBCOMMANDS = ["new", "route", "list", "status", "tick", "check", "close"];
 
-export const flags = { boolean: ["json", "all", "force"], string: ["ref", "projects", "date"] };
+export const flags = { boolean: ["json", "all", "force"], string: ["ref", "projects", "date", "na"] };
 // `delivery status` builds its own payload (change 0234); the rest answer in the envelope.
 export const jsonNative = (/** @type {string[]} */ args) => args[0] === "status";
 
@@ -108,7 +108,7 @@ function deliveryNew(wsDir, ws, title, flags) {
 function playbookTokens(wsDir, ws, delivery) {
   const ranked = rankProjects(wsDir, ws, `${delivery.title} ${delivery.ref}`);
   const routing = delivery.projects.length > 0
-    ? `       routed: ${dependencyOrder(ws, delivery.projects).join(" → ")} — route again to change it`
+    ? `       routed: ${dependencyOrder(ws, delivery.projects).join(" → ")} — already routed; \`doctrina delivery route ${delivery.id} <a,b>\` only to change it`
     : ranked.map(({ project, score, shared }) =>
       `       ${c.cyan(project.name.padEnd(16))} ${score > 0 ? `shares ${shared.join(", ")}` : c.gray("no shared term")}`
       + c.gray(` · ${project.role || "no role"}${project.dependsOn?.length ? ` · depends on ${project.dependsOn.join(", ")}` : ""}`)).join("\n");
@@ -117,7 +117,7 @@ function playbookTokens(wsDir, ws, delivery) {
     DELIVERY_ID: delivery.id,
     DELIVERY_TITLE: delivery.title,
     DELIVERY_TITLE_ARG: qarg(delivery.title),
-    DELIVERY_REF: delivery.ref === "—" ? "(no --ref given: ask the human which item this is)" : delivery.ref,
+    DELIVERY_REF: delivery.ref === "—" ? "(no --ref given: the human's request is the item — copy it as the story)" : delivery.ref,
     DELIVERY_FILE: relPath(wsDir, deliveryPath(wsDir, delivery.id)),
     ROUTING: routing,
     TOOLS: tools.length === 0 ? "" : "   Tools this workspace declares:\n" + tools.map((t) =>
@@ -241,7 +241,9 @@ function deliveryStatus(wsDir, ws, id, json = false) {
   }
   const blockers = deliveryBlockers(wsDir, ws, d);
   console.log("");
-  console.log(blockers.length === 0
+  console.log(d.status === "closed"
+    ? c.gray(`closed — nothing left to do for ${d.id}`)
+    : blockers.length === 0
     ? c.green("ready to close") + ` — doctrina delivery close ${d.id}`
     : c.gray(`${blockers.length} thing${blockers.length === 1 ? "" : "s"} before the close — doctrina delivery check ${d.id}`));
   return EXIT.OK;
@@ -262,7 +264,7 @@ function deliveryTick(wsDir, id, args, flags) {
   if (!all && args.length === 0) {
     console.log(c.bold(`Release boxes in ${id}`) + c.gray(` (${boxes.filter((b) => !b.checked).length} of ${boxes.length} unticked):`));
     for (const b of boxes) console.log(`  ${String(b.ordinal).padStart(2)}. [${b.checked ? "x" : " "}] ${b.text}`);
-    console.log(c.gray("tick: ") + c.cyan(`doctrina delivery tick ${id} <n...>`) + c.gray(" · all: ") + c.cyan(`doctrina delivery tick ${id} --all`));
+    console.log(c.gray("tick: ") + c.cyan(`doctrina delivery tick ${id} <n...>`) + c.gray(" · all: ") + c.cyan(`doctrina delivery tick ${id} --all`) + c.gray(" · does not apply (local work): ") + c.cyan(`doctrina delivery tick ${id} <n> --na "<reason>"`));
     return EXIT.OK;
   }
   const ordinals = all ? "all" : args.map(Number);
@@ -276,11 +278,16 @@ function deliveryTick(wsDir, id, args, flags) {
   // Count what this call changes: a box already ticked, or named twice, is
   // not news, and "ticked 2" for one new tick is a claim the file contradicts.
   const fresh = boxes.filter((b) => !b.checked && (ordinals === "all" || ordinals.includes(b.ordinal)));
-  if (fresh.length > 0) write(file, withEol(tickRelease(text, ordinals), eolOf(text)), { force: true });
+  const na = (flagString(flags, "na") ?? "").trim();
+  if (flags.has("na") && na === "") {
+    console.error(c.red("error:") + " --na needs the reason the box does not apply, e.g. --na \"local work: no pipeline, tests run with npm test\"");
+    return EXIT.USAGE;
+  }
+  if (fresh.length > 0) write(file, withEol(tickRelease(text, ordinals, na), eolOf(text)), { force: true });
   const n = fresh.length;
   console.log(n === 0
     ? c.gray(`nothing to tick in ${id} — every named Release box is already ticked`)
-    : c.green("ticked") + ` ${n} Release box${n === 1 ? "" : "es"} in ${id}`);
+    : c.green("ticked") + ` ${n} Release box${n === 1 ? "" : "es"} in ${id}${na ? ` as not applicable — n/a: ${na}` : ""}`);
   return EXIT.OK;
 }
 
@@ -340,9 +347,11 @@ from those changes, never copied into it.
       the command that reads the next task card, and any other open change
       in the same repository — one writer per repository at a time.
       --json: the same as a payload (rows, release boxes, blockers).
-  tick <id> [<n>... | --all]
+  tick <id> [<n>... | --all] [--na "<reason>"]
       List the ## Release boxes, or tick them: they are claims the check
-      holds you to, so they are ticked through the CLI.
+      holds you to, so they are ticked through the CLI. --na ticks them as
+      not applicable and writes the reason on the box — work done locally,
+      with no pipeline or target environment.
   check <id>
       Exit 1 while a routed project has no change for it or one still open,
       while ## Story is empty, a ## Release box is unticked, or

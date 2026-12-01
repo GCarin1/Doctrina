@@ -34,7 +34,9 @@ autoriza a pasta — vira **sombra**: o `.doctrina/`, o AGENTS.md e o
 adaptador do agente moram em `projects/<nome>/` do workspace, são ligados
 ao repositório e escondidos do git dele pelo `.git/info/exclude`. Nada é
 commitado lá; o histórico do próprio workspace é o histórico de versões do
-contexto.
+contexto. Um repositório que fica dentro da pasta do workspace é escrito no
+`.gitignore` do workspace, para que o workspace nunca o versione como
+repositório aninhado.
 
 ## 2. Absorva o que não tem spec
 
@@ -141,7 +143,9 @@ e segue o playbook que ele imprime:
    `doctrina close <id>`. Executores nunca fecham.
 6. Registrar a subida em `## Release` (pipeline, ambiente, evidência) e
    marcar cada afirmação ali — `doctrina delivery tick <id>` lista,
-   `doctrina delivery tick <id> <n>` marca uma. Registrar o que foi
+   `doctrina delivery tick <id> <n>` marca uma. Trabalho feito localmente,
+   sem pipeline nem ambiente alvo: `doctrina delivery tick <id> <n> --na
+   "<motivo>"` registra por que a caixa não se aplica. Registrar o que foi
    observado depois em `## Observability` — o `doctrina-observer` lê os
    monitores.
 7. `doctrina delivery check <id>` → `doctrina delivery close <id>`, e então

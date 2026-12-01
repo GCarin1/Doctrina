@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.4",
+  "framework_version": "0.22.5",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.40.0",
+        "version": "0.44.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.61.0",
+        "version": "1.63.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -215,7 +215,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.16.0",
+        "version": "0.17.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -231,7 +231,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.11.0",
+        "version": "0.12.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -4884,6 +4884,141 @@
           }
         ],
         "lane": "runtime (confident; signals: workflow, tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0284-close-refuses-before-applying-what-it-cannot-archive",
+        "title": "close refuses before applying what it cannot archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0284-close-refuses-before-applying-what-it-cannot-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
+      },
+      {
+        "id": "0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "title": "verify runs its own doctrina and refuses a test run that ran nothing",
+        "path": ".doctrina/changes/archive/2026-12-01-0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "title": "A local delivery records why a Release box does not apply",
+        "path": ".doctrina/changes/archive/2026-12-01-0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: record)"
+      },
+      {
+        "id": "0287-three-messages-name-their-fix",
+        "title": "Three messages name their fix: index drift, planned with no note, no intent anchors",
+        "path": ".doctrina/changes/archive/2026-12-01-0287-three-messages-name-their-fix",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0288-change-delta-replaces-in-place",
+        "title": "change delta replaces a requirement or a criterion in place",
+        "path": ".doctrina/changes/archive/2026-12-01-0288-change-delta-replaces-in-place",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "title": "A repository inside the workspace stays out of the workspace's git",
+        "path": ".doctrina/changes/archive/2026-12-01-0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add)"
+      },
+      {
+        "id": "0290-doctrinas-own-files-are-not-the-projects-code",
+        "title": "Doctrina's own files are not the project's code",
+        "path": ".doctrina/changes/archive/2026-12-01-0290-doctrinas-own-files-are-not-the-projects-code",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "title": "work takes the only spec as its guess and a one-word title is no duplicate",
+        "path": ".doctrina/changes/archive/2026-12-01-0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, spec)"
+      },
+      {
+        "id": "0292-optional-steps-and-records-say-so",
+        "title": "Optional steps and records say so; a bare criterion shows an example",
+        "path": ".doctrina/changes/archive/2026-12-01-0292-optional-steps-and-records-say-so",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0293-release-0-22-5",
+        "title": "Release 0.22.5",
+        "path": ".doctrina/changes/archive/2026-12-01-0293-release-0-22-5",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
       }
     ],
     "skills": [

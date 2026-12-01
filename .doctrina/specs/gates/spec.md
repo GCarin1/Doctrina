@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.61.0
+**Version:** 1.63.0
 
 ## Purpose
 
@@ -63,6 +63,7 @@ codes, zero-deps, no-network).
 - The system shall offer the same smell categories in every language lexicon it carries, so that a document and its translation receive the same verdict; a term that belongs to one language only shall carry, beside it, the reason it cannot cross.
 - The system shall hold every prose enumeration of what a driver runs to that driver's own declaration — the gate sequence for a sequence, the shipped template for a hook — so that an abridged list is a failure rather than a reading.
 - The system shall count a `[verified]` or `[property]` criterion as proven only by a test, a file a verify check runs, or a verify check it names, report one proven by any other file as verified by no test, and count a criterion marked `[inspected]` — proven by reading the file it cites — as covered and apart.
+- The system shall run each verify check with its own doctrina first on PATH, and shall fail a test check whose output says it ran no test unless the check declares an expect block.
 
 ### Event-driven
 
@@ -262,6 +263,7 @@ codes, zero-deps, no-network).
 - The system shall not count an UPPER_SNAKE name in a change's text as an environment-variable signal unless the text reads it as a variable (`process.env.X`, `$X`, `X=`, `getenv`), names it on a line about the environment, it carries a configuration suffix, or the project's env example file declares it.
 - The system shall not count a criterion marked `[property]` as covered when no test file it cites generates its inputs (Hypothesis, fast-check, jqwik, proptest, quickcheck, rapid, FsCheck, ScalaCheck); it is reported unguarded and fails `coverage --strict`.
 - If an acceptance criterion cites a placeholder (`a definir`, `TBD`, `TODO`, `pendente`, a dash) as its proof, then the system shall name the placeholder in coverage and validate and shall not count it as evidence, advising the criterion be marked [unverified] with no citation.
+- If a task or a proposal Verification box the archive needs is unchecked, then close shall not apply any delta, and shall name the boxes and how to tick them.
 
 ### Optional
 
@@ -382,6 +384,8 @@ The gate surface is spec-compliant when:
 105. [verified] verify --init in a repository with no code seeds the specs and clarity checks and they pass, while code with no known build keeps the fail-closed example; the archive blocker on the Automated checks box names verify --init until a gate is declared — verified by `packages/doctrina-cli/test/repositorio-sem-codigo-fecha.test.js`.
 106. [verified] A [manual] criterion citing no manual check names how to declare one; citing an unsigned manual check it fails coverage --strict naming the sign-off command; signed off it is covered and counted apart; spec set writes the mark — verified by `packages/doctrina-cli/test/prova-manual-de-qa.test.js`.
 107. [verified] The notes of a version are its CHANGELOG section; every tag newer than the newest Release is planned oldest first with the highest latest, older history and non-version tags are left alone, a version with no section is reported; the Release job runs the script after the tag with the token, on a push that published nothing too — verified by `packages/doctrina-cli/test/release-do-github.test.js`.
+108. [verified] close with an unchecked Verification box exits 1 before applying, names the boxes and leaves the spec untouched; once proven and ticked the same close applies and archives; the scaffolded box reads as true for criteria kept [unverified] as debt — verified by `packages/doctrina-cli/test/close-recusa-antes-de-aplicar.test.js`.
+109. [verified] The specs gate passes with no doctrina on PATH; a test check that printed '# tests 0' fails naming the remedy, passes once a test runs, a check that is not a test run is not read for one, and a declared expect block judges instead — verified by `packages/doctrina-cli/test/verify-roda-o-proprio-doctrina.test.js`.
 
 ## Out of scope for this spec
 
