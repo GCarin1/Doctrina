@@ -141,7 +141,9 @@ e segue o playbook que ele imprime:
    `doctrina close <id>`. Executores nunca fecham.
 6. Registrar a subida em `## Release` (pipeline, ambiente, evidência) e
    marcar cada afirmação ali — `doctrina delivery tick <id>` lista,
-   `doctrina delivery tick <id> <n>` marca uma. Registrar o que foi
+   `doctrina delivery tick <id> <n>` marca uma. Trabalho feito localmente,
+   sem pipeline nem ambiente alvo: `doctrina delivery tick <id> <n> --na
+   "<motivo>"` registra por que a caixa não se aplica. Registrar o que foi
    observado depois em `## Observability` — o `doctrina-observer` lê os
    monitores.
 7. `doctrina delivery check <id>` → `doctrina delivery close <id>`, e então

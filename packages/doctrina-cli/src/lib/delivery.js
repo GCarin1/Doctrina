@@ -194,7 +194,9 @@ export function recordBlockers(delivery) {
   if (sectionText(delivery.text, "Story") === "") out.push("## Story is empty — copy the tracker item's story and acceptance criteria, verbatim");
   // The same boxes `delivery tick` lists and ticks — one reader, so a box
   // the check holds you to is always one the CLI can tick.
-  for (const box of releaseBoxes(delivery.text).filter((b) => !b.checked)) out.push(`## Release: unticked — ${box.text}`);
+  for (const box of releaseBoxes(delivery.text).filter((b) => !b.checked)) {
+    out.push(`## Release: unticked — ${box.text} (tick it once proven, or record why it does not apply: \`doctrina delivery tick ${delivery.id} ${box.ordinal} --na "<reason>"\`)`);
+  }
   if (sectionText(delivery.text, "Observability") === "") out.push("## Observability is empty — record what was watched after the release (monitor, dashboard or query, the window, what it showed)");
   return out;
 }
@@ -234,12 +236,22 @@ export function releaseBoxes(text) {
     .map((b, i) => ({ ordinal: i + 1, line: b.line, checked: b.checked, text: b.text }));
 }
 
-/** The text with the given Release boxes ticked (all when `ordinals` is "all"). */
-export function tickRelease(text, ordinals) {
+/**
+ * The text with the given Release boxes ticked (all when `ordinals` is
+ * "all"). With `na`, each is ticked as not applicable and says why (change
+ * 0286): a delivery done locally has no pipeline to run green and no target
+ * environment, and ticking those claims would be false — the box records
+ * "n/a: <reason>" instead, which the reader of the delivery can judge.
+ * @param {string} text
+ * @param {"all" | number[]} ordinals
+ * @param {string} [na]
+ */
+export function tickRelease(text, ordinals, na = "") {
   const lines = String(text).replace(/\r\n/g, "\n").split("\n");
   for (const box of releaseBoxes(text)) {
     if (ordinals === "all" || ordinals.includes(box.ordinal)) {
       lines[box.line] = lines[box.line].replace(/\[\s\]/, "[x]");
+      if (na && !/— n\/a: /.test(lines[box.line])) lines[box.line] = `${lines[box.line].replace(/\s+$/, "")} — n/a: ${na}`;
     }
   }
   return lines.join("\n");

@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -4912,6 +4912,20 @@
           }
         ],
         "lane": "product (uncertain)"
+      },
+      {
+        "id": "0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "title": "A local delivery records why a Release box does not apply",
+        "path": ".doctrina/changes/archive/2026-12-01-0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: record)"
       }
     ],
     "skills": [

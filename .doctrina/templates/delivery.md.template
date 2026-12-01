@@ -28,7 +28,10 @@
 ## Release
 
 <!-- How each project reaches its environment, and the proof it did. Every
-     box is a claim `doctrina delivery check` holds you to. -->
+     box is a claim `doctrina delivery check` holds you to. Work done locally,
+     with no pipeline or target environment? Record why a box does not
+     apply instead of ticking a claim that is false:
+     doctrina delivery tick <id> <n> --na "<reason>" -->
 
 - [ ] Every project's change is merged and its pipeline ran green
 - [ ] The delivery was validated in the target environment, evidence linked

@@ -19,6 +19,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A delivery done locally can close: `doctrina delivery tick <id> <n> --na
+  "<reason>"` ticks a Release box as not applicable and writes the reason
+  on it — there was no honest way past "merged with a green pipeline" and
+  "validated in the target environment" without CI. With no `--ref`, the
+  playbook takes the human's request as the story instead of telling the
+  planner to ask; `delivery new --projects` no longer says "route again";
+  `delivery status` of a closed delivery no longer says "ready to close".
 - `verify` runs its checks with its own `doctrina` first on PATH: the
   specs gate of a repository with no code failed with "doctrina: not found"
   in a checkout or an `npx` run. A test check whose output says it ran no

@@ -134,7 +134,9 @@ and follows the playbook it prints:
    `doctrina close <id>`. Executors never close.
 6. Record the release under `## Release` (pipeline, environment, evidence)
    and tick each claim there — `doctrina delivery tick <id>` lists them,
-   `doctrina delivery tick <id> <n>` ticks one. Record what was watched
+   `doctrina delivery tick <id> <n>` ticks one. Work done locally, with no
+   pipeline or target environment: `doctrina delivery tick <id> <n> --na
+   "<reason>"` records why the box does not apply. Record what was watched
    after it under `## Observability` — `doctrina-observer` reads the
    monitors.
 7. `doctrina delivery check <id>` → `doctrina delivery close <id>`, then
