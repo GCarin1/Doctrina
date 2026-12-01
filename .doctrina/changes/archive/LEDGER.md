@@ -285,3 +285,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0272-the-console-takes-allow-trust-and-names-the — The console takes /allow --trust and names the remedy for a certificate an agent cannot verify (specs: console MODIFIED)
 - 2026-12-01 — 0273-the-ears-check-reads-portuguese-requirements — The EARS check reads Portuguese requirements (specs: validation MODIFIED)
 - 2026-12-01 — 0274-doctrina-help-prints-the-help-help-prints — doctrina help prints the help --help prints (specs: cli MODIFIED)
+- 2026-12-01 — 0275-a-placeholder-cited-as-proof-is-named-as-one — A placeholder cited as proof is named as one (specs: gates MODIFIED)

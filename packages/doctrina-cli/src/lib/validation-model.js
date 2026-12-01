@@ -26,7 +26,7 @@ import { checklistProgress, kindFromPath, maskComments, nonConformingHeaders, re
 import { checkEars, isEarsSpec } from "./ears.js";
 import { parseAdrScope, parseSourceGlobs, parseDependsOn, specHeader, listHeader, deriveIndex, indexesMatch, stableStringify } from "./scan.js";
 import { COMMAND_NAMES, referencedCommands, DEPRECATED } from "./commands.js";
-import { parseAcceptanceCriteria, isVerified } from "./criteria.js";
+import { parseAcceptanceCriteria, isVerified, placeholderEvidence } from "./criteria.js";
 import { parsePipeline, checkPipeline } from "./pipeline.js";
 import { declaredBudget, collectRuntimeFindings, filesMatching } from "./runtime.js";
 import { derivedImplementations, implementationMismatch } from "./coverage-model.js";
@@ -727,6 +727,16 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
         //     through the shared multi-line parser, so a proof cited on a
         //     continuation line still counts (no false positive).
         for (const crit of parseAcceptanceCriteria(text)) {
+          // A placeholder where the proof goes (change 0275), whatever the mark.
+          const placeholder = crit.proofPaths.length === 0 ? placeholderEvidence(crit.body) : "";
+          if (placeholder) {
+            warnings.push(
+              `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} cites "${placeholder}" as its proof — ` +
+                `a placeholder proves nothing: mark it [unverified] and drop the "verified by" until a test or check exists ` +
+                `(\`doctrina spec set ${cap} --criterion ${crit.n}:unverified\`)`,
+            );
+            continue;
+          }
           if (isVerified(crit) && crit.proofPaths.length === 0) {
             warnings.push(
               `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} is marked ` +

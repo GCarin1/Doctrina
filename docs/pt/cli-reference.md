@@ -701,7 +701,10 @@ e o `coverage --strict` falha. Quando ler o arquivo É a prova — um
 manifesto de pacote, um modelo, uma página de docs — marque o critério
 `[inspected]`: ele é coberto, e contado à parte. Uma
 nota depois da palavra continua válida (`planned — adiado, ver ADR
-0007`): só a palavra é verificada.
+0007`): só a palavra é verificada. Um texto provisório no lugar da prova —
+"verified by `a definir`", `TBD`, `TODO`, `pendente`, `—` — não prova
+nada: o `coverage` e o `validate` o apontam e dizem para marcar o critério
+`[unverified]`, sem "verified by", até um teste ou verificação provar.
 
 ## `doctrina change new <id> "<title>"`
 

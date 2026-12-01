@@ -684,7 +684,10 @@ by no test*, and `coverage --strict` fails. When reading the file IS the
 proof — a package manifest, a template, a page of docs — mark the
 criterion `[inspected]`: it is covered, and counted apart. A note after the
 word stays legal (`planned — deferred, see ADR 0007`): only the word is
-checked.
+checked. A placeholder where the proof goes — "verified by `a definir`",
+`TBD`, `TODO`, `pendente`, `—` — proves nothing: `coverage` and `validate`
+name it and say to mark the criterion `[unverified]` with no "verified by"
+until a test or check proves it.
 
 ## `doctrina change new <id> "<title>"`
 

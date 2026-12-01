@@ -27,6 +27,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `onde …, o sistema pode…` pass beside their English forms, and the
   warnings are worded in the project's `language` (or the spec's own). A
   project written in Portuguese got a warning on every requirement.
+- A placeholder cited as a criterion's proof ("verified by `a definir`",
+  `TBD`, `TODO`, `pendente`) is named by `coverage` and `validate`, with the
+  remedy: mark it `[unverified]` with no "verified by". It used to read as
+  "no evidence linked — cite the file", and looked like coverage.
 
 ### Fixed
 

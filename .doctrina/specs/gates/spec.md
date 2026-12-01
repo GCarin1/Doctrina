@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.57.0
+**Version:** 1.58.0
 
 ## Purpose
 
@@ -258,6 +258,7 @@ codes, zero-deps, no-network).
 - The system shall not print the full skill-candidate listing at the end of a close: once per run, it shall name the candidate a just-closed fix-shaped change produced and count every other one, printing nothing when there is none.
 - The system shall not count an UPPER_SNAKE name in a change's text as an environment-variable signal unless the text reads it as a variable (`process.env.X`, `$X`, `X=`, `getenv`), names it on a line about the environment, it carries a configuration suffix, or the project's env example file declares it.
 - The system shall not count a criterion marked `[property]` as covered when no test file it cites generates its inputs (Hypothesis, fast-check, jqwik, proptest, quickcheck, rapid, FsCheck, ScalaCheck); it is reported unguarded and fails `coverage --strict`.
+- If an acceptance criterion cites a placeholder (`a definir`, `TBD`, `TODO`, `pendente`, a dash) as its proof, then the system shall name the placeholder in coverage and validate and shall not count it as evidence, advising the criterion be marked [unverified] with no citation.
 
 ### Optional
 
@@ -374,6 +375,7 @@ The gate surface is spec-compliant when:
 101. [verified] A `[property]` criterion citing an example test is reported unguarded and fails `coverage --strict`, the same criterion citing a Hypothesis test is covered, and `validate` accepts the mark while refusing an unknown one — verified by `packages/doctrina-cli/test/um-requisito-que-e-invariante-pede-uma-propriedade.test.js`.
 102. [verified] `coverage --properties` lists the requirements that read as invariants with the more specific shape first, leaves out a one-event requirement, names the library the project declares and exits 0; `change delta --property` writes an `append-criterion [property]` op, and `change delta --requirement` notes an invariant once — verified by `packages/doctrina-cli/test/um-requisito-que-e-invariante-pede-uma-propriedade.test.js`.
 103. [verified] A [verified] criterion citing only `AGENTS.md` fails `coverage --strict` as verified by no test; `[inspected]` on the same citation is covered and reported apart, in the JSON summary too; a test, a script a verify check runs and `verify:<check>` each prove a [verified] criterion; `inspected` is a mark `spec set` writes — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
+104. [verified] A placeholder after "verified by", in Portuguese or English, backticked or not, is recognised and a real proof is not; coverage and validate name it with the [unverified] remedy and the capability's spec set command, one warning per criterion, and the honest [unverified] state draws none — verified by `packages/doctrina-cli/test/prova-provisoria-e-nomeada.test.js`.
 
 ## Out of scope for this spec
 

@@ -4,7 +4,7 @@ import { PROPERTY_MARKER, propertyLibraryIn } from "./properties.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "./fs-ops.js";
 import { specHeader } from "./scan.js";
-import { parseAcceptanceCriteria } from "./criteria.js";
+import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
 
 // The coverage MODEL: how a spec's acceptance criteria are classified, what
 // the tree's coverage adds up to, and the implementation state that
@@ -338,7 +338,10 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
     const named = citedVerifyChecks(criterion);
     if (named.length > 0 && named.every((x) => checks.has(x))) return { kind: "covered", n, evidence: [], unverified: false, missing: [] };
   }
-  if (cited.length === 0) return { kind: "bare", n };
+  if (cited.length === 0) {
+    const placeholder = placeholderEvidence(criterion);
+    return placeholder ? { kind: "bare", n, placeholder } : { kind: "bare", n };
+  }
   const missing = [];
   const resolved = [];
   // The author's own mark, carried on the row (change 0105): a criterion

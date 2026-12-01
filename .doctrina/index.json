@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.57.0",
+        "version": "1.58.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -4766,6 +4766,20 @@
           }
         ],
         "lane": "product (uncertain)"
+      },
+      {
+        "id": "0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "title": "A placeholder cited as proof is named as one",
+        "path": ".doctrina/changes/archive/2026-12-01-0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: definir)"
       }
     ],
     "skills": [

@@ -172,7 +172,8 @@ export async function run(_positional, flags) {
       if (r.kind === "deferred") {
         console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: planned — <why>" (visible, not gated)`);
       } else if (r.kind === "bare") {
-        console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the file/test that proves it in backticks`);
+        if (r.placeholder) console.log(`    ${c.red("✗")} #${r.n}  "${r.placeholder}" is a placeholder, not a proof — mark it [unverified] with no "verified by" until a test or check proves it`);
+        else console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the file/test that proves it in backticks`);
       } else if (r.kind === "conditional") {
         console.log(`    ${c.yellow("!")} #${r.n}  evidence is a skipped test (proves nothing): ${r.skipped.map((m) => `\`${m}\``).join(", ")}`);
       } else if (r.kind === "unguarded") {
