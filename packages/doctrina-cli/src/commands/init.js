@@ -19,6 +19,7 @@ import { EXIT } from "../lib/exit-codes.js";
 import { ask, isInteractive } from "../lib/prompt.js";
 import { doctrinaRunner, mergeJson, retireDoctrinaHooks } from "../lib/adapters.js";
 import { looksLikePath, writeIntakeFile, printBootstrapPlaybook, warnIfThinIntake, nextStepAfterInit } from "../lib/intake-model.js";
+import { holdsNoCode, inventory } from "../lib/code-inventory.js";
 
 const SUPPORTED_AGENTS = [
   "claude",
@@ -366,7 +367,9 @@ export async function run(_positional, flags) {
     warnIfThinIntake(intakeBody);
     printBootstrapPlaybook(projectRoot);
   } else {
-    for (const line of nextStepAfterInit(null)) console.log(line);
+    let hasCode = false;
+    try { hasCode = !holdsNoCode(inventory(projectRoot)); } catch { /* no inventory, no claim */ }
+    for (const line of nextStepAfterInit(null, { hasCode })) console.log(line);
   }
   return 0;
 }

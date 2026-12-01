@@ -144,7 +144,7 @@
         "id": "scaffolding",
         "path": ".doctrina/specs/scaffolding/spec.md",
         "status": "active",
-        "version": "0.19.0",
+        "version": "0.20.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5061,6 +5061,20 @@
           }
         ],
         "lane": "runtime (uncertain — a record, nothing to act on; signals: tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0297-init-tick-and-close-say-what-applies-here",
+        "title": "init, delivery tick and delivery close say what applies here",
+        "path": ".doctrina/changes/archive/2026-12-01-0297-init-tick-and-close-say-what-applies-here",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
       }
     ],
     "skills": [

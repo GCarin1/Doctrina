@@ -19,6 +19,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `init` in a repository that already has code leads with `doctrina intake
+  --from-code`; `delivery tick --na` with no box number refuses instead of
+  listing; `delivery close` names each routed repository that still has
+  uncommitted code — the workspace keeps only the context.
 - Advice no longer contradicts the next check: `spec set --implementation
   auto` on an active spec with nothing proven writes `planned — no
   acceptance criterion is proven yet`, not a bare `planned` the next

@@ -49,12 +49,24 @@ export function looksLikePath(value) {
 //
 // `intakeFrom` is "tty" when the description was typed at init's question
 // (it is stored as the intake), or null when init got no intake at all.
-export function nextStepAfterInit(intakeFrom) {
+export function nextStepAfterInit(intakeFrom, { hasCode = false } = {}) {
   if (intakeFrom === "tty") {
     return [
       "Next: open your AI agent in this repository and tell it:",
       "    read AGENTS.md and run doctrina next",
       "It turns your description into product.md and specs; you review and approve.",
+      "New to Doctrina? `doctrina onboard` walks the whole cycle once, on this repository.",
+    ];
+  }
+  // A repository that already has code starts from the code (change 0297):
+  // every dogfood round's agent read "intake --text" first and found
+  // `--from-code` in a parenthesis.
+  if (hasCode) {
+    return [
+      "Next: this repository already has code — your AI agent absorbs it:",
+      "    doctrina intake --from-code",
+      "It stores the code inventory as the intake and prints the absorb playbook: specs of what",
+      "the code does today. (A description to add? `doctrina intake --text \"<description>\"` instead.)",
       "New to Doctrina? `doctrina onboard` walks the whole cycle once, on this repository.",
     ];
   }

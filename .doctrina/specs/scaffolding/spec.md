@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js`, `packages/doctrina-cli/src/lib/{adapters,scan,index-json,index-merge,merge-setup,metrics-model,usage,config,preset}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.19.0
+**Version:** 0.20.0
 
 ## Purpose
 
@@ -192,6 +192,7 @@ authoring commands, and the conventions every command shares.
 - When `doctrina init` or `doctrina upgrade` runs with `--preset <dir>` naming a folder holding `preset.json`, the system shall lay it over the project additively — copying its `templates/`, `decisions/`, `skills/` and `verify.json` where the project has no such file, setting the config keys the project does not declare, never copying a decision whose number the project uses — naming each file and key copied, set or kept, printing the commands of a copied `verify.json`, and exiting 2 with nothing written when the folder is not a preset.
 - When an adapter writes an agent's hooks, the system shall run Doctrina in them the way it is installed where the adapter runs — `doctrina` for a global install, `npx --no-install doctrina` for the project's own, `npx --yes doctrina-cli@<version>` from npx's cache — replace a Doctrina hook an earlier version wrote instead of adding a second, and make Claude Code's session hook say when the primer did not run.
 - When `doctrina doctor` runs in a project whose agent hooks would not find Doctrina, the system shall say which hook and how to reinstall it.
+- When init runs in a repository that already holds code, the system shall lead its next step with intake --from-code.
 
 ### State-driven
 
@@ -238,6 +239,7 @@ Project scaffolding is spec-compliant when:
 24. [verified] `init --preset` scaffolds a project carrying the decision, skill, template, checks and config of the preset, with the hub generated from its surface and the index in step; `upgrade --preset` previews with exit 1, keeps the file, config key and ADR number the project has, writes the rest with `--write` and adds nothing the second time; a folder with no `preset.json`, a bad name or an unknown config key is refused — verified by `packages/doctrina-cli/test/um-preset-leva-a-casa-da-organizacao.test.js`.
 25. [verified] `upgrade` previews and `upgrade --write` writes the `doctrina-onboard` skill a cursor install lacks, writes nothing for an adapter the project never added, and `init` points at `doctrina onboard` — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 26. [verified] A hook runs `doctrina`, `npx --no-install doctrina` or `npx --yes doctrina-cli@<version>` by where the CLI is installed; `adapter add claude` over an earlier hook leaves one primer and the person's own hook; the session hook, run with no doctrina to be found, exits 0 and says the primer did not run; doctor names a hook whose doctrina is neither on the PATH nor in the project — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
+27. [verified] init in a repository with code leads with intake --from-code and with none leads with intake --text; delivery tick --na with no box exits 2 naming the form — verified by `packages/doctrina-cli/test/init-tick-close-dizem-o-que-se-aplica.test.js`.
 
 ## Out of scope for this spec
 
