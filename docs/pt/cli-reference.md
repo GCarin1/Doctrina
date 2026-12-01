@@ -232,7 +232,11 @@ console mostra `refused  1  trust this folder (--trust)`, e `/allow 1`
 confia na pasta — guardado para este diretório, passado como `--trust` do
 Cursor — e repete o pedido. `--yolo` e `-f`, que rodam todo comando sem
 perguntar, nunca são passados; os comandos do Cursor são aprovados nas
-configurações dele.
+configurações dele (`/allow trust` e `/allow --trust` dizem o mesmo). Um
+agente que falha num certificado HTTPS que não consegue verificar — um
+proxy da empresa assinando com a própria raiz — recebe o remédio: exporte
+essa raiz como `.pem` e aponte `NODE_EXTRA_CA_CERTS` para ela antes de
+abrir o console; nunca `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 **No Windows.** Agentes instalados pelo npm, e o agente do Cursor, são
 lançadores `.cmd`. O console lê o lançador e inicia o que ele aponta — o

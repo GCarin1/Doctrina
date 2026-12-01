@@ -225,7 +225,12 @@ with "Pass --trust, --yolo, or -f"; the console shows
 `refused  1  trust this folder (--trust)`, and `/allow 1` trusts the
 folder — kept for this directory, passed as Cursor's `--trust` — and asks
 the request again. `--yolo` and `-f`, which run every command unasked, are
-never passed; Cursor's commands are approved in its own settings.
+never passed; Cursor's commands are approved in its own settings
+(`/allow trust` and `/allow --trust` say the same). An agent that fails on
+an HTTPS certificate it cannot verify — a company proxy signing with its
+own root — is answered with the remedy: export that root as a `.pem` and
+set `NODE_EXTRA_CA_CERTS` to it before opening the console; never
+`NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 **On Windows.** Agents installed with npm, and Cursor's agent, are `.cmd`
 launchers. The console reads the launcher and starts what it names — node

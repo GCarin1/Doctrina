@@ -392,7 +392,7 @@ function allow(s, args) {
     let out = s;
     if (s.refused.length > 0) {
       out = say(out, "note", "Refused in the last turn:");
-      for (const [i, r] of s.refused.entries()) out = say(out, "note", `  ${i + 1}  ${r}`);
+      for (const [i, r] of s.refused.entries()) out = say(out, "note", `  ${i + 1}  ${ruleLabel(r)}`);
     } else out = say(out, "note", "Nothing was refused in the last turn.");
     out = say(out, "note", kept.length > 0 ? `Approved here for ${agent.label}: ${kept.map(ruleLabel).join(" · ")}` : (only ? `Nothing is approved here for ${agent.label}.` : `Nothing is approved here for ${agent.label} beyond editing files and running doctrina.`));
     return { state: say(out, "note", only
@@ -409,7 +409,7 @@ function allow(s, args) {
     const bad = args.map(Number).filter((n) => n < 1 || n > s.refused.length);
     if (bad.length > 0 || s.refused.length === 0) return { state: say(s, "note", s.refused.length === 0 ? "Nothing was refused in the last turn — /allow <rule> adds a rule of your own." : `no refused call ${bad.join(", ")} — /allow lists them`), effects: [] };
     picked = args.map((a) => s.refused[Number(a) - 1]);
-  } else picked = [word];
+  } else picked = [only?.includes(TRUST_RULE) && word === "--trust" ? TRUST_RULE : word];
   if (picked.length === 0) return { state: say(s, "note", "Nothing was refused in the last turn."), effects: [] };
   const foreign = only ? picked.filter((r) => !only.includes(r)) : [];
   if (foreign.length > 0) return { state: say(s, "note", `${agent.label} takes only ${only?.map((r) => `/allow ${r}`).join(" · ")} from the console — ${foreign.join(", ")} is approved in its own settings.`), effects: [] };
@@ -455,6 +455,33 @@ function lastRequest(/** @type {State} */ s) {
     if (e.kind === "user" && !e.text.trim().startsWith("/")) return e.text.trim();
   }
   return "";
+}
+
+// A company proxy that opens HTTPS with its own certificate: the agent's
+// Node does not know that root and every request fails (change 0272).
+const UNVERIFIED_CERTIFICATE = /unable to get local issuer certificate|self[- ]signed certificate in certificate chain|UNABLE_TO_GET_ISSUER_CERT_LOCALLY|SELF_SIGNED_CERT_IN_CHAIN|CERT_UNTRUSTED/i;
+
+/**
+ * Says how to give the agent the network's certificate when it failed on
+ * one — never a switch that turns verification off.
+ * @param {State} s
+ * @param {string} text what the agent printed
+ * @returns {State}
+ */
+function certificateRemedy(s, text) {
+  if (!UNVERIFIED_CERTIFICATE.test(text)) return s;
+  const lines = [
+    "The agent could not verify an HTTPS certificate — usually a company proxy that signs connections with its own root.",
+    "Give it that root: export it as a .pem (ask IT, or from the system's trusted roots) and set NODE_EXTRA_CA_CERTS=<path to the .pem> before opening the console.",
+    "Never NODE_TLS_REJECT_UNAUTHORIZED=0: it turns verification off for everything the agent fetches.",
+  ];
+  return { ...s, transcript: [...s.transcript, ...lines.map((t) => ({ kind: /** @type {const} */ ("note"), text: t }))] };
+}
+
+/** What the agent printed since the person's last line. */
+function turnText(/** @type {State} */ s) {
+  const at = s.transcript.findLastIndex((e) => e.kind === "user");
+  return s.transcript.slice(at + 1).map((e) => e.text).join("\n");
 }
 
 /**
@@ -802,7 +829,8 @@ export function agentEvent(s, ev) {
         out = { ...out, transcript: [...out.transcript, { kind: "note", text: `The agent runs only what its own settings allow${more} — add a rule there, or flags in DOCTRINA_AGENT_ARGS.` }] };
       }
       const summary = [turns, secs].filter(Boolean).join(" · ");
-      return { ...out, lastTurn: { ok: ev.ok, detail: summary }, transcript: [...out.transcript, ev.ok ? { kind: "ok", text: summary } : { kind: "fail", text: [ev.error, summary].filter(Boolean).join(" · ") }] };
+      const ended = { ...out, lastTurn: { ok: ev.ok, detail: summary }, transcript: [...out.transcript, ev.ok ? { kind: /** @type {const} */ ("ok"), text: summary } : { kind: /** @type {const} */ ("fail"), text: [ev.error, summary].filter(Boolean).join(" · ") }] };
+      return ev.ok ? ended : certificateRemedy(ended, ev.error);
     }
     default:
       return s;
@@ -825,7 +853,8 @@ export function agentExit(s, code, signal, stderr) {
       out = { ...out, transcript: [...out.transcript, { kind: "err", text: l }] };
     }
     out = { ...out, transcript: [...out.transcript, { kind: "fail", text: `${s.busy.label} exited ${code} · ${secs}` }] };
-    return trust ? listRefused(out, [TRUST_RULE]) : out;
+    if (trust) return listRefused(out, [TRUST_RULE]);
+    return certificateRemedy(out, `${stderr}\n${turnText(s)}`);
   }
   return { ...out, transcript: [...out.transcript, { kind: "ok", text: secs }] };
 }

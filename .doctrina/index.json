@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.22.3",
-  "last_updated": "2026-11-30",
+  "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.9.1",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -4724,6 +4724,20 @@
         "applied": "2026-11-30",
         "specs_affected": [],
         "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0272-the-console-takes-allow-trust-and-names-the",
+        "title": "The console takes /allow --trust and names the remedy for a certificate an agent cannot verify",
+        "path": ".doctrina/changes/archive/2026-12-01-0272-the-console-takes-allow-trust-and-names-the",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
       }
     ],
     "skills": [
