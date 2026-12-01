@@ -998,8 +998,11 @@ doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The 
 Cada flag vira uma linha de op — `--requirement` um `append-requirement`,
 `--criterion` um `append-criterion`, `--property` um `append-criterion`
 marcado `[property]` (veja [Critérios de propriedade](#critérios-de-propriedade)),
-`--bump` um `bump-version`, e `--op "<linha>"` (ou as palavras depois da
-capability) qualquer verbo de op como escrito. `--requirement`,
+`--bump` um `bump-version`, `--replace-requirement "<seção> <n>: <texto>"`
+um `replace-requirement` e `--replace-criterion "<n>: <texto>"` um
+`replace-criterion` — os dois reescrevem no lugar, mantendo o número — e
+`--op "<linha>"` (ou as palavras depois da capability) qualquer verbo de op
+como escrito. `--requirement`,
 `--criterion`, `--property` e `--op` se repetem: cada ocorrência é uma op,
 escrita na ordem dada. As linhas são lidas pela gramática que o `apply` lê, e o bloco
 inteiro — o que já havia mais o que entra — é executado em memória contra a

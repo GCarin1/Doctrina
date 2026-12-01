@@ -17,6 +17,12 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `change delta --replace-requirement "<section> <n>: <text>"` and
+  `--replace-criterion "<n>: <text>"` rewrite one in place, keeping its
+  number; `change --help` lists every op verb, `replace-criterion` included.
+
 ### Fixed
 
 - Three messages name their fix: the index drift error after a hand edit

@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.40.0
+**Version:** 0.41.0
 
 ## Purpose
 
@@ -274,6 +274,7 @@ keep the checks and the read path.
 - When `doctrina validate` runs and an open change shares its number with another change, the system shall warn, naming `doctrina change renumber <id>` for one of the two — the same one from either side.
 - When `doctrina change apply` runs on a change already stamped `applied`, the system shall apply the deltas and the ops its record in `proposal.md` does not name, each once, and shall refuse with exit 1 when an op the record names changed or is gone; a change with no record shall be left as it is.
 - When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
+- When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
 
 ### Unwanted-behavior (must-not)
 
@@ -372,6 +373,7 @@ The authoring commands are v0 spec-compliant when:
 57. [verified] After a close that applied and stopped at a later gate, an op added to the same delta and a delta added for another capability are applied by the next close exactly once, with one version bump; an applied op that was edited stops the apply with nothing written; an applied change with no record answers "already applied" — verified by `packages/doctrina-cli/test/o-delta-que-chega-depois-do-apply.test.js`.
 58. [verified] spec new writes `[unverified] <observable signal>` with no citation, the Portuguese EARS forms and the Source header; validate's scaffold warning advises [unverified] with no citation; next recommends criteria with no linked proof — verified by `packages/doctrina-cli/test/o-modelo-de-spec-nao-cita-prova-provisoria.test.js`.
 59. [verified] A replaced value still cited in Purpose, Maturity or an untouched criterion is reported and a rewritten one is not; an unwanted requirement with no negation is reported before the close; change delta and change check print both and rewrite nothing — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`.
+60. [verified] --replace-requirement and --replace-criterion rewrite in place and the next criterion keeps its number, nothing stale is left, and change --help names both flags and the replace-criterion verb — verified by `packages/doctrina-cli/test/change-delta-substitui-no-lugar.test.js`.
 
 ## Out of scope for this spec
 

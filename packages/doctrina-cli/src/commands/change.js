@@ -31,7 +31,7 @@ const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "ren
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -565,6 +565,10 @@ function changeDelta(args, flags) {
   const bump = flagString(flags, "bump");
   for (const r of flagAll(flags, "requirement")) lines.push(`append-requirement ${r}`);
   for (const r of flagAll(flags, "criterion")) lines.push(`append-criterion ${r}`);
+  // In place (change 0288): agents changing "60 days" to "90" removed and
+  // re-appended, renumbering the criterion, or hand-edited the block.
+  for (const r of flagAll(flags, "replace-requirement")) lines.push(`replace-requirement ${r}`);
+  for (const r of flagAll(flags, "replace-criterion")) lines.push(`replace-criterion ${r}`);
   // A criterion that claims something of every input (change 0254): the
   // mark is what makes coverage ask the cited test to be a property.
   for (const r of flagAll(flags, "property")) lines.push(`append-criterion [property] ${r.replace(/^\[property\]\s*/i, "")}`);
@@ -1051,7 +1055,8 @@ Subcommands:
                          the merge that brought together two changes opened
                          on two branches under one number — \`validate\` names it.
   delta <id> <capability> [--requirement "<section>: <text>"] [--criterion "<text>"]
-        [--property "<text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
+        [--property "<text>"] [--replace-requirement "<section> <n>: <text>"]
+        [--replace-criterion "<n>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
                          Write ops into the change's MODIFIED delta for the
                          capability — created from the template when absent —
                          parsed by the grammar apply reads and dry-run against
@@ -1080,12 +1085,15 @@ A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   append-criterion [unverified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  replace-criterion 3: [unverified] the signal, reworded in place
   remove-requirement state 1: superseded by event 3
   remove-criterion 4: proven by criterion 2 since 0.9
   \`\`\`
 append-* ops resolve numbering/position at apply time, so concurrent open
 changes appending to the same spec cannot collide. \`change delta\` writes
-these lines for you, one call per addition.
+these lines for you: --requirement / --criterion append, and
+--replace-requirement "<section> <n>: <text>" / --replace-criterion
+"<n>: <text>" rewrite one in place, keeping its number.
 
 Options:
   --force                Overwrite existing files (where applicable)

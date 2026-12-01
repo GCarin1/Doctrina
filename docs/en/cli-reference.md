@@ -972,8 +972,10 @@ doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The 
 Each flag becomes one op line — `--requirement` an `append-requirement`,
 `--criterion` an `append-criterion`, `--property` an `append-criterion`
 marked `[property]` (see [Property criteria](#property-criteria)),
-`--bump` a `bump-version`, and `--op "<line>"` (or the words after the
-capability) any op verb as written. `--requirement`, `--criterion`,
+`--bump` a `bump-version`, `--replace-requirement "<section> <n>: <text>"`
+a `replace-requirement` and `--replace-criterion "<n>: <text>"` a
+`replace-criterion` — both rewrite in place, keeping the number — and
+`--op "<line>"` (or the words after the capability) any op verb as written. `--requirement`, `--criterion`,
 `--property` and `--op` repeat: each occurrence is one op, written in the
 order given.
 The lines are parsed by the grammar `apply` reads, and the whole block —

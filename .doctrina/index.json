@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.40.0",
+        "version": "0.41.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -4940,6 +4940,20 @@
           }
         ],
         "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0288-change-delta-replaces-in-place",
+        "title": "change delta replaces a requirement or a criterion in place",
+        "path": ".doctrina/changes/archive/2026-12-01-0288-change-delta-replaces-in-place",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
       }
     ],
     "skills": [
