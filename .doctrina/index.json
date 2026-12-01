@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.64.0",
+        "version": "1.65.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -671,6 +671,14 @@
           "console"
         ],
         "summary": "Consoles opened for the same work share a room: the workspace when the"
+      },
+      {
+        "id": "0034",
+        "path": ".doctrina/decisions/0034-a-close-gates-the-criteria-its-change-writes-unproven-criteria-it-does-not-touch-are-carried.md",
+        "title": "A close gates the criteria its change writes; unproven criteria it does not touch are carried",
+        "status": "accepted",
+        "date": "2026-12-01",
+        "summary": "Within a touched capability, `doctrina close` gates the criteria its"
       }
     ],
     "changes": [
@@ -5084,6 +5092,20 @@
         "applied": "2026-12-01",
         "specs_affected": [],
         "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0299-close-gates-the-criteria-its-change-writes",
+        "title": "close gates the criteria its change writes",
+        "path": ".doctrina/changes/archive/2026-12-01-0299-close-gates-the-criteria-its-change-writes",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
       }
     ],
     "skills": [

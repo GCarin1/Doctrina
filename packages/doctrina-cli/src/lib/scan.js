@@ -9,6 +9,7 @@ import { cliVersion, newestVersion } from "./version.js";
 import { load } from "./index-json.js";
 import { parseFrontmatter, isScaffoldValue } from "./doc-model.js";
 import { parseCapabilityFromDelta } from "./doc-model.js";
+import { extractOps } from "./spec-ops.js";
 import { parseOperation } from "./doc-model.js";
 import { git, gitLines, isRepo, GIT_STATE } from "./git.js";
 
@@ -603,6 +604,24 @@ function artifactPathOf(file) {
   m = /^(\.doctrina\/changes\/(?!archive\/)[^/]+)\/proposal\.md$/.exec(file);
   if (m) return m[1];
   return null;
+}
+
+/**
+ * Each delta of a change with its capability and its parsed ops (an empty
+ * list for a delta with no ops block) — what `close` reads to know which
+ * criteria the change writes (change 0299).
+ * @param {string} changeDir
+ * @returns {{ cap: string, ops: any[] }[]}
+ */
+export function changeDeltaOps(changeDir) {
+  const out = [];
+  for (const deltaPath of walk(path.join(changeDir, "specs"))) {
+    if (!deltaPath.endsWith("delta.md")) continue;
+    const text = read(deltaPath);
+    const cap = parseCapabilityFromDelta(text, deltaPath);
+    if (cap) out.push({ cap, ops: extractOps(text).filter((op) => op.verb) });
+  }
+  return out;
 }
 
 // The capabilities a change's deltas target, sorted — the change's own scope.

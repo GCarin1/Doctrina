@@ -40,7 +40,7 @@ test("close refuses before applying while a box the archive needs is unchecked; 
       "--op", "replace-criterion 1: [unverified] uma pausa de 90 dias é aceita", "--bump", "minor"]).status, 0);
 
     const proposal = readFileSync(path.join(ch, "proposal.md"), "utf8");
-    assert.match(proposal, /Each affected criterion cites the proof that exists — a test, a signed-off \[manual\] check — or stays \[unverified\] as declared debt/, "a box that can be true in a QA repository");
+    assert.match(proposal, /Each criterion this change writes cites the proof that exists — a test, a signed-off \[manual\] check — or stays \[unverified\] in a spec that declares `Implementation: planned — <why>`/, "a box that can be true in a QA repository");
 
     const before = readFileSync(specPath, "utf8");
     const refused = run(["close", "0001-pausa"]);

@@ -17,6 +17,18 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `close` gates the acceptance criteria its change writes (ADR 0034). An
+  unproven criterion the change does not write — the `[unverified]`
+  baseline an absorb leaves on purpose — is printed as carried and no
+  longer stops the first change on that spec; a citation that does not
+  resolve still does. When coverage stops a close it names the spec file
+  to edit, and its line for an unproven criterion names the honest exits
+  (a cited test, a signed-off `[manual]` check, or `Implementation:
+  planned — <why>`) instead of "keep it [unverified]", which the close then
+  refused. `doctrina coverage --strict` run by hand is unchanged.
+
 ## [0.22.6] — 2026-12-01
 
 ### Fixed

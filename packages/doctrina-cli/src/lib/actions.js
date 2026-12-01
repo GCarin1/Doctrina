@@ -408,7 +408,7 @@ export function computeActions(projectRoot, gates = {}) {
         command: "coverage",
         gate: "coverage",
         severity: "advisory",
-        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each, or keep it [unverified] as declared debt`,
+        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each; until then they are visible debt, and a close gates only the criteria its change writes`,
       }));
     } else if (cov.totalCriteria === 0) {
       actions.push(action({

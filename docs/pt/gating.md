@@ -184,6 +184,16 @@ capabilities que a change tocou, justamente para que uma spec adiada em
 outro canto não bloqueie uma change que nunca chegou perto dela. Ampliar o
 gate até os dependentes devolveria esse problema; nomeá-los, não.
 
+Dentro de uma capability tocada o gate é ainda mais estreito (ADR 0034):
+ele pede prova dos critérios que a change escreve — os que o delta
+acrescenta, substitui ou remarca. Um critério que já estava sem prova e
+que a change não escreve aparece como **carried** (herdado), contado à
+parte, e nunca reprova o close: o absorb deixa a baseline `[unverified]`
+de propósito, e a primeira change sobre ela não deveria provar o que não
+tocou. Uma citação que não resolve continua sendo falha onde estiver.
+Quando o coverage para um close, ele nomeia o arquivo da spec a editar.
+Rodado à mão, `doctrina coverage --strict` não herda nada.
+
 O cabeçalho do próprio arquivo promete que a CLI só faz append e convida
 você a editá-lo. A promessa é cumprida: uma linha fora da gramática é lida
 como nota e ignorada, nunca reescrita e nunca fatal.

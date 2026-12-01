@@ -8,8 +8,8 @@ import { c } from "../lib/colors.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
-import { specHeader, dependentsOf, deltaCapabilities } from "../lib/scan.js";
+import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps } from "../lib/scan.js";
 import { GATES, sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
@@ -163,9 +163,18 @@ async function closeOne(projectRoot, id, flags) {
   /** @type {FlagMap} */
   const coverageFlags = new Map([["strict", true]]);
   let coverageRerun = "doctrina coverage --strict";
+  /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */
+  let coverageCarry = null;
   if (touched.length > 0) {
     coverageFlags.set("only", touched.join(","));
     coverageRerun = `doctrina coverage --strict --only ${touched.join(",")}`;
+    // And to the criteria it writes (change 0299, ADR 0034): an unproven
+    // criterion this change never touched is carried debt, said, not gated.
+    const carry = criteriaWritten(changeDeltaOps(path.join(projectRoot, ".doctrina", "changes", id)));
+    if (carry.size > 0) {
+      coverageCarry = carry;
+      coverageRerun = `doctrina close ${id}`;
+    }
   }
 
   // How each declared step actually runs, keyed by the step id in
@@ -321,7 +330,7 @@ async function closeOne(projectRoot, id, flags) {
       label: touched.length > 0 ? `coverage (scoped: ${touched.join(", ")})` : "coverage",
       rerun: coverageRerun,
       run: async () => {
-        const code = await coverage.run([], coverageFlags);
+        const code = await coverage.run([], coverageFlags, { carry: coverageCarry });
         reportDependentCoverage(projectRoot, touched);
         return code;
       },
