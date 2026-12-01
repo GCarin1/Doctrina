@@ -1927,6 +1927,9 @@ test("verify --init scaffolds a config and --list shows it without running", () 
   const tmp = makeTempProject();
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
+    // Some code with no known build, so the starter is the fail-closed
+    // example (a repository with no code gets the specs gate, change 0277).
+    writeFileSync(path.join(tmp, "app.py"), "print(1)\n");
     const init = runCli(["verify", "--init"], { cwd: tmp });
     assert.equal(init.status, 0, init.stderr || init.stdout);
     assert.ok(existsSync(path.join(tmp, ".doctrina", "verify.json")));

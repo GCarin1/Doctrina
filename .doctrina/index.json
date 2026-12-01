@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.58.0",
+        "version": "1.59.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -4789,6 +4789,20 @@
           }
         ],
         "lane": "product (confident; signals: definir)"
+      },
+      {
+        "id": "0277-a-repository-with-no-code-closes-a-change",
+        "title": "A repository with no code closes a change",
+        "path": ".doctrina/changes/archive/2026-12-01-0277-a-repository-with-no-code-closes-a-change",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: build, change)"
       }
     ],
     "skills": [

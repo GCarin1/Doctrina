@@ -2011,7 +2011,10 @@ Checks live in `.doctrina/verify.json`. `--init` writes the build and
 test commands the code inventory finds in the project's manifests — the
 `typecheck`, `lint`, `test` and `build` scripts of a `package.json`,
 `pytest`, `go test ./...`, `cargo test` — for you to confirm, or a
-fail-closed example when it finds none. A check with `"type": "manual"` is
+fail-closed example when it finds none. In a repository with no code at
+all — a QA or product reference — it declares a gate over the specs
+themselves (`doctrina validate`, `doctrina clarify --all`), so a change can
+be closed honestly. A check with `"type": "manual"` is
 the qualitative gate (ADR 0012): judged by a human/eval and recorded as a
 sign-off, not run as a command.
 

@@ -487,6 +487,16 @@ function jvmAreas(unitFiles, unitDir) {
 /**
  * The inventory of the codebase at `root`.
  */
+/**
+ * A repository that holds no code at all — a QA or product reference made of
+ * documents (change 0277): no manifest of a real unit and no source file of
+ * any language.
+ * @param {{ units: { example?: boolean }[], languages: unknown[] }} inv
+ */
+export function holdsNoCode(inv) {
+  return inv.languages.length === 0 && inv.units.every((u) => u.example);
+}
+
 export function inventory(root) {
   const { files, truncated, skipped } = walk(root);
   const has = (rel) => files.includes(rel) || isDir(path.join(root, rel));

@@ -2062,7 +2062,11 @@ As checagens vivem em `.doctrina/verify.json`. O `--init` grava os
 comandos de build e teste que o inventário de código acha nos manifestos
 do projeto — os scripts `typecheck`, `lint`, `test` e `build` de um
 `package.json`, `pytest`, `go test ./...`, `cargo test` — para você
-confirmar, ou um exemplo que falha quando não acha nenhum. Uma checagem com
+confirmar, ou um exemplo que falha quando não acha nenhum. Num
+repositório sem código algum — uma referência de QA ou de produto — ele
+declara um gate sobre as próprias specs (`doctrina validate`,
+`doctrina clarify --all`), para que uma mudança feche com honestidade.
+Uma checagem com
 `"type": "manual"` é o gate qualitativo (ADR 0012): julgada por
 humano/eval e registrada como sign-off, não rodada como comando.
 

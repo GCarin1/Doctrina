@@ -34,6 +34,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A repository with no code (a QA or product reference) can close a change:
+  `verify --init` declares a gate over the specs (`validate`,
+  `clarify --all`) instead of an example that exits 1, and the archive
+  blocker on "Automated checks pass" names how to declare the gate.
 - Console: `/allow --trust` approves Cursor's folder trust as `/allow trust`
   does, `/allow` lists rules by their label, and an agent that fails on an
   HTTPS certificate it cannot verify (a company proxy) is told to set
