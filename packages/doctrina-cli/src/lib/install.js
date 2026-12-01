@@ -2,7 +2,7 @@
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 
 // WHICH `doctrina` A TERMINAL RUNS (change 0243).
 //
@@ -51,6 +51,12 @@ function installIn(dir, platform) {
   candidates.push(path.join(dir, "node_modules", "doctrina-cli"));           // npm on Windows, and a project's .bin
   candidates.push(path.join(dir, "..", "doctrina-cli"));                     // node_modules/.bin
   candidates.push(path.join(dir, "..", "lib", "node_modules", "doctrina-cli")); // a POSIX shim that is not a link
+  // A launcher that runs a CLI's index.js (change 0285): the console's and
+  // verify's own (`$DOCTRINA_HOME/console-bin/…/doctrina`, `exec '<node>'
+  // '<…/src/index.js>'`) or a person's wrapper. doctor read it as another
+  // install of unknown version, first on the PATH of every check verify ran.
+  const script = launcherTarget(bin);
+  if (script) candidates.push(path.resolve(path.dirname(script), ".."));
   for (const c of candidates) {
     const version = versionAt(c);
     if (version !== null) return { bin, pkgDir: real(c) ?? c, version };
@@ -77,4 +83,18 @@ export function installsOnPath(env = process.env, platform = process.platform) {
     out.push({ ...found, running: found.pkgDir === running });
   }
   return out;
+}
+
+/**
+ * The index.js a small launcher script runs, or null.
+ * @param {string} bin
+ */
+function launcherTarget(bin) {
+  try {
+    if (statSync(bin).size > 4096) return null;
+    const m = /["']([^"'\r\n]*[\\/]src[\\/]index\.js)["']/.exec(readFileSync(bin, "utf8"));
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
 }

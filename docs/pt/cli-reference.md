@@ -2138,7 +2138,14 @@ dele foi a palavra de uma pessoa.
 Um exit code responde "o runner quebrou?", nunca "o runner rodou alguma
 coisa?". Uma suíte cujo filtro não casou nenhum caso imprime `0 scenarios`
 e sai 0, e todo gate chama isso de aprovação — um job verde que não testou
-nada. Adicione um bloco `expect` para tornar a saída da execução parte do
+nada. Uma checagem com nome de rodada de testes (`test`, `unit-tests`, …)
+ou que roda um runner conhecido (`npm test`, `node --test`, `pytest`,
+`jest`, `vitest`, `mocha`, `go test`, `cargo test`) é lida em busca das
+palavras do próprio runner para uma rodada vazia — `# tests 0`,
+`0 passing`, `Ran 0 tests`, `collected 0 items` — e falha nelas. As
+checagens rodam com o `doctrina` deste CLI primeiro no PATH, então uma
+checagem que chama `doctrina validate` funciona num checkout ou via `npx`.
+Adicione um bloco `expect` para tornar a saída da execução parte do
 veredito:
 
 ```

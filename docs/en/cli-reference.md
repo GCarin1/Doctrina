@@ -2086,8 +2086,14 @@ it was a human's word.
 An exit code answers "did the runner crash", never "did the runner run
 anything". A suite whose filter matched no cases prints `0 scenarios` and
 exits 0, and every gate calls that a pass — a green job that tested
-nothing. Add an `expect` block to make the run's own output part of the
-verdict:
+nothing. A check named like a test run (`test`, `unit-tests`, …) or
+running a known runner (`npm test`, `node --test`, `pytest`, `jest`,
+`vitest`, `mocha`, `go test`, `cargo test`) is read for the runners' own
+words for an empty run — `# tests 0`, `0 passing`, `Ran 0 tests`,
+`collected 0 items` — and fails on them. Checks run with this CLI's own
+`doctrina` first on PATH, so a check calling `doctrina validate` works in a
+checkout or an `npx` run. Add an `expect` block to make the run's own output
+part of the verdict:
 
 ```
 {

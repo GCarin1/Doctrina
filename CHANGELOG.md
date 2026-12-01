@@ -19,6 +19,14 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `verify` runs its checks with its own `doctrina` first on PATH: the
+  specs gate of a repository with no code failed with "doctrina: not found"
+  in a checkout or an `npx` run. A test check whose output says it ran no
+  test (`# tests 0`, `0 passing`, `Ran 0 tests`, …) fails instead of passing
+  green; an `expect` block on the check is the judge when declared.
+- `doctor` reads a launcher that runs this CLI's `index.js` (the console's
+  `console-bin`, a person's wrapper) as this install; it warned about
+  another `doctrina` "of unknown version" first on the PATH.
 - `close` refuses before applying anything while a task or Verification box
   the archive needs is unchecked — it used to apply the delta to the spec,
   then refuse the archive, leaving the change applied and stuck. The

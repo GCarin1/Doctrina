@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.62.0",
+        "version": "1.63.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -4898,6 +4898,20 @@
           }
         ],
         "lane": "product (confident; signals: acceptance, change)"
+      },
+      {
+        "id": "0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "title": "verify runs its own doctrina and refuses a test run that ran nothing",
+        "path": ".doctrina/changes/archive/2026-12-01-0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
       }
     ],
     "skills": [
