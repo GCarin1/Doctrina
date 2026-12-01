@@ -415,7 +415,9 @@ function laneRecord(verdict, { forced, chore, fromDiff }) {
   if (!verdict) return override ? `${override} (no prompt to classify)` : "";
   const hits = [...new Set(verdict.scores[verdict.lane]?.hits ?? [])].slice(0, 6);
   const detail = hits.length > 0 ? `; signals: ${hits.join(", ")}` : "";
-  let line = `${verdict.lane} (${verdict.confident ? "confident" : "uncertain"}${detail})`;
+  // "uncertain" read as something to resolve (change 0292): it is the
+  // classifier's record, kept for calibration — nothing gates on it.
+  let line = `${verdict.lane} (${verdict.confident ? "confident" : "uncertain — a record, nothing to act on"}${detail})`;
   // The operator disagreed with the classifier, or overrode its hold. That is
   // the row calibration actually needs: recording only the agreements would
   // make the set exactly the one that needs no calibrating.

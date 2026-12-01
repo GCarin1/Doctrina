@@ -301,3 +301,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0289-a-repository-inside-the-workspace-stays-out-of-its-git — A repository inside the workspace stays out of the workspace's git (specs: workspace MODIFIED)
 - 2026-12-01 — 0290-doctrinas-own-files-are-not-the-projects-code — Doctrina's own files are not the project's code (specs: authoring MODIFIED)
 - 2026-12-01 — 0291-work-guesses-the-only-spec-and-ignores-a-one-word-title — work takes the only spec as its guess and a one-word title is no duplicate (specs: authoring MODIFIED)
+- 2026-12-01 — 0292-optional-steps-and-records-say-so — Optional steps and records say so; a bare criterion shows an example (specs: authoring MODIFIED)

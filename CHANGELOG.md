@@ -33,6 +33,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no bullet.
 - `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
   Realizes header; agents edited it by hand and met the index drift error.
+- What is optional says so: the absorb playbook's independent-reader step
+  says what an agent working alone does; the proposal's `Lane:` line says
+  an uncertain verdict is a record, nothing to act on; a bare criterion in
+  `coverage` shows an example citation and the `[unverified]` alternative.
 - `work` in a repository with one spec takes it as its guess (marked, in
   the delta) when the prompt shares no term with it; it used to scaffold no
   delta and call it "likely a new capability". An archived change with a

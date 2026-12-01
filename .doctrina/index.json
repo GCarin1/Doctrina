@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.43.0",
+        "version": "0.44.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -4996,6 +4996,20 @@
           }
         ],
         "lane": "product (confident; signals: new capability, spec)"
+      },
+      {
+        "id": "0292-optional-steps-and-records-say-so",
+        "title": "Optional steps and records say so; a bare criterion shows an example",
+        "path": ".doctrina/changes/archive/2026-12-01-0292-optional-steps-and-records-say-so",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
       }
     ],
     "skills": [
