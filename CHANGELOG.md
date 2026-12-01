@@ -17,6 +17,25 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `doctrina help`, `doctrina help <command>` and `doctrina help <command>
+  <subcommand>` print what `--help` prints. `doctrina help` used to answer
+  "unknown command".
+- The EARS check reads Portuguese requirements: `o sistema deve…`,
+  `quando …, o sistema deve…`, `enquanto …`, `o sistema não deve…`,
+  `onde …, o sistema pode…` pass beside their English forms, and the
+  warnings are worded in the project's `language` (or the spec's own). A
+  project written in Portuguese got a warning on every requirement.
+
+### Fixed
+
+- Console: `/allow --trust` approves Cursor's folder trust as `/allow trust`
+  does, `/allow` lists rules by their label, and an agent that fails on an
+  HTTPS certificate it cannot verify (a company proxy) is told to set
+  `NODE_EXTRA_CA_CERTS` to the network's root — never to turn verification
+  off.
+
 ## [0.22.3] — 2026-11-30
 
 ### Fixed

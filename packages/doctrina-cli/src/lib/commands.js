@@ -10,6 +10,10 @@
 // rot (the "AGENTS.md is the source of truth but nothing keeps it fresh" gap).
 //
 // Keep this sorted by the workflow order used in `--help`, not alphabetically.
+// Words the CLI takes in a command's place that are not commands of their
+// own: `doctrina help [<command>]` is `--help` (change 0274).
+export const COMMAND_ALIASES = ["help"];
+
 export const COMMAND_NAMES = [
   // bootstrap / day-to-day
   "init", "ui", "onboard", "intake", "triage", "work",
