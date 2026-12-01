@@ -38,6 +38,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A delta says what it leaves behind before it lands: `change delta`,
+  `change check` and `apply` warn about a requirement written in a shape
+  the EARS check flags, and about every spec line — prose or an untouched
+  criterion — that still cites a value the delta replaced. Both used to
+  surface after the archive, or never.
 - The spec template's example criterion no longer cites `path/to/test` as
   its proof: agents copied the shape and wrote "verified by `a definir`".
   It reads `[unverified] <observable signal>`, says to cite a test only

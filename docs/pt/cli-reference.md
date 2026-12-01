@@ -1007,7 +1007,13 @@ spec antes de qualquer escrita: uma op que não aplicaria é recusada agora
 template quando a change não tem um para a capability; um segundo `--bump`
 substitui o primeiro em vez de subir a versão duas vezes. A capability entra
 no `Affects specs:` do proposal quando ainda não está nomeada lá — como o
-`work` faz para o delta que esqueletiza, fixado ou ranqueado.
+`work` faz para o delta que esqueletiza, fixado ou ranqueado. Dois avisos
+vêm junto, e de novo no `change check` e no `apply`: um requisito que o
+bloco escreve numa forma que a checagem EARS aponta (uma linha de
+comportamento indesejado sem negação), e cada linha da spec — texto corrido
+ou um critério não tocado — que ainda cita um valor que o bloco substituiu
+("60 dias" depois que o requisito foi para 90): o texto corrido é um merge
+à mão, feito na mesma change.
 
 | Caso | Saída |
 |------|-------|

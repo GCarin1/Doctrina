@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.39.0
+**Version:** 0.40.0
 
 ## Purpose
 
@@ -273,6 +273,7 @@ keep the checks and the read path.
 - When `doctrina change renumber <id>` runs on an open change, the system shall move its folder to the next free number, rewrite the id in the Markdown files of that change and derive the index again; an id that is not an open change shall exit 2.
 - When `doctrina validate` runs and an open change shares its number with another change, the system shall warn, naming `doctrina change renumber <id>` for one of the two — the same one from either side.
 - When `doctrina change apply` runs on a change already stamped `applied`, the system shall apply the deltas and the ops its record in `proposal.md` does not name, each once, and shall refuse with exit 1 when an op the record names changed or is gone; a change with no record shall be left as it is.
+- When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
 
 ### Unwanted-behavior (must-not)
 
@@ -370,6 +371,7 @@ The authoring commands are v0 spec-compliant when:
 56. [verified] A change opened on `main` takes 0002 when a branch the clone knows already added 0001; two open changes under one number are named by `validate` for the one that sorts last, and `change renumber` moves it to the next free number with its title lines rewritten and the index in step — verified by `packages/doctrina-cli/test/branches-paralelas-se-juntam.test.js`.
 57. [verified] After a close that applied and stopped at a later gate, an op added to the same delta and a delta added for another capability are applied by the next close exactly once, with one version bump; an applied op that was edited stops the apply with nothing written; an applied change with no record answers "already applied" — verified by `packages/doctrina-cli/test/o-delta-que-chega-depois-do-apply.test.js`.
 58. [verified] spec new writes `[unverified] <observable signal>` with no citation, the Portuguese EARS forms and the Source header; validate's scaffold warning advises [unverified] with no citation; next recommends criteria with no linked proof — verified by `packages/doctrina-cli/test/o-modelo-de-spec-nao-cita-prova-provisoria.test.js`.
+59. [verified] A replaced value still cited in Purpose, Maturity or an untouched criterion is reported and a rewritten one is not; an unwanted requirement with no negation is reported before the close; change delta and change check print both and rewrite nothing — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`.
 
 ## Out of scope for this spec
 

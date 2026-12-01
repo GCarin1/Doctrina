@@ -1,0 +1,107 @@
+// @ts-check
+// What a MODIFIED delta leaves behind, said before it lands (change 0280).
+//
+// Two findings of the dogfood rounds surfaced only at the very end of a
+// close, after the archive, or not at all:
+//
+//   - a requirement appended in the wrong EARS shape ("unwanted" with no
+//     negation) passed `change delta` and `change check`, and the validate
+//     step of the close warned once the change was already archived;
+//   - a delta that replaced a value ("até 60 dias" → "até 90 dias") left the
+//     spec's prose — Purpose, Maturity — saying 60, and nothing noticed:
+//     ops rewrite requirements and criteria; prose stays a by-hand merge.
+//
+// Both are advisory: the change author decides, the gate does not.
+import { checkEars, isEarsSpec } from "./ears.js";
+
+/** The sections ops rewrite: everything else is prose a person merges. */
+const OPS_SECTION = /^##\s+(?:Requirements \(EARS\)|Acceptance criteria\b)/i;
+
+/**
+ * Split a spec into the text ops own and the prose lines (with their line
+ * numbers and the `##` section they sit in). Comments and fences are prose
+ * nobody reads as a claim, so they are left out.
+ * @param {string} text
+ */
+function sections(text) {
+  const owned = [];
+  /** @type {{ line: number, section: string, text: string }[]} */
+  const prose = [];
+  /** @type {{ line: number, section: string, text: string }[]} */
+  const ownedRows = [];
+  let section = "";
+  let inOps = false;
+  let inComment = false;
+  let inFence = false;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    if (inComment) { if (line.includes("-->")) inComment = false; continue; }
+    if (line.includes("<!--")) { if (!line.includes("-->")) inComment = true; continue; }
+    const h = /^##\s+(.*)$/.exec(line);
+    if (h) {
+      section = h[1].trim();
+      inOps = OPS_SECTION.test(line);
+      continue;
+    }
+    if (inOps) {
+      owned.push(line);
+      if (line.trim() !== "" && !/^###\s/.test(line)) ownedRows.push({ line: i + 1, section, text: line });
+    }
+    else if (line.trim() !== "" && !/^\*\*[^*]+:\*\*/.test(line) && !/^#\s/.test(line)) prose.push({ line: i + 1, section, text: line });
+  }
+  return { owned: owned.join("\n"), prose, ownedRows };
+}
+
+// The tokens a replaced value is made of: a number with the word after it
+// ("60 dias", "3 tentativas"), or a code span (`total(itens)`).
+const TOKEN = /`[^`]+`|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?(?:\s*%|\s+[\p{L}]+)?/gu;
+
+const tokensOf = (/** @type {string} */ text) => new Set((text.match(TOKEN) ?? []).map((t) => t.trim()));
+
+/**
+ * Lines that still cite a value the delta replaced: the tokens of the lines
+ * it removed from requirements and criteria that none of the lines it added
+ * carries. Prose (Purpose, Maturity) and the untouched requirements and
+ * criteria are all read — a criterion left at "60 dias" after the
+ * requirement moved to 90 is as stale as a paragraph. One finding per line.
+ * @param {string} before the spec as it is
+ * @param {string} after the spec once the ops apply
+ * @returns {{ line: number, section: string, token: string, text: string }[]}
+ */
+export function staleProse(before, after) {
+  const was = sections(before);
+  const now = sections(after);
+  const beforeLines = was.owned.split("\n").map((l) => l.trim()).filter(Boolean);
+  const afterLines = now.owned.split("\n").map((l) => l.trim()).filter(Boolean);
+  const removedLines = beforeLines.filter((l) => !afterLines.includes(l));
+  const addedLines = afterLines.filter((l) => !beforeLines.includes(l));
+  if (removedLines.length === 0) return [];
+  const added = tokensOf(addedLines.join("\n"));
+  const removed = [...tokensOf(removedLines.join("\n"))].filter((t) => !added.has(t));
+  if (removed.length === 0) return [];
+  const out = [];
+  for (const p of [...now.prose, ...now.ownedRows]) {
+    if (addedLines.includes(p.text.trim())) continue;
+    const hit = removed.find((t) => p.text.includes(t));
+    if (hit) out.push({ line: p.line, section: p.section, token: hit, text: p.text.trim() });
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+
+/**
+ * EARS findings the merged spec has and the current one does not: the
+ * requirements this delta writes in a shape the validate will warn about.
+ * @param {string} before
+ * @param {string} after
+ * @param {{ language?: string | null }} [opts]
+ */
+export function newEarsFindings(before, after, opts = {}) {
+  if (!isEarsSpec(after)) return [];
+  const lineOf = (/** @type {string} */ text, /** @type {number} */ n) => (text.split(/\r?\n/)[n - 1] ?? "").trim();
+  const seen = new Set(isEarsSpec(before) ? checkEars(before, opts).map((f) => `${f.message}|${lineOf(before, f.line)}`) : []);
+  return checkEars(after, opts).filter((f) => !seen.has(`${f.message}|${lineOf(after, f.line)}`))
+    .map((f) => ({ ...f, text: lineOf(after, f.line) }));
+}

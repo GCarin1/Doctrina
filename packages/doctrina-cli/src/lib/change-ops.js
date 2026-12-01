@@ -5,6 +5,8 @@
 // to do it (audit finding F7). Creating the folder is an OPERATION over the
 // tree, not a rendering of the `change` command, so both entry points perform
 // it from here.
+import { newEarsFindings, staleProse } from "./delta-advice.js";
+import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
 import { exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, write } from "./fs-ops.js";
@@ -160,7 +162,8 @@ export function reindexChange(projectRoot, id, date = today()) {
  * @param {string} capability
  * @param {string[]} lines     op lines, one operation each
  * @returns {{ code: number, error?: string, hint?: string, details?: string[],
- *             deltaRel?: string, created?: boolean, block?: string[] }}
+ *             deltaRel?: string, created?: boolean, block?: string[],
+ *             advice?: { ears: { message: string, text: string, line: number }[], stale: { line: number, section: string, token: string, text: string }[] } }}
  */
 export function addDeltaOps(projectRoot, id, capability, lines) {
   if (lines.length === 0) {
@@ -191,14 +194,18 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
     }
   }
   const next = insertOps(text, lines);
-  const dry = applyOps(read(specPath), extractOps(next));
+  const current = read(specPath);
+  const dry = applyOps(current, extractOps(next));
   if (dry.errors.length > 0) {
     return { code: EXIT.GATE, error: `the ops block would not apply to ${relPath(projectRoot, specPath)} — nothing written`, details: dry.errors };
   }
   mkdirp(path.dirname(deltaPath));
   write(deltaPath, next, { force: true });
   addAffectedSpec(projectRoot, id, capability);
-  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb) };
+  // What the delta leaves behind, said now rather than after the archive
+  // (change 0280).
+  const advice = deltaAdvice(projectRoot, current, dry.text);
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice };
 }
 
 /**
@@ -229,4 +236,30 @@ export function addAffectedSpec(projectRoot, id, capability) {
   write(proposalPath, text.replace(m[0], `${m[1]} ${value}`), { force: true });
   reindexChange(projectRoot, id);
   return true;
+}
+
+/**
+ * The advisory findings of a delta about to land (change 0280): requirements
+ * it writes in a shape the EARS check warns about, and prose lines that
+ * still cite a value it replaced.
+ * @param {string} projectRoot
+ * @param {string} before
+ * @param {string} after
+ */
+export function deltaAdvice(projectRoot, before, after) {
+  let language = null;
+  try { language = loadConfig(projectRoot).language; } catch { /* default */ }
+  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after) };
+}
+
+/**
+ * The advice as the lines a command prints.
+ * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string }[] }} advice
+ * @param {string} specRel
+ */
+export function adviceLines(advice, specRel) {
+  const out = [];
+  for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
+  for (const p of advice.stale) out.push(`${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — prose is a by-hand merge: rewrite it in this change`);
+  return out;
 }

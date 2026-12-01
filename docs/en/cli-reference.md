@@ -982,7 +982,13 @@ before anything is written: an op that would not apply is refused now
 the template when the change has none for the capability; a second
 `--bump` replaces the first rather than bumping twice. The capability is
 added to the proposal's `Affects specs:` when it is not named there yet —
-as `work` does for the delta it scaffolds, pinned or ranked.
+as `work` does for the delta it scaffolds, pinned or ranked. Two warnings
+come with it, and again in `change check` and `apply`: a requirement the
+block writes in a shape the EARS check flags (an unwanted-behaviour line
+with no negation), and every line of the spec — prose or an untouched
+criterion — that still cites a value the block replaced ("60 dias" after
+the requirement moved to 90): prose is a by-hand merge, done in the same
+change.
 
 | Case | Exit |
 |------|------|
