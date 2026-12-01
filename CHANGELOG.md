@@ -33,6 +33,9 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no bullet.
 - `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
   Realizes header; agents edited it by hand and met the index drift error.
+- A repository inside the workspace folder is written to the workspace's
+  `.gitignore` by `workspace add`: the first `git add -A` used to stage it
+  as an embedded repository.
 - A delivery done locally can close: `doctrina delivery tick <id> <n> --na
   "<reason>"` ticks a Release box as not applicable and writes the reason
   on it — there was no honest way past "merged with a green pipeline" and

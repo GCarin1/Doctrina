@@ -231,7 +231,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.11.0",
+        "version": "0.12.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -4954,6 +4954,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "title": "A repository inside the workspace stays out of the workspace's git",
+        "path": ".doctrina/changes/archive/2026-12-01-0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add)"
       }
     ],
     "skills": [

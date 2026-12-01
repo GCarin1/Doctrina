@@ -298,3 +298,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0286-a-local-delivery-records-why-a-release-box-does-not-apply — A local delivery records why a Release box does not apply (specs: delivery MODIFIED)
 - 2026-12-01 — 0287-three-messages-name-their-fix — Three messages name their fix: index drift, planned with no note, no intent anchors (specs: validation MODIFIED)
 - 2026-12-01 — 0288-change-delta-replaces-in-place — change delta replaces a requirement or a criterion in place (specs: authoring MODIFIED)
+- 2026-12-01 — 0289-a-repository-inside-the-workspace-stays-out-of-its-git — A repository inside the workspace stays out of the workspace's git (specs: workspace MODIFIED)

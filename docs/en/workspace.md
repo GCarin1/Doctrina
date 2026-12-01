@@ -30,7 +30,10 @@ whose team does not allow the folder — becomes a **shadow**: its
 `.doctrina/`, AGENTS.md and agent adapter live in `projects/<name>/` of
 the workspace, are linked into the repository, and are hidden from that
 repository's git by `.git/info/exclude`. Nothing is ever committed there;
-the workspace's own history is the context's version history.
+the workspace's own history is the context's version history. A
+repository that sits inside the workspace folder is written to the
+workspace's `.gitignore`, so the workspace never versions it as an
+embedded repository.
 
 ## 2. Absorb what has no specs
 

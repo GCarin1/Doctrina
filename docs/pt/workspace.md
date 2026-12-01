@@ -34,7 +34,9 @@ autoriza a pasta — vira **sombra**: o `.doctrina/`, o AGENTS.md e o
 adaptador do agente moram em `projects/<nome>/` do workspace, são ligados
 ao repositório e escondidos do git dele pelo `.git/info/exclude`. Nada é
 commitado lá; o histórico do próprio workspace é o histórico de versões do
-contexto.
+contexto. Um repositório que fica dentro da pasta do workspace é escrito no
+`.gitignore` do workspace, para que o workspace nunca o versione como
+repositório aninhado.
 
 ## 2. Absorva o que não tem spec
 
