@@ -1,5 +1,6 @@
 // @ts-check
 import process from "node:process";
+import { git, GIT_STATE } from "../lib/git.js";
 import { eolOf, read, relPath, withEol, write } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
@@ -261,6 +262,12 @@ function deliveryTick(wsDir, id, args, flags) {
     return EXIT.OK;
   }
   const all = flagBool(flags, "all", false);
+  if (!all && args.length === 0 && flags.has("na")) {
+    // --na names a reason for boxes; with none named it is a mistake, not a
+    // request for the list (change 0297).
+    console.error(c.red("error:") + ` --na needs the boxes it applies to: \`doctrina delivery tick ${id} <n...> --na "<reason>"\` (or --all)`);
+    return EXIT.USAGE;
+  }
   if (!all && args.length === 0) {
     console.log(c.bold(`Release boxes in ${id}`) + c.gray(` (${boxes.filter((b) => !b.checked).length} of ${boxes.length} unticked):`));
     for (const b of boxes) console.log(`  ${String(b.ordinal).padStart(2)}. [${b.checked ? "x" : " "}] ${b.text}`);
@@ -316,6 +323,16 @@ function deliveryClose(wsDir, ws, id, flags) {
   setDeliveryHeader(wsDir, id, "Closed", date);
   console.log(c.green("closed") + ` ${id}`);
   console.log(`Tell the human: delivery ${id} is closed — ${d.projects.length} project${d.projects.length === 1 ? "" : "s"} (${d.projects.join(", ")}); record at ${relPath(wsDir, deliveryPath(wsDir, id))}. Commit the workspace.`);
+  // The workspace versions the context, never the code (change 0297): a
+  // planner committed the workspace and left both repositories' code
+  // uncommitted, and nothing said so.
+  for (const name of d.projects) {
+    const project = ws.projects.find((p) => p.name === name);
+    if (!project) continue;
+    const st = git(project.path, ["status", "--porcelain"]);
+    const dirty = st.state === GIT_STATE.OK ? st.lines.filter(Boolean).length : 0;
+    if (dirty > 0) console.log(c.yellow("note:") + ` ${name} has ${dirty} uncommitted path${dirty === 1 ? "" : "s"} at ${project.path} — commit the code there; the workspace keeps only the context`);
+  }
   return EXIT.OK;
 }
 

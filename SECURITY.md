@@ -72,7 +72,7 @@ reporting.
   The CLI spawns exactly four kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
   to read: `cat-file`, `diff`, `for-each-ref`, `log`, `ls-files`,
-  `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`; to
+  `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
   write: `config` (the merge driver, by `hooks install`), `init`
   (a new workspace folder, by `workspace init`), and `add` with
   `write-tree` against the scratch index named above — the

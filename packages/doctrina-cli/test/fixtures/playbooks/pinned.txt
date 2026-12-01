@@ -38,7 +38,7 @@ Execute in order, in a single linear pass:
        set-header Implementation: verified — `src/x.js`
        bump-version minor
        set-criterion 1: verified
-       append-criterion [unverified] new signal — verified by `test/y.test.js`
+       append-criterion [verified] new signal — verified by `test/y.test.js`
        append-requirement event: When <trigger>, the system shall <action>.
        replace-requirement ubiquitous 2: The system shall <action>.
        ```
@@ -47,7 +47,7 @@ Execute in order, in a single linear pass:
    (Purpose, Maturity, ...) stay a by-hand merge.
    Or let the CLI write the lines and dry-run them against the spec:
        doctrina change delta 0003-pinned <capability> --requirement "event: ..." \
-         --criterion "[unverified] ... — verified by `...`" --bump minor
+         --criterion "[verified] ... — verified by `...`" --bump minor
 
 4. Replace the placeholder tasks in .doctrina/changes/0003-pinned/tasks.md
    with small, checkable implementation tasks (a few hours each, max),

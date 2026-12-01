@@ -193,7 +193,10 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
         hint: op === "ADDED" ? "write the requirement into the ADDED body itself" : "a REMOVED delta deletes the spec; there is nothing to add to" };
     }
   }
-  const next = insertOps(text, lines);
+  // Writing ops into the scaffolded delta confirms the capability it was
+  // guessed for (change 0295): the RANKED GUESS comment asks to be deleted
+  // "once the capability is confirmed", and agents deleted it by hand.
+  const next = insertOps(text, lines).replace(/<!-- RANKED GUESS —[\s\S]*?-->\r?\n?\r?\n?/, "");
   const current = read(specPath);
   const dry = applyOps(current, extractOps(next));
   if (dry.errors.length > 0) {
@@ -260,6 +263,6 @@ export function deltaAdvice(projectRoot, before, after) {
 export function adviceLines(advice, specRel) {
   const out = [];
   for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
-  for (const p of advice.stale) out.push(`${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — prose is a by-hand merge: rewrite it in this change`);
+  for (const p of advice.stale) out.push(`${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change (prose is not an op)`);
   return out;
 }

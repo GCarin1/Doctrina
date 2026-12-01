@@ -89,7 +89,7 @@ export function collectSpecs(projectRoot) {
     const realizesRaw = specHeader(text, "Realizes");
     const realizes = realizesRaw === null ? null : (realizesRaw.match(ANCHOR_RE) ?? []);
     const status = (specHeader(text, "Status") ?? "active").trim().toLowerCase();
-    out.push({ cap, status, realizes });
+    out.push({ cap, status, realizes, answeredNa: realizesRaw !== null && /^n\/a\b/i.test(realizesRaw.trim()) && !realizesRaw.includes("<") });
   }
   return out;
 }

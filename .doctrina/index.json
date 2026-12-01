@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.5",
+  "framework_version": "0.22.6",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.44.0",
+        "version": "0.45.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.63.0",
+        "version": "1.64.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -144,7 +144,7 @@
         "id": "scaffolding",
         "path": ".doctrina/specs/scaffolding/spec.md",
         "status": "active",
-        "version": "0.19.0",
+        "version": "0.20.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -186,7 +186,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.34.2",
+        "version": "0.35.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -5015,6 +5015,71 @@
         "id": "0293-release-0-22-5",
         "title": "Release 0.22.5",
         "path": ".doctrina/changes/archive/2026-12-01-0293-release-0-22-5",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0294-the-examples-follow-the-rules-they-teach",
+        "title": "The examples follow the rules they teach",
+        "path": ".doctrina/changes/archive/2026-12-01-0294-the-examples-follow-the-rules-they-teach",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0295-the-delta-flow-says-its-next-step",
+        "title": "The delta flow says its next step: guess confirmed, prose edited in place, close resumes",
+        "path": ".doctrina/changes/archive/2026-12-01-0295-the-delta-flow-says-its-next-step",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: comment, already in the spec)"
+      },
+      {
+        "id": "0296-advice-that-does-not-contradict-the-next-check",
+        "title": "Advice that does not contradict the next check: auto writes its note, trace reads n/a",
+        "path": ".doctrina/changes/archive/2026-12-01-0296-advice-that-does-not-contradict-the-next-check",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (uncertain — a record, nothing to act on; signals: tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0297-init-tick-and-close-say-what-applies-here",
+        "title": "init, delivery tick and delivery close say what applies here",
+        "path": ".doctrina/changes/archive/2026-12-01-0297-init-tick-and-close-say-what-applies-here",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0298-release-0-22-6",
+        "title": "Release 0.22.6",
+        "path": ".doctrina/changes/archive/2026-12-01-0298-release-0-22-6",
         "status": "applied",
         "applied": "2026-12-01",
         "specs_affected": [],

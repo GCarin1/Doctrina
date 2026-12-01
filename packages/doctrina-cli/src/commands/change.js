@@ -542,7 +542,7 @@ function changeDelta(args, flags) {
   const [id, capability, ...rest] = args;
   if (!id || !capability) {
     console.error(c.red("error:") + " change delta requires <id> <capability> and at least one operation");
-    console.error(c.gray("hint: ") + "doctrina change delta <id> <capability> --requirement \"event: When <trigger>, the system shall <action>.\" --criterion \"[unverified] <signal> — verified by `<test>`\" --bump minor");
+    console.error(c.gray("hint: ") + "doctrina change delta <id> <capability> --requirement \"event: When <trigger>, the system shall <action>.\" --criterion \"[verified] <signal> — verified by `<test>`\" --bump minor");
     return EXIT.USAGE;
   }
   const refused = refuseChangeRef(id);
@@ -1082,7 +1082,7 @@ A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   set-header Implementation: verified — durable adapter (\`src/db.ts\`)
   bump-version minor
   set-criterion 1: verified
-  append-criterion [unverified] new signal — verified by \`test/x.test.ts\`
+  append-criterion [verified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
   replace-criterion 3: [unverified] the signal, reworded in place
