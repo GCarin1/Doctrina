@@ -31,12 +31,16 @@ usually a message or a playbook that assumes too much.
    Each `<model>-<scenario>` has its own `proj/` and `DOCTRINA_HOME`;
    `bin/doctrina` runs `packages/doctrina-cli/src/index.js`.
 2. **Write each prompt** from `scripts/dogfood/prompt.md`: replace `{{OUT}}`
-   (the out dir), `{{RUN}}` (`haiku-qa`, …) and `{{TASK}}` (the scenario
-   file in `scripts/dogfood/scenarios/`). The prompt forbids reading
+   (the out dir), `{{RUN}}` (`haiku-qa`, …) and `{{TASK}}` with the TEXT of
+   the scenario file in `scripts/dogfood/scenarios/` — not its path, which
+   the agent is not allowed to read. The prompt forbids reading
    Doctrina's source and docs, and forbids `--force` unless the CLI says
    so — the test is what a user meets.
 3. **Launch one background agent per run**, `model: haiku` or `sonnet`,
-   all at once. Do your own pass meanwhile: read the playbooks and the
+   all at once, told to use only Bash/Read/Write/Edit (one called a
+   session-management tool by mistake in round 4). Six runs can exhaust a
+   usage window; an agent stopped by a rate limit resumes from its
+   transcript with a message once the window resets — do not start a new one. Do your own pass meanwhile: read the playbooks and the
    files `init`/`spec new`/`verify --init` write as a newcomer would. The
    template that cited `path/to/test` was found this way (change 0278).
 4. **Synthesize** when every report is in: one list, deduplicated, each
