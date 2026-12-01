@@ -215,7 +215,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.16.0",
+        "version": "0.17.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -4926,6 +4926,20 @@
           }
         ],
         "lane": "product (uncertain; signals: record)"
+      },
+      {
+        "id": "0287-three-messages-name-their-fix",
+        "title": "Three messages name their fix: index drift, planned with no note, no intent anchors",
+        "path": ".doctrina/changes/archive/2026-12-01-0287-three-messages-name-their-fix",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
       }
     ],
     "skills": [

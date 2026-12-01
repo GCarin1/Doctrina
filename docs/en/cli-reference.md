@@ -661,6 +661,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--implementation "<state>"` | Set the `Implementation:` header (`planned` → `partial` → `implemented` → `verified`). |
 | `--implementation auto` | Set it to the state the **coverage arithmetic** supports: `verified` when every criterion cites resolving proof, `partial` when some do, `planned` when none does. Refuses a spec with no acceptance criteria rather than guessing, leaving it untouched. The same derivation `validate` warns from and `close` proposes as a `set-header` op — see [Gating](gating.md#the-header-you-do-not-maintain-implementation). |
 | `--status "<state>"` | Set the document `Status:` header (`draft` / `active` / `deprecated`). |
+| `--realizes "<anchors>"` | Set the `Realizes:` header — the product.md anchors the spec delivers (`SC1, SC2`), or `n/a — <why>` when there is none to trace to. |
 | `--bump major\|minor\|patch` | Bump the spec `Version:`. |
 | `--version X.Y.Z` | Set the spec `Version:` explicitly. |
 | `--criterion "<n>:<mark>"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. |

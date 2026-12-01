@@ -605,7 +605,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
               `${relPath(projectRoot, specPath)}: Status is "active" but Implementation is ` +
                 `"planned" with no note — an active spec with no built capability is an ` +
                 `inventory claim (advance Implementation, set Status: draft, or add a note ` +
-                `after the value: "planned — <why deferred>")`,
+                `after the value: \`doctrina spec set ${cap} --implementation "planned — <why deferred>"\`)`,
             );
           }
 
@@ -1289,7 +1289,14 @@ function metadataDrift(current, derived) {
     const der = new Map((derived.artifacts?.[cat] ?? []).map((e) => [e.id, e]));
     for (const [id, entry] of cur) {
       if (der.has(id) && stableStringify(entry) !== stableStringify(der.get(id))) {
-        lines.push(`index.json: ${cat} "${id}" metadata differs from its file`);
+        // Which field moved (change 0287): an agent that edited a spec's
+        // header by hand read "metadata differs" and ran --fix blind.
+        const fresh = /** @type {Record<string, unknown>} */ (der.get(id));
+        const old = /** @type {Record<string, unknown>} */ (entry);
+        const moved = [...new Set([...Object.keys(old), ...Object.keys(fresh)])]
+          .filter((k) => stableStringify(old[k]) !== stableStringify(fresh[k]))
+          .map((k) => `${k}: index ${JSON.stringify(old[k] ?? null)}, file ${JSON.stringify(fresh[k] ?? null)}`);
+        lines.push(`index.json: ${cat} "${id}" metadata differs from its file${moved.length > 0 ? ` (${moved.slice(0, 3).join("; ")})` : ""}`);
       }
     }
   }

@@ -6,7 +6,7 @@
 **Realizes:** SC1, SC2, SC3
 **Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.16.0
+**Version:** 0.17.0
 
 ## Purpose
 
@@ -57,6 +57,7 @@ treatment cohorts using the same definition in each cohort.
 - The system shall parse acceptance criteria through exactly one implementation, so that every surface reporting them agrees about what a criterion is.
 - The system shall remove a leading byte-order mark when reading any file, so that no surface treats an encoding artifact as content or as a missing heading.
 - The system shall accept each EARS form in Portuguese beside its English one (o sistema deve, quando, enquanto, não deve, onde … pode) and shall word its EARS warnings in the project's language, or in the spec's own when the project declares none.
+- The system shall name the moved field in an index metadata drift error, give the spec set command in the active-but-planned warning, stop recommending intent anchors once every spec answers Realizes with n/a, and set the Realizes header through spec set.
 
 ### Event-driven
 
@@ -194,6 +195,7 @@ The validation capability is delivered when:
 30. [verified] A header inside a comment is collected by neither reader and written over by neither writer, and a real header beside a commented example is the one both return — verified by `packages/doctrina-cli/test/doc-model.test.js`.
 31. [verified] The consolidation command that the size-cap warning names opens a change for that capability — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
 32. [verified] Every Portuguese EARS form passes and a Portuguese requirement that breaks its section's form is flagged in Portuguese, an accented modal (deverá) included; English keywords around Portuguese content pass; the project's language words the warning; validate on a Portuguese project reports no EARS warning for well-formed requirements — verified by `packages/doctrina-cli/test/ears-em-portugues.test.js`.
+33. [verified] The drift error names status index and file values; the planned warning gives spec set --implementation with the capability; next recommends anchors with the n/a way out and stops once spec set --realizes writes n/a — verified by `packages/doctrina-cli/test/tres-mensagens-nomeiam-o-conserto.test.js`.
 
 ## Out of scope for this spec
 

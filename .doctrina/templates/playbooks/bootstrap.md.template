@@ -7,8 +7,11 @@ Execute in order, in a single linear pass:
 2. Fill every product.md section from the intake: Vision, Problem,
    Target users, Scope (in/out), Non-goals, Success criteria, and the
    Delivery order — name the ONE end-to-end walking skeleton to build
-   and verify before fanning out (depth before breadth).
+   and verify before fanning out (depth before breadth); a repository
+   with no code (a QA or product reference) writes "n/a — <why>" there.
    One fact, one home — product.md holds vision, never requirements.
+   An intake that states no success criterion leaves nothing to tag
+   "[SC1]": each spec then says **Realizes:** n/a — <why>.
 
 3. Derive the capability list: kebab-case, one per area of behaviour
    (e.g. auth, billing, reports). For each capability:
@@ -19,7 +22,10 @@ Execute in order, in a single linear pass:
    Unwanted-behavior / Optional). Keep the two axes honest — leave
    Implementation: planned for what is not built yet; keep aspiration
    under ## Maturity → Future, not in EARS; write concrete Acceptance
-   criteria, each [unverified] until a cited test proves it.
+   criteria, each [unverified] until a cited test proves it. A section
+   with no requirement keeps no bullet. Headers through the CLI
+   ([[c]]doctrina spec set <cap> --status active[[/c]]); after editing a spec
+   by hand, [[c]]doctrina validate --fix[[/c]] re-syncs index.json.
 
 4. No requirement the intake does not state:
    - Every requirement comes from a sentence of the intake. What you

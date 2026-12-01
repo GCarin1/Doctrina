@@ -432,7 +432,11 @@ export function computeActions(projectRoot, gates = {}) {
         gate: "trace",
         why: `${tr.dropped} product intent anchor(s) are realized by no spec`,
       }));
-    } else if (tr.anchors === 0) {
+    } else if (tr.anchors === 0 && !everySpecAnswersRealizes(projectRoot)) {
+      // Answerable (change 0287): an intake that states no success
+      // criterion leaves nothing to tag, and the recommendation stayed first
+      // in every next and prime. Once each spec says "Realizes: n/a — <why>",
+      // the question has its answer.
       actions.push(action({
         id: "trace-no-anchors",
         command: null,
@@ -440,7 +444,8 @@ export function computeActions(projectRoot, gates = {}) {
         severity: "advisory",
         why: "no intent anchors declared in product.md, so nothing traces to product intent",
         text: 'tag product.md success criteria as "- [SC1] ..." and cite them with ' +
-          "**Realizes:** in each spec — nothing traces to product intent yet",
+          "**Realizes:** in each spec — nothing traces to product intent yet (when the intake " +
+          'states no success criterion, write "**Realizes:** n/a — <why>" in each spec)',
       }));
     }
   }
@@ -581,4 +586,19 @@ function verificationNote(proposalPath) {
   const v = checklistProgress(read(proposalPath), { section: "Verification" });
   const open = v.total - v.done;
   return open > 0 ? ` — and ${open} Verification item${open === 1 ? "" : "s"} in proposal.md to prove and tick before the archive` : "";
+}
+
+/**
+ * Every spec answers Realizes with "n/a — <why>" (change 0287): there is
+ * no product anchor to trace to, on purpose.
+ * @param {string} projectRoot
+ */
+function everySpecAnswersRealizes(projectRoot) {
+  const caps = specCapabilities(projectRoot);
+  if (caps.length === 0) return false;
+  return caps.every((cap) => {
+    const p = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    const v = isFile(p) ? (specHeader(read(p), "Realizes") ?? "") : "";
+    return /^n\/a\b/i.test(v.trim());
+  });
 }

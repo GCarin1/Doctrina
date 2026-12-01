@@ -296,3 +296,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0284-close-refuses-before-applying-what-it-cannot-archive — close refuses before applying what it cannot archive (specs: gates MODIFIED)
 - 2026-12-01 — 0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run — verify runs its own doctrina and refuses a test run that ran nothing (specs: gates MODIFIED)
 - 2026-12-01 — 0286-a-local-delivery-records-why-a-release-box-does-not-apply — A local delivery records why a Release box does not apply (specs: delivery MODIFIED)
+- 2026-12-01 — 0287-three-messages-name-their-fix — Three messages name their fix: index drift, planned with no note, no intent anchors (specs: validation MODIFIED)
