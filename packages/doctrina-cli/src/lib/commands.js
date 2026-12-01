@@ -10,6 +10,10 @@
 // rot (the "AGENTS.md is the source of truth but nothing keeps it fresh" gap).
 //
 // Keep this sorted by the workflow order used in `--help`, not alphabetically.
+// Words the CLI takes in a command's place that are not commands of their
+// own: `doctrina help [<command>]` is `--help` (change 0274).
+export const COMMAND_ALIASES = ["help"];
+
 export const COMMAND_NAMES = [
   // bootstrap / day-to-day
   "init", "ui", "onboard", "intake", "triage", "work",
@@ -582,6 +586,12 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.4": [
+    "Write a criterion `[unverified]` with NO citation until a test proves it — a placeholder (\"verified by `a definir`\", `TBD`, a path that does not exist) is named by `coverage` and `validate` as proving nothing. A person's QA run is `[manual]` citing a manual check of verify.json (`verify:<check>`), counted once `doctrina verify --signoff \"<check>=<note>\"` records it.",
+    "Requirements may be written in Portuguese EARS (`O sistema deve…`, `Quando …, o sistema deve…`, `Enquanto…`, `não deve…`, `Onde …, o sistema pode…`); `validate` reads both languages.",
+    "In a repository with no code, `doctrina verify --init` declares a gate over the specs (validate, clarify): run it, then tick \"Automated checks pass\". `next` and `handoff` name what the archive will refuse.",
+    "`change delta`, `change check` and `apply` warn about a requirement in the wrong EARS shape and about every spec line that still cites a value the delta replaced: rewrite that prose in the same change.",
+  ],
   // 0.22.3 lets the person trust a folder for Cursor from the console
   // (/allow 1 → --trust): nothing an agent does differently.
   "0.22.3": [],

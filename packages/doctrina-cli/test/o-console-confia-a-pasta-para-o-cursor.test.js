@@ -169,3 +169,28 @@ console.log(JSON.stringify({ type: "result", subtype: "success", is_error: false
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("change 0272: /allow --trust is the same approval, /allow lists it by its label, and a certificate an agent cannot verify gets its remedy", () => {
+  let s = enter(type(withCursor(), "Oi")).state;
+  for (const ev of REFUSAL.flatMap((l) => cursorSpec.parse(l))) s = agentEvent(s, ev);
+  const listed = enter(type(s, "/allow"));
+  assert.match(listed.state.transcript.map((e) => e.text).join("\n"), / {2}1 {2}trust this folder \(--trust\)/);
+  const flag = enter(type(withCursor(), "/allow --trust"));
+  assert.deepEqual(flag.state.allowed.cursor, ["trust"], "Cursor's own name for it is accepted");
+
+  // The certificate error, on stdout as Cursor printed it, then exit 1.
+  let t = enter(type(withCursor(), "oi")).state;
+  for (const ev of cursorSpec.parse("Error: [internal] unable to get local issuer certificate")) t = agentEvent(t, ev);
+  t = agentExit(t, 1, null, "");
+  const said = t.transcript.map((e) => e.text).join("\n");
+  assert.match(said, /could not verify an HTTPS certificate/);
+  assert.match(said, /NODE_EXTRA_CA_CERTS=<path to the \.pem>/);
+  assert.match(said, /Never NODE_TLS_REJECT_UNAUTHORIZED=0/);
+  // On stderr too, and from a result event; never for an unrelated failure.
+  const err = agentExit(enter(type(withCursor(), "oi")).state, 1, null, "self-signed certificate in certificate chain");
+  assert.match(err.transcript.map((e) => e.text).join("\n"), /NODE_EXTRA_CA_CERTS/);
+  const res = agentEvent(enter(type(withCursor(), "oi")).state, { type: "result", ok: false, turns: null, ms: null, denials: [], error: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" });
+  assert.match(res.transcript.map((e) => e.text).join("\n"), /NODE_EXTRA_CA_CERTS/);
+  const other = agentExit(enter(type(withCursor(), "oi")).state, 1, null, "rate limited");
+  assert.doesNotMatch(other.transcript.map((e) => e.text).join("\n"), /certificate/);
+});

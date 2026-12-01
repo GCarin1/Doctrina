@@ -52,7 +52,7 @@ export const STATUS_VALUES = ["draft", "active", "deprecated"];
 export const IMPLEMENTATION_VALUES = ["planned", "partial", "implemented", "verified"];
 // `inspected` (change 0269): proven by reading the file it cites — a
 // manifest, a template, a page of docs — not by a test.
-export const CRITERION_MARKS = ["verified", "unverified", "orchestration", "property", "inspected"];
+export const CRITERION_MARKS = ["verified", "unverified", "orchestration", "property", "inspected", "manual"];
 
 /** The state word of a header/mark value: the first token, note stripped. */
 export function stateWord(value) {

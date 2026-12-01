@@ -48,7 +48,7 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMMAND_NAMES, OPERATIONS } from "../packages/doctrina-cli/src/lib/commands.js";
+import { COMMAND_ALIASES, COMMAND_NAMES, OPERATIONS } from "../packages/doctrina-cli/src/lib/commands.js";
 import { declaredFlags } from "../packages/doctrina-cli/src/lib/flag-catalog.js";
 
 const OPERATION_NAMES = OPERATIONS.map((o) => o[0]);
@@ -140,7 +140,7 @@ const factual = [
   "README.md", "README.pt.md", "AGENTS.md", "action.yml",
 ];
 
-const known = new Set(COMMAND_NAMES);
+const known = new Set([...COMMAND_NAMES, ...COMMAND_ALIASES]);
 
 // A block of CLI output rather than a bare invocation: any line that opens
 // with a status marker the CLI prints. Invocation-only blocks (the common

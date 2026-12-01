@@ -29,8 +29,8 @@ Execute in order, in a single linear pass:
        **Target spec on apply:** `.doctrina/specs/<capability>/spec.md`
        ---
        <EARS body. Keep the two axes honest (Status vs Implementation),
-        keep aspiration under ## Maturity → Future, and cite the proof per
-        criterion: "1. [unverified] <signal> — verified by `path/to/test`">
+        keep aspiration under ## Maturity → Future; a criterion is
+        "1. [unverified] <signal>" until a test proves it — then cite it>
    New capability? `spec new` then an ADDED delta with the FULL body — apply
    replaces the untouched scaffold. Bookkeeping edits? MODIFIED with an ops
    block, applied mechanically (all ops or none):

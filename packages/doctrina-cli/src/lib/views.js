@@ -292,6 +292,10 @@ export function handoff(s) {
       } else {
         out.push("- tasks: no tasks.md checklist found");
       }
+      if ((ch.verificationOpen ?? []).length > 0) {
+        out.push(`- proposal verification: ${ch.verificationOpen.length} unchecked — the archive refuses the change until each is proven and ticked`);
+        for (const t of ch.verificationOpen.slice(0, 5)) out.push(`  - [ ] ${t}`);
+      }
       out.push(`- resume with: \`doctrina work --resume ${ch.id}\` · close with: \`doctrina close ${ch.id}\``);
       out.push("");
     }

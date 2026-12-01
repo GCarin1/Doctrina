@@ -33,6 +33,11 @@ machine-readable header — "**Depends on:** defects, decisions". It feeds
 dependencies join the read pack), and `doctrina review` (dependents of a
 touched capability are flagged). Citing them only in prose keeps every
 tool blind to the link.
+
+Optional, for a capability that owns code: "**Source:** src/billing/**,
+api/billing.ts" — the files it owns (ADR 0027). `doctrina review` reads it
+to tell whether the spec kept up with the code; `intake --from-code` asks
+for it. A repository with no code leaves it out.
 -->
 
 ## Purpose
@@ -49,6 +54,10 @@ Easy Approach to Requirements Syntax. Use one of the five forms per item:
 - State-driven:         While <state>, the system shall <action>.
 - Unwanted-behavior:    The system shall not <action> [when <trigger>].
 - Optional:             Where <feature available>, the system may <action>.
+
+In Portuguese the same five forms pass `doctrina validate`:
+"O sistema deve …", "Quando …, o sistema deve …", "Enquanto …, o sistema
+deve …", "O sistema não deve …", "Onde …, o sistema pode …".
 -->
 
 ### Ubiquitous
@@ -97,13 +106,17 @@ section when the capability has no ordering.
 
 <!--
 Concrete, observable signals that the capability is correctly implemented.
-Each criterion is also a claim that must be proven: mark it [verified] or
-[unverified] and cite the artifact/test in backticks. `doctrina coverage`
-reports which criteria have no linked evidence — an [unverified] criterion
-with no test is explicit debt, not a fact.
+Each criterion is also a claim that must be proven. Until a test or check
+proves it, write it [unverified] with NO citation — that is the honest
+state, and `doctrina coverage` reports it as debt. Once the proof exists,
+add " — verified by `<the test file>`" and mark it [verified]; when reading
+a file is the proof, [inspected]; when a person's QA run is the proof,
+[manual] citing a manual check of verify.json (`verify:<check>`), counted
+once it is signed off (`doctrina verify --signoff "<check>=<note>"`). Never cite a placeholder ("a definir",
+"pendente", a path that does not exist): it looks like coverage and proves nothing.
 -->
 
-1. [unverified] <observable signal> — verified by `path/to/test`.
+1. [unverified] <observable signal>
 
 ## Maturity
 

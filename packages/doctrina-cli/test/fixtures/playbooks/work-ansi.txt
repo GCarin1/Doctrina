@@ -4,7 +4,7 @@
 
 Prompt: "add a billing invoice export"
 Likely capabilities (deterministic term match — a hint, not a decision):
-    [36mbilling             [39m score 110   [90m.doctrina/specs/billing/spec.md[39m
+    [36mbilling             [39m score 111   [90m.doctrina/specs/billing/spec.md[39m
 
 Execute in order, in a single linear pass:
 
@@ -28,8 +28,8 @@ Execute in order, in a single linear pass:
 [90m       **Target spec on apply:** `.doctrina/specs/<capability>/spec.md`[39m
 [90m       ---[39m
 [90m       <EARS body. Keep the two axes honest (Status vs Implementation),[39m
-[90m        keep aspiration under ## Maturity → Future, and cite the proof per[39m
-[90m        criterion: "1. [unverified] <signal> — verified by `path/to/test`">[39m
+[90m        keep aspiration under ## Maturity → Future; a criterion is[39m
+[90m        "1. [unverified] <signal>" until a test proves it — then cite it>[39m
 [90m   New capability? `spec new` then an ADDED delta with the FULL body — apply[39m
 [90m   replaces the untouched scaffold. Bookkeeping edits? MODIFIED with an ops[39m
 [90m   block, applied mechanically (all ops or none):[39m

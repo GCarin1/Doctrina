@@ -5,7 +5,8 @@ import { readdirSync } from "node:fs";
 import { wantsJson } from "../lib/json-out.js";
 import { spawn, spawnSync } from "node:child_process";
 import { exists, isDir, isFile, read, write, relPath } from "../lib/fs-ops.js";
-import { inventory } from "../lib/code-inventory.js";
+import { holdsNoCode, inventory } from "../lib/code-inventory.js";
+import { doctrinaRunner } from "../lib/adapters.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { today } from "../lib/dates.js";
 import { c } from "../lib/colors.js";
@@ -38,6 +39,15 @@ const STARTER = {
     { name: "example", run: "exit 1" },
   ],
 };
+
+// A repository with no code (change 0277): "the code actually works" has
+// nothing to run, and the example that exits 1 left such a project unable
+// to close a change. Its gate is the specs themselves.
+const NO_CODE_COMMENT =
+  "doctrina verify runs each check below, in order, through your shell. " +
+  "This repository holds no code, so its gate checks the specs themselves: " +
+  "validate (structure, EARS, index) and clarify (vague words). Add a check " +
+  "here the day the repository gains code, tests or a docs build.";
 
 const SEEDED_COMMENT =
   "doctrina verify runs each check below, in order, through your shell. " +
@@ -89,14 +99,21 @@ export async function run(_positional, flags) {
     // not pass.
     // A check that belongs to one unit of a monorepo runs there (`cwd`).
     const seeded = inventory(projectRoot).checks.map((ch) => ({ name: ch.name, run: ch.command, ...(ch.cwd ? { cwd: ch.cwd } : {}) }));
+    const inv = inventory(projectRoot);
+    const noCode = seeded.length === 0 && holdsNoCode(inv);
+    const runner = doctrinaRunner(projectRoot);
     const config = seeded.length > 0
       ? { ...STARTER, $comment: SEEDED_COMMENT, checks: seeded }
-      : STARTER;
+      : noCode
+        ? { $comment: NO_CODE_COMMENT, checks: [{ name: "specs", run: `${runner} validate` }, { name: "clarity", run: `${runner} clarify --all` }] }
+        : STARTER;
     write(configPath, JSON.stringify(config, null, 2) + "\n", { force: true });
     console.log(c.green("created") + ` ${CONFIG_REL}` +
-      (seeded.length > 0 ? c.gray(` — seeded from the code inventory: ${seeded.map((s) => s.cwd ? `${s.run} (in ${s.cwd}/)` : s.run).join(", ")}`) : ""));
+      (seeded.length > 0 ? c.gray(` — seeded from the code inventory: ${seeded.map((s) => s.cwd ? `${s.run} (in ${s.cwd}/)` : s.run).join(", ")}`) : "")
+      + (noCode ? c.gray(" — no code here: the gate checks the specs (validate, clarify --all)") : ""));
     console.log(c.gray(seeded.length > 0
       ? "Confirm each check runs what its name says (add an \"expect\" block where a run could execute nothing), then run `doctrina verify`."
+      : noCode ? "Run `doctrina verify`; add a check the day the repository gains code, tests or a docs build."
       : "Edit the `checks` array with your real commands, then run `doctrina verify`."));
     return 0;
   }

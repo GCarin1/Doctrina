@@ -107,7 +107,9 @@ ubiquitous (`the system shall...`), event-driven (`when X, the
 system shall...`), state-driven (`while X, the system shall...`),
 unwanted-behaviour (`the system shall not...`) e optional
 (`where X, the system may...`). Templates de spec do Doctrina
-usam cabeçalhos EARS.
+usam cabeçalhos EARS. O `validate` também lê as formas em português
+(`o sistema deve…`, `quando X…`, `enquanto X…`, `não deve…`,
+`onde X, o sistema pode…`), com avisos na `language` do projeto.
 
 ## Executor
 

@@ -47,6 +47,9 @@ test("verify --init seeds the checks from the commands the code inventory finds"
 test("with no candidate command, verify --init keeps the fail-closed example", () => {
   const { dir, run } = project();
   try {
+    // Code with no build the inventory knows. A repository with no code at
+    // all gets the specs gate instead (change 0277).
+    writeFileSync(path.join(dir, "app.py"), "print(1)\n");
     assert.equal(run(["verify", "--init"]).status, 0);
     const cfg = JSON.parse(readFileSync(path.join(dir, ".doctrina", "verify.json"), "utf8"));
     assert.deepEqual(cfg.checks, [{ name: "example", run: "exit 1" }], "a gate nobody declared must not pass");

@@ -7,7 +7,7 @@ Every command of the `doctrina` CLI, with flags and exit codes. Run
 
 | Flag | Effect |
 |------|--------|
-| `--help`, `-h` | Print top-level usage, or per-command help if placed after a command. The top-level help (also printed by `doctrina` alone) opens with where to start — `doctrina init`, then `doctrina next` — and groups one line per command under the moment it is reached for (Bootstrap, Orient, Change, Gate, Maintain), the same grouping as the AGENTS.md block; deprecated names come last, each pointing at its replacement. |
+| `--help`, `-h` | Print top-level usage, or per-command help if placed after a command. The top-level help (also printed by `doctrina` alone) opens with where to start — `doctrina init`, then `doctrina next` — and groups one line per command under the moment it is reached for (Bootstrap, Orient, Change, Gate, Maintain), the same grouping as the AGENTS.md block; deprecated names come last, each pointing at its replacement. `doctrina help`, `doctrina help <command>` and `doctrina help <command> <subcommand>` print the same. |
 | `--version`, `-v` | Print the package version. |
 | `--debug` | On an unexpected error, also print the stack trace. |
 
@@ -225,7 +225,12 @@ with "Pass --trust, --yolo, or -f"; the console shows
 `refused  1  trust this folder (--trust)`, and `/allow 1` trusts the
 folder — kept for this directory, passed as Cursor's `--trust` — and asks
 the request again. `--yolo` and `-f`, which run every command unasked, are
-never passed; Cursor's commands are approved in its own settings.
+never passed; Cursor's commands are approved in its own settings
+(`/allow trust` and `/allow --trust` say the same). An agent that fails on
+an HTTPS certificate it cannot verify — a company proxy signing with its
+own root — is answered with the remedy: export that root as a `.pem` and
+set `NODE_EXTRA_CA_CERTS` to it before opening the console; never
+`NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 **On Windows.** Agents installed with npm, and Cursor's agent, are `.cmd`
 launchers. The console reads the launcher and starts what it names — node
@@ -668,7 +673,7 @@ papercut). With no edit flag it exits 2.
 The two headers and the criterion mark have a **domain**, enforced at
 every door: `Status` is `draft | active | deprecated`, `Implementation`
 is the four-rung ladder above, and a criterion mark is `[verified]`,
-`[unverified]`, `[orchestration]`, `[property]` or `[inspected]`. `spec set`, a delta's `ops` block
+`[unverified]`, `[orchestration]`, `[property]`, `[inspected]` or `[manual]`. `spec set`, a delta's `ops` block
 and `validate` read the same list, so `--status bogus` is refused with
 the spec untouched, and a value typed by hand outside the list is a
 `validate` error rather than a state `prime` reports. `[verified]` (and
@@ -679,7 +684,14 @@ by no test*, and `coverage --strict` fails. When reading the file IS the
 proof — a package manifest, a template, a page of docs — mark the
 criterion `[inspected]`: it is covered, and counted apart. A note after the
 word stays legal (`planned — deferred, see ADR 0007`): only the word is
-checked.
+checked. A placeholder where the proof goes — "verified by `a definir`",
+`TBD`, `TODO`, `pendente`, `—` — proves nothing: `coverage` and `validate`
+name it and say to mark the criterion `[unverified]` with no "verified by"
+until a test or check proves it. When a person's QA run is the proof, mark
+the criterion `[manual]` and cite a manual check of `verify.json`
+(`verify:qa`, declared `{"name": "qa", "type": "manual", "rubric": "…"}`):
+it counts as covered once `doctrina verify --signoff "qa=<note>"` records
+the run, and until then `coverage` names it as awaiting sign-off.
 
 ## `doctrina change new <id> "<title>"`
 
@@ -970,7 +982,13 @@ before anything is written: an op that would not apply is refused now
 the template when the change has none for the capability; a second
 `--bump` replaces the first rather than bumping twice. The capability is
 added to the proposal's `Affects specs:` when it is not named there yet —
-as `work` does for the delta it scaffolds, pinned or ranked.
+as `work` does for the delta it scaffolds, pinned or ranked. Two warnings
+come with it, and again in `change check` and `apply`: a requirement the
+block writes in a shape the EARS check flags (an unwanted-behaviour line
+with no negation), and every line of the spec — prose or an untouched
+criterion — that still cites a value the block replaced ("60 dias" after
+the requirement moved to 90): prose is a by-hand merge, done in the same
+change.
 
 | Case | Exit |
 |------|------|
@@ -2003,7 +2021,10 @@ Checks live in `.doctrina/verify.json`. `--init` writes the build and
 test commands the code inventory finds in the project's manifests — the
 `typecheck`, `lint`, `test` and `build` scripts of a `package.json`,
 `pytest`, `go test ./...`, `cargo test` — for you to confirm, or a
-fail-closed example when it finds none. A check with `"type": "manual"` is
+fail-closed example when it finds none. In a repository with no code at
+all — a QA or product reference — it declares a gate over the specs
+themselves (`doctrina validate`, `doctrina clarify --all`), so a change can
+be closed honestly. A check with `"type": "manual"` is
 the qualitative gate (ADR 0012): judged by a human/eval and recorded as a
 sign-off, not run as a command.
 

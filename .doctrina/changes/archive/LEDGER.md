@@ -282,3 +282,14 @@ One line per archived change, newest last. Appended by
 - 2026-11-30 — 0268-release-0-22-2 — Release 0.22.2
 - 2026-11-30 — 0270-the-console-trusts-a-folder-for-cursor-when-the — The console trusts a folder for Cursor when the person approves (specs: console MODIFIED)
 - 2026-11-30 — 0271-release-0-22-3 — Release 0.22.3
+- 2026-12-01 — 0272-the-console-takes-allow-trust-and-names-the — The console takes /allow --trust and names the remedy for a certificate an agent cannot verify (specs: console MODIFIED)
+- 2026-12-01 — 0273-the-ears-check-reads-portuguese-requirements — The EARS check reads Portuguese requirements (specs: validation MODIFIED)
+- 2026-12-01 — 0274-doctrina-help-prints-the-help-help-prints — doctrina help prints the help --help prints (specs: cli MODIFIED)
+- 2026-12-01 — 0275-a-placeholder-cited-as-proof-is-named-as-one — A placeholder cited as proof is named as one (specs: gates MODIFIED)
+- 2026-12-01 — 0277-a-repository-with-no-code-closes-a-change — A repository with no code closes a change (specs: gates MODIFIED)
+- 2026-12-01 — 0278-the-spec-template-cites-no-placeholder-proof — The spec template cites no placeholder as proof (specs: authoring MODIFIED)
+- 2026-12-01 — 0279-a-manual-qa-proof-has-its-own-mark — A manual QA proof has its own mark (specs: gates MODIFIED)
+- 2026-12-01 — 0280-a-delta-says-what-it-leaves-behind — A delta says what it leaves behind: stale prose and EARS shape (specs: authoring MODIFIED)
+- 2026-12-01 — 0281-next-and-handoff-name-what-blocks-the-archive — next and handoff name what blocks the archive (specs: insight MODIFIED)
+- 2026-12-01 — 0282-release-0-22-4 — Release 0.22.4
+- 2026-12-01 — 0283-the-release-workflow-publishes-the-github-release — The Release workflow publishes the GitHub Release (specs: gates MODIFIED)

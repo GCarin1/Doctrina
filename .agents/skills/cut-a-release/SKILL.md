@@ -56,6 +56,17 @@ The canonical version lives in ONE place:
    re-run the publish for it: npm refuses a version it holds (E409). Trusted
    publishing configured on npmjs.com for `release.yml` removes the step.
 
+7. **Check all three places a release shows**, not just npm (change 0283):
+   - npm: `npm view doctrina-cli dist-tags` says the version is `latest`;
+   - the tag: `gh api repos/GCarin1/Doctrina/git/ref/tags/vX.Y.Z` names the
+     merge commit;
+   - the GitHub Release: `gh api repos/GCarin1/Doctrina/releases/latest
+     --jq .tag_name` is `vX.Y.Z`. The job's last step,
+     `node scripts/github-releases.mjs`, creates it from the CHANGELOG
+     section and backfills any tag newer than the newest Release that has
+     none. If the Releases page lags the tags, read that step's log —
+     never create the Release by hand with different notes.
+
 ## Anti-patterns
 
 - Bumping package.json and leaving AGENTS.md/READMEs on the old
@@ -66,6 +77,8 @@ The canonical version lives in ONE place:
   The gates are the product; a release that fails its own gates
   argues against itself.
 
+- Reporting a release done because npm has it: the Releases page stayed
+  at v0.22.0 for three versions while npm and the tags moved on.
 - Tagging by hand. Both failed releases of November 2026 were a tag on
   the wrong commit: v0.20.0 on a merge made after 0.20.0 was on npm (a 403
   after every gate passed), v0.21.0 on a commit whose examples were still

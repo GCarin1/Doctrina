@@ -9,7 +9,7 @@
 **Depends on:** cli, insight
 **Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
 **Last updated:** 2026-11-13
-**Version:** 0.9.0
+**Version:** 0.9.1
 
 ## Purpose
 
@@ -93,6 +93,7 @@ an agent is found, started and relayed.
 - The system shall not hand on a request that was handed over: the agent serving it is not told of the other consoles, and `doctrina ui --send` refuses to run under it.
 - The system shall not act on a message found anywhere but in its own inbox, nor write a message to an inbox whose name is not a console id.
 - The system shall not allow an agent a call no person approved in the console, nor keep an approval in the project.
+- If an agent fails on an HTTPS certificate it cannot verify, then the system shall name the remedy — the network's root certificate in NODE_EXTRA_CA_CERTS — and shall never advise turning verification off.
 
 ## Acceptance criteria
 
@@ -120,6 +121,7 @@ The console is v0 spec-compliant when:
 20. [verified] `doctrina me ajude a criar o login` goes to the agent while `doctrina next`, `doctrina status --json`, `doctrina --version` and `doctrina` alone are commands; the lines kept between frames equal the lines drawn from nothing after each of 120 appended entries of every kind at two widths; a frame of 20,000 entries draws in under 40 ms; two consoles in one directory keep each other's approval and model, and a removal is kept — verified by `packages/doctrina-cli/test/a-segunda-auditoria-do-console.test.js`.
 21. [verified] With no run the gate is not run; after a failing `doctrina verify` it names the failed check, in `ui --json` too; a green run on this code is passed, and a file written after it makes it changed since — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 22. [verified] Cursor's Workspace Trust refusal, on stdout or stderr, is listed as trust and its --yolo advice is not shown; /allow 1 keeps it, passes --trust and asks the request again, and a second console in that folder starts trusted; a command rule is refused for Cursor, and no command line carries --yolo or -f — verified by `packages/doctrina-cli/test/o-console-confia-a-pasta-para-o-cursor.test.js`.
+23. [verified] /allow --trust approves Cursor's trust as /allow trust does, and /allow lists it by its label; an agent's certificate failure, on stdout, stderr or in its result, is answered with NODE_EXTRA_CA_CERTS and a warning against NODE_TLS_REJECT_UNAUTHORIZED=0, and an unrelated failure is not — verified by `packages/doctrina-cli/test/o-console-confia-a-pasta-para-o-cursor.test.js`.
 
 ## Out of scope for this spec
 

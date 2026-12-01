@@ -78,7 +78,14 @@ export const GATES = {
       const proposalPath = path.join(changeDir, "proposal.md");
       if (isFile(proposalPath)) {
         const n = countUnchecked(read(proposalPath), "Verification");
-        if (n > 0) out.push(`${n} unmet verification item${n === 1 ? "" : "s"} in proposal.md (## Verification)`);
+        if (n > 0) {
+          // The box an agent cannot honestly tick while no gate is declared
+          // (change 0277): name the way to declare one, code or no code.
+          const section = getSection(read(proposalPath), "Verification") ?? "";
+          const automated = /^\s*-\s+\[ \]\s+Automated checks/im.test(section) && !isFile(path.join(projectRoot, ".doctrina", "verify.json"));
+          out.push(`${n} unmet verification item${n === 1 ? "" : "s"} in proposal.md (## Verification)`
+            + (automated ? " — \"Automated checks pass\" needs a declared gate: `doctrina verify --init` (in a repository with no code it checks the specs), run `doctrina verify`, then tick the box" : ""));
+        }
       }
       return out;
     },

@@ -17,6 +17,58 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.4] — 2026-12-01
+
+### Added
+
+- The Release workflow publishes the GitHub Release: each version tag newer
+  than the newest Release gets one, with its CHANGELOG section as the notes,
+  the highest marked latest. The Releases page had stopped at v0.22.0 while
+  npm and the tags reached 0.22.3; this release backfills them.
+- `doctrina help`, `doctrina help <command>` and `doctrina help <command>
+  <subcommand>` print what `--help` prints. `doctrina help` used to answer
+  "unknown command".
+- The EARS check reads Portuguese requirements: `o sistema deve…`,
+  `quando …, o sistema deve…`, `enquanto …`, `o sistema não deve…`,
+  `onde …, o sistema pode…` pass beside their English forms, and the
+  warnings are worded in the project's `language` (or the spec's own). A
+  project written in Portuguese got a warning on every requirement.
+- A placeholder cited as a criterion's proof ("verified by `a definir`",
+  `TBD`, `TODO`, `pendente`) is named by `coverage` and `validate`, with the
+  remedy: mark it `[unverified]` with no "verified by". It used to read as
+  "no evidence linked — cite the file", and looked like coverage.
+- A `[manual]` criterion mark for proof by a person's QA run: it cites a
+  manual check of `verify.json` (`verify:<check>`) and counts as covered
+  once that check is signed off; until then `coverage` names it with the
+  sign-off command.
+
+### Fixed
+
+- `next` and `handoff` name what the archive will refuse: an applied change
+  lists its archive blockers, a change with its tasks done says how many
+  Verification items in `proposal.md` are still unchecked, and the handoff
+  lists them. They used to read "ready" until the close's last step.
+- A delta says what it leaves behind before it lands: `change delta`,
+  `change check` and `apply` warn about a requirement written in a shape
+  the EARS check flags, and about every spec line — prose or an untouched
+  criterion — that still cites a value the delta replaced. Both used to
+  surface after the archive, or never.
+- The spec template's example criterion no longer cites `path/to/test` as
+  its proof: agents copied the shape and wrote "verified by `a definir`".
+  It reads `[unverified] <observable signal>`, says to cite a test only
+  once it exists, shows the Portuguese EARS forms and the `**Source:**`
+  header. `next` recommends criteria with no linked proof, as `doctor`
+  already warned.
+- A repository with no code (a QA or product reference) can close a change:
+  `verify --init` declares a gate over the specs (`validate`,
+  `clarify --all`) instead of an example that exits 1, and the archive
+  blocker on "Automated checks pass" names how to declare the gate.
+- Console: `/allow --trust` approves Cursor's folder trust as `/allow trust`
+  does, `/allow` lists rules by their label, and an agent that fails on an
+  HTTPS certificate it cannot verify (a company proxy) is told to set
+  `NODE_EXTRA_CA_CERTS` to the network's root — never to turn verification
+  off.
+
 ## [0.22.3] — 2026-11-30
 
 ### Fixed

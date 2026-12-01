@@ -72,6 +72,22 @@ export function parseAcceptanceCriteria(text) {
   return rows.filter((r) => r.body.trim().length > 0);
 }
 
+// A placeholder written where the proof goes (change 0275): "verified by
+// `a definir`", "— verified by TBD". It read as a citation and looked like
+// coverage; it proves nothing, and the honest state of such a criterion is
+// [unverified] with no "verified by" at all. Returns the placeholder as
+// written, or "".
+const EVIDENCE_LEAD = /\b(?:verified|proven|evidenced|demonstrated)\s+by\b|\bverificad[oa]\s+por\b|\bprovad[oa]\s+por\b/i;
+const PLACEHOLDER = /^(?:a\s+definir|a\s+confirmar|a\s+preencher|a\s+fazer|pendente|indefinido|tbd|tbc|todo|to\s+be\s+(?:defined|determined|confirmed)|n\/?a|none|nenhum[a]?|[-—–?]+|\.\.\.|…|<[^>]*>)$/i;
+
+/** @param {string} body */
+export function placeholderEvidence(body) {
+  const m = EVIDENCE_LEAD.exec(body);
+  if (!m) return "";
+  const proof = body.slice(m.index + m[0].length).replace(/[`*_]/g, "").replace(/[.;:,\s]+$/u, "").trim();
+  return PLACEHOLDER.test(proof) ? proof : "";
+}
+
 // True when a criterion asserts it has been verified (the `[verified...]` tag).
 export function isVerified(row) {
   return row.marker !== null && /^verified/.test(row.marker);

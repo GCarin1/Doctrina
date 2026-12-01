@@ -22,7 +22,7 @@ import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { renumberChange } from "../lib/change-numbers.js";
 import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
-import { changeNew, addDeltaOps } from "../lib/change-ops.js";
+import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
 import { propertyShape } from "../lib/properties.js";
 import { scanText } from "../lib/clarify-scan.js";
 
@@ -362,10 +362,12 @@ function changeApply(args, flags) {
           for (const e of result.errors) console.error(`  - ${e}`);
           errors += 1;
         } else {
+          const advice = deltaAdvice(projectRoot, read(targetPath), result.text);
           write(targetPath, result.text, { force: true });
           writes += 1;
           console.log(c.green("applied[MODIFIED]") + ` ${relPath(projectRoot, targetPath)} (${result.applied.length} op${result.applied.length === 1 ? "" : "s"})`);
           for (const s of result.applied) console.log(c.gray(`    · ${s}`));
+          for (const l of adviceLines(advice, relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
         }
       }
     } else {
@@ -485,6 +487,7 @@ async function changeCheck(id, { verbose = false } = {}) {
       for (const smell of newSmells(read(targetPath), result.text, projectRoot)) {
         console.log(c.yellow("! ") + `${rel}: writes ${smell.rule} "${smell.token}" into ${capability}'s spec — ${smell.hint} (\`clarify\` flags it after apply)`);
       }
+      for (const l of adviceLines(deltaAdvice(projectRoot, read(targetPath), result.text), relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
     }
   }
   if (deltaFiles.length === 0) console.log(c.gray("- no spec deltas"));
@@ -577,6 +580,7 @@ function changeDelta(args, flags) {
   }
   console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
     c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
+  for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
   // The moment the requirement is written is the moment its proof is
   // chosen (change 0254): one that claims something of every input is told
   // so here, while the test for it does not exist yet.

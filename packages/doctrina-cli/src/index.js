@@ -5,7 +5,7 @@ import { parseArgs } from "./lib/args.js";
 import { c } from "./lib/colors.js";
 import { suggest } from "./lib/suggest.js";
 import { cliVersion } from "./lib/version.js";
-import { surfaceHelp, OPERATIONS, deprecationFor, removalFor } from "./lib/commands.js";
+import { COMMAND_ALIASES, surfaceHelp, OPERATIONS, deprecationFor, removalFor } from "./lib/commands.js";
 import { GLOBAL_FLAGS } from "./lib/flag-catalog.js";
 import { EXIT, exitCodeHelp } from "./lib/exit-codes.js";
 import { recordUsage, operationOf } from "./lib/usage.js";
@@ -65,12 +65,23 @@ const TOP_HELP = `Usage: doctrina <command> [options]      (\`doctrina <command>
 
 ${surfaceHelp()}
 
-Global flags: --help/-h (this, or a command's own) · --version/-v · --debug (stack traces)
+Global flags: --help/-h (this, or a command's own; also \`doctrina help [<command>]\`) · --version/-v · --debug (stack traces)
 Exit codes (a contract — an agent reads these to decide what to do next):
 ${exitCodeHelp()}
 `;
 
 async function main(argv) {
+  // `doctrina help [<command> [<subcommand>]]` is `--help`, as most CLIs
+  // take it (change 0274): an agent that typed it was told "unknown
+  // command" and had to find each subcommand's --help on its own.
+  if (argv[0] !== undefined && COMMAND_ALIASES.includes(argv[0])) {
+    const rest = argv.slice(1).filter((t) => t !== "--help" && t !== "-h");
+    if (rest.length === 0) {
+      process.stdout.write(TOP_HELP);
+      return 0;
+    }
+    argv = [...rest, "--help"];
+  }
   // The MCP guard's own door (fifth audit, change 0236): it answers before
   // every tool call an agent makes, so it loads the guard and its registry
   // reader only. `--help` and `--json` take the ordinary path.

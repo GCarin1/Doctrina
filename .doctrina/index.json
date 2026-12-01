@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.3",
-  "last_updated": "2026-11-30",
+  "framework_version": "0.22.4",
+  "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.38.0",
+        "version": "0.40.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -23,14 +23,14 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
+          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
         ]
       },
       {
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.64.1",
+        "version": "0.65.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -44,7 +44,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.9.1",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.57.0",
+        "version": "1.61.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -123,6 +123,8 @@
           "scripts/bench.js",
           "scripts/e2e-packed.mjs",
           "scripts/release.mjs",
+          "scripts/github-releases.mjs",
+          "scripts/dogfood/**",
           "action.yml"
         ]
       },
@@ -130,7 +132,7 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.23.0",
+        "version": "0.24.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
@@ -213,7 +215,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.15.3",
+        "version": "0.16.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -671,7 +673,16 @@
         "summary": "Consoles opened for the same work share a room: the workspace when the"
       }
     ],
-    "changes": [],
+    "changes": [
+      {
+        "id": "0276-workspace-evolution",
+        "title": "Workspace evolution for the orchestrator (parked, next minor)",
+        "path": ".doctrina/changes/0276-workspace-evolution",
+        "status": "proposed",
+        "opened": "2026-12-01",
+        "lane": "product (uncertain)"
+      }
+    ],
     "changes_archive": [
       {
         "id": "0001-review-followups",
@@ -4724,6 +4735,155 @@
         "applied": "2026-11-30",
         "specs_affected": [],
         "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0272-the-console-takes-allow-trust-and-names-the",
+        "title": "The console takes /allow --trust and names the remedy for a certificate an agent cannot verify",
+        "path": ".doctrina/changes/archive/2026-12-01-0272-the-console-takes-allow-trust-and-names-the",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0273-the-ears-check-reads-portuguese-requirements",
+        "title": "The EARS check reads Portuguese requirements",
+        "path": ".doctrina/changes/archive/2026-12-01-0273-the-ears-check-reads-portuguese-requirements",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec, deve)"
+      },
+      {
+        "id": "0274-doctrina-help-prints-the-help-help-prints",
+        "title": "doctrina help prints the help --help prints",
+        "path": ".doctrina/changes/archive/2026-12-01-0274-doctrina-help-prints-the-help-help-prints",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "title": "A placeholder cited as proof is named as one",
+        "path": ".doctrina/changes/archive/2026-12-01-0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: definir)"
+      },
+      {
+        "id": "0277-a-repository-with-no-code-closes-a-change",
+        "title": "A repository with no code closes a change",
+        "path": ".doctrina/changes/archive/2026-12-01-0277-a-repository-with-no-code-closes-a-change",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: build, change)"
+      },
+      {
+        "id": "0278-the-spec-template-cites-no-placeholder-proof",
+        "title": "The spec template cites no placeholder as proof",
+        "path": ".doctrina/changes/archive/2026-12-01-0278-the-spec-template-cites-no-placeholder-proof",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add, spec, definir)"
+      },
+      {
+        "id": "0279-a-manual-qa-proof-has-its-own-mark",
+        "title": "A manual QA proof has its own mark",
+        "path": ".doctrina/changes/archive/2026-12-01-0279-a-manual-qa-proof-has-its-own-mark",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0280-a-delta-says-what-it-leaves-behind",
+        "title": "A delta says what it leaves behind: stale prose and EARS shape",
+        "path": ".doctrina/changes/archive/2026-12-01-0280-a-delta-says-what-it-leaves-behind",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0281-next-and-handoff-name-what-blocks-the-archive",
+        "title": "next and handoff name what blocks the archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0281-next-and-handoff-name-what-blocks-the-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0282-release-0-22-4",
+        "title": "Release 0.22.4",
+        "path": ".doctrina/changes/archive/2026-12-01-0282-release-0-22-4",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0283-the-release-workflow-publishes-the-github-release",
+        "title": "The Release workflow publishes the GitHub Release",
+        "path": ".doctrina/changes/archive/2026-12-01-0283-the-release-workflow-publishes-the-github-release",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: workflow, tag) — opened anyway (--force)"
       }
     ],
     "skills": [
@@ -4774,6 +4934,12 @@
         "path": ".doctrina/skills/cut-a-release.md",
         "description": "Cut a doctrina-cli release with consistent version stamps, a Changelog entry, and every gate green.",
         "last_updated": "2026-07-19"
+      },
+      {
+        "id": "dogfood-with-smaller-models",
+        "path": ".doctrina/skills/dogfood-with-smaller-models.md",
+        "description": "Run Doctrina as a first-time user with smaller models (Haiku, Sonnet) in isolated projects — QA reference, code, multi-agent workspace — and turn their friction logs into changes and a release, round after round.",
+        "last_updated": "2026-12-01"
       },
       {
         "id": "keep-docs-en-pt-parity",

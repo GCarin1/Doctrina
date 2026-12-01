@@ -11,7 +11,7 @@ terminal.
 
 | Flag | Efeito |
 |------|--------|
-| `--help`, `-h` | Imprime a ajuda no topo, ou ajuda por-comando se vier depois de um comando. A ajuda do topo (impressa também por `doctrina` sozinho) abre com por onde começar — `doctrina init`, depois `doctrina next` — e agrupa uma linha por comando sob o momento em que ele é usado (Bootstrap, Orient, Change, Gate, Maintain), o mesmo agrupamento do bloco do AGENTS.md; os nomes depreciados vêm por último, cada um apontando para o substituto. |
+| `--help`, `-h` | Imprime a ajuda no topo, ou ajuda por-comando se vier depois de um comando. A ajuda do topo (impressa também por `doctrina` sozinho) abre com por onde começar — `doctrina init`, depois `doctrina next` — e agrupa uma linha por comando sob o momento em que ele é usado (Bootstrap, Orient, Change, Gate, Maintain), o mesmo agrupamento do bloco do AGENTS.md; os nomes depreciados vêm por último, cada um apontando para o substituto. `doctrina help`, `doctrina help <comando>` e `doctrina help <comando> <subcomando>` imprimem o mesmo. |
 | `--version`, `-v` | Imprime a versão do pacote. |
 | `--debug` | Em erro inesperado, também imprime o stack trace. |
 
@@ -232,7 +232,11 @@ console mostra `refused  1  trust this folder (--trust)`, e `/allow 1`
 confia na pasta — guardado para este diretório, passado como `--trust` do
 Cursor — e repete o pedido. `--yolo` e `-f`, que rodam todo comando sem
 perguntar, nunca são passados; os comandos do Cursor são aprovados nas
-configurações dele.
+configurações dele (`/allow trust` e `/allow --trust` dizem o mesmo). Um
+agente que falha num certificado HTTPS que não consegue verificar — um
+proxy da empresa assinando com a própria raiz — recebe o remédio: exporte
+essa raiz como `.pem` e aponte `NODE_EXTRA_CA_CERTS` para ela antes de
+abrir o console; nunca `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 **No Windows.** Agentes instalados pelo npm, e o agente do Cursor, são
 lançadores `.cmd`. O console lê o lançador e inicia o que ele aponta — o
@@ -685,7 +689,7 @@ de campo). Sem nenhuma flag de edição, sai com código 2.
 Os dois cabeçalhos e a marca do critério têm um **domínio**, imposto em
 toda porta: `Status` é `draft | active | deprecated`, `Implementation` é
 a escada de quatro degraus acima, e a marca de um critério é
-`[verified]`, `[unverified]`, `[orchestration]`, `[property]` ou `[inspected]`. O `spec set`, o bloco
+`[verified]`, `[unverified]`, `[orchestration]`, `[property]`, `[inspected]` ou `[manual]`. O `spec set`, o bloco
 `ops` de um delta e o `validate` leem a mesma lista, então `--status
 bogus` é recusado com a spec intocada, e um valor digitado à mão fora da
 lista é um erro do `validate`, não um estado que o `prime` reporta.
@@ -697,7 +701,15 @@ e o `coverage --strict` falha. Quando ler o arquivo É a prova — um
 manifesto de pacote, um modelo, uma página de docs — marque o critério
 `[inspected]`: ele é coberto, e contado à parte. Uma
 nota depois da palavra continua válida (`planned — adiado, ver ADR
-0007`): só a palavra é verificada.
+0007`): só a palavra é verificada. Um texto provisório no lugar da prova —
+"verified by `a definir`", `TBD`, `TODO`, `pendente`, `—` — não prova
+nada: o `coverage` e o `validate` o apontam e dizem para marcar o critério
+`[unverified]`, sem "verified by", até um teste ou verificação provar.
+Quando a prova é uma rodada de QA feita por uma pessoa, marque o critério
+`[manual]` e cite uma checagem manual do `verify.json` (`verify:qa`,
+declarada `{"name": "qa", "type": "manual", "rubric": "…"}`): ele conta
+como coberto depois que `doctrina verify --signoff "qa=<nota>"` registra a
+rodada, e até lá o `coverage` o aponta como aguardando sign-off.
 
 ## `doctrina change new <id> "<title>"`
 
@@ -995,7 +1007,13 @@ spec antes de qualquer escrita: uma op que não aplicaria é recusada agora
 template quando a change não tem um para a capability; um segundo `--bump`
 substitui o primeiro em vez de subir a versão duas vezes. A capability entra
 no `Affects specs:` do proposal quando ainda não está nomeada lá — como o
-`work` faz para o delta que esqueletiza, fixado ou ranqueado.
+`work` faz para o delta que esqueletiza, fixado ou ranqueado. Dois avisos
+vêm junto, e de novo no `change check` e no `apply`: um requisito que o
+bloco escreve numa forma que a checagem EARS aponta (uma linha de
+comportamento indesejado sem negação), e cada linha da spec — texto corrido
+ou um critério não tocado — que ainda cita um valor que o bloco substituiu
+("60 dias" depois que o requisito foi para 90): o texto corrido é um merge
+à mão, feito na mesma change.
 
 | Caso | Saída |
 |------|-------|
@@ -2055,7 +2073,11 @@ As checagens vivem em `.doctrina/verify.json`. O `--init` grava os
 comandos de build e teste que o inventário de código acha nos manifestos
 do projeto — os scripts `typecheck`, `lint`, `test` e `build` de um
 `package.json`, `pytest`, `go test ./...`, `cargo test` — para você
-confirmar, ou um exemplo que falha quando não acha nenhum. Uma checagem com
+confirmar, ou um exemplo que falha quando não acha nenhum. Num
+repositório sem código algum — uma referência de QA ou de produto — ele
+declara um gate sobre as próprias specs (`doctrina validate`,
+`doctrina clarify --all`), para que uma mudança feche com honestidade.
+Uma checagem com
 `"type": "manual"` é o gate qualitativo (ADR 0012): julgada por
 humano/eval e registrada como sign-off, não rodada como comando.
 
