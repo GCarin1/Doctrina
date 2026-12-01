@@ -543,11 +543,15 @@ test("the console in a terminal: a command, two requests in one conversation, an
     term.inp.write("and log it\r");
     await term.until((s) => /heard: and log it \(resume sess-1\)/.test(s), "the second request continuing the first");
     term.inp.write("/new\r");
+    // Each step waits for the screen to show it, like the ones above: two
+    // writes in a row reached a slow runner as one read (macOS CI).
+    await term.until((s) => /the next request starts a new conversation/.test(s), "the /new note");
     term.inp.write("start over\r");
     await term.until((s) => /heard: start over \(resume none\)/.test(s), "a new conversation");
 
     // A model chosen here reaches the agent's command line, and is kept for next time.
     term.inp.write("/model opus\r");
+    await term.until((s) => /runs opus from the next request/.test(s.replace(/\s+/g, " ")), "the /model answer");
     term.inp.write("with a model\r");
     await term.until((s) => /heard: with a model \(resume sess-1, model opus\)/.test(s), "the model on the agent's command line");
     assert.match(term.frame().join("\n"), /╭─ to Claude Code · opus · same conversation ─/);
