@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.7",
+  "framework_version": "0.22.8",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
@@ -5197,6 +5197,15 @@
           }
         ],
         "lane": "chore (uncertain — a record, nothing to act on; signals: comment)"
+      },
+      {
+        "id": "0306-release-0-22-8",
+        "title": "release 0.22.8",
+        "path": ".doctrina/changes/archive/2026-12-01-0306-release-0-22-8",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
       }
     ],
     "skills": [

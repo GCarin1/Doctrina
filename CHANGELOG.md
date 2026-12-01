@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.8] — 2026-12-01
+
 ### Fixed
 
 - A repository converting its intake inside a workspace updates the

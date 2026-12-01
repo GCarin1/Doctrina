@@ -315,3 +315,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0303-work-playbook-in-short — work playbook in short (specs: authoring MODIFIED)
 - 2026-12-01 — 0304-release-0-22-7 — release 0.22.7
 - 2026-12-01 — 0305-workspace-table-follows-conversion — workspace table follows conversion (specs: authoring MODIFIED, gates MODIFIED, workspace MODIFIED)
+- 2026-12-01 — 0306-release-0-22-8 — release 0.22.8
