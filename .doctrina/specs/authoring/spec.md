@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.44.0
+**Version:** 0.45.0
 
 ## Purpose
 
@@ -55,6 +55,7 @@ keep the checks and the read path.
 - The system shall scaffold a spec whose example acceptance criterion cites no proof, with the advice to cite a test only once it exists, the Portuguese EARS forms and the Source header.
 - The system shall leave the files its adapters write out of the code inventory and out of the review's files with no capability, and shall name the top-level folders holding code when the inventory finds no conventional area.
 - The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
+- The system shall drop the RANKED GUESS comment when change delta writes ops into the guessed delta, say that stale prose is edited in the spec itself, and say, when a close stops past its apply step, that the delta is applied and close resumes.
 
 ### Event-driven
 
@@ -380,6 +381,7 @@ The authoring commands are v0 spec-compliant when:
 61. [verified] The inventory of a freshly initialised project lists no .claude folder and names src/ as the area to read, not test/; the review lists no adapter file or AGENTS.md as code with no capability — verified by `packages/doctrina-cli/test/arquivos-do-doctrina-nao-sao-codigo.test.js`.
 62. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
 63. [verified] The absorb playbook says what to do with no second reader, an uncertain Lane says it is a record, and coverage's bare criterion line shows an example citation — verified by `packages/doctrina-cli/test/passos-opcionais-dizem-que-sao.test.js`.
+64. [verified] change delta removes the RANKED GUESS comment; a close that stops at coverage after the apply says the delta is applied and close resumes; the stale advice says to edit the spec line — verified by `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`.
 
 ## Out of scope for this spec
 

@@ -463,6 +463,9 @@ async function closeOne(projectRoot, id, flags) {
       }
       console.log("");
       console.log(c.red(`✗ close stopped at "${step.label}"`) + c.gray(` (step ${i + 1}/${steps.length})`));
+      // Past the apply, the spec already holds the delta (change 0295): say
+      // so, and that the close resumes instead of applying twice.
+      if (ran.has("apply")) console.log(c.gray(`The delta is already applied to the spec; \`doctrina close ${id}\` resumes from here and does not apply it again.`));
       console.log(c.gray("Fix it, then rerun the step or the whole close:"));
       console.log(`    ${c.cyan(step.rerun)}`);
       console.log(`    ${c.cyan(`doctrina close ${id}`)}`);

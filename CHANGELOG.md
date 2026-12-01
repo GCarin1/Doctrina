@@ -19,6 +19,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The delta flow says its next step: `change delta` drops the RANKED GUESS
+  comment when it writes ops into the guessed delta (that is the
+  confirmation; agents deleted it by hand); the stale-prose advice says to
+  edit that line of the spec itself; a close stopped past the apply says the
+  delta is already in the spec and that rerunning `close` resumes.
 - The examples follow the rules they teach: every ops example showed an
   `[unverified]` criterion citing proof; they now show `[verified] … —
   verified by …` and an `[unverified]` one with no citation. The delta

@@ -73,7 +73,7 @@ test("change delta and change check say both, through the CLI", () => {
       "--requirement", "unwanted: O sistema deve avisar quando a pausa terminar."]);
     assert.equal(d.status, 0, d.stderr);
     assert.match(d.stdout, /Unwanted-behavior: falta a negação/);
-    assert.match(d.stdout, /:\d+ Purpose still says "60 dias", which the delta replaced — prose is a by-hand merge/);
+    assert.match(d.stdout, /:\d+ Purpose still says "60 dias", which the delta replaced — edit that line of the spec itself/);
     assert.match(d.stdout, /Acceptance criteria still says "60 dias"/);
     assert.match(d.stdout, /Maturity still says "60 dias"/);
     const ck = run(["change", "check", "0001-pausa"]);
