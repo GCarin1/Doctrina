@@ -77,10 +77,17 @@ export async function run(_positional, flags) {
       emitJson("trace", { anchors: [], dangling: [], untraceable: [], summary: summarize(projectRoot) });
       return 0;
     }
+    // Answered (change 0296): every spec says "Realizes: n/a — <why>",
+    // and the nudge kept asking for anchors in every close.
+    if (specs.length > 0 && specs.every((s) => s.answeredNa)) {
+      console.log(c.green("ok") + ` no product anchor to trace to — every spec says Realizes: n/a, with its reason`);
+      return 0;
+    }
     console.log(
       c.gray(
         "no intent-provenance markers found — tag product.md bullets with `[SC1]` " +
-          "and add `**Realizes:** SC1` to the specs that deliver them",
+          "and add `**Realizes:** SC1` to the specs that deliver them " +
+          "(none to tag? `doctrina spec set <cap> --realizes \"n/a — <why>\"`)",
       ),
     );
     return 0;

@@ -19,6 +19,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Advice no longer contradicts the next check: `spec set --implementation
+  auto` on an active spec with nothing proven writes `planned — no
+  acceptance criterion is proven yet`, not a bare `planned` the next
+  validate warns about; `trace` reports the project's `Realizes: n/a`
+  answer instead of asking for `[SC1]` in every close.
 - The delta flow says its next step: `change delta` drops the RANKED GUESS
   comment when it writes ops into the guessed delta (that is the
   confirmation; agents deleted it by hand); the stale-prose advice says to

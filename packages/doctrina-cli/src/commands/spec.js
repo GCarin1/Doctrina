@@ -186,7 +186,13 @@ function specSet(args, flags) {
       if (!derivedValue) {
         errors.push({ msg: `--implementation auto needs acceptance criteria to derive from; ${capability} declares none`, argument: false });
       } else {
-        apply(setHeader(text, "Implementation", derivedValue));
+        // An active spec with nothing proven derives "planned", which the
+        // next validate warns about as an inventory claim (change 0296):
+        // the note says why, so the advice does not contradict the check.
+        const status = (specHeader(text, "Status") ?? "").trim().toLowerCase();
+        apply(setHeader(text, "Implementation", derivedValue === "planned" && status === "active"
+          ? "planned — no acceptance criterion is proven yet (`doctrina coverage`)"
+          : derivedValue));
       }
     } else {
       apply(setHeader(text, "Implementation", impl));

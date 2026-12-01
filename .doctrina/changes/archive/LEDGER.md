@@ -305,3 +305,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0293-release-0-22-5 — Release 0.22.5
 - 2026-12-01 — 0294-the-examples-follow-the-rules-they-teach — The examples follow the rules they teach (specs: templates MODIFIED)
 - 2026-12-01 — 0295-the-delta-flow-says-its-next-step — The delta flow says its next step: guess confirmed, prose edited in place, close resumes (specs: authoring MODIFIED)
+- 2026-12-01 — 0296-advice-that-does-not-contradict-the-next-check — Advice that does not contradict the next check: auto writes its note, trace reads n/a (specs: gates MODIFIED)
