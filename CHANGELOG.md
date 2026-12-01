@@ -17,6 +17,45 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.7] — 2026-12-01
+
+### Changed
+
+- `close` gates the acceptance criteria its change writes (ADR 0034). An
+  unproven criterion the change does not write — the `[unverified]`
+  baseline an absorb leaves on purpose — is printed as carried and no
+  longer stops the first change on that spec; a citation that does not
+  resolve still does. When coverage stops a close it names the spec file
+  to edit, and its line for an unproven criterion names the honest exits
+  (a cited test, a signed-off `[manual]` check, or `Implementation:
+  planned — <why>`) instead of "keep it [unverified]", which the close then
+  refused. `doctrina coverage --strict` run by hand is unchanged.
+
+### Fixed
+
+- `next` no longer recommends a close that will stop at coverage: for an
+  applied change it names each criterion the change writes with no proof
+  and the spec file to edit, and `next --run` does not run that close.
+- `change delta`, `change check` and `apply` name a spec line that still
+  cites a call the delta now writes with other arguments — `total(itens)`
+  left in a requirement beside an appended `total(itens, percentual)`; the
+  close used to pass with the spec saying something false.
+- First contact says more and lets less through: `intake --from-code`
+  names `src/` instead of "0 candidate areas" when no conventional root
+  holds code; `verify --init` warns when it seeds a test check over no test
+  file, with the `expect` block that declares an honest run; `intake
+  --converted` refuses while `product.md` is still the template; `spec set
+  --criterion <n>:verified` refuses a criterion that cites no proof, and
+  `<n>:verified:<path>` cites the test for you; `change tick` says the
+  Verification boxes it ticked are claims the close checks again; and a
+  hand-written launcher (`exec node /path/src/index.js`) is no longer
+  reported by `doctor` as another install of unknown version.
+- The work playbook opens with a five-line summary, offers `change delta`
+  before the hand-written delta format, and says the close applies the
+  delta (no task for it). The bootstrap playbook tells a repository that
+  holds specs but not code to declare `Implementation: planned — <where the
+  code lives>`; the absorb playbook says the baseline's gaps are carried.
+
 ## [0.22.6] — 2026-12-01
 
 ### Fixed

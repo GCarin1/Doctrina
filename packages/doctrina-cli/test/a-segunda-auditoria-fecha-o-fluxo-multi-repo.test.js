@@ -80,7 +80,7 @@ test("a bare intake reprints the ABSORB playbook for a stored inventory, and the
     s.run(ws, ["workspace", "add", "../api", "--role", "back"]);
     const first = s.run(api, ["intake", "--from-code"]);
     assert.match(first.out, /^10\. This project belongs to the workspace/m, "the workspace step follows step 9");
-    assert.match(first.out, /created \.doctrina\/intake\.md — \d+ files? read: .*; 0 test files; \d+ candidate areas?/);
+    assert.match(first.out, /created \.doctrina\/intake\.md — \d+ files? read: .*; 0 test files; (?:\d+ candidate areas?|no candidate area under the conventional roots — read src\/)/);
 
     const again = s.run(api, ["intake"]);
     assert.equal(again.status, 0, again.out);

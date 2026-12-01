@@ -14,7 +14,7 @@
 
 > Spec-driven, AGENTS.md-native framework for multi-agent AI development.
 
-**Status:** v0.22.6 — released.
+**Status:** v0.22.7 — released.
 **Read this in [Portuguese](./README.pt.md).**
 
 ## Install
@@ -122,7 +122,7 @@ governs how a body of agents acts.
 - Adapters for 13 AGENTS.md-aware agents (Claude Code, OpenAI Codex CLI,
   Cursor, GitHub Copilot, Gemini CLI, Aider, Windsurf, Continue, Amp, Devin,
   Factory, Jules, Kiro).
-- 15 capability specs and the ADRs 0001–0033 that describe the framework
+- 15 capability specs and the ADRs 0001–0034 that describe the framework
   (the range is checked against the decisions on disk)
   (including ADR 0006, intent provenance; ADR 0018, the exit-code contract;
   ADR 0021, the one document model; and ADR 0022, context assembly as

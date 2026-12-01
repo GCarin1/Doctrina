@@ -425,7 +425,9 @@ derive the capability list and run `spec new` + author EARS per
 capability, record any forced ADRs, run `clarify --all` and `validate`,
 then close the bootstrap with `doctrina intake --converted`. `next`
 branches on that header, so it is written by the CLI rather than by
-hand. After conversion the specs are the only source of truth — the
+hand. It refuses (exit `1`) while `validate` reports an error or while
+`product.md` is still the template — Vision, Problem and Target users all
+unwritten; `--force` converts anyway. After conversion the specs are the only source of truth — the
 intake is never edited to change requirements. Exits `3` when no source
 is given and no intake exists.
 
@@ -522,6 +524,14 @@ The slug is truncated at a word boundary (never mid-token), and the
 playbook closes with `doctrina close <id>` (the attested one-pass close)
 after an explicit ADR checkpoint — "does this change decide something
 structural? record it before closing."
+
+The steps open with a five-line **In short** summary — read the context,
+write the delta with `change delta`, replace the placeholder tasks and the
+proposal's What, implement, `close` — for an agent that needs the shape
+before the detail. Step 3 offers `doctrina change delta` (it writes the op
+lines and dry-runs them) before the hand-written delta format, and step 4
+says no task applies the delta: the close applies it, and an earlier
+`change apply` is fine too.
 
 The change also gets a **scaffolded delta** at `specs/<cap>/delta.md`
 with the `**Operation:**` header prefilled (`MODIFIED` when the spec
@@ -664,7 +674,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<anchors>"` | Set the `Realizes:` header — the product.md anchors the spec delivers (`SC1, SC2`), or `n/a — <why>` when there is none to trace to. |
 | `--bump major\|minor\|patch` | Bump the spec `Version:`. |
 | `--version X.Y.Z` | Set the spec `Version:` explicitly. |
-| `--criterion "<n>:<mark>"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. |
+| `--criterion "<n>:<mark>[:<path,...>]"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. `[verified]` needs a cited proof: on a criterion that cites none it is refused (exit `2`) — name the test after a second colon, `"2:verified:test/x.test.js"`, and it appends `— verified by \`test/x.test.js\``. |
 
 Stamps `Last updated:` and regenerates `.doctrina/index.json` from the
 tree, echoing the **spec's** resulting version (not the CLI's — the two
@@ -964,7 +974,7 @@ delta without writing the `ops` block by hand.
 ```
 doctrina change delta 0042-add-login auth \
   --requirement "event: When a token expires, the system shall refuse the request." \
-  --criterion "[unverified] an expired token is refused — verified by \`test/auth.test.js\`" \
+  --criterion "[verified] an expired token is refused — verified by \`test/auth.test.js\`" \
   --bump minor
 doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The system shall hash passwords.
 ```
@@ -990,7 +1000,9 @@ come with it, and again in `change check` and `apply`: a requirement the
 block writes in a shape the EARS check flags (an unwanted-behaviour line
 with no negation), and every line of the spec — prose or an untouched
 criterion — that still cites a value the block replaced ("60 dias" after
-the requirement moved to 90): prose is a by-hand merge, done in the same
+the requirement moved to 90), or a call the block now writes with other
+arguments (`total(itens)` beside an appended `total(itens, percentual)`):
+prose and untouched requirements are a by-hand merge, done in the same
 change.
 
 | Case | Exit |
@@ -2303,6 +2315,12 @@ applied-but-unarchived), ADRs still in `proposed` status, accepted ADRs
 with nothing proving them yet (suggesting `decision land`), a one-time
 skill-capture nudge when no skill exists and an archived change is
 fix-shaped (ADR 0011).
+
+For an applied-but-unarchived change it names what that close will refuse
+before you run it: the unchecked boxes the archive needs, and the criteria
+the change writes with no proof that its coverage step stops at, with the
+spec file to edit. While any remains, that close is not `runnable`, so
+`next --run` does not run it into the same wall.
 
 On a project that declares no capability yet it names the bootstrap door —
 `doctrina intake` for a green field, `doctrina work --from-diff` to backfill

@@ -9,7 +9,7 @@ import { checklistProgress } from "./doc-model.js";
 import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
-import { summarize as coverageSummary } from "./coverage-model.js";
+import { closeCoverageGaps, summarize as coverageSummary } from "./coverage-model.js";
 import { summarize as traceSummary } from "./trace-model.js";
 import { projectWorkspaceLine } from "./workspace-view.js";
 import { cdThen, qarg } from "./shell.js";
@@ -229,14 +229,22 @@ export function computeActions(projectRoot, gates = {}) {
         // What the archive will refuse, named here (change 0281): the
         // close found it only at its last step.
         const blocked = safely(() => checkTransition(projectRoot, path.join(changesDir, id), "archive").blockers) ?? [];
+        // And what its coverage step refuses (change 0300): `next` sent an
+        // agent to a close that stopped at coverage, then sent it again.
+        const gaps = safely(() => closeCoverageGaps(projectRoot, path.join(changesDir, id))) ?? [];
+        const reasons = blocked.map((b) => b.message);
+        if (gaps.length > 0) {
+          const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
+          reasons.push(`its coverage step stops at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — the criteria it writes need a cited proof (a test, a signed-off [manual] check), or the spec declares "Implementation: planned — <why>"; edit ${files}`);
+        }
         actions.push(action({
           id: "change-archive-pending",
           command: "close",
           args: [id],
           gate: "archive",
-          runnable: true,
-          why: blocked.length > 0
-            ? `applied but not archived — the archive refuses it: ${blocked.map((b) => b.message).join("; ")}`
+          runnable: gaps.length === 0,
+          why: reasons.length > 0
+            ? `applied but not archived — ${blocked.length > 0 ? "the archive refuses it: " : ""}${reasons.join("; ")}`
             : "applied but not archived",
         }));
         continue;
@@ -408,7 +416,7 @@ export function computeActions(projectRoot, gates = {}) {
         command: "coverage",
         gate: "coverage",
         severity: "advisory",
-        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each, or keep it [unverified] as declared debt`,
+        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each; until then they are visible debt, and a close gates only the criteria its change writes`,
       }));
     } else if (cov.totalCriteria === 0) {
       actions.push(action({

@@ -435,7 +435,10 @@ Os passos do playbook: ler o intake, preencher cada seção de
 escrever EARS por capability, registrar quaisquer ADRs forçados, rodar
 `clarify --all` e `validate`, e então encerrar o bootstrap com
 `doctrina intake --converted`. O `next` decide por esse cabeçalho, então
-quem o escreve é o CLI e não a mão. Após a conversão as specs são a única
+quem o escreve é o CLI e não a mão. Ele recusa (saída `1`) enquanto o
+`validate` reportar um erro ou enquanto o `product.md` ainda for o
+template — Vision, Problem e Target users todos sem texto; `--force`
+converte mesmo assim. Após a conversão as specs são a única
 fonte de verdade — o intake nunca é editado para mudar requisitos. Sai
 com `3` quando nenhuma fonte é dada e nenhum intake existe.
 
@@ -534,6 +537,14 @@ O slug é truncado em fronteira de palavra (nunca no meio de um token), e
 o playbook fecha com `doctrina close <id>` (o fechamento atestado em uma
 passada) depois de um checkpoint explícito de ADR — "esta change decide
 algo estrutural? registre antes de fechar."
+
+Os passos abrem com um resumo de cinco linhas, **In short** — ler o
+contexto, escrever o delta com `change delta`, trocar as tasks
+placeholder e o What da proposal, implementar, `close` — para o agente que
+precisa da forma antes do detalhe. O passo 3 oferece `doctrina change
+delta` (ele escreve as linhas de op e as testa em seco) antes do formato
+de delta escrito à mão, e o passo 4 diz que nenhuma task aplica o delta:
+o close aplica, e um `change apply` antes também serve.
 
 O change também ganha um **delta esqueletizado** em
 `specs/<cap>/delta.md` com o header `**Operation:**` pré-preenchido
@@ -680,7 +691,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<âncoras>"` | Define o header `Realizes:` — as âncoras do product.md que a spec entrega (`SC1, SC2`), ou `n/a — <por quê>` quando não há nenhuma a rastrear. |
 | `--bump major\|minor\|patch` | Incrementa o `Version:` da spec. |
 | `--version X.Y.Z` | Define o `Version:` da spec explicitamente. |
-| `--criterion "<n>:<marca>"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. |
+| `--criterion "<n>:<marca>[:<caminho,...>]"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. `[verified]` exige uma prova citada: num critério que não cita nenhuma ele é recusado (saída `2`) — nomeie o teste depois de um segundo dois-pontos, `"2:verified:test/x.test.js"`, e ele acrescenta `— verified by \`test/x.test.js\``. |
 
 Carimba `Last updated:` e regenera `.doctrina/index.json` a partir
 da árvore, ecoando a versão resultante da **spec** (não a do CLI — as
@@ -990,7 +1001,7 @@ de uma change sem escrever o bloco `ops` à mão.
 ```
 doctrina change delta 0042-add-login auth \
   --requirement "event: When a token expires, the system shall refuse the request." \
-  --criterion "[unverified] an expired token is refused — verified by \`test/auth.test.js\`" \
+  --criterion "[verified] an expired token is refused — verified by \`test/auth.test.js\`" \
   --bump minor
 doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The system shall hash passwords.
 ```
@@ -1016,8 +1027,10 @@ vêm junto, e de novo no `change check` e no `apply`: um requisito que o
 bloco escreve numa forma que a checagem EARS aponta (uma linha de
 comportamento indesejado sem negação), e cada linha da spec — texto corrido
 ou um critério não tocado — que ainda cita um valor que o bloco substituiu
-("60 dias" depois que o requisito foi para 90): o texto corrido é um merge
-à mão, feito na mesma change.
+("60 dias" depois que o requisito foi para 90), ou uma chamada que o bloco
+agora escreve com outros argumentos (`total(itens)` ao lado de um
+`total(itens, percentual)` acrescentado): o texto corrido e os requisitos
+não tocados são um merge à mão, feito na mesma change.
 
 | Caso | Saída |
 |------|-------|
@@ -2362,6 +2375,13 @@ prontos para aplicar, aplicadas-mas-não-arquivadas), ADRs ainda em
 status `proposed`, ADRs aceitos sem nada que os comprove ainda
 (sugerindo `decision land`), um nudge único de captura de skill quando
 nenhuma existe e uma change arquivada tem cara de fix (ADR 0011).
+
+Para uma change aplicada e não arquivada, ele diz o que aquele close vai
+recusar antes de você rodá-lo: as caixas desmarcadas que o arquivamento
+exige e os critérios que a change escreve sem prova, nos quais o passo de
+coverage para, com o arquivo da spec a editar. Enquanto restar algum,
+aquele close não é `runnable`, e o `next --run` não o executa contra o
+mesmo muro.
 
 Num projeto que ainda não declara capability nenhuma, ele nomeia a porta de
 bootstrap — `doctrina intake` para começar do zero, `doctrina work

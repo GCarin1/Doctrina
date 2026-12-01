@@ -23,7 +23,7 @@ test("the absorb says what to do alone, the Lane says it is a record, and a bare
     run(["spec", "new", "app"]);
     const spec = path.join(dir, ".doctrina", "specs", "app", "spec.md");
     writeFileSync(spec, readFileSync(spec, "utf8").replace("1. [unverified] <observable signal>", "1. the app exports x"));
-    assert.match(run(["coverage"]).stdout, /no evidence linked — cite the test that proves it, e\.g\. "… — verified by `test\/x\.test\.js`", or keep it \[unverified\] as declared debt/);
+    assert.match(run(["coverage"]).stdout, /no evidence linked — cite the test that proves it, e\.g\. "… — verified by `test\/x\.test\.js`"; a check a person makes is \[manual\] and signed off; a spec whose code is not built here declares "Implementation: planned — <why>"/);
     run(["work", "make the zebra purple", "--quiet"]);
     const id = readdirSync(path.join(dir, ".doctrina", "changes")).find((x) => /^\d{4}-/.test(x)) ?? "";
     const lane = readFileSync(path.join(dir, ".doctrina", "changes", id, "proposal.md"), "utf8").match(/^- \*\*Lane:\*\* (.*)$/m)?.[1] ?? "";

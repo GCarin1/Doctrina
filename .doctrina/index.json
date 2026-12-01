@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.6",
+  "framework_version": "0.22.7",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.45.0",
+        "version": "0.48.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -30,7 +30,7 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.65.0",
+        "version": "0.66.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.64.0",
+        "version": "1.66.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -671,6 +671,14 @@
           "console"
         ],
         "summary": "Consoles opened for the same work share a room: the workspace when the"
+      },
+      {
+        "id": "0034",
+        "path": ".doctrina/decisions/0034-a-close-gates-the-criteria-its-change-writes-unproven-criteria-it-does-not-touch-are-carried.md",
+        "title": "A close gates the criteria its change writes; unproven criteria it does not touch are carried",
+        "status": "accepted",
+        "date": "2026-12-01",
+        "summary": "Within a touched capability, `doctrina close` gates the criteria its"
       }
     ],
     "changes": [
@@ -5080,6 +5088,89 @@
         "id": "0298-release-0-22-6",
         "title": "Release 0.22.6",
         "path": ".doctrina/changes/archive/2026-12-01-0298-release-0-22-6",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0299-close-gates-the-criteria-its-change-writes",
+        "title": "close gates the criteria its change writes",
+        "path": ".doctrina/changes/archive/2026-12-01-0299-close-gates-the-criteria-its-change-writes",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
+      },
+      {
+        "id": "0300-next-sees-the-coverage-a-close-meets",
+        "title": "next sees the coverage a close meets",
+        "path": ".doctrina/changes/archive/2026-12-01-0300-next-sees-the-coverage-a-close-meets",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0301-stale-call-signature-advice",
+        "title": "stale call signature advice",
+        "path": ".doctrina/changes/archive/2026-12-01-0301-stale-call-signature-advice",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0302-first-contact-messages",
+        "title": "first-contact messages",
+        "path": ".doctrina/changes/archive/2026-12-01-0302-first-contact-messages",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0303-work-playbook-in-short",
+        "title": "work playbook in short",
+        "path": ".doctrina/changes/archive/2026-12-01-0303-work-playbook-in-short",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declare, change)"
+      },
+      {
+        "id": "0304-release-0-22-7",
+        "title": "release 0.22.7",
+        "path": ".doctrina/changes/archive/2026-12-01-0304-release-0-22-7",
         "status": "applied",
         "applied": "2026-12-01",
         "specs_affected": [],

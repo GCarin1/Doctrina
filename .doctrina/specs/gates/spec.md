@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.64.0
+**Version:** 1.66.0
 
 ## Purpose
 
@@ -65,6 +65,7 @@ codes, zero-deps, no-network).
 - The system shall count a `[verified]` or `[property]` criterion as proven only by a test, a file a verify check runs, or a verify check it names, report one proven by any other file as verified by no test, and count a criterion marked `[inspected]` — proven by reading the file it cites — as covered and apart.
 - The system shall run each verify check with its own doctrina first on PATH, and shall fail a test check whose output says it ran no test unless the check declares an expect block.
 - The system shall write a note when spec set --implementation auto derives planned for an active spec, and trace shall report an every-spec Realizes n/a answer as ok instead of asking for anchors.
+- The system shall read a launcher script that runs a CLI's `src/index.js`, by a quoted or an unquoted path, as that CLI.
 
 ### Event-driven
 
@@ -107,10 +108,7 @@ codes, zero-deps, no-network).
   test file through the project-declared `evidence_runner` command template
   (`{file}` placeholder) from `.doctrina/verify.json`, exiting 1 when any
   run fails or no runner is declared (ADR 0014).
-- When `doctrina close <id>` gates coverage, the system shall scope it to
-  the capabilities the change's deltas touch (falling back to the whole
-  tree for a delta-less change), so a declared deferral elsewhere cannot
-  block an unrelated close (ADR 0014).
+- When `doctrina close <id>` gates coverage, the system shall scope it to the capabilities the change's deltas touch (falling back to the whole tree for a delta-less change), so a declared deferral elsewhere cannot block an unrelated close (ADR 0014), and within them to the criteria the change writes — an unproven criterion it does not write is reported as carried, never this close's failure, while a citation that does not resolve stays gated; a failing coverage step names the spec file to edit (ADR 0034).
 - When `doctrina coverage` runs, the system shall report per spec how
   many `## Acceptance criteria` cite an evidence path (a backtick file
   token) that exists, marking each covered, conditional (the only
@@ -218,6 +216,7 @@ codes, zero-deps, no-network).
 - When verify --init runs in a repository that holds no code, the system shall declare a gate over the specs (validate and clarify --all), and when the proposal's Automated checks box waits on no declared gate, the archive blocker shall name how to declare one.
 - When an acceptance criterion is marked [manual], the system shall count it covered only once every manual verify check it cites carries a current sign-off, and shall otherwise name it with the declaration or sign-off command that closes it.
 - When the Release workflow runs on main, the system shall create the GitHub Release of each version tag newer than the newest Release, with the version's CHANGELOG section as its notes and the highest version marked latest.
+- When `verify --init` seeds a test-shaped check and the code inventory found no test file, the system shall say that the check will fail as running no test and show the `expect` block that declares an honest run.
 
 ### State-driven
 
@@ -388,6 +387,8 @@ The gate surface is spec-compliant when:
 108. [verified] close with an unchecked Verification box exits 1 before applying, names the boxes and leaves the spec untouched; once proven and ticked the same close applies and archives; the scaffolded box reads as true for criteria kept [unverified] as debt — verified by `packages/doctrina-cli/test/close-recusa-antes-de-aplicar.test.js`.
 109. [verified] The specs gate passes with no doctrina on PATH; a test check that printed '# tests 0' fails naming the remedy, passes once a test runs, a check that is not a test run is not read for one, and a declared expect block judges instead — verified by `packages/doctrina-cli/test/verify-roda-o-proprio-doctrina.test.js`.
 110. [verified] auto on an active spec with nothing proven writes planned with its note and validate does not warn about it; trace offers the n/a remedy, then reports ok once every spec answers n/a — verified by `packages/doctrina-cli/test/conselho-nao-contradiz-a-proxima-checagem.test.js`.
+111. [verified] A change on an absorbed spec closes with the baseline's unproven criterion carried, while a criterion it writes unproven stops the close naming the spec file — verified by `packages/doctrina-cli/test/close-cobra-so-o-que-a-mudanca-escreve.test.js`
+112. [verified] verify --init warns of a seeded test check over no test file, and a hand-written launcher with an unquoted path is read as the running CLI — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
 
 ## Out of scope for this spec
 

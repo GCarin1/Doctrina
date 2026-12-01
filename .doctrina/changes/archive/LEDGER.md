@@ -308,3 +308,9 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0296-advice-that-does-not-contradict-the-next-check — Advice that does not contradict the next check: auto writes its note, trace reads n/a (specs: gates MODIFIED)
 - 2026-12-01 — 0297-init-tick-and-close-say-what-applies-here — init, delivery tick and delivery close say what applies here (specs: scaffolding MODIFIED)
 - 2026-12-01 — 0298-release-0-22-6 — Release 0.22.6
+- 2026-12-01 — 0299-close-gates-the-criteria-its-change-writes — close gates the criteria its change writes (specs: gates MODIFIED)
+- 2026-12-01 — 0300-next-sees-the-coverage-a-close-meets — next sees the coverage a close meets (specs: cli MODIFIED)
+- 2026-12-01 — 0301-stale-call-signature-advice — stale call signature advice (specs: authoring MODIFIED)
+- 2026-12-01 — 0302-first-contact-messages — first-contact messages (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-01 — 0303-work-playbook-in-short — work playbook in short (specs: authoring MODIFIED)
+- 2026-12-01 — 0304-release-0-22-7 — release 0.22.7

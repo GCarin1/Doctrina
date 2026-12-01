@@ -3,7 +3,7 @@ import path from "node:path";
 import { PROPERTY_MARKER, propertyLibraryIn } from "./properties.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "./fs-ops.js";
-import { specHeader } from "./scan.js";
+import { changeDeltaOps, specHeader } from "./scan.js";
 import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
 import { loadSignoffs, signoffState } from "./signoff.js";
 
@@ -29,7 +29,18 @@ import { loadSignoffs, signoffState } from "./signoff.js";
 // never a --strict failure. Declared debt and hidden debt stop being punished
 // identically (0.11.0 field review item 4: one deferred capability poisoned
 // the close of every unrelated change).
-export function collect(projectRoot, { only = /** @type {Set<string> | null} */ (null) } = {}) {
+//
+// `carry` (change 0299): the criteria a closing change WRITES, per touched
+// capability. A criterion the change does not touch, unproven before it
+// (bare or manual awaiting sign-off), is carried debt — remapped to
+// "deferred" with `carried: true`, visible and never this close's failure.
+// An absorb leaves its baseline criteria [unverified] on purpose; the first
+// change on that spec could not close until it proved criteria it never
+// went near. A citation that does not resolve stays gated wherever it sits.
+export function collect(projectRoot, {
+  only = /** @type {Set<string> | null} */ (null),
+  carry = /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */ (null),
+} = {}) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   const reports = [];
   /** @type {Map<string, boolean>} evidence file → is its suite skipped */
@@ -43,10 +54,15 @@ export function collect(projectRoot, { only = /** @type {Set<string> | null} */ 
       const criteria = parseAcceptanceCriteria(text).map((row) => row.body);
       if (criteria.length === 0) continue;
       const deferred = isDeclaredDeferral(text);
+      const own = carry?.get(cap) ?? null;
       const rows = criteria.map((crit, i) => {
         const row = classify(crit, i + 1, projectRoot, path.dirname(specPath), skippedOf);
         if (deferred && row.kind !== "covered") {
           return { ...row, kind: "deferred", was: row.kind };
+        }
+        if (own && (row.kind === "bare" || row.kind === "manual")
+          && !own.numbers.has(i + 1) && !own.texts.has(criterionKey(crit))) {
+          return { ...row, kind: "deferred", carried: true, was: row.kind };
         }
         return row;
       });
@@ -54,6 +70,68 @@ export function collect(projectRoot, { only = /** @type {Set<string> | null} */ 
     }
   }
   return reports;
+}
+
+/** A criterion's text as a delta op and the spec both carry it: no number, one space. */
+// Its mark and its "verified by" tail are left out: a criterion the change
+// wrote [unverified] and flipped to [verified] once its test landed is still
+// the one it wrote.
+export function criterionKey(/** @type {string} */ text) {
+  return String(text)
+    .replace(/^\s*\d+\.\s+/, "")
+    .replace(/^\s*\[[^\]]*\]\s*/, "")
+    .replace(/\s+[—–-]+\s+verified by\b[\s\S]*$/i, "")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * The criteria a change's deltas write, per capability — what its close
+ * gates (change 0299). A delta with no ops block replaces or adds the whole
+ * spec: every criterion is its own, so the capability is left out and
+ * nothing is carried.
+ * @param {{ cap: string, ops: { verb: string | null, n?: number, value?: string }[] }[]} deltas
+ */
+export function criteriaWritten(deltas) {
+  /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }>} */
+  const out = new Map();
+  /** @type {Set<string>} */
+  const whole = new Set();
+  for (const { cap, ops } of deltas) {
+    if (ops.length === 0) { whole.add(cap); continue; }
+    const own = out.get(cap) ?? { texts: new Set(), numbers: new Set() };
+    for (const op of ops) {
+      if ((op.verb === "append-criterion" || op.verb === "replace-criterion") && op.value) own.texts.add(criterionKey(op.value));
+      if (op.verb === "set-criterion" && op.n) own.numbers.add(op.n);
+    }
+    out.set(cap, own);
+  }
+  for (const cap of whole) out.delete(cap);
+  return out;
+}
+
+/**
+ * What the coverage step of `close <id>` will refuse (change 0300): each
+ * criterion of the capabilities the change touches that is gated and not
+ * covered, once the criteria the change does not write are carried. Empty
+ * for a change with no delta — its close gates the whole tree, which
+ * `next` reports on its own line.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @returns {{ cap: string, n: number, kind: string, spec: string }[]}
+ */
+export function closeCoverageGaps(projectRoot, changeDir) {
+  const deltas = changeDeltaOps(changeDir);
+  if (deltas.length === 0) return [];
+  const only = new Set(deltas.map((d) => d.cap));
+  const carry = criteriaWritten(deltas);
+  const out = [];
+  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null })) {
+    for (const r of rep.rows) {
+      if (r.kind === "covered" || r.kind === "deferred") continue;
+      out.push({ cap: rep.cap, n: r.n, kind: r.kind, spec: path.relative(projectRoot, rep.specPath).split(path.sep).join("/") });
+    }
+  }
+  return out;
 }
 
 // The declared-deferral escape hatch, matching validate's two-axis check:

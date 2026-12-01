@@ -586,6 +586,10 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.7": [
+    "`doctrina close` asks proof only for the criteria its change writes; an absorbed baseline's `[unverified]` criteria show as carried, never as a failure (ADR 0034). Never flip a mark to get through: `doctrina spec set <cap> --criterion \"<n>:verified:<path to the test>\"` cites the proof, and a bare `<n>:verified` is refused.",
+    "A repository that holds specs but no code declares `doctrina spec set <cap> --implementation \"planned — <where the code lives>\"`; `doctrina intake --converted` refuses while `product.md` is still the template.",
+  ],
   "0.22.6": [
     "In a repository that already has code, start with `doctrina intake --from-code`. `doctrina change delta` on a guessed delta confirms its capability (the RANKED GUESS comment goes); a spec line the delta left stale is edited in the spec itself, in the same change.",
     "A criterion no test proves yet is `[unverified] <signal>` with no citation; every example now shows that. `doctrina spec set <cap> --implementation auto` writes its own note when nothing is proven.",

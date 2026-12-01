@@ -92,7 +92,10 @@ export function installsOnPath(env = process.env, platform = process.platform) {
 function launcherTarget(bin) {
   try {
     if (statSync(bin).size > 4096) return null;
-    const m = /["']([^"'\r\n]*[\\/]src[\\/]index\.js)["']/.exec(readFileSync(bin, "utf8"));
+    // Quoted, as npm writes it, or bare, as a hand-written `exec node
+    // /path/src/index.js "$@"` wrapper does (change 0302).
+    const text = readFileSync(bin, "utf8");
+    const m = /["']([^"'\r\n]*[\\/]src[\\/]index\.js)["']/.exec(text) ?? /(?:^|\s)([^\s"']*[\\/]src[\\/]index\.js)(?=\s|$)/m.exec(text);
     return m ? m[1] : null;
   } catch {
     return null;

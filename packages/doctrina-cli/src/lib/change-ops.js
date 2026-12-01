@@ -257,12 +257,16 @@ export function deltaAdvice(projectRoot, before, after) {
 
 /**
  * The advice as the lines a command prints.
- * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string }[] }} advice
+ * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string, now?: string }[] }} advice
  * @param {string} specRel
  */
 export function adviceLines(advice, specRel) {
   const out = [];
   for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
-  for (const p of advice.stale) out.push(`${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change (prose is not an op)`);
+  for (const p of advice.stale) {
+    out.push(p.now
+      ? `${specRel}:${p.line} ${p.section || "prose"} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change (prose and untouched requirements are not ops), or replace it with \`change delta --replace-requirement\``
+      : `${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change (prose is not an op)`);
+  }
   return out;
 }

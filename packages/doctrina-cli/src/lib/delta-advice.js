@@ -78,18 +78,37 @@ export function staleProse(before, after) {
   const afterLines = now.owned.split("\n").map((l) => l.trim()).filter(Boolean);
   const removedLines = beforeLines.filter((l) => !afterLines.includes(l));
   const addedLines = afterLines.filter((l) => !beforeLines.includes(l));
-  if (removedLines.length === 0) return [];
+  /** @type {{ line: number, section: string, token: string, text: string, now?: string }[]} */
+  const out = [];
   const added = tokensOf(addedLines.join("\n"));
   const removed = [...tokensOf(removedLines.join("\n"))].filter((t) => !added.has(t));
-  if (removed.length === 0) return [];
-  const out = [];
+  // A call the delta writes with other arguments (change 0301): an appended
+  // requirement saying `total(itens, percentual)` beside an untouched one
+  // still saying `total(itens)`. Nothing was removed, so the value check
+  // above has nothing to compare; the name of the call is the link.
+  const calls = new Map();
+  for (const span of addedLines.join("\n").match(CALL) ?? []) {
+    const name = callName(span);
+    if (name) calls.set(name, [...(calls.get(name) ?? []), span]);
+  }
   for (const p of [...now.prose, ...now.ownedRows]) {
     if (addedLines.includes(p.text.trim())) continue;
     const hit = removed.find((t) => p.text.includes(t));
-    if (hit) out.push({ line: p.line, section: p.section, token: hit, text: p.text.trim() });
+    if (hit) { out.push({ line: p.line, section: p.section, token: hit, text: p.text.trim() }); continue; }
+    for (const span of p.text.match(CALL) ?? []) {
+      const written = calls.get(callName(span) ?? "");
+      if (written && !written.includes(span)) {
+        out.push({ line: p.line, section: p.section, token: span, text: p.text.trim(), now: written[0] });
+        break;
+      }
+    }
   }
   return out.sort((a, b) => a.line - b.line);
 }
+
+// A code span that is a call: `name(…)`, `obj.method(…)`.
+const CALL = /`[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\([^`]*\)`/g;
+const callName = (/** @type {string} */ span) => /^`([^(]+)\(/.exec(span)?.[1] ?? null;
 
 /**
  * EARS findings the merged spec has and the current one does not: the

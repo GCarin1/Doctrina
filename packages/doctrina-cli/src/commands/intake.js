@@ -4,13 +4,14 @@ import process from "node:process";
 import { exists, isFile, read, relPath, write } from "../lib/fs-ops.js";
 import { ensureDoctrinaProject, projectName } from "../lib/project.js";
 import { listHeader } from "../lib/scan.js";
+import { unwrittenSections } from "../lib/doc-model.js";
 import { assessBrief } from "../lib/clarity.js";
 import * as idx from "../lib/index-json.js";
 import { today } from "../lib/dates.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { looksLikePath, markIntakeConverted, printBootstrapPlaybook, warnIfThinIntake, writeIntakeFile } from "../lib/intake-model.js";
-import { inventory, inventoryMarkdown } from "../lib/code-inventory.js";
+import { fallbackAreas, inventory, inventoryMarkdown } from "../lib/code-inventory.js";
 import { printPlaybookTemplate } from "../lib/playbook.js";
 import { findWorkspace } from "../lib/workspace.js";
 
@@ -57,6 +58,17 @@ export async function run(positional, flags) {
         if (errors.length > 5) console.error(`  … and ${errors.length - 5} more`);
         console.error(c.gray("hint: ") + "fix them (`doctrina validate --fix` heals index drift), then rerun; `--force` converts anyway");
         return EXIT.GATE;
+      }
+      // product.md is step 2 of both playbooks, and nothing checked it: an
+      // absorb converted over the empty template (change 0302).
+      const productPath = path.join(projectRoot, ".doctrina", "product.md");
+      if (isFile(productPath)) {
+        const empty = unwrittenSections(read(productPath), ["Vision", "Problem", "Target users"], { template: path.join("doctrina", "product.md.template") });
+        if (empty.length === 3) {
+          console.error(c.red("error:") + " the bootstrap is not done — .doctrina/product.md is still the template (Vision, Problem and Target users are unwritten)");
+          console.error(c.gray("hint: ") + "write what the intake or the code shows — what is not known goes under ## Open questions — then rerun; `--force` converts anyway");
+          return EXIT.GATE;
+        }
       }
     }
     const written = markIntakeConverted(projectRoot);
@@ -186,7 +198,13 @@ function intakeFromCode(projectRoot, force) {
     projectName: name, date: today(), force: true,
   });
   const plural = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  console.log(c.green("created") + ` ${relPath(projectRoot, intakePath)} — ${plural(inv.files, "file")} read: ${inv.stack.join(", ") || "no manifest"}; ${plural(inv.tests.files, "test file")}; ${plural(inv.areas.length, "candidate area")}`);
+  // "0 candidate areas" above a list naming src/ read as a contradiction
+  // (change 0302): with no conventional root, say which folders to read.
+  const fallback = inv.areas.length === 0 ? fallbackAreas(inv) : [];
+  const areas = fallback.length > 0
+    ? `no candidate area under the conventional roots — read ${fallback.map((d) => `${d}/`).join(", ")}`
+    : plural(inv.areas.length, "candidate area");
+  console.log(c.green("created") + ` ${relPath(projectRoot, intakePath)} — ${plural(inv.files, "file")} read: ${inv.stack.join(", ") || "no manifest"}; ${plural(inv.tests.files, "test file")}; ${areas}`);
   console.log("");
   printAbsorbPlaybook(projectRoot);
   return EXIT.OK;

@@ -638,9 +638,9 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
           ? c.yellow("   It was RANKED, not pinned — confirm the capability first; the file") + "\n" +
             c.yellow("   says how to correct it if the ranking got it wrong.") + "\n"
           : "") +
-        "   Add one more delta per additional affected capability:"
+        "   One more delta per additional affected capability."
       : "3. Write one delta per affected capability at\n" +
-        `   .doctrina/changes/${id}/specs/<capability>/delta.md:`,
+        `   .doctrina/changes/${id}/specs/<capability>/delta.md.`,
     FROM_DIFF_DELTA_NOTE: fromDiff
       ? [c.gray("   --from-diff: the code already exists — describe its CURRENT behaviour, and"),
          c.gray("   mark each criterion [unverified] until a test proves it (don't assume the"),

@@ -9,6 +9,11 @@ Work playbook — change 0003-pinned — agent-executed (ADR 0005).
 Prompt: "pin the billing capability"
 Capability (pinned): billing
 
+In short: read the context · write the delta with doctrina change delta ·
+replace the placeholder tasks and the proposal's What · implement, ticking
+each task · doctrina close 0003-pinned — the close applies the delta, so
+no task says "apply". The steps below say how.
+
 Execute in order, in a single linear pass:
 
 1. Read the context pack and confirm (or correct) the capability:
@@ -23,7 +28,13 @@ Execute in order, in a single linear pass:
 
 3. A delta is already scaffolded (Operation prefilled) at
    .doctrina/changes/0003-pinned/specs/billing/delta.md — fill its body.
-   Add one more delta per additional affected capability:
+   One more delta per additional affected capability.
+   Easiest: let the CLI write the op lines and dry-run them against the spec:
+       doctrina change delta 0003-pinned <capability> --requirement "event: ..." \
+         --criterion "[verified] ... — verified by `...`" --bump minor
+   (--replace-requirement "<section> <n>: <text>" and --replace-criterion
+   "<n>: <text>" rewrite in place; `change delta --help` lists them all.)
+   By hand, a delta reads:
        # Spec Delta — capability: <capability>
        **Operation:** ADDED | MODIFIED | REMOVED
        **Target spec on apply:** `.doctrina/specs/<capability>/spec.md`
@@ -45,15 +56,14 @@ Execute in order, in a single linear pass:
    append-* ops number/position at APPLY time, so concurrent changes
    appending to the same spec never collide. Only free-prose rewrites
    (Purpose, Maturity, ...) stay a by-hand merge.
-   Or let the CLI write the lines and dry-run them against the spec:
-       doctrina change delta 0003-pinned <capability> --requirement "event: ..." \
-         --criterion "[verified] ... — verified by `...`" --bump minor
 
 4. Replace the placeholder tasks in .doctrina/changes/0003-pinned/tasks.md
    with small, checkable implementation tasks (a few hours each, max),
    and record the change's What/Scope in its proposal.md. Do this BEFORE
    implementing — `change check` and close refuse a change whose scaffold
    placeholders were never replaced, and `change tick` will not tick them.
+   No task for applying the delta: the close applies it (an earlier
+   doctrina change apply is fine too — the close skips what is applied).
 
 5. Implement task by task, checking each box as it lands. Advance the
    spec's Implementation: planned → partial → implemented as code lands.
