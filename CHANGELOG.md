@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.6] — 2026-12-01
+
 ### Fixed
 
 - `init` in a repository that already has code leads with `doctrina intake
