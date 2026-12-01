@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.45.0
+**Version:** 0.46.0
 
 ## Purpose
 
@@ -279,6 +279,7 @@ keep the checks and the read path.
 - When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
 - When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
 - When work finds no term match and the project has exactly one spec, the system shall scaffold that spec's delta as a marked guess, and the duplicate check shall not count a one-term title as covered.
+- When a delta writes a call (a code span shaped `name(…)`) that a line of the spec — prose, or a requirement or criterion the delta does not touch — cites by the same name with other arguments, `change delta`, `change check` and `apply` shall name that line and the call the delta writes, as advice that never refuses.
 
 ### Unwanted-behavior (must-not)
 
@@ -382,6 +383,7 @@ The authoring commands are v0 spec-compliant when:
 62. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
 63. [verified] The absorb playbook says what to do with no second reader, an uncertain Lane says it is a record, and coverage's bare criterion line shows an example citation — verified by `packages/doctrina-cli/test/passos-opcionais-dizem-que-sao.test.js`.
 64. [verified] change delta removes the RANKED GUESS comment; a close that stops at coverage after the apply says the delta is applied and close resumes; the stale advice says to edit the spec line — verified by `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`.
+65. [verified] An appended requirement citing `total(itens, percentual = 0)` makes change delta name the untouched line still citing `total(itens)` — verified by `packages/doctrina-cli/test/delta-avisa-assinatura-desatualizada.test.js`
 
 ## Out of scope for this spec
 

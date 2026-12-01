@@ -964,7 +964,7 @@ delta without writing the `ops` block by hand.
 ```
 doctrina change delta 0042-add-login auth \
   --requirement "event: When a token expires, the system shall refuse the request." \
-  --criterion "[unverified] an expired token is refused — verified by \`test/auth.test.js\`" \
+  --criterion "[verified] an expired token is refused — verified by \`test/auth.test.js\`" \
   --bump minor
 doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The system shall hash passwords.
 ```
@@ -990,7 +990,9 @@ come with it, and again in `change check` and `apply`: a requirement the
 block writes in a shape the EARS check flags (an unwanted-behaviour line
 with no negation), and every line of the spec — prose or an untouched
 criterion — that still cites a value the block replaced ("60 dias" after
-the requirement moved to 90): prose is a by-hand merge, done in the same
+the requirement moved to 90), or a call the block now writes with other
+arguments (`total(itens)` beside an appended `total(itens, percentual)`):
+prose and untouched requirements are a by-hand merge, done in the same
 change.
 
 | Case | Exit |

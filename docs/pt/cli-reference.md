@@ -990,7 +990,7 @@ de uma change sem escrever o bloco `ops` à mão.
 ```
 doctrina change delta 0042-add-login auth \
   --requirement "event: When a token expires, the system shall refuse the request." \
-  --criterion "[unverified] an expired token is refused — verified by \`test/auth.test.js\`" \
+  --criterion "[verified] an expired token is refused — verified by \`test/auth.test.js\`" \
   --bump minor
 doctrina change delta 0042-add-login auth replace-requirement ubiquitous 2: The system shall hash passwords.
 ```
@@ -1016,8 +1016,10 @@ vêm junto, e de novo no `change check` e no `apply`: um requisito que o
 bloco escreve numa forma que a checagem EARS aponta (uma linha de
 comportamento indesejado sem negação), e cada linha da spec — texto corrido
 ou um critério não tocado — que ainda cita um valor que o bloco substituiu
-("60 dias" depois que o requisito foi para 90): o texto corrido é um merge
-à mão, feito na mesma change.
+("60 dias" depois que o requisito foi para 90), ou uma chamada que o bloco
+agora escreve com outros argumentos (`total(itens)` ao lado de um
+`total(itens, percentual)` acrescentado): o texto corrido e os requisitos
+não tocados são um merge à mão, feito na mesma change.
 
 | Caso | Saída |
 |------|-------|

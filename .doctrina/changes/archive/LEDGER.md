@@ -310,3 +310,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0298-release-0-22-6 — Release 0.22.6
 - 2026-12-01 — 0299-close-gates-the-criteria-its-change-writes — close gates the criteria its change writes (specs: gates MODIFIED)
 - 2026-12-01 — 0300-next-sees-the-coverage-a-close-meets — next sees the coverage a close meets (specs: cli MODIFIED)
+- 2026-12-01 — 0301-stale-call-signature-advice — stale call signature advice (specs: authoring MODIFIED)

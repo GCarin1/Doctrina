@@ -34,6 +34,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `next` no longer recommends a close that will stop at coverage: for an
   applied change it names each criterion the change writes with no proof
   and the spec file to edit, and `next --run` does not run that close.
+- `change delta`, `change check` and `apply` name a spec line that still
+  cites a call the delta now writes with other arguments — `total(itens)`
+  left in a requirement beside an appended `total(itens, percentual)`; the
+  close used to pass with the spec saying something false.
 
 ## [0.22.6] — 2026-12-01
 

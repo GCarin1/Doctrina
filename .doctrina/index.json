@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.45.0",
+        "version": "0.46.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5120,6 +5120,20 @@
           }
         ],
         "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0301-stale-call-signature-advice",
+        "title": "stale call signature advice",
+        "path": ".doctrina/changes/archive/2026-12-01-0301-stale-call-signature-advice",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
       }
     ],
     "skills": [
