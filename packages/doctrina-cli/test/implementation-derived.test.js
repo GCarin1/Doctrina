@@ -35,14 +35,16 @@ function runCli(args, cwd) {
 function planChange(dir, id) {
   const changeDir = path.join(dir, ".doctrina", "changes", id);
   const tasks = path.join(changeDir, "tasks.md");
-  writeFileSync(tasks, readFileSync(tasks, "utf8").replace(/^(\s*-\s*\[[ xX]\])\s*$/gm, "$1 do the work"));
+  writeFileSync(tasks, readFileSync(tasks, "utf8").replace(/^(\s*-\s*)\[[ xX]\]\s*$/gm, "$1[x] do the work"));
   const proposalPath = path.join(changeDir, "proposal.md");
   let proposal = readFileSync(proposalPath, "utf8");
   for (const [heading, prose] of [["Why", "Because the fixture needs a reason."],
                                   ["What", "The shape of the change under test."]]) {
     proposal = proposal.replace(new RegExp(`(^## ${heading}[ \\t]*$)`, "m"), `$1\n\n${prose}`);
   }
-  writeFileSync(proposalPath, proposal);
+  // The Verification boxes proven, so the close runs past its preflight
+  // (change 0284) to the steps these tests read.
+  writeFileSync(proposalPath, proposal.replace(/^- \[ \]/gm, "- [x]"));
 }
 
 function project() {

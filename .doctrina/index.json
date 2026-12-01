@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.61.0",
+        "version": "1.62.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -4884,6 +4884,20 @@
           }
         ],
         "lane": "runtime (confident; signals: workflow, tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0284-close-refuses-before-applying-what-it-cannot-archive",
+        "title": "close refuses before applying what it cannot archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0284-close-refuses-before-applying-what-it-cannot-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
       }
     ],
     "skills": [

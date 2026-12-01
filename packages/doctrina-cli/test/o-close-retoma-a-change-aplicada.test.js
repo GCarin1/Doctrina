@@ -30,7 +30,8 @@ test("an applied change resumes its close instead of failing the pre-apply check
     // Normalised first: a Windows checkout scaffolds with CRLF.
     const proposal = readFileSync(path.join(ch, "proposal.md"), "utf8").replace(/\r\n/g, "\n")
       .replace(/## Why\n\n[\s\S]*?\n## What/, "## Why\n\nO pagamento precisa de uma spec.\n\n## What")
-      .replace(/<!-- The shape of the change[^>]*-->/, "- Spec `pagamento` nova.");
+      .replace(/<!-- The shape of the change[^>]*-->/, "- Spec `pagamento` nova.")
+      .replace(/^- \[ \]/gm, "- [x]");
     writeFileSync(path.join(ch, "proposal.md"), proposal);
     writeFileSync(path.join(ch, "tasks.md"), "# Tasks\n\n- [x] Escrever a spec\n");
     mkdirSync(path.join(ch, "specs", "pagamento"), { recursive: true });

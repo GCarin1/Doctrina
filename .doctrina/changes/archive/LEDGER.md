@@ -293,3 +293,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0281-next-and-handoff-name-what-blocks-the-archive — next and handoff name what blocks the archive (specs: insight MODIFIED)
 - 2026-12-01 — 0282-release-0-22-4 — Release 0.22.4
 - 2026-12-01 — 0283-the-release-workflow-publishes-the-github-release — The Release workflow publishes the GitHub Release (specs: gates MODIFIED)
+- 2026-12-01 — 0284-close-refuses-before-applying-what-it-cannot-archive — close refuses before applying what it cannot archive (specs: gates MODIFIED)

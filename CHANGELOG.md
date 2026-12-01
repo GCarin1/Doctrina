@@ -17,6 +17,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `close` refuses before applying anything while a task or Verification box
+  the archive needs is unchecked — it used to apply the delta to the spec,
+  then refuse the archive, leaving the change applied and stuck. The
+  proposal's second Verification box asks what can be true in a repository
+  with no tests: each criterion cites the proof that exists, or stays
+  `[unverified]` as declared debt.
+
 ## [0.22.4] — 2026-12-01
 
 ### Added
