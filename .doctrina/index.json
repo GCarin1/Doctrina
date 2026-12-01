@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.60.0",
+        "version": "1.61.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -123,6 +123,8 @@
           "scripts/bench.js",
           "scripts/e2e-packed.mjs",
           "scripts/release.mjs",
+          "scripts/github-releases.mjs",
+          "scripts/dogfood/**",
           "action.yml"
         ]
       },
@@ -4868,6 +4870,20 @@
         "applied": "2026-12-01",
         "specs_affected": [],
         "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0283-the-release-workflow-publishes-the-github-release",
+        "title": "The Release workflow publishes the GitHub Release",
+        "path": ".doctrina/changes/archive/2026-12-01-0283-the-release-workflow-publishes-the-github-release",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: workflow, tag) — opened anyway (--force)"
       }
     ],
     "skills": [

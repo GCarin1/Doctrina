@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `action.yml`
+**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.60.0
+**Version:** 1.61.0
 
 ## Purpose
 
@@ -215,6 +215,7 @@ codes, zero-deps, no-network).
 - When `doctrina change delta` appends a requirement that reads as an invariant and the same call claims no property, the system shall print one note per such requirement naming its shape, and the `--property` command once.
 - When verify --init runs in a repository that holds no code, the system shall declare a gate over the specs (validate and clarify --all), and when the proposal's Automated checks box waits on no declared gate, the archive blocker shall name how to declare one.
 - When an acceptance criterion is marked [manual], the system shall count it covered only once every manual verify check it cites carries a current sign-off, and shall otherwise name it with the declaration or sign-off command that closes it.
+- When the Release workflow runs on main, the system shall create the GitHub Release of each version tag newer than the newest Release, with the version's CHANGELOG section as its notes and the highest version marked latest.
 
 ### State-driven
 
@@ -380,6 +381,7 @@ The gate surface is spec-compliant when:
 104. [verified] A placeholder after "verified by", in Portuguese or English, backticked or not, is recognised and a real proof is not; coverage and validate name it with the [unverified] remedy and the capability's spec set command, one warning per criterion, and the honest [unverified] state draws none — verified by `packages/doctrina-cli/test/prova-provisoria-e-nomeada.test.js`.
 105. [verified] verify --init in a repository with no code seeds the specs and clarity checks and they pass, while code with no known build keeps the fail-closed example; the archive blocker on the Automated checks box names verify --init until a gate is declared — verified by `packages/doctrina-cli/test/repositorio-sem-codigo-fecha.test.js`.
 106. [verified] A [manual] criterion citing no manual check names how to declare one; citing an unsigned manual check it fails coverage --strict naming the sign-off command; signed off it is covered and counted apart; spec set writes the mark — verified by `packages/doctrina-cli/test/prova-manual-de-qa.test.js`.
+107. [verified] The notes of a version are its CHANGELOG section; every tag newer than the newest Release is planned oldest first with the highest latest, older history and non-version tags are left alone, a version with no section is reported; the Release job runs the script after the tag with the token, on a push that published nothing too — verified by `packages/doctrina-cli/test/release-do-github.test.js`.
 
 ## Out of scope for this spec
 

@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # the job pushes the tag
+  contents: write   # the job pushes the tag and creates the GitHub Release
   id-token: write   # npm provenance
 
 concurrency:
@@ -219,3 +219,18 @@ jobs:
             git push origin "${tag}"
             echo "::notice::tagged ${GITHUB_SHA} as ${tag}"
           fi
+
+      # The GitHub Release of the tag (change 0283). The job stopped at the
+      # tag and the Releases page was made by hand, so it stayed at v0.22.0
+      # while npm and the tags reached 0.22.3. Every vX.Y.Z tag newer than
+      # the newest Release gets one, with its CHANGELOG section as the notes;
+      # the highest is marked latest. It runs on a push that published
+      # nothing too, so a Release that failed once is created the next time.
+      - name: Publish the GitHub Release
+        if: steps.plan.outputs.publish == 'true' || steps.plan.outputs.publish == 'false'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --tags --quiet origin
+          node scripts/github-releases.mjs

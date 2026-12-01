@@ -21,6 +21,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The Release workflow publishes the GitHub Release: each version tag newer
+  than the newest Release gets one, with its CHANGELOG section as the notes,
+  the highest marked latest. The Releases page had stopped at v0.22.0 while
+  npm and the tags reached 0.22.3; this release backfills them.
 - `doctrina help`, `doctrina help <command>` and `doctrina help <command>
   <subcommand>` print what `--help` prints. `doctrina help` used to answer
   "unknown command".
