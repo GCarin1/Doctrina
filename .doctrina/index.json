@@ -671,7 +671,16 @@
         "summary": "Consoles opened for the same work share a room: the workspace when the"
       }
     ],
-    "changes": [],
+    "changes": [
+      {
+        "id": "0276-workspace-evolution",
+        "title": "Workspace evolution for the orchestrator (parked, next minor)",
+        "path": ".doctrina/changes/0276-workspace-evolution",
+        "status": "proposed",
+        "opened": "2026-12-01",
+        "lane": "product (uncertain)"
+      }
+    ],
     "changes_archive": [
       {
         "id": "0001-review-followups",
