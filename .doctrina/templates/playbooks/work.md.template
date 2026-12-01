@@ -33,7 +33,7 @@ Execute in order, in a single linear pass:
 [[g]]       set-header Implementation: verified — `src/x.js`[[/g]]
 [[g]]       bump-version minor[[/g]]
 [[g]]       set-criterion 1: verified[[/g]]
-[[g]]       append-criterion [unverified] new signal — verified by `test/y.test.js`[[/g]]
+[[g]]       append-criterion [verified] new signal — verified by `test/y.test.js`[[/g]]
 [[g]]       append-requirement event: When <trigger>, the system shall <action>.[[/g]]
 [[g]]       replace-requirement ubiquitous 2: The system shall <action>.[[/g]]
 [[g]]       ```[[/g]]
@@ -42,7 +42,7 @@ Execute in order, in a single linear pass:
 [[g]]   (Purpose, Maturity, ...) stay a by-hand merge.[[/g]]
 [[g]]   Or let the CLI write the lines and dry-run them against the spec:[[/g]]
 [[g]]       doctrina change delta {{CHANGE_ID}} <capability> --requirement "event: ..." \[[/g]]
-[[g]]         --criterion "[unverified] ... — verified by `...`" --bump minor[[/g]]
+[[g]]         --criterion "[verified] ... — verified by `...`" --bump minor[[/g]]
 {{FROM_DIFF_DELTA_NOTE}}
 
 4. Replace the placeholder tasks in .doctrina/changes/{{CHANGE_ID}}/tasks.md

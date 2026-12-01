@@ -18,7 +18,7 @@ import { commentRanges, isInsideComment } from "./doc-model.js";
 //   bump-version minor
 //   set-criterion 1: verified
 //   replace-criterion 2: [verified] new text — verified by `test/x.test.ts`
-//   append-criterion [unverified] new signal — verified by `test/y.test.ts`
+//   append-criterion [verified] new signal — verified by `test/y.test.ts`
 //   append-requirement event: When X occurs, the system shall do Y.
 //   replace-requirement ubiquitous 2: The system shall do Z.
 //   ```

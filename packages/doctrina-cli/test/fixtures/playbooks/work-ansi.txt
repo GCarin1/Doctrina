@@ -37,7 +37,7 @@ Execute in order, in a single linear pass:
 [90m       set-header Implementation: verified — `src/x.js`[39m
 [90m       bump-version minor[39m
 [90m       set-criterion 1: verified[39m
-[90m       append-criterion [unverified] new signal — verified by `test/y.test.js`[39m
+[90m       append-criterion [verified] new signal — verified by `test/y.test.js`[39m
 [90m       append-requirement event: When <trigger>, the system shall <action>.[39m
 [90m       replace-requirement ubiquitous 2: The system shall <action>.[39m
 [90m       ```[39m
@@ -46,7 +46,7 @@ Execute in order, in a single linear pass:
 [90m   (Purpose, Maturity, ...) stay a by-hand merge.[39m
 [90m   Or let the CLI write the lines and dry-run them against the spec:[39m
 [90m       doctrina change delta 0001-billing-invoice-export <capability> --requirement "event: ..." \[39m
-[90m         --criterion "[unverified] ... — verified by `...`" --bump minor[39m
+[90m         --criterion "[verified] ... — verified by `...`" --bump minor[39m
 
 4. Replace the placeholder tasks in .doctrina/changes/0001-billing-invoice-export/tasks.md
    with small, checkable implementation tasks (a few hours each, max),

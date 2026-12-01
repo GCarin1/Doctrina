@@ -18,9 +18,11 @@ typical delta applies mechanically end to end; only free-prose rewrites
   set-header Implementation: verified — durable adapter (`src/db.ts`)
   bump-version minor
   set-criterion 1: verified
-  append-criterion [unverified] new signal — verified by `test/x.test.ts`
+  append-criterion [verified] new signal — verified by `test/x.test.ts`
+  append-criterion [unverified] a signal no test proves yet
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  replace-criterion 3: [unverified] the signal, reworded in place
   ```
 
 Requirement sections: ubiquitous | event | state | unwanted | optional.

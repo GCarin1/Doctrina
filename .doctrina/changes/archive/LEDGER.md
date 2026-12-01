@@ -303,3 +303,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0291-work-guesses-the-only-spec-and-ignores-a-one-word-title — work takes the only spec as its guess and a one-word title is no duplicate (specs: authoring MODIFIED)
 - 2026-12-01 — 0292-optional-steps-and-records-say-so — Optional steps and records say so; a bare criterion shows an example (specs: authoring MODIFIED)
 - 2026-12-01 — 0293-release-0-22-5 — Release 0.22.5
+- 2026-12-01 — 0294-the-examples-follow-the-rules-they-teach — The examples follow the rules they teach (specs: templates MODIFIED)

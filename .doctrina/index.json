@@ -186,7 +186,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.34.2",
+        "version": "0.35.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -5019,6 +5019,20 @@
         "applied": "2026-12-01",
         "specs_affected": [],
         "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0294-the-examples-follow-the-rules-they-teach",
+        "title": "The examples follow the rules they teach",
+        "path": ".doctrina/changes/archive/2026-12-01-0294-the-examples-follow-the-rules-they-teach",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
       }
     ],
     "skills": [

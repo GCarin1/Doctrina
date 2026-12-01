@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/{templates,templates-model,playbook,agent-changelog}.js`, `packages/doctrina-cli/scripts/copy-templates.js`, `.doctrina/templates/**`
 **Last updated:** 2026-09-11
-**Version:** 0.34.2
+**Version:** 0.35.0
 
 ## Purpose
 
@@ -64,6 +64,7 @@ The CLI consumes this spec to drive `doctrina init` and the
 - The system shall ship `delivery.md.template` and the `delivery` playbook, resolved through the per-file chain like every other template, with the delivery tokens (`DELIVERY_ID`, `DELIVERY_TITLE`, `DELIVERY_REF`, `DELIVERY_PROJECTS`) and the playbook tokens (`DELIVERY_FILE`, `ROUTING`, `TOOLS`) documented in the templates README.
 - The system shall ship the absorb playbook as a template resolved project-over-bundled, like the bootstrap playbook, each carrying the rules that keep a spec to its source and the fact check before the gates.
 - The system shall run `doctrina validate --fix` among the absorb playbook's gates.
+- The system shall show in every ops example an [unverified] criterion with no citation, name replace-criterion in the delta template, and scaffold product.md with an Open questions section.
 
 ### Event-driven
 
@@ -193,6 +194,7 @@ A repository's `.doctrina/templates/` directory is spec-compliant when:
 38. [verified] the cursor adapter installs the core loop as skills with the frontmatter Cursor requires — verified by `packages/doctrina-cli/test/o-cursor-recebe-skills-e-o-guard-falha-fechado.test.js`.
 39. [verified] The core block names eight real commands with their triggers in at most 14 lines; a new project stores `"surface": "core"`, validates with no omitted-command warning and needs no upgrade; switching the key and running `upgrade --write` regenerates the block either way; a project with no key keeps the full block; an unknown value is reported by `validate` and refused by `init` with exit 2 — verified by `packages/doctrina-cli/test/o-hub-lista-so-o-ciclo-basico.test.js`.
 40. [verified] `init --agent kiro` installs no file, `kiro` is listed with the agents that read `AGENTS.md` natively, and the packed install drives it like the other twelve — verified by `packages/doctrina-cli/test/templates.test.js` and `scripts/e2e-packed.mjs`.
+41. [verified] No example in the work playbook, change --help or the delta template shows an [unverified] criterion citing proof; the delta names replace-criterion; product.md has an Open questions section — verified by `packages/doctrina-cli/test/exemplos-seguem-as-regras.test.js`.
 
 ## Out of scope for this spec
 

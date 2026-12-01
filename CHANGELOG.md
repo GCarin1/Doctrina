@@ -17,6 +17,14 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The examples follow the rules they teach: every ops example showed an
+  `[unverified]` criterion citing proof; they now show `[verified] … —
+  verified by …` and an `[unverified]` one with no citation. The delta
+  template names `replace-criterion`, and `product.md` has an
+  `## Open questions` section, where the absorb playbook sends them.
+
 ## [0.22.5] — 2026-12-01
 
 ### Added
