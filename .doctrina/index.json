@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.41.0",
+        "version": "0.42.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -4968,6 +4968,20 @@
           }
         ],
         "lane": "product (confident; signals: add)"
+      },
+      {
+        "id": "0290-doctrinas-own-files-are-not-the-projects-code",
+        "title": "Doctrina's own files are not the project's code",
+        "path": ".doctrina/changes/archive/2026-12-01-0290-doctrinas-own-files-are-not-the-projects-code",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
       }
     ],
     "skills": [

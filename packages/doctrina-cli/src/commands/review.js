@@ -234,7 +234,11 @@ function reviewScope(projectRoot, against) {
   // Against a named ref, untracked files are noise: the question is what this
   // branch changed, not what is lying around uncommitted.
   const all = changedFiles(projectRoot, { since: against, untracked: !against }).files;
-  const sourceFiles = all.filter((f) => !f.replace(/\\/g, "/").startsWith(".doctrina/"));
+  // Doctrina's own files are not the project's code (change 0290): the
+  // adapter it writes and the AGENTS.md it generates read as "changed files
+  // that belong to no capability" in the review of the first change.
+  const ownFile = (/** @type {string} */ f) => /^(?:\.doctrina|\.claude|\.cursor|\.agents)\//.test(f) || /^(?:AGENTS|CLAUDE)\.md$/.test(f);
+  const sourceFiles = all.filter((f) => !ownFile(f.replace(/\\/g, "/")));
   return { all, sourceFiles };
 }
 

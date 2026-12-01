@@ -33,6 +33,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no bullet.
 - `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
   Realizes header; agents edited it by hand and met the index drift error.
+- Doctrina's own files are not the project's code: `intake --from-code`
+  leaves the adapter folders (`.claude/`, `.cursor/`, `.agents/`) out, and
+  the close's review stops listing them and `AGENTS.md` as files that
+  belong to no capability. With no conventional root, the inventory names
+  the top-level folders holding code as the areas to read.
 - A repository inside the workspace folder is written to the workspace's
   `.gitignore` by `workspace add`: the first `git add -A` used to stage it
   as an embedded repository.

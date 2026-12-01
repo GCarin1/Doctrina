@@ -33,6 +33,9 @@ const SKIP_DIRS = new Set([
   ".terraform", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", "Pods", ".dart_tool", ".expo",
   ".turbo", ".cache", ".svelte-kit", ".angular", ".parcel-cache", ".output", "storybook-static",
   ".serverless", ".aws-sam", "DerivedData", ".pnpm-store", ".yarn",
+  // What Doctrina's adapters write (change 0290): the inventory of a project
+  // just initialised listed `.claude/` under "Where the code is".
+  ".claude", ".cursor", ".agents",
 ]);
 const MAX_FILES = 20000;
 // How deep a manifest may sit and still name a unit (examples/x/y/package.json is 3).
@@ -732,7 +735,14 @@ export function inventoryMarkdown(inv, projectName) {
   L.push("");
   L.push("## Candidate areas (folder layout — a hint to read, not a capability yet)", "");
   for (const [dir, n] of inv.areas) L.push(`- \`${dir}/\` — ${n} file${n === 1 ? "" : "s"}`);
-  if (inv.areas.length === 0) L.push("- none under the conventional roots — derive areas from the top-level folders");
+  if (inv.areas.length === 0) {
+    // Name them (change 0290): "derive areas from the top-level folders"
+    // left the reader to find which folders hold code.
+    const top = inv.topDirs.filter(([dir]) => !/^(tests?|spec|__tests__|docs?)$/i.test(dir)).map(([dir]) => `\`${dir}/\``);
+    L.push(top.length > 0
+      ? `- none under the conventional roots — the top-level folders holding code are the areas to read: ${top.join(", ")}`
+      : "- none: the code sits at the root — one capability per behaviour the files show");
+  }
   L.push("");
   L.push("## Entry points (start reading here)", "");
   for (const f of inv.entryPoints) L.push(`- \`${f}\``);
