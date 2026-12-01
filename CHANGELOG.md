@@ -29,6 +29,12 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   planned — <why>`) instead of "keep it [unverified]", which the close then
   refused. `doctrina coverage --strict` run by hand is unchanged.
 
+### Fixed
+
+- `next` no longer recommends a close that will stop at coverage: for an
+  applied change it names each criterion the change writes with no proof
+  and the spec file to edit, and `next --run` does not run that close.
+
 ## [0.22.6] — 2026-12-01
 
 ### Fixed

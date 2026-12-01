@@ -2363,6 +2363,13 @@ status `proposed`, ADRs aceitos sem nada que os comprove ainda
 (sugerindo `decision land`), um nudge único de captura de skill quando
 nenhuma existe e uma change arquivada tem cara de fix (ADR 0011).
 
+Para uma change aplicada e não arquivada, ele diz o que aquele close vai
+recusar antes de você rodá-lo: as caixas desmarcadas que o arquivamento
+exige e os critérios que a change escreve sem prova, nos quais o passo de
+coverage para, com o arquivo da spec a editar. Enquanto restar algum,
+aquele close não é `runnable`, e o `next --run` não o executa contra o
+mesmo muro.
+
 Num projeto que ainda não declara capability nenhuma, ele nomeia a porta de
 bootstrap — `doctrina intake` para começar do zero, `doctrina work
 --from-diff` para retroalimentar a partir de código existente — porque é o

@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`
 **Last updated:** 2026-09-11
-**Version:** 0.65.0
+**Version:** 0.66.0
 
 ## Purpose
 
@@ -138,6 +138,7 @@ command shares (git, the lexicon, the usage log).
 - When a command run with `--json` stops before it builds its payload, the system shall still print the JSON envelope with `ok: false`, the exit code and an `error` field.
 - When `doctrina next` runs at a workspace root with more than ten actions, the system shall print the first ten and count the rest, while `--json` carries every one.
 - When doctrina help is run, with or without a command and a subcommand after it, the system shall print the help that --help prints there.
+- When `doctrina next` reports an applied change, the system shall name what the coverage step of its close refuses — each criterion the change writes with no proof, by capability and number, and the spec file to edit — and shall not mark that close runnable while any remains.
 
 ### State-driven
 
@@ -275,6 +276,7 @@ The CLI is v0 spec-compliant when:
 58. [verified] the guard's door reaches no snapshot, git, scan or command module, and answers as before — verified by `packages/doctrina-cli/test/a-quinta-auditoria-mede-a-escala.test.js`.
 59. [verified] next at a root prints ten actions and counts the rest — verified by `packages/doctrina-cli/test/a-quinta-auditoria-mede-a-escala.test.js`.
 60. [verified] doctrina help, help <command> and help <command> <subcommand> print what --help prints, the top help names it, and help with an unknown command exits 2 naming it — verified by `packages/doctrina-cli/test/doctrina-help.test.js`.
+61. [verified] After a close would stop at coverage, next names the criterion and the spec file and the close is not runnable — verified by `packages/doctrina-cli/test/next-ve-o-coverage-do-close.test.js`
 
 ## Out of scope for this spec
 

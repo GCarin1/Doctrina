@@ -2304,6 +2304,12 @@ with nothing proving them yet (suggesting `decision land`), a one-time
 skill-capture nudge when no skill exists and an archived change is
 fix-shaped (ADR 0011).
 
+For an applied-but-unarchived change it names what that close will refuse
+before you run it: the unchecked boxes the archive needs, and the criteria
+the change writes with no proof that its coverage step stops at, with the
+spec file to edit. While any remains, that close is not `runnable`, so
+`next --run` does not run it into the same wall.
+
 On a project that declares no capability yet it names the bootstrap door —
 `doctrina intake` for a green field, `doctrina work --from-diff` to backfill
 from existing code — because that is the one moment a new agent most needs it

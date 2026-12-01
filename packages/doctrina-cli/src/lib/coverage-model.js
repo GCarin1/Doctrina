@@ -3,7 +3,7 @@ import path from "node:path";
 import { PROPERTY_MARKER, propertyLibraryIn } from "./properties.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "./fs-ops.js";
-import { specHeader } from "./scan.js";
+import { changeDeltaOps, specHeader } from "./scan.js";
 import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
 import { loadSignoffs, signoffState } from "./signoff.js";
 
@@ -106,6 +106,31 @@ export function criteriaWritten(deltas) {
     out.set(cap, own);
   }
   for (const cap of whole) out.delete(cap);
+  return out;
+}
+
+/**
+ * What the coverage step of `close <id>` will refuse (change 0300): each
+ * criterion of the capabilities the change touches that is gated and not
+ * covered, once the criteria the change does not write are carried. Empty
+ * for a change with no delta — its close gates the whole tree, which
+ * `next` reports on its own line.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @returns {{ cap: string, n: number, kind: string, spec: string }[]}
+ */
+export function closeCoverageGaps(projectRoot, changeDir) {
+  const deltas = changeDeltaOps(changeDir);
+  if (deltas.length === 0) return [];
+  const only = new Set(deltas.map((d) => d.cap));
+  const carry = criteriaWritten(deltas);
+  const out = [];
+  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null })) {
+    for (const r of rep.rows) {
+      if (r.kind === "covered" || r.kind === "deferred") continue;
+      out.push({ cap: rep.cap, n: r.n, kind: r.kind, spec: path.relative(projectRoot, rep.specPath).split(path.sep).join("/") });
+    }
+  }
   return out;
 }
 
