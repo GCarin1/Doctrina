@@ -140,6 +140,8 @@ test("the end-to-end flow runs as the guide writes it, from an empty workspace t
         "the build gate starts from the commands the inventory found");
       // The fixture's own runner, so the test needs no package manager.
       writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "test", run: `node test/${repo === "api" ? "lockout" : "form"}.test.js` }] }));
+      const product = path.join(dir, ".doctrina", "product.md");
+      writeFileSync(product, readFileSync(product, "utf8").replace(/## Vision\n/, `## Vision\n\nThe ${repo} of the shop, as its code shows it.\n`));
       s.ok(dir, ["intake", "--converted"]);
     }
     // Phase 0.4: declare a tool by its server — no preset needed.

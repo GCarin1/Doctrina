@@ -385,6 +385,23 @@ export function setCriterionMark(text, n, markRaw) {
   return { text: loc.lines.join("\n"), summary: `set-criterion ${n}: ${mark}` };
 }
 
+/**
+ * Append " — verified by `a`, `b`" to the last line of criterion n
+ * (change 0302: `spec set --criterion "2:verified:test/x.test.js"`).
+ * @param {string} text
+ * @param {number} n
+ * @param {string[]} paths
+ */
+export function citeCriterion(text, n, paths) {
+  const loc = locateCriteria(text);
+  if (!loc) return { error: "set-criterion: spec has no '## Acceptance criteria' section" };
+  const item = loc.items.find((it) => it.n === n);
+  if (!item) return { error: `set-criterion: no criterion #${n} found`, cause: "argument" };
+  const end = endOfItem(loc.lines, item.lineIndex);
+  loc.lines[end] = `${loc.lines[end].replace(/\s+$/, "")} — verified by ${paths.map((p) => `\`${p}\``).join(", ")}`;
+  return { text: loc.lines.join("\n"), summary: `criterion ${n} cites ${paths.join(", ")}` };
+}
+
 // replace-criterion <n>: <text> — replace the prose of criterion n (keeping
 // its "n. " numbering).
 export function replaceCriterion(text, n, value) {

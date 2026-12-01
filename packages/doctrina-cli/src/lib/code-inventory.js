@@ -738,7 +738,7 @@ export function inventoryMarkdown(inv, projectName) {
   if (inv.areas.length === 0) {
     // Name them (change 0290): "derive areas from the top-level folders"
     // left the reader to find which folders hold code.
-    const top = inv.topDirs.filter(([dir]) => !/^(tests?|spec|__tests__|docs?)$/i.test(dir)).map(([dir]) => `\`${dir}/\``);
+    const top = fallbackAreas(inv).map((dir) => `\`${dir}/\``);
     L.push(top.length > 0
       ? `- none under the conventional roots — the top-level folders holding code are the areas to read: ${top.join(", ")}`
       : "- none: the code sits at the root — one capability per behaviour the files show");
@@ -804,4 +804,14 @@ export function inventoryMarkdown(inv, projectName) {
   if (inv.git?.shallow) L.push("- The project's history: this clone is shallow.");
   if (inv.orphanCode.length) L.push(`- How this code is built — no manifest above it: ${inv.orphanCode.map(([dir, n]) => `\`${dir}/\` (${n} files)`).join(", ")}`);
   return L.join("\n") + "\n";
+}
+
+/**
+ * The top-level folders holding code when no conventional root does — what
+ * the absorb reads instead of candidate areas (changes 0290, 0302).
+ * @param {{ topDirs: [string, number][] }} inv
+ * @returns {string[]}
+ */
+export function fallbackAreas(inv) {
+  return inv.topDirs.filter(([dir]) => !/^(tests?|spec|__tests__|docs?)$/i.test(dir)).map(([dir]) => dir);
 }

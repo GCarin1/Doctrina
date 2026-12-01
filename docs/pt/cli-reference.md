@@ -435,7 +435,10 @@ Os passos do playbook: ler o intake, preencher cada seção de
 escrever EARS por capability, registrar quaisquer ADRs forçados, rodar
 `clarify --all` e `validate`, e então encerrar o bootstrap com
 `doctrina intake --converted`. O `next` decide por esse cabeçalho, então
-quem o escreve é o CLI e não a mão. Após a conversão as specs são a única
+quem o escreve é o CLI e não a mão. Ele recusa (saída `1`) enquanto o
+`validate` reportar um erro ou enquanto o `product.md` ainda for o
+template — Vision, Problem e Target users todos sem texto; `--force`
+converte mesmo assim. Após a conversão as specs são a única
 fonte de verdade — o intake nunca é editado para mudar requisitos. Sai
 com `3` quando nenhuma fonte é dada e nenhum intake existe.
 
@@ -680,7 +683,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<âncoras>"` | Define o header `Realizes:` — as âncoras do product.md que a spec entrega (`SC1, SC2`), ou `n/a — <por quê>` quando não há nenhuma a rastrear. |
 | `--bump major\|minor\|patch` | Incrementa o `Version:` da spec. |
 | `--version X.Y.Z` | Define o `Version:` da spec explicitamente. |
-| `--criterion "<n>:<marca>"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. |
+| `--criterion "<n>:<marca>[:<caminho,...>]"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. `[verified]` exige uma prova citada: num critério que não cita nenhuma ele é recusado (saída `2`) — nomeie o teste depois de um segundo dois-pontos, `"2:verified:test/x.test.js"`, e ele acrescenta `— verified by \`test/x.test.js\``. |
 
 Carimba `Last updated:` e regenera `.doctrina/index.json` a partir
 da árvore, ecoando a versão resultante da **spec** (não a do CLI — as

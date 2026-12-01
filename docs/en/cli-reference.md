@@ -425,7 +425,9 @@ derive the capability list and run `spec new` + author EARS per
 capability, record any forced ADRs, run `clarify --all` and `validate`,
 then close the bootstrap with `doctrina intake --converted`. `next`
 branches on that header, so it is written by the CLI rather than by
-hand. After conversion the specs are the only source of truth — the
+hand. It refuses (exit `1`) while `validate` reports an error or while
+`product.md` is still the template — Vision, Problem and Target users all
+unwritten; `--force` converts anyway. After conversion the specs are the only source of truth — the
 intake is never edited to change requirements. Exits `3` when no source
 is given and no intake exists.
 
@@ -664,7 +666,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<anchors>"` | Set the `Realizes:` header — the product.md anchors the spec delivers (`SC1, SC2`), or `n/a — <why>` when there is none to trace to. |
 | `--bump major\|minor\|patch` | Bump the spec `Version:`. |
 | `--version X.Y.Z` | Set the spec `Version:` explicitly. |
-| `--criterion "<n>:<mark>"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. |
+| `--criterion "<n>:<mark>[:<path,...>]"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. `[verified]` needs a cited proof: on a criterion that cites none it is refused (exit `2`) — name the test after a second colon, `"2:verified:test/x.test.js"`, and it appends `— verified by \`test/x.test.js\``. |
 
 Stamps `Last updated:` and regenerates `.doctrina/index.json` from the
 tree, echoing the **spec's** resulting version (not the CLI's — the two

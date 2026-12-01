@@ -5,7 +5,8 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, lineCount, read, relPath, write } from "../lib/fs-ops.js";
 import { readTemplate, locateTemplatesDir, substitute } from "../lib/templates.js";
 import { specHeader, deriveIndex } from "../lib/scan.js";
-import { setHeader, bumpVersion, setCriterionMark } from "../lib/spec-ops.js";
+import { setHeader, bumpVersion, setCriterionMark, citeCriterion } from "../lib/spec-ops.js";
+import { parseAcceptanceCriteria } from "../lib/criteria.js";
 import * as idx from "../lib/index-json.js";
 import { today } from "../lib/dates.js";
 import { flagBool, flagString } from "../lib/args.js";
@@ -207,9 +208,24 @@ function specSet(args, flags) {
     else apply(setHeader(text, "Version", versionExplicit));
   }
   if (criterion !== undefined) {
-    const m = String(criterion).match(/^(\d+)\s*:\s*(.+)$/);
+    const m = String(criterion).match(/^(\d+)\s*:\s*([^:]+?)\s*(?::\s*(.+))?$/);
     if (!m) refused(`--criterion needs "<n>:<mark>" (got "${criterion}")`);
-    else apply(setCriterionMark(text, Number(m[1]), m[2].trim()));
+    else {
+      const n = Number(m[1]);
+      const mark = m[2].replace(/^\[|\]$/g, "").trim().toLowerCase();
+      const paths = (m[3] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+      // [verified] with nothing behind it is the self-certification every
+      // gate here refuses (change 0302): an agent flipped a mark to get a
+      // close through, and coverage then failed it anyway.
+      const row = parseAcceptanceCriteria(text).find((r) => r.n === n);
+      const cited = row ? row.proofPaths.length > 0 || /\bverified by\b/i.test(row.body) : false;
+      if (mark === "verified" && row && !cited && paths.length === 0) {
+        refused(`criterion #${n} cites no proof, and [verified] says a test proves it — name the test: --criterion "${n}:verified:<path to the test>" (it appends "— verified by \`<path>\`")`);
+      } else {
+        apply(setCriterionMark(text, n, m[2].trim()));
+        if (paths.length > 0) apply(citeCriterion(text, n, paths));
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -273,6 +289,10 @@ Options:
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).
-  --criterion "<n>:<mark>"  With \`set\`: set criterion n's [mark]
-                         (e.g. --criterion "2:verified").
+  --criterion "<n>:<mark>[:<path,...>]"
+                         With \`set\`: set criterion n's [mark]
+                         (e.g. --criterion "2:verified"). [verified] needs a
+                         cited proof: name the test after a second colon and
+                         it appends "— verified by \`<path>\`"
+                         (--criterion "2:verified:test/x.test.js").
 `;

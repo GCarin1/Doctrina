@@ -128,8 +128,14 @@ export async function run(_positional, flags) {
     console.log(c.green("created") + ` ${CONFIG_REL}` +
       (seeded.length > 0 ? c.gray(` — seeded from the code inventory: ${seeded.map((s) => s.cwd ? `${s.run} (in ${s.cwd}/)` : s.run).join(", ")}`) : "")
       + (noCode ? c.gray(" — no code here: the gate checks the specs (validate, clarify --all)") : ""));
+    // A seeded test check over no test file fails its first run as "ran no
+    // test" — said now, with the example the remedy needs (change 0302).
+    const testCheck = seeded.find((s) => TEST_NAME.test(s.name) || TEST_RUN.test(s.run));
+    if (testCheck && inv.tests.files === 0) {
+      console.log(c.yellow("note: ") + `the inventory found no test file, so "${testCheck.name}" will fail as "ran no test" until one exists — add a test, or declare what an honest run prints in that check: "expect": {"require_output_matches": "<regex>"}`);
+    }
     console.log(c.gray(seeded.length > 0
-      ? "Confirm each check runs what its name says (add an \"expect\" block where a run could execute nothing), then run `doctrina verify`."
+      ? "Confirm each check runs what its name says (where a run could execute nothing, add to that check e.g. \"expect\": {\"require_output_matches\": \"pass [1-9]\"}), then run `doctrina verify`."
       : noCode ? "Run `doctrina verify`; add a check the day the repository gains code, tests or a docs build."
       : "Edit the `checks` array with your real commands, then run `doctrina verify`."));
     return 0;

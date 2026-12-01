@@ -720,6 +720,12 @@ function changeTick(args, flags) {
     write(filePath, withEol(lines.join("\n"), eolOf(before)), { force: true });
   }
   console.log(c.green("ticked ") + `${picked.length} box${picked.length === 1 ? "" : "es"} in ${byPath.size} file${byPath.size === 1 ? "" : "s"}`);
+  // A Verification box is a claim that something was proven; --all ticked
+  // "Automated checks pass" before verify ran, in silence (change 0302).
+  const claims = picked.filter((n) => boxes[n - 1].file.section);
+  if (claims.length > 0) {
+    console.log(c.yellow("note: ") + `${claims.length} of them ${claims.length === 1 ? "is a Verification claim" : "are Verification claims"} — each says something was proven: run what ${claims.length === 1 ? "it names" : "they name"} (\`doctrina verify\`, \`doctrina coverage\`) if you have not; \`doctrina close ${id}\` runs them again before it archives`);
+  }
   return 0;
 }
 

@@ -38,6 +38,16 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   cites a call the delta now writes with other arguments — `total(itens)`
   left in a requirement beside an appended `total(itens, percentual)`; the
   close used to pass with the spec saying something false.
+- First contact says more and lets less through: `intake --from-code`
+  names `src/` instead of "0 candidate areas" when no conventional root
+  holds code; `verify --init` warns when it seeds a test check over no test
+  file, with the `expect` block that declares an honest run; `intake
+  --converted` refuses while `product.md` is still the template; `spec set
+  --criterion <n>:verified` refuses a criterion that cites no proof, and
+  `<n>:verified:<path>` cites the test for you; `change tick` says the
+  Verification boxes it ticked are claims the close checks again; and a
+  hand-written launcher (`exec node /path/src/index.js`) is no longer
+  reported by `doctor` as another install of unknown version.
 
 ## [0.22.6] — 2026-12-01
 
