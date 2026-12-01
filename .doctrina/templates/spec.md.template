@@ -110,7 +110,9 @@ Each criterion is also a claim that must be proven. Until a test or check
 proves it, write it [unverified] with NO citation — that is the honest
 state, and `doctrina coverage` reports it as debt. Once the proof exists,
 add " — verified by `<the test file>`" and mark it [verified]; when reading
-a file is the proof, [inspected]. Never cite a placeholder ("a definir",
+a file is the proof, [inspected]; when a person's QA run is the proof,
+[manual] citing a manual check of verify.json (`verify:<check>`), counted
+once it is signed off (`doctrina verify --signoff "<check>=<note>"`). Never cite a placeholder ("a definir",
 "pendente", a path that does not exist): it looks like coverage and proves nothing.
 -->
 

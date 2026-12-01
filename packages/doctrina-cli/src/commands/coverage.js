@@ -113,6 +113,7 @@ export async function run(_positional, flags) {
   let totalUnguarded = 0;
   let totalDeferred = 0;
   let totalInspected = 0;
+  let totalManual = 0;
   for (const rep of reports) {
     totalCriteria += rep.rows.length;
     totalCovered += rep.rows.filter((r) => r.kind === "covered").length;
@@ -121,6 +122,7 @@ export async function run(_positional, flags) {
     totalUnguarded += rep.rows.filter((r) => r.kind === "unguarded").length;
     totalDeferred += rep.rows.filter((r) => r.kind === "deferred").length;
     totalInspected += rep.rows.filter((r) => r.kind === "covered" && r.inspected).length;
+    totalManual += rep.rows.filter((r) => r.kind === "manual").length;
   }
   // null, not 100: a ratio over nothing is not a perfect score (change 0057).
   const jsonPct = totalCriteria === 0 ? null : Math.round((totalCovered / totalCriteria) * 100);
@@ -131,7 +133,7 @@ export async function run(_positional, flags) {
   if (json) {
     emitJson("coverage", {
       specs: reports.map((rep) => ({ capability: rep.cap, deferred: rep.deferred, criteria: rep.rows })),
-      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, inspected: totalInspected, pct: jsonPct },
+      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, inspected: totalInspected, manualUnsigned: totalManual, pct: jsonPct },
     });
     return jsonClean ? 0 : strict ? 1 : 0;
   }
@@ -150,6 +152,8 @@ export async function run(_positional, flags) {
 
     const notes = [];
     if (inspectedN > 0) notes.push(c.gray(`${inspectedN} inspected`));
+    const signedN = rep.rows.filter((r) => r.kind === "covered" && r.manual).length;
+    if (signedN > 0) notes.push(c.gray(`${signedN} signed off`));
     if (conditional > 0) notes.push(c.yellow(`${conditional} conditional`));
     if (unguarded > 0) notes.push(c.yellow(`${unguarded} unguarded`));
     if (dangling > 0) notes.push(c.yellow(`${dangling} dangling`));
@@ -171,6 +175,8 @@ export async function run(_positional, flags) {
       }
       if (r.kind === "deferred") {
         console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: planned — <why>" (visible, not gated)`);
+      } else if (r.kind === "manual") {
+        console.log(`    ${c.yellow("!")} #${r.n}  manual QA proof ${r.reason}`);
       } else if (r.kind === "bare") {
         if (r.placeholder) console.log(`    ${c.red("✗")} #${r.n}  "${r.placeholder}" is a placeholder, not a proof — mark it [unverified] with no "verified by" until a test or check proves it`);
         else console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the file/test that proves it in backticks`);
@@ -197,6 +203,7 @@ export async function run(_positional, flags) {
   if (totalUnguarded > 0) extras.push(`${totalUnguarded} unguarded`);
   if (totalDangling > 0) extras.push(`${totalDangling} dangling`);
   if (totalDeferred > 0) extras.push(`${totalDeferred} deferred (not gated)`);
+  if (totalManual > 0) extras.push(`${totalManual} manual awaiting sign-off`);
   const extraSummary = extras.length > 0 ? `, ${extras.join(", ")}` : "";
   if (clean) {
     console.log(c.green("ok") + " " + summary + extraSummary);

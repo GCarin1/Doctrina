@@ -31,6 +31,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `TBD`, `TODO`, `pendente`) is named by `coverage` and `validate`, with the
   remedy: mark it `[unverified]` with no "verified by". It used to read as
   "no evidence linked — cite the file", and looked like coverage.
+- A `[manual]` criterion mark for proof by a person's QA run: it cites a
+  manual check of `verify.json` (`verify:<check>`) and counts as covered
+  once that check is signed off; until then `coverage` names it with the
+  sign-off command.
 
 ### Fixed
 

@@ -5,6 +5,7 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "./fs-ops.js";
 import { specHeader } from "./scan.js";
 import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
+import { loadSignoffs, signoffState } from "./signoff.js";
 
 // The coverage MODEL: how a spec's acceptance criteria are classified, what
 // the tree's coverage adds up to, and the implementation state that
@@ -248,6 +249,51 @@ function verifyChecksOf(projectRoot) {
   return map;
 }
 
+/** The manual checks verify.json declares, by name. */
+function manualChecksOf(projectRoot) {
+  /** @type {Map<string, any>} */
+  const map = new Map();
+  const configPath = path.join(projectRoot, ".doctrina", "verify.json");
+  if (!isFile(configPath)) return map;
+  try {
+    const config = JSON.parse(read(configPath));
+    for (const ch of Array.isArray(config?.checks) ? config.checks : []) {
+      if (ch?.name && ch.type === "manual") map.set(ch.name, ch);
+    }
+  } catch { /* an unreadable verify.json names no check */ }
+  return map;
+}
+
+/**
+ * A [manual] criterion: covered once every manual check it names carries a
+ * sign-off; otherwise a named gap with the command that closes it.
+ * @param {string} criterion
+ * @param {number} n
+ * @param {string} projectRoot
+ */
+function classifyManual(criterion, n, projectRoot) {
+  const manual = manualChecksOf(projectRoot);
+  const named = citedVerifyChecks(criterion);
+  const declared = named.filter((x) => manual.has(x));
+  if (declared.length === 0) {
+    return {
+      kind: "manual", n, signed: false,
+      reason: named.length > 0
+        ? `${named.map((x) => `verify:${x}`).join(", ")} is not a manual check in .doctrina/verify.json — declare it ({"name": "${named[0]}", "type": "manual", "rubric": "…"})`
+        : "cites no manual check — declare one in .doctrina/verify.json ({\"name\": \"qa\", \"type\": \"manual\", \"rubric\": \"…\"}) and cite `verify:qa`",
+    };
+  }
+  const signoffs = loadSignoffs(projectRoot);
+  const unsigned = declared.filter((x) => {
+    const st = signoffState(projectRoot, manual.get(x), signoffs[x]).state;
+    return st === "pending" || st === "expired";
+  });
+  if (unsigned.length > 0) {
+    return { kind: "manual", n, signed: false, reason: `not signed off since the QA run — \`doctrina verify --signoff "${unsigned[0]}=<what the QA run covered>"\` once it passes` };
+  }
+  return { kind: "covered", n, evidence: [], unverified: false, missing: [], manual: true };
+}
+
 function guardedVerifyChecks(projectRoot) {
   const configPath = path.join(projectRoot, ".doctrina", "verify.json");
   if (!isFile(configPath)) return null;
@@ -329,6 +375,10 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
   if (ORCHESTRATION_MARKER.test(marker)) {
     return classifyOrchestration(criterion, n, projectRoot);
   }
+
+  // A manual QA proof (change 0279): judged by a person, recorded as the
+  // sign-off of a manual verify check — never a file that exists.
+  if (/^manual\b/.test(marker)) return classifyManual(criterion, n, projectRoot);
 
   const cited = extractBacktickPaths(criterion);
   const checks = verifyChecksOf(projectRoot);

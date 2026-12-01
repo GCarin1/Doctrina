@@ -673,7 +673,7 @@ papercut). With no edit flag it exits 2.
 The two headers and the criterion mark have a **domain**, enforced at
 every door: `Status` is `draft | active | deprecated`, `Implementation`
 is the four-rung ladder above, and a criterion mark is `[verified]`,
-`[unverified]`, `[orchestration]`, `[property]` or `[inspected]`. `spec set`, a delta's `ops` block
+`[unverified]`, `[orchestration]`, `[property]`, `[inspected]` or `[manual]`. `spec set`, a delta's `ops` block
 and `validate` read the same list, so `--status bogus` is refused with
 the spec untouched, and a value typed by hand outside the list is a
 `validate` error rather than a state `prime` reports. `[verified]` (and
@@ -687,7 +687,11 @@ word stays legal (`planned — deferred, see ADR 0007`): only the word is
 checked. A placeholder where the proof goes — "verified by `a definir`",
 `TBD`, `TODO`, `pendente`, `—` — proves nothing: `coverage` and `validate`
 name it and say to mark the criterion `[unverified]` with no "verified by"
-until a test or check proves it.
+until a test or check proves it. When a person's QA run is the proof, mark
+the criterion `[manual]` and cite a manual check of `verify.json`
+(`verify:qa`, declared `{"name": "qa", "type": "manual", "rubric": "…"}`):
+it counts as covered once `doctrina verify --signoff "qa=<note>"` records
+the run, and until then `coverage` names it as awaiting sign-off.
 
 ## `doctrina change new <id> "<title>"`
 

@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.59.0",
+        "version": "1.60.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -4817,6 +4817,20 @@
           }
         ],
         "lane": "product (confident; signals: add, spec, definir)"
+      },
+      {
+        "id": "0279-a-manual-qa-proof-has-its-own-mark",
+        "title": "A manual QA proof has its own mark",
+        "path": ".doctrina/changes/archive/2026-12-01-0279-a-manual-qa-proof-has-its-own-mark",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
       }
     ],
     "skills": [

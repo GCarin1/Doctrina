@@ -288,3 +288,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0275-a-placeholder-cited-as-proof-is-named-as-one — A placeholder cited as proof is named as one (specs: gates MODIFIED)
 - 2026-12-01 — 0277-a-repository-with-no-code-closes-a-change — A repository with no code closes a change (specs: gates MODIFIED)
 - 2026-12-01 — 0278-the-spec-template-cites-no-placeholder-proof — The spec template cites no placeholder as proof (specs: authoring MODIFIED)
+- 2026-12-01 — 0279-a-manual-qa-proof-has-its-own-mark — A manual QA proof has its own mark (specs: gates MODIFIED)

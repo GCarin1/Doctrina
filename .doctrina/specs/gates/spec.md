@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.59.0
+**Version:** 1.60.0
 
 ## Purpose
 
@@ -214,6 +214,7 @@ codes, zero-deps, no-network).
 - When `doctrina coverage --properties` runs, the system shall list, per capability, the requirements whose wording claims something of all inputs — round-trip, idempotence, bound, uniqueness, order or a plain invariant, in English and Portuguese — each with the property it suggests, together with the number of criteria already marked `[property]` and the property library the project's manifests point at, and exit 0.
 - When `doctrina change delta` appends a requirement that reads as an invariant and the same call claims no property, the system shall print one note per such requirement naming its shape, and the `--property` command once.
 - When verify --init runs in a repository that holds no code, the system shall declare a gate over the specs (validate and clarify --all), and when the proposal's Automated checks box waits on no declared gate, the archive blocker shall name how to declare one.
+- When an acceptance criterion is marked [manual], the system shall count it covered only once every manual verify check it cites carries a current sign-off, and shall otherwise name it with the declaration or sign-off command that closes it.
 
 ### State-driven
 
@@ -378,6 +379,7 @@ The gate surface is spec-compliant when:
 103. [verified] A [verified] criterion citing only `AGENTS.md` fails `coverage --strict` as verified by no test; `[inspected]` on the same citation is covered and reported apart, in the JSON summary too; a test, a script a verify check runs and `verify:<check>` each prove a [verified] criterion; `inspected` is a mark `spec set` writes — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 104. [verified] A placeholder after "verified by", in Portuguese or English, backticked or not, is recognised and a real proof is not; coverage and validate name it with the [unverified] remedy and the capability's spec set command, one warning per criterion, and the honest [unverified] state draws none — verified by `packages/doctrina-cli/test/prova-provisoria-e-nomeada.test.js`.
 105. [verified] verify --init in a repository with no code seeds the specs and clarity checks and they pass, while code with no known build keeps the fail-closed example; the archive blocker on the Automated checks box names verify --init until a gate is declared — verified by `packages/doctrina-cli/test/repositorio-sem-codigo-fecha.test.js`.
+106. [verified] A [manual] criterion citing no manual check names how to declare one; citing an unsigned manual check it fails coverage --strict naming the sign-off command; signed off it is covered and counted apart; spec set writes the mark — verified by `packages/doctrina-cli/test/prova-manual-de-qa.test.js`.
 
 ## Out of scope for this spec
 

@@ -689,7 +689,7 @@ de campo). Sem nenhuma flag de edição, sai com código 2.
 Os dois cabeçalhos e a marca do critério têm um **domínio**, imposto em
 toda porta: `Status` é `draft | active | deprecated`, `Implementation` é
 a escada de quatro degraus acima, e a marca de um critério é
-`[verified]`, `[unverified]`, `[orchestration]`, `[property]` ou `[inspected]`. O `spec set`, o bloco
+`[verified]`, `[unverified]`, `[orchestration]`, `[property]`, `[inspected]` ou `[manual]`. O `spec set`, o bloco
 `ops` de um delta e o `validate` leem a mesma lista, então `--status
 bogus` é recusado com a spec intocada, e um valor digitado à mão fora da
 lista é um erro do `validate`, não um estado que o `prime` reporta.
@@ -705,6 +705,11 @@ nota depois da palavra continua válida (`planned — adiado, ver ADR
 "verified by `a definir`", `TBD`, `TODO`, `pendente`, `—` — não prova
 nada: o `coverage` e o `validate` o apontam e dizem para marcar o critério
 `[unverified]`, sem "verified by", até um teste ou verificação provar.
+Quando a prova é uma rodada de QA feita por uma pessoa, marque o critério
+`[manual]` e cite uma checagem manual do `verify.json` (`verify:qa`,
+declarada `{"name": "qa", "type": "manual", "rubric": "…"}`): ele conta
+como coberto depois que `doctrina verify --signoff "qa=<nota>"` registra a
+rodada, e até lá o `coverage` o aponta como aguardando sign-off.
 
 ## `doctrina change new <id> "<title>"`
 
