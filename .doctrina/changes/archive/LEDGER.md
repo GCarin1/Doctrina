@@ -312,3 +312,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0300-next-sees-the-coverage-a-close-meets — next sees the coverage a close meets (specs: cli MODIFIED)
 - 2026-12-01 — 0301-stale-call-signature-advice — stale call signature advice (specs: authoring MODIFIED)
 - 2026-12-01 — 0302-first-contact-messages — first-contact messages (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-01 — 0303-work-playbook-in-short — work playbook in short (specs: authoring MODIFIED)

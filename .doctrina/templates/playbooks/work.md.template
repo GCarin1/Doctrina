@@ -6,6 +6,11 @@ Prompt: "{{PROMPT}}"
 {{CAPABILITY_BLOCK}}
 {{DIFF_MATCHES}}
 
+[[b]]In short:[[/b]] read the context · write the delta with [[c]]doctrina change delta[[/c]] ·
+replace the placeholder tasks and the proposal's What · implement, ticking
+each task · [[c]]doctrina close {{CHANGE_ID}}[[/c]] — the close applies the delta, so
+no task says "apply". The steps below say how.
+
 Execute in order, in a single linear pass:
 
 1. Read the context pack and confirm (or correct) the capability:
@@ -19,6 +24,12 @@ Execute in order, in a single linear pass:
 [[g]]   on an active spec with no Realizes; `doctrina trace` reports the link.[[/g]]
 
 {{STEP3_INTRO}}
+   Easiest: let the CLI write the op lines and dry-run them against the spec:
+       [[c]]doctrina change delta {{CHANGE_ID}} <capability> --requirement "event: ..." \[[/c]]
+[[c]]         --criterion "[verified] ... — verified by `...`" --bump minor[[/c]]
+[[g]]   (--replace-requirement "<section> <n>: <text>" and --replace-criterion[[/g]]
+[[g]]   "<n>: <text>" rewrite in place; `change delta --help` lists them all.)[[/g]]
+[[g]]   By hand, a delta reads:[[/g]]
 [[g]]       # Spec Delta — capability: <capability>[[/g]]
 [[g]]       **Operation:** ADDED | MODIFIED | REMOVED[[/g]]
 [[g]]       **Target spec on apply:** `.doctrina/specs/<capability>/spec.md`[[/g]]
@@ -40,9 +51,6 @@ Execute in order, in a single linear pass:
 [[g]]   append-* ops number/position at APPLY time, so concurrent changes[[/g]]
 [[g]]   appending to the same spec never collide. Only free-prose rewrites[[/g]]
 [[g]]   (Purpose, Maturity, ...) stay a by-hand merge.[[/g]]
-[[g]]   Or let the CLI write the lines and dry-run them against the spec:[[/g]]
-[[g]]       doctrina change delta {{CHANGE_ID}} <capability> --requirement "event: ..." \[[/g]]
-[[g]]         --criterion "[verified] ... — verified by `...`" --bump minor[[/g]]
 {{FROM_DIFF_DELTA_NOTE}}
 
 4. Replace the placeholder tasks in .doctrina/changes/{{CHANGE_ID}}/tasks.md
@@ -50,6 +58,8 @@ Execute in order, in a single linear pass:
    and record the change's What/Scope in its proposal.md. Do this BEFORE
    implementing — `change check` and close refuse a change whose scaffold
    placeholders were never replaced, and `change tick` will not tick them.
+   No task for applying the delta: the close applies it (an earlier
+   [[c]]doctrina change apply[[/c]] is fine too — the close skips what is applied).
 
 5. Implement task by task, checking each box as it lands. Advance the
    spec's Implementation: planned → partial → implemented as code lands.

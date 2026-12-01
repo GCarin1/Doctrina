@@ -538,6 +538,14 @@ o playbook fecha com `doctrina close <id>` (o fechamento atestado em uma
 passada) depois de um checkpoint explícito de ADR — "esta change decide
 algo estrutural? registre antes de fechar."
 
+Os passos abrem com um resumo de cinco linhas, **In short** — ler o
+contexto, escrever o delta com `change delta`, trocar as tasks
+placeholder e o What da proposal, implementar, `close` — para o agente que
+precisa da forma antes do detalhe. O passo 3 oferece `doctrina change
+delta` (ele escreve as linhas de op e as testa em seco) antes do formato
+de delta escrito à mão, e o passo 4 diz que nenhuma task aplica o delta:
+o close aplica, e um `change apply` antes também serve.
+
 O change também ganha um **delta esqueletizado** em
 `specs/<cap>/delta.md` com o header `**Operation:**` pré-preenchido
 (`MODIFIED` quando a spec existe, `ADDED` quando não) — o delta era

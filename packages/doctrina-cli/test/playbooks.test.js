@@ -76,6 +76,12 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // added — so the steps after them renumber. The bootstrap golden was
 // re-captured with the test's own invocation; the lines around the two new
 // steps are the original.
+//
+// And change 0303 put a five-line "In short" summary above the work
+// playbook's steps, moved `change delta` ahead of the hand-written delta in
+// step 3, said in step 4 that no task applies the delta, and gave the
+// bootstrap playbook the line a specs-only repository needs. The goldens
+// were re-captured with the test's own invocations.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.resolve(here, "..", "src", "index.js");
 // The recorded expectation, with its line terminators normalised.

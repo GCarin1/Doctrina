@@ -48,6 +48,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Verification boxes it ticked are claims the close checks again; and a
   hand-written launcher (`exec node /path/src/index.js`) is no longer
   reported by `doctor` as another install of unknown version.
+- The work playbook opens with a five-line summary, offers `change delta`
+  before the hand-written delta format, and says the close applies the
+  delta (no task for it). The bootstrap playbook tells a repository that
+  holds specs but not code to declare `Implementation: planned — <where the
+  code lives>`; the absorb playbook says the baseline's gaps are carried.
 
 ## [0.22.6] — 2026-12-01
 

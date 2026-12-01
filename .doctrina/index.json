@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.47.0",
+        "version": "0.48.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5152,6 +5152,20 @@
           }
         ],
         "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0303-work-playbook-in-short",
+        "title": "work playbook in short",
+        "path": ".doctrina/changes/archive/2026-12-01-0303-work-playbook-in-short",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declare, change)"
       }
     ],
     "skills": [

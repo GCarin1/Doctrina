@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.47.0
+**Version:** 0.48.0
 
 ## Purpose
 
@@ -282,6 +282,7 @@ keep the checks and the read path.
 - When a delta writes a call (a code span shaped `name(…)`) that a line of the spec — prose, or a requirement or criterion the delta does not touch — cites by the same name with other arguments, `change delta`, `change check` and `apply` shall name that line and the call the delta writes, as advice that never refuses.
 - When `intake --from-code` finds no conventional root, the system shall name the top-level folders holding code in its summary line instead of counting zero candidate areas.
 - When `change tick` ticks a box of the proposal's Verification section, the system shall say that each is a claim that something was proven and that the close runs the checks again.
+- When `doctrina work` prints its playbook, the system shall open it with a short summary of the steps — read the context, write the delta with `change delta`, replace the placeholder tasks and the What, implement, close — say that the close applies the delta, and offer `change delta` before the hand-written delta format.
 
 ### Unwanted-behavior (must-not)
 
@@ -389,6 +390,7 @@ The authoring commands are v0 spec-compliant when:
 64. [verified] change delta removes the RANKED GUESS comment; a close that stops at coverage after the apply says the delta is applied and close resumes; the stale advice says to edit the spec line — verified by `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`.
 65. [verified] An appended requirement citing `total(itens, percentual = 0)` makes change delta name the untouched line still citing `total(itens)` — verified by `packages/doctrina-cli/test/delta-avisa-assinatura-desatualizada.test.js`
 66. [verified] The intake names src/, a template product.md refuses the conversion, an uncited [verified] is refused and a given path is cited, and change tick names the Verification claims it ticked — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
+67. [verified] The work playbook opens with its In short summary and names change delta first, and the bootstrap playbook tells a specs-only repository to declare Implementation planned — verified by `packages/doctrina-cli/test/playbooks.test.js`
 
 ## Out of scope for this spec
 

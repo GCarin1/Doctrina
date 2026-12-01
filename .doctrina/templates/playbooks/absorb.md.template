@@ -41,6 +41,9 @@ to do. Execute in order, in a single linear pass:
 5. Acceptance criteria cite the tests that already exist. Mark one
    [[c]][verified][[/c]] only when a cited test really proves it; everything else
    stays [[c]][unverified][[/c]] — an honest gap is the point of the absorb.
+   [[c]]doctrina spec set <cap> --implementation auto[[/c]] then writes the state
+   those proofs support. A later change's close asks proof only for the
+   criteria it writes; the baseline's gaps show as carried (ADR 0034).
 
 6. Declare the build gate — [[c]]doctrina verify --init[[/c]] writes the commands
    the inventory found; confirm each runs what its name says — and own the

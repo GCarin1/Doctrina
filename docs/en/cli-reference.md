@@ -525,6 +525,14 @@ playbook closes with `doctrina close <id>` (the attested one-pass close)
 after an explicit ADR checkpoint — "does this change decide something
 structural? record it before closing."
 
+The steps open with a five-line **In short** summary — read the context,
+write the delta with `change delta`, replace the placeholder tasks and the
+proposal's What, implement, `close` — for an agent that needs the shape
+before the detail. Step 3 offers `doctrina change delta` (it writes the op
+lines and dry-runs them) before the hand-written delta format, and step 4
+says no task applies the delta: the close applies it, and an earlier
+`change apply` is fine too.
+
 The change also gets a **scaffolded delta** at `specs/<cap>/delta.md`
 with the `**Operation:**` header prefilled (`MODIFIED` when the spec
 exists, `ADDED` when it does not) — the delta was historically the only
