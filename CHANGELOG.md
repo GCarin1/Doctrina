@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.7] — 2026-12-01
+
 ### Changed
 
 - `close` gates the acceptance criteria its change writes (ADR 0034). An

@@ -34,6 +34,14 @@ Starting points, to confirm or refute in the workspace dogfood round:
 - `delivery new` / the workspace does not lay `.doctrina/` in a delivery.
 - The workspace does not register the documents its deliveries produce.
 
+### What the dogfood rounds answered (rounds 2–4)
+
+- (a) Entry point: partly. The workspace AGENTS.md lists the projects with state, role and dependencies; `prime`, `next` and `delivery status` read the workspace; `change card` gives each executor a self-contained order. Missing: one place that says, per repository, its state AND what its executor does next — `delivery status` prints the command that reads the card, not the card (round 4, both models: "orchestrator sees no card"; a `delivery status --cards` or `delivery card <id>` was asked for).
+- (b) `.doctrina/` per repository: yes, as a link into `projects/<name>/.doctrina` (shadow mode), hidden from the repository's git; versioned by the workspace.
+- (c) Documents registered and visible: yes, under `projects/*/.doctrina/` and `deliveries/`; no command lists the specs, changes and decisions of every project in one view (counts only).
+- Also seen: a `work --delivery` prints the full ~70-line playbook a second time after `delivery new` (a short one would do); the `delivery close` uncommitted note does not name the paths; the executor card says "do not edit .doctrina/" while the criterion it implements is flipped to [verified] by someone — who, when, is not said.
+- Outside the workspace, kept for the same minor: fill spec and product sections by flag (`spec new --purpose/--requirement`), asked by two runs that rewrote scaffolds with scripts.
+
 ## Scope boundaries
 
 - Nothing is changed by this proposal until it is unparked.
