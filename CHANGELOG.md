@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.9] — 2026-12-02
+
 ### Changed
 
 - `doctrina close` ticks the Verification boxes its own gates prove (ADR

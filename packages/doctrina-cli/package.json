@@ -1,6 +1,6 @@
 {
   "name": "doctrina-cli",
-  "version": "0.22.8",
+  "version": "0.22.9",
   "description": "Doctrina CLI — spec-driven, AGENTS.md-native framework for multi-agent AI development.",
   "license": "MIT",
   "keywords": [
