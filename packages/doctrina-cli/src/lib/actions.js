@@ -228,7 +228,7 @@ export function computeActions(projectRoot, gates = {}) {
         // teaching `change archive`, the one path past every one of them.
         // What the archive will refuse, named here (change 0281): the
         // close found it only at its last step.
-        const blocked = safely(() => checkTransition(projectRoot, path.join(changesDir, id), "archive").blockers) ?? [];
+        const blocked = safely(() => checkTransition(projectRoot, path.join(changesDir, id), "archive", { closeAttests: true }).blockers) ?? [];
         // And what its coverage step refuses (change 0300): `next` sent an
         // agent to a close that stopped at coverage, then sent it again.
         const gaps = safely(() => closeCoverageGaps(projectRoot, path.join(changesDir, id))) ?? [];

@@ -9,7 +9,7 @@ import * as idx from "../lib/index-json.js";
 import { archivedChangeEntry, deriveIndex, listHeader } from "../lib/scan.js";
 import { extractOps, applyOps } from "../lib/spec-ops.js";
 import { printAdrCheckpoint } from "../lib/adr-guard.js";
-import { GATES, TRANSITIONS, checkTransition, recordForcedGap } from "../lib/gates.js";
+import { GATES, TRANSITIONS, attestingGate, checkTransition, recordForcedGap } from "../lib/gates.js";
 import { today } from "../lib/dates.js";
 import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
@@ -506,7 +506,12 @@ async function changeCheck(id, { verbose = false } = {}) {
   console.log(c.gray("──── 3/3 archive gate"));
   // Preview through the SAME map the transitions enforce, so `check` can
   // never disagree with what `apply` / `archive` will actually do (C6).
-  const archiveGate = checkTransition(projectRoot, changeDir, "archive");
+  const archiveGate = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  // The boxes the close ticks when its gates pass (change 0307).
+  const attested = isFile(path.join(changeDir, "proposal.md"))
+    ? parseChecklist(read(path.join(changeDir, "proposal.md")), { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text))
+    : [];
+  for (const b of attested) console.log(c.gray("· ") + `"${b.text.slice(0, 50)}${b.text.length > 50 ? "…" : ""}" — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`);
   if (archiveGate.ok) {
     console.log(c.green("✓ ") + `archive gate clear (${archiveGate.gates.join(" + ")})`);
   } else {
@@ -653,6 +658,12 @@ function changeTick(args, flags) {
   const all = flagBool(flags, "all", false);
   const rawOrdinals = args.slice(1);
   const isPlaceholder = (box) => box.placeholder;
+  const forClose = (/** @type {any} */ b) => !b.checked && b.file.section && attestingGate(projectRoot, b.text);
+  if (!all && rawOrdinals.length === 0 && open.every(forClose)) {
+    const ns = open.map((b) => boxes.indexOf(b) + 1);
+    console.log(c.green("ok") + ` no unchecked boxes left for you — box${ns.length === 1 ? "" : "es"} ${ns.join(", ")} ${ns.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${ns.length === 1 ? "it" : "each"} when its gate passes`);
+    return 0;
+  }
   if (!all && rawOrdinals.length === 0) {
     console.log(c.bold(`Boxes in ${id}`) + c.gray(` (${open.length} of ${boxes.length} unchecked; numbers are stable — a ticked box keeps its number):`));
     console.log("");
@@ -662,7 +673,8 @@ function changeTick(args, flags) {
         ? c.yellow("(scaffold placeholder — write the real task, or delete the line)")
         : b.text;
       const state = b.checked ? c.green("[x]") : "[ ]";
-      const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}`;
+      const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}` +
+        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "");
       console.log(b.checked ? c.gray(line) : line);
     }
     console.log("");
@@ -672,8 +684,15 @@ function changeTick(args, flags) {
   }
 
   let picked;
+  /** @type {number[]} */
+  let leftToClose = [];
   if (all) {
     picked = open.map((b) => boxes.indexOf(b) + 1);
+    // The boxes the close proves are left for it (change 0307, ADR 0035):
+    // --all ticked "Automated checks pass" before verify ever ran. Named by
+    // number they still tick — the person says the proof exists.
+    leftToClose = picked.filter((n) => boxes[n - 1].file.section && attestingGate(projectRoot, boxes[n - 1].text));
+    picked = picked.filter((n) => !leftToClose.includes(n));
   } else {
     picked = [];
     for (const raw of rawOrdinals) {
@@ -690,8 +709,13 @@ function changeTick(args, flags) {
   const already = picked.filter((n) => boxes[n - 1].checked);
   for (const n of already) console.log(c.gray(`note:  box ${n} is already ticked — left as is`));
   picked = picked.filter((n) => !boxes[n - 1].checked);
+  const leftNote = () => {
+    if (leftToClose.length === 0) return;
+    console.log(c.gray("note: ") + `box${leftToClose.length === 1 ? "" : "es"} ${leftToClose.join(", ")} ${leftToClose.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${leftToClose.length === 1 ? "it" : "each"} when ${[...new Set(leftToClose.map((n) => attestingGate(projectRoot, boxes[n - 1].text)))].join(" and ")} pass${leftToClose.length === 1 ? "es" : ""}`);
+  };
   if (picked.length === 0) {
     console.log(c.green("ok") + " nothing to tick");
+    leftNote();
     return 0;
   }
   // Ticking an empty scaffold placeholder is a meaningless claim — it is how
@@ -722,6 +746,7 @@ function changeTick(args, flags) {
   console.log(c.green("ticked ") + `${picked.length} box${picked.length === 1 ? "" : "es"} in ${byPath.size} file${byPath.size === 1 ? "" : "s"}`);
   // A Verification box is a claim that something was proven; --all ticked
   // "Automated checks pass" before verify ran, in silence (change 0302).
+  leftNote();
   const claims = picked.filter((n) => boxes[n - 1].file.section);
   if (claims.length > 0) {
     console.log(c.yellow("note: ") + `${claims.length} of them ${claims.length === 1 ? "is a Verification claim" : "are Verification claims"} — each says something was proven: run what ${claims.length === 1 ? "it names" : "they name"} (\`doctrina verify\`, \`doctrina coverage\`) if you have not; \`doctrina close ${id}\` runs them again before it archives`);

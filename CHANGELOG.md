@@ -17,6 +17,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `doctrina close` ticks the Verification boxes its own gates prove (ADR
+  0035): "Automated checks pass" when its verify step passes (while a gate
+  is declared) and the criteria box when its coverage step passes. `change
+  tick --all` leaves those two for the close instead of claiming a proof
+  before it ran; the preflight, `change check` and `next` no longer count
+  them as blockers. `change archive` by hand still asks for every box.
+
 ## [0.22.8] — 2026-12-01
 
 ### Fixed

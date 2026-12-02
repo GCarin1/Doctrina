@@ -27,7 +27,9 @@ test("next and handoff name the Verification boxes the archive will refuse", () 
     writeFileSync(proposal, readFileSync(proposal, "utf8").replace(/^- \*\*Status:\*\* .*$/m, "- **Status:** applied"));
 
     const next = run(["next"]).stdout;
-    assert.match(next, new RegExp(`doctrina close ${id} — applied but not archived — the archive refuses it: .*2 unmet verification items`), next);
+    assert.match(next, new RegExp(`doctrina close ${id} — applied but not archived — the archive refuses it: .*1 unmet verification item`), next);
+    // The criteria box is the close's to tick when coverage passes (change
+    // 0307); "Automated checks pass" is not, while no gate is declared.
     assert.match(next, /needs a declared gate: `doctrina verify --init`/);
     const handoff = run(["handoff"]).stdout;
     assert.match(handoff, /- proposal verification: 2 unchecked — the archive refuses the change until each is proven and ticked/);

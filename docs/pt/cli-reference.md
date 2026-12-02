@@ -930,6 +930,15 @@ recusado — escreva a task real (ou delete a linha) primeiro. `analyze`
 e `close` falham duro com placeholders restantes, então um change oco
 não fecha.
 
+Duas caixas de Verification são do close (ADR 0035): "Automated checks
+pass", que o `doctrina close` marca quando o passo de verify dele passa
+(só enquanto o `.doctrina/verify.json` declara um gate), e "Each criterion
+this change writes cites the proof", marcada quando o passo de coverage
+passa. O `--all` as deixa desmarcadas e diz isso, a listagem as indica, e
+o `change check` e o `next` não as contam como bloqueio. Pelo número elas
+ainda são marcadas. O `change archive` à mão não roda gate nenhum, então
+exige todas as caixas.
+
 Toda superfície conta as mesmas caixas. O `prime`, o `status --view
 report`, o `handoff` e o `next` reportam um número de progresso por change, com os
 placeholders incluídos: uma task não escrita é uma task que ninguém

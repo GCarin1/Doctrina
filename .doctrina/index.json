@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.22.8",
-  "last_updated": "2026-12-01",
+  "last_updated": "2026-12-02",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.49.0",
+        "version": "0.50.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.67.0",
+        "version": "1.68.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -679,6 +679,14 @@
         "status": "accepted",
         "date": "2026-12-01",
         "summary": "Within a touched capability, `doctrina close` gates the criteria its"
+      },
+      {
+        "id": "0035",
+        "path": ".doctrina/decisions/0035-the-close-ticks-the-verification-boxes-its-own-gates-prove.md",
+        "title": "The close ticks the Verification boxes its own gates prove",
+        "status": "accepted",
+        "date": "2026-12-01",
+        "summary": "The close ticks the Verification boxes its own gates prove."
       }
     ],
     "changes": [
@@ -5206,6 +5214,24 @@
         "applied": "2026-12-01",
         "specs_affected": [],
         "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0307-close-attests-the-boxes-it-proves",
+        "title": "close attests the boxes it proves",
+        "path": ".doctrina/changes/archive/2026-12-02-0307-close-attests-the-boxes-it-proves",
+        "status": "applied",
+        "applied": "2026-12-02",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
       }
     ],
     "skills": [
