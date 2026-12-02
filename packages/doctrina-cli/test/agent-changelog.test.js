@@ -42,6 +42,8 @@ function archive(dir, { id, date, title, body }) {
 
 function project() {
   const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-aclog-"));
+  // Doctrina's own repository: its command names are its surface (ADR 0036).
+  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "doctrina-cli" }));
   assert.equal(runCli(["init", "--non-interactive", "--project-name", "Acme"], dir).status, 0);
   return dir;
 }

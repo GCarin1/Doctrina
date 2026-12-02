@@ -317,3 +317,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-01 — 0305-workspace-table-follows-conversion — workspace table follows conversion (specs: authoring MODIFIED, gates MODIFIED, workspace MODIFIED)
 - 2026-12-01 — 0306-release-0-22-8 — release 0.22.8
 - 2026-12-02 — 0307-close-attests-the-boxes-it-proves — close attests the boxes it proves (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-02 — 0308-doctrina-commands-are-doctrinas-surface — doctrina commands are doctrina's surface (specs: gates MODIFIED)

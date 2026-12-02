@@ -2525,6 +2525,13 @@ own command references are not mistaken for authored intent), and
 whether docs moved is read from git — the working tree plus this
 branch's commits against the default branch.
 
+Doctrina's own command names (`doctrina verify`, `doctrina close`, …) are
+a surface only in Doctrina's own repository (ADR 0036). In a project that
+uses Doctrina they name a tool, so they signal nothing there; what that
+project declares in its contracts — ports, environment, wiring, selectors,
+interfaces — is its surface. When the gate refuses, it names the file and
+line of each command it read.
+
 **Citing a command is not changing it.** Two exclusions keep the gate off
 the natural way of writing a proposal. A change on the **chore** lane
 produces no surface signal at all: the lane is the author's recorded

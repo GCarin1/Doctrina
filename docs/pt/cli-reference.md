@@ -2589,6 +2589,13 @@ sejam confundidas com intenção do autor), e se as docs andaram é lido do
 git — a árvore de trabalho mais os commits deste branch contra o branch
 padrão.
 
+Os nomes de comando do próprio Doctrina (`doctrina verify`, `doctrina
+close`, …) são superfície só no repositório do próprio Doctrina (ADR 0036).
+Num projeto que usa o Doctrina eles nomeiam uma ferramenta, então ali não
+sinalizam nada; a superfície desse projeto é o que os contratos dele
+declaram — portas, ambiente, wiring, seletores, interfaces. Quando o gate
+recusa, ele nomeia o arquivo e a linha de cada comando que leu.
+
 **Citar um comando não é mexer nele.** Duas exclusões mantêm o gate longe
 da forma natural de escrever uma proposta. Uma change na lane **chore** não
 produz sinal de superfície nenhum: a lane é a declaração registrada do

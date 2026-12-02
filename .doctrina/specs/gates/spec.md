@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.68.0
+**Version:** 1.69.0
 
 ## Purpose
 
@@ -66,6 +66,7 @@ codes, zero-deps, no-network).
 - The system shall run each verify check with its own doctrina first on PATH, and shall fail a test check whose output says it ran no test unless the check declares an expect block.
 - The system shall write a note when spec set --implementation auto derives planned for an active spec, and trace shall report an every-spec Realizes n/a answer as ok instead of asking for anchors.
 - The system shall read a launcher script that runs a CLI's `src/index.js`, by a quoted or an unquoted path, as that CLI.
+- The docs gate of `close` shall read Doctrina's own command names as a documented surface only in Doctrina's own repository — a project whose root or `packages/doctrina-cli/` package is named `doctrina-cli` — while a project's declared surface signals everywhere (ADR 0036).
 
 ### Event-driven
 
@@ -393,6 +394,7 @@ The gate surface is spec-compliant when:
 112. [verified] verify --init warns of a seeded test check over no test file, and a hand-written launcher with an unquoted path is read as the running CLI — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
 113. [verified] A command signal is located at the proposal line that names it, and the scaffold's Verification box is never that line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 114. [verified] change tick --all leaves the gate-proven boxes, change check says the close ticks them, a hand archive refuses, and the close ticks them when verify and coverage pass — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
+115. [verified] A proposal naming `doctrina verify` signals nothing in a project that uses Doctrina and a command signal in Doctrina's own repository — verified by `packages/doctrina-cli/test/comandos-do-doctrina-sao-do-doctrina.test.js`
 
 ## Out of scope for this spec
 
