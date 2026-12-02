@@ -5267,10 +5267,28 @@
     ],
     "skills": [
       {
+        "id": "a-gate-asks-only-what-belongs-to-the-change",
+        "path": ".doctrina/skills/a-gate-asks-only-what-belongs-to-the-change.md",
+        "description": "Scope every gate to what the change wrote and what the project owns, so a close never fails over debt it inherited, tooling it uses, or files that are not the project's code.",
+        "last_updated": "2026-12-02"
+      },
+      {
+        "id": "a-gate-never-asks-for-a-claim-before-its-proof",
+        "path": ".doctrina/skills/a-gate-never-asks-for-a-claim-before-its-proof.md",
+        "description": "Design every checkbox, mark and attestation so the tool never invites an agent to claim a proof before it exists — what a gate can prove, the gate ticks; what it cannot, the person proves first.",
+        "last_updated": "2026-12-02"
+      },
+      {
         "id": "a-green-mark-states-a-result",
         "path": ".doctrina/skills/a-green-mark-states-a-result.md",
         "description": "Make every ✓, \"ok\", \"covered\" or \"verified\" a view prints say that something ran and passed — never that it is configured, counted, or that a file exists.",
         "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-message-names-its-fix-and-its-place",
+        "path": ".doctrina/skills/a-message-names-its-fix-and-its-place.md",
+        "description": "Write every error, warning and advice line so it names the file and line, the command that fixes it, and whether it stops anything — and never contradicts the next check.",
+        "last_updated": "2026-12-02"
       },
       {
         "id": "a-print-mode-agent-is-approved-from-the-console",
@@ -5319,6 +5337,12 @@
         "path": ".doctrina/skills/dogfood-with-smaller-models.md",
         "description": "Run Doctrina as a first-time user with smaller models (Haiku, Sonnet) in isolated projects — QA reference, code, multi-agent workspace — and turn their friction logs into changes and a release, round after round.",
         "last_updated": "2026-12-01"
+      },
+      {
+        "id": "edit-templates-at-the-source-and-recapture-goldens",
+        "path": ".doctrina/skills/edit-templates-at-the-source-and-recapture-goldens.md",
+        "description": "Change a template or playbook in `.doctrina/templates/` (the source, not the shipped copy), make its examples obey the rules they teach, and recapture the playbook goldens with the test's own invocations.",
+        "last_updated": "2026-12-02"
       },
       {
         "id": "keep-docs-en-pt-parity",

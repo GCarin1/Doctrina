@@ -50,7 +50,13 @@ usually a message or a playbook that assumes too much.
    that is a discoverability defect, not a missing feature.
 5. **Act**: one Doctrina change per item (`doctrina work`, close it), the
    blockers first. Then a release (skill `cut-a-release`).
-6. **Repeat** with the released code — the same scenarios plus a new one
+6. **Capture the lessons that repeat**: `doctrina skill suggest` lists the
+   fix-shaped commits and archived changes no skill covers yet — one per
+   commit, so read them as a set. A lesson three changes in a row taught
+   (a message that names its place, a gate that scopes to the change) is a
+   skill: `doctrina skill new <name>`, filled from those changes, never one
+   skill per commit. The next round's agents of this repository load it.
+7. **Repeat** with the released code — the same scenarios plus a new one
    for each area touched. Stop when a round finds nothing above "low", and
    say so with the round's reports as the evidence.
 
