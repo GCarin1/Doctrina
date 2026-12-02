@@ -106,6 +106,9 @@ test("the archive ledger records the title alone too", () => {
       .replace(/(## Why\r?\n\r?\n)<!--[\s\S]*?-->/, "$1Because.")
       .replace(/(## What\r?\n\r?\n)<!--[\s\S]*?-->/, "$1A change."));
     assert.equal(runCli(["change", "tick", id, "--all"], dir).status, 0);
+    // `change archive` by hand runs no gate: the boxes the close would tick
+    // (change 0307) are ticked here, as their proof stands in this fixture.
+    writeFileSync(proposal, readFileSync(proposal, "utf8").replace(/- \[ \]/g, "- [x]"));
     assert.equal(runCli(["change", "archive", id], dir).status, 0);
 
     const ledger = readFileSync(

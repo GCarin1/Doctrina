@@ -27,6 +27,8 @@ const repoRoot = path.resolve(here, "..", "..", "..");
 
 function project({ contract = true } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "doctrina-docsgate-"));
+  // Doctrina's own repository: its command names are its surface (ADR 0036).
+  writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "doctrina-cli" }));
   mkdirSync(path.join(root, ".doctrina", "contracts"), { recursive: true });
   if (contract) {
     writeFileSync(path.join(root, ".doctrina", "contracts", "system.md"), [

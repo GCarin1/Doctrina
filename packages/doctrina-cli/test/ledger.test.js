@@ -128,6 +128,10 @@ test("the ledger has one writer: archive and abandon go through it", () => {
       "# Spec Delta — capability: billing\n\n**Operation:** MODIFIED\n" +
       "**Target spec on apply:** `.doctrina/specs/billing/spec.md`\n\n---\n\nbody\n");
     assert.equal(runCli(["change", "tick", "0001-x", "--all"], dir).status, 0);
+    // `change archive` by hand runs no gate: the boxes the close would tick
+    // (change 0307) are ticked here, as their proof stands in this fixture.
+    const proposalBoxes = path.join(dir, ".doctrina", "changes", "0001-x", "proposal.md");
+    writeFileSync(proposalBoxes, readFileSync(proposalBoxes, "utf8").replace(/- \[ \]/g, "- [x]"));
     assert.equal(runCli(["change", "archive", "0001-x"], dir).status, 0);
 
     // And one that is discarded.

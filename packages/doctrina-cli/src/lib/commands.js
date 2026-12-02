@@ -586,6 +586,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.9": [
+    "`doctrina close` ticks the Verification boxes its gates prove (\"Automated checks pass\", the criteria box) when verify and coverage pass; `doctrina change tick <id> --all` leaves them for it. Tick by hand only the boxes no gate checks.",
+  ],
   "0.22.8": [
     "`doctrina change delta` removes the RANKED GUESS comment of a guessed delta when it writes the first op — do not delete it by hand. The stale-line advice it prints is advice: edit a line that is no longer true, leave one that still is.",
   ],

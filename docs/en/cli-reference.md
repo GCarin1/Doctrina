@@ -907,6 +907,15 @@ but never planned): the listing marks it, and ticking it is refused —
 write the real task (or delete the line) first. `analyze` and `close`
 hard-fail on leftover placeholders, so a hollow change cannot close.
 
+Two Verification boxes are the close's to tick (ADR 0035): "Automated
+checks pass", which `doctrina close` ticks when its verify step passes
+(only while `.doctrina/verify.json` declares a gate), and "Each criterion
+this change writes cites the proof", ticked when its coverage step passes.
+`--all` leaves them unticked and says so, the listing marks them, and
+`change check` and `next` do not count them as blockers. Named by number
+they still tick. `change archive` by hand runs no gate, so it asks for
+every box.
+
 Every surface counts the same boxes. `prime`, `status --view report`,
 `handoff` and `next` report one progress number per change, placeholders included: an
 unwritten task is a task nobody finished, and hiding it is what let
@@ -2515,6 +2524,13 @@ deltas (with the scaffold's boilerplate subtracted, so the template's
 own command references are not mistaken for authored intent), and
 whether docs moved is read from git — the working tree plus this
 branch's commits against the default branch.
+
+Doctrina's own command names (`doctrina verify`, `doctrina close`, …) are
+a surface only in Doctrina's own repository (ADR 0036). In a project that
+uses Doctrina they name a tool, so they signal nothing there; what that
+project declares in its contracts — ports, environment, wiring, selectors,
+interfaces — is its surface. When the gate refuses, it names the file and
+line of each command it read.
 
 **Citing a command is not changing it.** Two exclusions keep the gate off
 the natural way of writing a proposal. A change on the **chore** lane

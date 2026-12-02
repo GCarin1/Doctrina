@@ -10,7 +10,7 @@ import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "
 import { collectRuntimeFindings } from "../lib/runtime.js";
 import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps } from "../lib/scan.js";
-import { GATES, sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
+import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
 import { unfinishedChanges } from "../lib/snapshot.js";
@@ -141,7 +141,7 @@ async function closeOne(projectRoot, id, flags) {
   // used to apply the delta to the spec first, leaving a change applied and
   // unarchivable. --force keeps its meaning: archive anyway, record the gap.
   if (!force) {
-    const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+    const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), { closeAttests: true });
     if (blockers.length > 0) {
       console.error(c.red("error:") + ` close stopped before applying anything — the archive would refuse "${id}":`);
       for (const b of blockers) console.error(`  - ${b}`);
@@ -189,6 +189,15 @@ async function closeOne(projectRoot, id, flags) {
   // rerun line with a context-aware one (the coverage scope, the --force
   // archive), which is rendering, not sequencing.
   const verifyConfigured = isFile(path.join(projectRoot, ".doctrina", "verify.json"));
+  // The boxes this close proves, ticked by it when their gate passes
+  // (change 0307, ADR 0035) — never by `change tick --all` before the proof.
+  const attest = (/** @type {"verify" | "coverage"} */ gate, /** @type {number} */ code) => {
+    if (code !== 0) return code;
+    for (const text of tickAttested(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), gate)) {
+      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${gate} passed`);
+    }
+    return code;
+  };
   const runners = {
     // An applied change resumes here: analyze asks it only the integrity
     // checks (change 0221).
@@ -323,7 +332,7 @@ async function closeOne(projectRoot, id, flags) {
       // --reuse (change 0203): the suite the agent just ran by hand, or the
       // one the previous id of this batch ran, on byte-identical code, is
       // not run a second time. Anything that differs runs everything.
-      ? { run: () => verify.run([], new Map([["reuse", true]])) }
+      ? { run: async () => attest("verify", await verify.run([], new Map([["reuse", true]]))) }
       : { skip: "no .doctrina/verify.json — declare the real gate with `doctrina verify --init`" },
 
     coverage: {
@@ -332,7 +341,7 @@ async function closeOne(projectRoot, id, flags) {
       run: async () => {
         const code = await coverage.run([], coverageFlags, { carry: coverageCarry });
         reportDependentCoverage(projectRoot, touched);
-        return code;
+        return attest("coverage", code);
       },
     },
 

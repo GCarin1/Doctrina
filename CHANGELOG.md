@@ -17,6 +17,22 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.9] — 2026-12-02
+
+### Changed
+
+- `doctrina close` ticks the Verification boxes its own gates prove (ADR
+  0035): "Automated checks pass" when its verify step passes (while a gate
+  is declared) and the criteria box when its coverage step passes. `change
+  tick --all` leaves those two for the close instead of claiming a proof
+  before it ran; the preflight, `change check` and `next` no longer count
+  them as blockers. `change archive` by hand still asks for every box.
+- The docs and changelog gates of `close` read Doctrina's own command names
+  (`doctrina verify`, …) as a documented surface only in Doctrina's own
+  repository (ADR 0036). In a project that uses Doctrina, mentioning the
+  tool no longer asks for documentation or a `Documented surface: n/a`
+  declaration; the project's declared surface still does.
+
 ## [0.22.8] — 2026-12-01
 
 ### Fixed

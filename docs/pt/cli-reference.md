@@ -930,6 +930,15 @@ recusado — escreva a task real (ou delete a linha) primeiro. `analyze`
 e `close` falham duro com placeholders restantes, então um change oco
 não fecha.
 
+Duas caixas de Verification são do close (ADR 0035): "Automated checks
+pass", que o `doctrina close` marca quando o passo de verify dele passa
+(só enquanto o `.doctrina/verify.json` declara um gate), e "Each criterion
+this change writes cites the proof", marcada quando o passo de coverage
+passa. O `--all` as deixa desmarcadas e diz isso, a listagem as indica, e
+o `change check` e o `next` não as contam como bloqueio. Pelo número elas
+ainda são marcadas. O `change archive` à mão não roda gate nenhum, então
+exige todas as caixas.
+
 Toda superfície conta as mesmas caixas. O `prime`, o `status --view
 report`, o `handoff` e o `next` reportam um número de progresso por change, com os
 placeholders incluídos: uma task não escrita é uma task que ninguém
@@ -2579,6 +2588,13 @@ subtraído, para que as referências a comandos do próprio template não
 sejam confundidas com intenção do autor), e se as docs andaram é lido do
 git — a árvore de trabalho mais os commits deste branch contra o branch
 padrão.
+
+Os nomes de comando do próprio Doctrina (`doctrina verify`, `doctrina
+close`, …) são superfície só no repositório do próprio Doctrina (ADR 0036).
+Num projeto que usa o Doctrina eles nomeiam uma ferramenta, então ali não
+sinalizam nada; a superfície desse projeto é o que os contratos dele
+declaram — portas, ambiente, wiring, seletores, interfaces. Quando o gate
+recusa, ele nomeia o arquivo e a linha de cada comando que leu.
 
 **Citar um comando não é mexer nele.** Duas exclusões mantêm o gate longe
 da forma natural de escrever uma proposta. Uma change na lane **chore** não

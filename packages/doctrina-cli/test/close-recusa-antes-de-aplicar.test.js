@@ -34,7 +34,9 @@ test("close refuses before applying while a box the archive needs is unchecked; 
     const ch = path.join(dir, ".doctrina", "changes", "0001-pausa");
     writeFileSync(path.join(ch, "tasks.md"), "# Tasks\n\n- [x] pausa de 90 dias na spec\n");
     writeFileSync(path.join(ch, "proposal.md"), readFileSync(path.join(ch, "proposal.md"), "utf8")
-      .replace("<!-- The shape of the change: artifacts created or modified, specs affected. -->", "- spec pausa: 90 dias."));
+      .replace("<!-- The shape of the change: artifacts created or modified, specs affected. -->", "- spec pausa: 90 dias.")
+      // A claim no gate of the close proves (change 0307): the person ticks it.
+      .replace(/(- \[ \] Automated checks pass)/, "- [ ] The product owner read the new 90-day rule.\n$1"));
     assert.equal(run(["change", "delta", "0001-pausa", "pausa",
       "--op", "replace-requirement ubiquitous 1: O sistema deve permitir pausar por até 90 dias.",
       "--op", "replace-criterion 1: [unverified] uma pausa de 90 dias é aceita", "--bump", "minor"]).status, 0);
@@ -46,7 +48,7 @@ test("close refuses before applying while a box the archive needs is unchecked; 
     const refused = run(["close", "0001-pausa"]);
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /close stopped before applying anything — the archive would refuse "0001-pausa"/);
-    assert.match(refused.stderr, /2 unmet verification items/);
+    assert.match(refused.stderr, /1 unmet verification item in proposal\.md/, "only the box no gate of the close proves");
     assert.match(refused.stderr, /nothing was written/);
     assert.equal(readFileSync(specPath, "utf8"), before, "the spec is untouched");
 
@@ -55,6 +57,9 @@ test("close refuses before applying while a box the archive needs is unchecked; 
     run(["change", "tick", "0001-pausa", "--all"]);
     const closed = run(["close", "0001-pausa"]);
     assert.equal(closed.status, 0, closed.stdout + closed.stderr);
+    // The close ticked the two boxes its gates proved.
+    assert.match(closed.stdout, /ticked "Automated checks pass[^"]*" — verify passed/);
+    assert.match(closed.stdout, /ticked "Each criterion this change writes[^"]*" — coverage passed/);
     assert.match(readFileSync(specPath, "utf8"), /até 90 dias/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

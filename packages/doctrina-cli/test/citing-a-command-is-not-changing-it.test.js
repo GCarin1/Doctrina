@@ -34,6 +34,8 @@ function run(cwd, args) {
 
 function project() {
   const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-citing-"));
+  // Doctrina's own repository: its command names are its surface (ADR 0036).
+  writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "doctrina-cli" }));
   assert.equal(run(dir, ["init", "--non-interactive", "--project-name", "Acme",
     "--intake-text", "uma carteira"]).status, 0);
   return dir;

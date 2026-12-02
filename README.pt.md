@@ -14,7 +14,7 @@
 
 > Framework spec-driven nativo de AGENTS.md para desenvolvimento multi-agente com IA.
 
-**Status:** v0.22.8 — lançado.
+**Status:** v0.22.9 — lançado.
 **Leia em [inglês](./README.md).**
 
 ## Instalação
@@ -117,7 +117,7 @@ como um corpo de agentes age.
 - Adapters para 13 agentes AGENTS.md-aware (Claude Code, OpenAI Codex CLI,
   Cursor, GitHub Copilot, Gemini CLI, Aider, Windsurf, Continue, Amp, Devin,
   Factory, Jules, Kiro).
-- 15 specs de capability e os ADRs 0001–0034 que descrevem o framework
+- 15 specs de capability e os ADRs 0001–0036 que descrevem o framework
   (incluindo o ADR 0006, proveniência de intenção, e o ADR 0015, o bloco
   de superfície do AGENTS.md), mais skills on-demand capturando seus
   próprios procedimentos de manutenção.

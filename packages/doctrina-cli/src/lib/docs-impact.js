@@ -212,9 +212,17 @@ export function documentedSurfaceSignals(changeDir, projectRoot = /** @type {str
   for (const m of outside.matchAll(/`[^`]+`/g)) chunks.push(m[0]);
   const code = chunks.join("\n");
 
+  // Doctrina's command names are Doctrina's surface (change 0308, ADR
+  // 0036): in a project that USES Doctrina, "`doctrina verify` runs real
+  // checks" names a tool, never something that project documents, and the
+  // gate stopped a close in the round-5 dogfood for it. They signal only in
+  // Doctrina's own repository; elsewhere the project's declared surface
+  // (below) is the vocabulary.
   const commands = new Set();
-  for (const m of code.matchAll(/(?:npx\s+doctrina-cli|doctrina)\s+([a-z][a-z-]+)/g)) {
-    if (known.has(m[1])) commands.add(m[1]);
+  if (projectRoot === null || isDoctrinaItself(projectRoot)) {
+    for (const m of code.matchAll(/(?:npx\s+doctrina-cli|doctrina)\s+([a-z][a-z-]+)/g)) {
+      if (known.has(m[1])) commands.add(m[1]);
+    }
   }
   if (commands.size > 0) {
     signals.push(`commands: ${[...commands].sort().join(", ")}`);
@@ -416,6 +424,21 @@ export function signalSites(projectRoot, changeDir, signals) {
     }
   }
   return out;
+}
+
+/**
+ * Whether the project is Doctrina's own repository — the package
+ * `doctrina-cli` at its root or under `packages/` — the one place
+ * Doctrina's command names are a surface its documentation owns.
+ * @param {string} projectRoot
+ */
+export function isDoctrinaItself(projectRoot) {
+  for (const rel of ["package.json", path.join("packages", "doctrina-cli", "package.json")]) {
+    const p = path.join(projectRoot, rel);
+    if (!isFile(p)) continue;
+    try { if (JSON.parse(read(p)).name === "doctrina-cli") return true; } catch { /* not ours to judge */ }
+  }
+  return false;
 }
 
 // The gate itself: { ok, signals, touched, reason }. `ok` is true when the
