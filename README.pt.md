@@ -14,7 +14,7 @@
 
 > Framework spec-driven nativo de AGENTS.md para desenvolvimento multi-agente com IA.
 
-**Status:** v0.22.7 — lançado.
+**Status:** v0.22.8 — lançado.
 **Leia em [inglês](./README.md).**
 
 ## Instalação

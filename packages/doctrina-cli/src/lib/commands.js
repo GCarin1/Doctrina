@@ -586,6 +586,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.22.8": [
+    "`doctrina change delta` removes the RANKED GUESS comment of a guessed delta when it writes the first op — do not delete it by hand. The stale-line advice it prints is advice: edit a line that is no longer true, leave one that still is.",
+  ],
   "0.22.7": [
     "`doctrina close` asks proof only for the criteria its change writes; an absorbed baseline's `[unverified]` criteria show as carried, never as a failure (ADR 0034). Never flip a mark to get through: `doctrina spec set <cap> --criterion \"<n>:verified:<path to the test>\"` cites the proof, and a bare `<n>:verified` is refused.",
     "A repository that holds specs but no code declares `doctrina spec set <cap> --implementation \"planned — <where the code lives>\"`; `doctrina intake --converted` refuses while `product.md` is still the template.",

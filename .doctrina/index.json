@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.7",
+  "framework_version": "0.22.8",
   "last_updated": "2026-12-01",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.48.0",
+        "version": "0.49.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.66.0",
+        "version": "1.67.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -231,7 +231,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -5171,6 +5171,37 @@
         "id": "0304-release-0-22-7",
         "title": "release 0.22.7",
         "path": ".doctrina/changes/archive/2026-12-01-0304-release-0-22-7",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0305-workspace-table-follows-conversion",
+        "title": "workspace table follows conversion",
+        "path": ".doctrina/changes/archive/2026-12-01-0305-workspace-table-follows-conversion",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (uncertain — a record, nothing to act on; signals: comment)"
+      },
+      {
+        "id": "0306-release-0-22-8",
+        "title": "release 0.22.8",
+        "path": ".doctrina/changes/archive/2026-12-01-0306-release-0-22-8",
         "status": "applied",
         "applied": "2026-12-01",
         "specs_affected": [],

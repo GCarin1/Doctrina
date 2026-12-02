@@ -17,6 +17,19 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.22.8] — 2026-12-01
+
+### Fixed
+
+- A repository converting its intake inside a workspace updates the
+  workspace's `AGENTS.md` table to ready; it said pending until the next
+  `workspace list`.
+- The guessed delta's comment says `doctrina change delta` removes it (agents
+  deleted it by hand); the delta advice ends by saying the close does not
+  stop on it; the docs gate of `close` names the file and line where the
+  change names each command it flags; `spec set --criterion
+  <n>:verified:<path>` no longer cites a criterion twice.
+
 ## [0.22.7] — 2026-12-01
 
 ### Changed

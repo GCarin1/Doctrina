@@ -392,6 +392,32 @@ export function docsRemedy(projectRoot) {
     (homes.length > 2 ? " — whichever this change belongs in" : "");
 }
 
+/**
+ * Where the change's authored text names each command it signalled (round-5
+ * dogfood): "commands: verify" sent an agent hunting through files it had
+ * written to find the one mention that tripped the gate. Comments are
+ * skipped, as the gate skips them.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @param {string[]} signals
+ * @returns {string[]} "<file>:<line>  <text>" per command, first mention only
+ */
+export function signalSites(projectRoot, changeDir, signals) {
+  const names = signals.filter((s) => s.startsWith("commands: ")).flatMap((s) => s.slice("commands: ".length).split(", "));
+  if (names.length === 0) return [];
+  const files = [path.join(changeDir, "proposal.md"), ...walk(path.join(changeDir, "specs")).filter((p) => p.endsWith("delta.md"))].filter(isFile);
+  const out = [];
+  for (const name of names) {
+    const re = new RegExp(`\`[^\`]*\\bdoctrina\\s+${name}\\b[^\`]*\``);
+    for (const file of files) {
+      const lines = maskComments(read(file)).split(/\r?\n/);
+      const i = lines.findIndex((l) => re.test(l) && !/Automated checks pass \(`doctrina verify`/.test(l));
+      if (i >= 0) { out.push(`${path.relative(projectRoot, file).split(path.sep).join("/")}:${i + 1}  ${lines[i].trim().slice(0, 100)}`); break; }
+    }
+  }
+  return out;
+}
+
 // The gate itself: { ok, signals, touched, reason }. `ok` is true when the
 // change touches no documented surface, when documentation moved with it,
 // or when git cannot answer.

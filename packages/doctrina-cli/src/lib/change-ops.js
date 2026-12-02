@@ -268,5 +268,8 @@ export function adviceLines(advice, specRel) {
       ? `${specRel}:${p.line} ${p.section || "prose"} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change (prose and untouched requirements are not ops), or replace it with \`change delta --replace-requirement\``
       : `${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change (prose is not an op)`);
   }
+  // Said once, after them: advice, never a gate (round-5 dogfood — an agent
+  // could not tell whether the close would stop on it).
+  if (out.length > 0) out.push("advice only — the close does not stop on these; leave a line that is still true");
   return out;
 }

@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/workspace.js`, `packages/doctrina-cli/src/lib/workspace-locate.js`, `packages/doctrina-cli/src/lib/workspace-guard.js`, `packages/doctrina-cli/src/lib/workspace-tools.js`, `packages/doctrina-cli/src/lib/workspace-agents.js`, `packages/doctrina-cli/src/lib/workspace-view.js`, `packages/doctrina-cli/src/commands/workspace.js`
 **Last updated:** 2026-11-03
-**Version:** 0.12.0
+**Version:** 0.13.0
 
 ## Purpose
 
@@ -63,6 +63,7 @@ single-repository cycle it always ran.
 - When the Claude-format `workspace guard` runs under Cursor with no opinion on the call, the system shall answer the Claude-format allow instead of nothing, and read the server from Cursor's own payload.
 - When a command that needs a project runs at a workspace root, the system shall say it is a workspace root, name the repository and `doctrina delivery new` as where the work goes, and not name `doctrina init`.
 - When workspace add registers a repository that sits inside the workspace directory, the system shall write it to the workspace's .gitignore, once.
+- When `intake --converted` runs in a project that belongs to a workspace, the system shall rewrite the workspace's orchestrator files from each project's current state, so the root AGENTS.md says the project is ready.
 
 ### Unwanted behavior
 
@@ -103,6 +104,7 @@ A workspace is spec-compliant when:
 23. [verified] `--only` with no value exits 2 and the list of calls the tool had is still stored — verified by `packages/doctrina-cli/test/a-setima-auditoria-fecha-fim-de-linha-conflito-e-concorrencia.test.js`.
 24. [verified] At a workspace root `work` and `close` exit 3 naming the workspace root and `doctrina delivery new`, and never `doctrina init`, which stays the remedy outside a workspace — verified by `packages/doctrina-cli/test/a-auditoria-do-console-pelo-terminal.test.js`.
 25. [verified] A repository inside the workspace is written once to its .gitignore and git add -A stages no embedded repository; one outside is not written — verified by `packages/doctrina-cli/test/repositorio-dentro-do-workspace.test.js`.
+26. [verified] A repository converting its intake turns its row in the workspace AGENTS.md from pending to ready — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 
 ## Out of scope for this spec
 
