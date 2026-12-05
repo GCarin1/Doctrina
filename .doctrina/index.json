@@ -144,7 +144,7 @@
         "id": "scaffolding",
         "path": ".doctrina/specs/scaffolding/spec.md",
         "status": "active",
-        "version": "0.20.0",
+        "version": "0.21.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5299,6 +5299,20 @@
           }
         ],
         "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0312-hook-lets-an-unrelated-commit-through",
+        "title": "hook lets an unrelated commit through",
+        "path": ".doctrina/changes/archive/2026-12-05-0312-hook-lets-an-unrelated-commit-through",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
       }
     ],
     "skills": [

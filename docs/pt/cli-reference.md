@@ -1623,7 +1623,11 @@ ambiente como override. Um `doctrina` solto no PATH pode ser uma release
 mais velha, e uma release mais velha reconstruindo o índice reescrevia o
 carimbo `framework_version` para trás a cada commit.
 
-O hook roda duas checagens. O `doctrina validate --fix` regenera o
+Um commit que não leva nada de `.doctrina/` — uma correção commitada com
+uma change ainda aberta — não carrega artefato, então o hook o deixa passar
+e diz isso; antes ele reconstruía o índice da árvore de trabalho, o
+stageava e recusava o commit pelos arquivos da change aberta. Um commit que
+leva algo de `.doctrina/` passa por duas checagens. O `doctrina validate --fix` regenera o
 `index.json` a partir da árvore (curando a falha de gate mais comum —
 um header editado à mão que dessincronizou o índice — e re-stageando o
 índice reparado) e ainda bloqueia o commit em erros que um rebuild não

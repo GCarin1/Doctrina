@@ -19,6 +19,17 @@
 # the clone). Set DOCTRINA in the environment to run another one.
 DOCTRINA="${DOCTRINA:-{{DOCTRINA_BIN}}}"
 
+# A commit that stages nothing under .doctrina/ — a fix committed while a
+# change is still open — carries no artifact, so there is nothing of it to
+# check: the artifacts it leaves are the ones the last commit already
+# checked. Rebuilding the index from the working tree would name the open
+# change's unstaged files, stage that index, and refuse the commit for files
+# it never meant to carry.
+if ! git diff --cached --name-only -- .doctrina | grep -q .; then
+  echo "doctrina: this commit stages nothing under .doctrina/ — artifacts not checked"
+  exit 0
+fi
+
 $DOCTRINA validate --fix || exit 1
 
 # Re-stage the index if --fix rewrote it, so the repaired index lands in this

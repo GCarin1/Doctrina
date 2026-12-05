@@ -35,6 +35,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it; `append-header` / `--append-header "<Name>: <text>"` adds to a header
   instead of rewriting it; `set-header` in a delta creates a missing header.
 
+### Fixed
+
+- The pre-commit hook lets through a commit that stages nothing under
+  `.doctrina/`, so a fix can be committed while a change is open; it used to
+  restage an index naming the open change and refuse the commit. Reinstall
+  it with `doctrina hooks install --force`.
+
 ## [0.22.9] — 2026-12-02
 
 ### Changed

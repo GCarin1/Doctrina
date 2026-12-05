@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js`, `packages/doctrina-cli/src/lib/{adapters,scan,index-json,index-merge,merge-setup,metrics-model,usage,config,preset}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.20.0
+**Version:** 0.21.0
 
 ## Purpose
 
@@ -193,6 +193,7 @@ authoring commands, and the conventions every command shares.
 - When an adapter writes an agent's hooks, the system shall run Doctrina in them the way it is installed where the adapter runs — `doctrina` for a global install, `npx --no-install doctrina` for the project's own, `npx --yes doctrina-cli@<version>` from npx's cache — replace a Doctrina hook an earlier version wrote instead of adding a second, and make Claude Code's session hook say when the primer did not run.
 - When `doctrina doctor` runs in a project whose agent hooks would not find Doctrina, the system shall say which hook and how to reinstall it.
 - When init runs in a repository that already holds code, the system shall lead its next step with intake --from-code.
+- When the pre-commit hook runs on a commit that stages nothing under `.doctrina/`, the system shall let the commit through, saying the artifacts were not checked, and shall neither rebuild nor restage the index.
 
 ### State-driven
 
@@ -240,6 +241,7 @@ Project scaffolding is spec-compliant when:
 25. [verified] `upgrade` previews and `upgrade --write` writes the `doctrina-onboard` skill a cursor install lacks, writes nothing for an adapter the project never added, and `init` points at `doctrina onboard` — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 26. [verified] A hook runs `doctrina`, `npx --no-install doctrina` or `npx --yes doctrina-cli@<version>` by where the CLI is installed; `adapter add claude` over an earlier hook leaves one primer and the person's own hook; the session hook, run with no doctrina to be found, exits 0 and says the primer did not run; doctor names a hook whose doctrina is neither on the PATH nor in the project — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 27. [verified] init in a repository with code leads with intake --from-code and with none leads with intake --text; delivery tick --na with no box exits 2 naming the form — verified by `packages/doctrina-cli/test/init-tick-close-dizem-o-que-se-aplica.test.js`.
+28. [verified] With a change open, a commit of one unrelated file goes through untouched, and a commit staging the index alone is refused — verified by `packages/doctrina-cli/test/hook-deixa-passar-commit-avulso.test.js`
 
 ## Out of scope for this spec
 

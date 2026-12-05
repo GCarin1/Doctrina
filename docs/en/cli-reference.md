@@ -1587,7 +1587,11 @@ clone, so it names that CLI's entrypoint by absolute path and reads
 PATH may be an older release, and an older release rebuilding the index
 used to rewrite the `framework_version` stamp backwards on every commit.
 
-The hook runs two checks. `doctrina validate --fix` regenerates
+A commit that stages nothing under `.doctrina/` — a fix committed while a
+change is still open — carries no artifact, so the hook lets it through and
+says so; it used to rebuild the index from the working tree, stage it, and
+refuse the commit over the open change's unstaged files. A commit that
+stages any of `.doctrina/` gets two checks. `doctrina validate --fix` regenerates
 `index.json` from the tree (healing the most common gate failure —
 a hand-edited header that drifted the index — and re-staging the
 repaired index) and still blocks the commit on errors a rebuild
