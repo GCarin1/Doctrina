@@ -5379,6 +5379,12 @@
     ],
     "skills": [
       {
+        "id": "a-command-checks-before-it-writes",
+        "path": ".doctrina/skills/a-command-checks-before-it-writes.md",
+        "description": "Make a command that changes artifacts ask every question that can refuse it before it writes anything, and say what it is about to take out, so a refusal never leaves a half-written project and a wrong target is seen before it is overwritten.",
+        "last_updated": "2026-12-05"
+      },
+      {
         "id": "a-gate-asks-only-what-belongs-to-the-change",
         "path": ".doctrina/skills/a-gate-asks-only-what-belongs-to-the-change.md",
         "description": "Scope every gate to what the change wrote and what the project owns, so a close never fails over debt it inherited, tooling it uses, or files that are not the project's code.",

@@ -43,8 +43,15 @@ or gate-checked from it. Touch the steps in this order:
    `packages/doctrina-cli/test/commands.test.js` (catalog ↔ dispatch ↔
    help ↔ docs) fail loudly if steps 2–4 were skipped — run them first
    when in doubt.
-6. Update the operation count in `docs/en/README.md` / `docs/pt/README.md`
-   ("27 commands, NN operations") and the surface list in
+6. Update the operation count in all four READMEs — `README.md`,
+   `README.pt.md`, `docs/en/README.md`, `docs/pt/README.md` ("NN
+   operations"; `node scripts/check-docs.js` names each one that lags) —
+   the moment-grouped summary in `packages/doctrina-cli/README.md` (a
+   `change new|…|fill|card` line; a test reads it), and the generated
+   surface block of `.doctrina/templates/AGENTS.md.template`: replace the
+   block's inner text with `surfaceMarkdown()`, never the whole file (a
+   script that sliced at the end marker once dropped everything after it).
+   Then the surface list in
    `.doctrina/specs/cli/spec.md` (gate semantics belong in
    `.doctrina/specs/gates/spec.md`). Then `doctrina spec set cli --bump minor`.
 7. Write the CHANGELOG entry. A new or renamed command IS a documented
@@ -53,6 +60,10 @@ or gate-checked from it. Touch the steps in this order:
    changelog says that it appeared. Add it under the unreleased heading.
 8. Gates: `node --test` inside `packages/doctrina-cli/`, then
    `doctrina validate` (AGENTS.md drift gate) at the repo root.
+
+A subcommand's values: a string flag whose value starts with `-` is read as
+a flag (`--what "- a bullet"` failed). Take the text without the dash and
+add it in the handler, and say so in the help (change 0315).
 
 ## Anti-patterns
 
