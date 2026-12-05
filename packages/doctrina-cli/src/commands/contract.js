@@ -203,13 +203,20 @@ function contractCheck(args, cmdFlags) {
 
     const rows = decl.wiring.length + decl.selectors.length;
     declaredRows += rows;
-    if (rows === 0) {
+    // A contract with no runtime surface says so (field report P34: a
+    // network-protocol contract got "no Wiring section" every check, and an
+    // empty Wiring with a sentence was written only to quiet it). The same
+    // grammar as Documented surface: n/a with a reason is a decision.
+    const noSurface = /^\s*-?\s*\*\*Runtime surface:\*\*\s*(?:n\/a|none)\s*[—–-]+\s*(\S.*)$/im.exec(text);
+    if (rows === 0 && noSurface) {
+      say(c.gray(`  · runtime surface: n/a — ${noSurface[1].trim()}`));
+    } else if (rows === 0) {
       // Silence here is not proof of correctness — it is proof that nothing
       // was declared. Saying so is what stops a green check from being read
       // as "the wiring is verified".
       uncheckedContracts += 1;
       unchecked.push(name);
-      say(c.gray("  · no Wiring or Selectors declared — the runtime surface is unchecked"));
+      say(c.gray("  · no Wiring or Selectors declared — the runtime surface is unchecked (none? add `- **Runtime surface:** n/a — <why>`)"));
     }
   }
 

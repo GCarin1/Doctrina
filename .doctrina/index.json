@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.22.9",
-  "last_updated": "2026-12-02",
+  "framework_version": "0.23.0",
+  "last_updated": "2026-12-05",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.50.0",
+        "version": "0.52.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -30,7 +30,7 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.66.0",
+        "version": "0.67.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.69.0",
+        "version": "1.72.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -144,7 +144,7 @@
         "id": "scaffolding",
         "path": ".doctrina/specs/scaffolding/spec.md",
         "status": "active",
-        "version": "0.20.0",
+        "version": "0.22.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -215,7 +215,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.17.0",
+        "version": "0.18.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -695,6 +695,22 @@
         "status": "accepted",
         "date": "2026-12-02",
         "summary": "Doctrina's command names are a documented surface only in Doctrina's own"
+      },
+      {
+        "id": "0037",
+        "path": ".doctrina/decisions/0037-the-close-asks-its-post-apply-gates-before-it-writes-and-a-change-with-no-delta-carries-the-tree.md",
+        "title": "The close asks its post-apply gates before it writes, and a change with no delta carries the tree",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "Before it writes anything, `doctrina close` asks the gates that can stop it"
+      },
+      {
+        "id": "0038",
+        "path": ".doctrina/decisions/0038-a-proof-says-where-it-runs-and-what-this-machine-did-not-run-is-said.md",
+        "title": "A proof says where it runs, and what this machine did not run is said",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "A criterion's citation says where its proof runs: \"(on windows|linux|macos)\""
       }
     ],
     "changes": [
@@ -5263,9 +5279,120 @@
         "applied": "2026-12-02",
         "specs_affected": [],
         "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0310-close-checks-before-it-writes",
+        "title": "close checks before it writes",
+        "path": ".doctrina/changes/archive/2026-12-05-0310-close-checks-before-it-writes",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0311-ops-that-say-what-they-replace",
+        "title": "ops that say what they replace",
+        "path": ".doctrina/changes/archive/2026-12-05-0311-ops-that-say-what-they-replace",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0312-hook-lets-an-unrelated-commit-through",
+        "title": "hook lets an unrelated commit through",
+        "path": ".doctrina/changes/archive/2026-12-05-0312-hook-lets-an-unrelated-commit-through",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0313-a-proof-says-where-it-runs",
+        "title": "a proof says where it runs",
+        "path": ".doctrina/changes/archive/2026-12-05-0313-a-proof-says-where-it-runs",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0314-commands-find-the-project-above",
+        "title": "commands find the project above",
+        "path": ".doctrina/changes/archive/2026-12-05-0314-commands-find-the-project-above",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0315-field-report-edges",
+        "title": "field report edges",
+        "path": ".doctrina/changes/archive/2026-12-05-0315-field-report-edges",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0316-release-0-23-0",
+        "title": "release 0.23.0",
+        "path": ".doctrina/changes/archive/2026-12-05-0316-release-0-23-0",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
       }
     ],
     "skills": [
+      {
+        "id": "a-command-checks-before-it-writes",
+        "path": ".doctrina/skills/a-command-checks-before-it-writes.md",
+        "description": "Make a command that changes artifacts ask every question that can refuse it before it writes anything, and say what it is about to take out, so a refusal never leaves a half-written project and a wrong target is seen before it is overwritten.",
+        "last_updated": "2026-12-05"
+      },
       {
         "id": "a-gate-asks-only-what-belongs-to-the-change",
         "path": ".doctrina/skills/a-gate-asks-only-what-belongs-to-the-change.md",
@@ -5301,6 +5428,12 @@
         "path": ".doctrina/skills/a-process-the-console-starts-runs-its-own-doctrina.md",
         "description": "Start an agent, hook or child process from the CLI with the CLI's own `doctrina` first on its PATH, never trusting that `doctrina` on PATH is the running one.",
         "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-proof-names-where-it-runs",
+        "path": ".doctrina/skills/a-proof-names-where-it-runs.md",
+        "description": "Cite a criterion's proof with where it runs — \"(on windows)\", \"(needs ENV_VAR)\" — declare the same on the verify check, and never cite a file git ignores, so a proof this machine cannot run is never read as one it ran.",
+        "last_updated": "2026-12-05"
       },
       {
         "id": "a-remedy-follows-the-kind-of-directory",

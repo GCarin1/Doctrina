@@ -3,7 +3,7 @@
 > CLI for the Doctrina framework. The package is published as
 > `doctrina-cli`; the executable it installs is `doctrina`.
 
-**Status:** v0.22.9 — current release. Zero runtime dependencies
+**Status:** v0.23.0 — current release. Zero runtime dependencies
 (Node.js standard library only).
 
 ## Install
@@ -25,7 +25,7 @@ surface, by the moment you reach for it:
 ```
 Bootstrap   init · ui · onboard · intake · adapter list|add|remove
 Orient      prime · next · status · context · show · search · why · handoff
-Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|abandon|renumber|delta|card
+Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|abandon|renumber|delta|fill|card
             contract new|list|check · decision new|accept|land|supersede|list|scope
             skill new|list|suggest · intent add|list
 Gate        clarify · validate · coverage · trace · review · verify · close · doctor

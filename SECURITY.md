@@ -4,8 +4,8 @@
 
 | Version  | Supported |
 |----------|-----------|
-| `0.22.x` | yes       |
-| `< 0.22` | no        |
+| `0.23.x` | yes       |
+| `< 0.23` | no        |
 
 Doctrina is pre-1.0 and ships from a single line of development: the
 current minor is the supported one, and a fix lands in the next minor
@@ -71,7 +71,7 @@ reporting.
 - **Subprocesses are `git`, or commands the project declared.**
   The CLI spawns exactly four kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
-  to read: `cat-file`, `diff`, `for-each-ref`, `log`, `ls-files`,
+  to read: `cat-file`, `check-ignore`, `diff`, `for-each-ref`, `log`, `ls-files`,
   `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
   write: `config` (the merge driver, by `hooks install`), `init`
   (a new workspace folder, by `workspace init`), and `add` with

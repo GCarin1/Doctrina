@@ -25,6 +25,13 @@ estático garante que toda flag que um comando lê, e toda flag que o
 declarada engolia o próximo argumento como valor e reportava um erro
 enganoso.
 
+**Um comando de projeto roda na raiz do projeto acima de você.** Rodado
+abaixo da raiz — em `apps/desktop` — um comando de projeto roda no
+`.doctrina/` mais próximo acima, dentro do mesmo repositório, e diz isso no
+stderr (`note: running in <raiz>`). Ele nunca sai do repositório nem passa
+de uma raiz de workspace; `init`, `workspace`, `delivery` e `ui` agem onde
+são rodados.
+
 **Uma flag não declarada é recusada, nunca ignorada.** O CLI sai 2 (USAGE),
 nomeia a flag e sugere a declarada quando é um erro de digitação próximo.
 Descartá-la em silêncio era pior que qualquer erro de parse: numa mesma
@@ -1041,12 +1048,38 @@ agora escreve com outros argumentos (`total(itens)` ao lado de um
 `total(itens, percentual)` acrescentado): o texto corrido e os requisitos
 não tocados são um merge à mão, feito na mesma change.
 
+Um replace nomeia o alvo pelo número, então o `change delta` imprime a linha
+que cada replace tira e avisa — aqui, no `change check` e no `apply` —
+quando o texto novo quase não tem palavras em comum com ela: uma contagem
+errada troca um requisito por outro. `--cite-criterion "<n>: <caminho>"`
+marca o critério *n* como `[verified]` e acrescenta a prova sem redigitar o
+critério; `--append-header "<Nome>: <texto>"` soma uma cláusula a um
+cabeçalho como `Implementation` em vez de reescrevê-lo; e `set-header` num
+delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
+`spec set` só edita o que existe.
+
 | Caso | Saída |
 |------|-------|
 | Escrito; o bloco aplica limpo | `0` |
 | O bloco não aplicaria à spec (ex.: um número de requisito que não existe) | `1` |
 | Op malformada, nada a acrescentar, change desconhecida, ou capability sem spec (uma nova é um delta ADDED) | `2` |
 | O delta é ADDED ou REMOVED — ops só se aplicam a MODIFIED | `3` |
+
+## `doctrina change fill <id>`
+
+Escreve o What, o Scope boundaries e as tasks de uma change sem editar
+markdown.
+
+```
+doctrina change fill 0042-refunds --what "spec billing: refunds" \
+  --scope "nada muda nas faturas" --task "endpoint de reembolso" --task "teste do reembolso"
+```
+
+Cada valor de `--what` e `--scope` vira um bullet (o `- ` é acrescentado;
+passe o texto sem ele, porque um valor que começa com `-` é lido como flag).
+O comentário placeholder de uma seção não escrita é substituído; uma seção
+já escrita ganha as linhas. Cada `--task` (repetível) substitui uma caixa
+vazia do esqueleto e depois é acrescentada após a última task.
 
 ## `doctrina change card <id> [<n>]`
 
@@ -1613,7 +1646,11 @@ ambiente como override. Um `doctrina` solto no PATH pode ser uma release
 mais velha, e uma release mais velha reconstruindo o índice reescrevia o
 carimbo `framework_version` para trás a cada commit.
 
-O hook roda duas checagens. O `doctrina validate --fix` regenera o
+Um commit que não leva nada de `.doctrina/` — uma correção commitada com
+uma change ainda aberta — não carrega artefato, então o hook o deixa passar
+e diz isso; antes ele reconstruía o índice da árvore de trabalho, o
+stageava e recusava o commit pelos arquivos da change aberta. Um commit que
+leva algo de `.doctrina/` passa por duas checagens. O `doctrina validate --fix` regenera o
 `index.json` a partir da árvore (curando a falha de gate mais comum —
 um header editado à mão que dessincronizou o índice — e re-stageando o
 índice reparado) e ainda bloqueia o commit em erros que um rebuild não
@@ -2158,6 +2195,21 @@ uma assinatura sem âncora é uma que nada consegue cobrar do código.
 O `status` (toda vista), `prime`, `handoff` e `doctor` distinguem prova
 EXECUTADA de prova ASSINADA, para que um verde total não esconda quanto
 dele foi a palavra de uma pessoa.
+
+### Onde um check roda, e onde uma prova roda
+
+Um check pode declarar `"on": "windows"` (ou uma lista de `windows`,
+`linux`, `macos`): ele só roda ali, e em outro lugar o `verify` o lista
+como **não rodado aqui** — o resumo nomeia cada um — em vez de passá-lo
+calado. `"needs": ["AEGIS_POSTGRES_URL"]` nomeia o ambiente de que os
+testes dele precisam: sem ele o check **falha**, porque uma suíte que se
+pula sozinha quando falta o serviço sai com 0 e não prova nada (ADR 0038).
+
+A citação de um critério diz o mesmo: "verified by `tests/fw.rs` (on
+windows)" ou "(needs AEGIS_POSTGRES_URL)". O coverage o mantém coberto — o
+CI que o roda é a prova — e diz, numa máquina que não consegue rodá-lo, que
+ele não rodou aqui. Um arquivo citado que o git ignora é recusado no
+`--strict`: nenhum commit o carrega, então o CI nunca o roda.
 
 ### Expectativas de saída — fail-closed numa execução que não fez nada
 
@@ -3370,3 +3422,4 @@ ele lista, sem fazer.
 | `NO_COLOR` | Desabilita ANSI no output (per https://no-color.org). |
 | `FORCE_COLOR=0` | Mesmo que `NO_COLOR`. |
 | `FORCE_COLOR` (qualquer outro valor) | Força cor mesmo quando stdout não é TTY. |
+| `DOCTRINA_TODAY=AAAA-MM-DD` | A data que o CLI grava nos artefatos novos (ADRs, changes, ledger) em vez do relógio da máquina — para um sandbox com o relógio errado. O `validate` avisa quando o ADR mais novo tem data anterior à de um ADR anterior. |

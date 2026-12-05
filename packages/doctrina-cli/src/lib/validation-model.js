@@ -295,12 +295,16 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   // both allocating the same number) becomes a loud error rather than one ADR
   // silently shadowing the other (C2).
   const adrByNumber = new Map();
+  /** @type {{ num: string, date: string, rel: string }[]} the ADRs' dates, for the order check below */
+  const adrDates = [];
   if (isDir(adrDir)) {
     for (const f of walk(adrDir)) {
       if (!f.endsWith(".md")) continue;
       const base = path.basename(f);
       const numMatch = base.match(/^(\d{4})-/);
       const num = numMatch ? numMatch[1] : null;
+      const dated = num ? /^-\s+\*\*Date:\*\*\s+(\d{4}-\d{2}-\d{2})\b/m.exec(read(f)) : null;
+      if (num && dated) adrDates.push({ num, date: dated[1], rel: relPath(projectRoot, f) });
       if (num) {
         if (!adrByNumber.has(num)) adrByNumber.set(num, []);
         adrByNumber.get(num).push(relPath(projectRoot, f));
@@ -341,7 +345,10 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
       };
       for (const [field, value] of [["Evidence", evidence], ["Landed", landed]]) {
         if (value === null || isBare(value)) continue;
-        for (const token of extractBacktickPaths(value)) {
+        // `src/{db,server}.rs` is how a person writes two files (field report
+        // P27, written that way three times by the same author): each
+        // alternative is a citation, and each is checked.
+        for (const token of extractBacktickPaths(value).flatMap(expandBraces)) {
           const candidates = [path.resolve(path.dirname(f), token), path.resolve(projectRoot, token)];
           if (!candidates.some(exists)) {
             warnings.push(
@@ -360,6 +367,19 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
             `waiting to be superseded`,
         );
       }
+    }
+
+    // 5d. An ADR dated before an earlier-numbered one (field report P33):
+    //     the number is the order of decisions, so the date says the clock
+    //     that wrote it was behind — `DOCTRINA_TODAY=<YYYY-MM-DD>` sets the
+    //     date the CLI writes when the machine's clock is wrong.
+    //     Only the newest ADR is asked: an older one is immutable, and its
+    //     date is history nobody can correct.
+    const byNum = [...adrDates].sort((a, b) => a.num.localeCompare(b.num));
+    const newest = byNum.at(-1);
+    const before = byNum.slice(0, -1).reduce((/** @type {typeof newest} */ m, x) => (!m || x.date > m.date ? x : m), undefined);
+    if (newest && before && newest.date < before.date) {
+      warnings.push(`${newest.rel}: dated ${newest.date}, before ADR ${before.num} (${before.date}) — the clock that wrote it was behind; set the Date to the day it was decided (DOCTRINA_TODAY=<YYYY-MM-DD> fixes what the CLI writes)`);
     }
 
     // 5c. Duplicate ADR numbers (C2).
@@ -1353,6 +1373,18 @@ function extractBacktickPaths(text) {
     if (isLikelyPath(token)) out.add(stripFragment(token));
   }
   return [...out];
+}
+
+/**
+ * `a/{b,c}.rs` → [`a/b.rs`, `a/c.rs`]; one level of braces, the first group
+ * expanded and the rest recursively. A token without braces is itself.
+ * @param {string} token
+ * @returns {string[]}
+ */
+export function expandBraces(token) {
+  const m = /\{([^{}]*,[^{}]*)\}/.exec(token);
+  if (!m) return [token];
+  return m[1].split(",").flatMap((alt) => expandBraces(token.slice(0, m.index) + alt.trim() + token.slice(m.index + m[0].length)));
 }
 
 function stripFragment(s) {

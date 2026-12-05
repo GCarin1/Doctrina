@@ -26,12 +26,12 @@ import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-
 import { propertyShape } from "../lib/properties.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion", "cite-criterion", "append-header", "what", "scope", "task"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -55,6 +55,8 @@ export async function run(positional, flags) {
       return changeDelta(positional.slice(1), flags);
     case "card":
       return changeCard(positional.slice(1));
+    case "fill":
+      return changeFill(positional.slice(1), flags);
     default:
       console.error(c.red("error:") + ` unknown change subcommand "${sub ?? ""}"`);
       const guess = suggest(sub, SUBCOMMANDS);
@@ -63,6 +65,92 @@ export async function run(positional, flags) {
         : `available: ${SUBCOMMANDS.join(", ")}`));
       return 2;
   }
+}
+
+// `change fill <id> [--what] [--scope] [--task]...` (change 0315, field
+// report P4): the proposal's What and Scope and the task list were written
+// by hand in every change, and a project wrote its own `finish.py` to do it.
+// Each flag fills its part — an unwritten section's placeholder is replaced,
+// a written one gains the text — and tasks replace the scaffold's empty
+// boxes first, then are appended.
+function changeFill(args, flags) {
+  const id = args[0];
+  // Each value is a bullet: "- " is added (a value starting with "-" would
+  // read as a flag, so the text is passed without it).
+  const bullet = (/** @type {string} */ v) => (/^\s*[-*]\s/.test(v) ? v : `- ${v}`);
+  const what = flagAll(flags, "what").map(bullet);
+  const scope = flagAll(flags, "scope").map(bullet);
+  const tasks = flagAll(flags, "task");
+  if (!id || what.length + scope.length + tasks.length === 0) {
+    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task");
+    console.error(c.gray("hint: ") + 'example: doctrina change fill 0042-refunds --what "spec billing: refunds" --task "refund endpoint" --task "refund test"');
+    return EXIT.USAGE;
+  }
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isFile(path.join(changeDir, "proposal.md"))) {
+    console.error(c.red("error:") + ` no open change "${id}" (.doctrina/changes/${id}/proposal.md)`);
+    return EXIT.USAGE;
+  }
+  const done = [];
+  if (what.length + scope.length > 0) {
+    const proposalPath = path.join(changeDir, "proposal.md");
+    let text = read(proposalPath);
+    for (const [heading, values] of /** @type {[string, string[]][]} */ ([["What", what], ["Scope boundaries", scope]])) {
+      if (values.length === 0) continue;
+      const filled = fillSection(text, heading, values);
+      if (filled === null) {
+        console.error(c.red("error:") + ` proposal.md has no "## ${heading}" section — nothing written`);
+        return EXIT.GATE;
+      }
+      text = filled;
+      done.push(`${heading} (${values.length} line${values.length === 1 ? "" : "s"})`);
+    }
+    write(proposalPath, text, { force: true });
+  }
+  if (tasks.length > 0) {
+    const tasksPath = path.join(changeDir, "tasks.md");
+    const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
+    const queue = [...tasks];
+    for (let i = 0; i < lines.length && queue.length > 0; i++) {
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines[i] = `- [ ] ${queue.shift()}`;
+    }
+    if (queue.length > 0) {
+      let last = -1;
+      lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
+      const at = last >= 0 ? last + 1 : lines.length;
+      lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
+    }
+    write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
+    done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
+  }
+  console.log(c.green("filled ") + `${id}: ${done.join(", ")}`);
+  console.log(c.gray("next: ") + `doctrina change check ${id}`);
+  return EXIT.OK;
+}
+
+/**
+ * Replace a section's unwritten body (its placeholder comment, or nothing)
+ * with `values`, or append them to a body already written. Null when the
+ * section is absent.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string[]} values
+ */
+function fillSection(text, heading, values) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(l));
+  if (start < 0) return null;
+  let end = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  if (end < 0) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  const written = body.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+  const next = written
+    ? [...body.slice(0, body.length - (body.length - body.findLastIndex((l) => l.trim() !== "")) + 1), ...values, ""]
+    : ["", ...values, ""];
+  lines.splice(start + 1, end - start - 1, ...next);
+  return lines.join("\n");
 }
 
 // `change card <id> [<n>]` (change 0222, ADR 0030): one task as an executor
@@ -362,7 +450,7 @@ function changeApply(args, flags) {
           for (const e of result.errors) console.error(`  - ${e}`);
           errors += 1;
         } else {
-          const advice = deltaAdvice(projectRoot, read(targetPath), result.text);
+          const advice = deltaAdvice(projectRoot, read(targetPath), result.text, result.replaced);
           write(targetPath, result.text, { force: true });
           writes += 1;
           console.log(c.green("applied[MODIFIED]") + ` ${relPath(projectRoot, targetPath)} (${result.applied.length} op${result.applied.length === 1 ? "" : "s"})`);
@@ -487,7 +575,7 @@ async function changeCheck(id, { verbose = false } = {}) {
       for (const smell of newSmells(read(targetPath), result.text, projectRoot)) {
         console.log(c.yellow("! ") + `${rel}: writes ${smell.rule} "${smell.token}" into ${capability}'s spec — ${smell.hint} (\`clarify\` flags it after apply)`);
       }
-      for (const l of adviceLines(deltaAdvice(projectRoot, read(targetPath), result.text), relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
+      for (const l of adviceLines(deltaAdvice(projectRoot, read(targetPath), result.text, result.replaced), relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
     }
   }
   if (deltaFiles.length === 0) console.log(c.gray("- no spec deltas"));
@@ -574,6 +662,8 @@ function changeDelta(args, flags) {
   // re-appended, renumbering the criterion, or hand-edited the block.
   for (const r of flagAll(flags, "replace-requirement")) lines.push(`replace-requirement ${r}`);
   for (const r of flagAll(flags, "replace-criterion")) lines.push(`replace-criterion ${r}`);
+  for (const r of flagAll(flags, "cite-criterion")) lines.push(`cite-criterion ${r}`);
+  for (const r of flagAll(flags, "append-header")) lines.push(`append-header ${r}`);
   // A criterion that claims something of every input (change 0254): the
   // mark is what makes coverage ask the cited test to be a property.
   for (const r of flagAll(flags, "property")) lines.push(`append-criterion [property] ${r.replace(/^\[property\]\s*/i, "")}`);
@@ -589,6 +679,7 @@ function changeDelta(args, flags) {
   }
   console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
     c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
+  for (const w of r.replaced ?? []) console.log(c.gray(`    ${w.verb} ${w.label} replaces: "${w.old.length > 90 ? w.old.slice(0, 87) + "…" : w.old}"`));
   for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
   // The moment the requirement is written is the moment its proof is
   // chosen (change 0254): one that claims something of every input is told
@@ -1087,7 +1178,8 @@ Subcommands:
                          on two branches under one number — \`validate\` names it.
   delta <id> <capability> [--requirement "<section>: <text>"] [--criterion "<text>"]
         [--property "<text>"] [--replace-requirement "<section> <n>: <text>"]
-        [--replace-criterion "<n>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
+        [--replace-criterion "<n>: <text>"] [--cite-criterion "<n>: <path>"]
+        [--append-header "<Name>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
                          Write ops into the change's MODIFIED delta for the
                          capability — created from the template when absent —
                          parsed by the grammar apply reads and dry-run against
@@ -1099,6 +1191,21 @@ Subcommands:
                          coverage counts only when the test it cites is
                          property-based (\`doctrina coverage --properties\`
                          lists the requirements that read as one).
+                         A replace prints the line it takes out, and warns
+                         when the new text shares almost no words with it —
+                         a wrong number swaps one requirement for another.
+                         --cite-criterion "<n>: <path>" marks criterion n
+                         [verified] and appends its proof without retyping
+                         it; --append-header "<Name>: <text>" adds to a
+                         header (Implementation, Source) instead of
+                         rewriting it, and creates it when absent.
+  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
+                         Write the proposal's What and Scope boundaries (each
+                         value one bullet, "- " added) and the tasks
+                         without editing markdown: an unwritten
+                         section's placeholder is replaced, a written one
+                         gains the lines; each --task (repeatable) replaces
+                         an empty scaffold box, then is appended.
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),
@@ -1111,12 +1218,15 @@ exit code is the worst per-id result.
 A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   \`\`\`ops
   set-header Implementation: verified — durable adapter (\`src/db.ts\`)
+  set-header Source: \`src/billing/**\`     (added when the spec has none)
   bump-version minor
   set-criterion 1: verified
   append-criterion [verified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
   replace-criterion 3: [unverified] the signal, reworded in place
+  cite-criterion 2: \`test/x.test.ts\`
+  append-header Implementation: refunds since 0.4 (\`src/refund.ts\`)
   remove-requirement state 1: superseded by event 3
   remove-criterion 4: proven by criterion 2 since 0.9
   \`\`\`

@@ -20,6 +20,13 @@ asserts every flag a command reads, and every flag its `--help` documents
 in the Options block, is declared — an undeclared flag used to swallow the
 next argument as its value and report a misleading error.
 
+**A project command runs at the project root above you.** Run below the
+root — in `apps/desktop` — a project command runs at the nearest
+`.doctrina/` above, within the same repository, and says so on stderr
+(`note: running in <root>`). It never climbs out of the repository or past a
+workspace root; `init`, `workspace`, `delivery` and `ui` act where they are
+run.
+
 **An undeclared flag is refused, never ignored.** The CLI exits 2 (USAGE),
 names the flag, and suggests the declared one when it is a near miss.
 Dropping it silently was worse than any parse error: on one tree
@@ -1014,12 +1021,36 @@ arguments (`total(itens)` beside an appended `total(itens, percentual)`):
 prose and untouched requirements are a by-hand merge, done in the same
 change.
 
+A replace names its target by number, so `change delta` prints the line each
+replace takes out, and warns — here, in `change check` and in `apply` — when
+the new text shares almost no words with it: a miscount swaps one
+requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
+*n* `[verified]` and appends its proof without retyping the criterion;
+`--append-header "<Name>: <text>"` adds a clause to a header such as
+`Implementation` instead of rewriting it; and `set-header` in a delta adds a
+header the spec never had (a `Source:`), where `spec set` only edits one.
+
 | Case | Exit |
 |------|------|
 | Written; the block applies cleanly | `0` |
 | The block would not apply to the spec (e.g. a requirement number that does not exist) | `1` |
 | A malformed op, nothing to add, an unknown change, or a capability with no spec (a new one is an ADDED delta) | `2` |
 | The delta is ADDED or REMOVED — ops apply only to MODIFIED | `3` |
+
+## `doctrina change fill <id>`
+
+Write a change's What, Scope boundaries and tasks without editing markdown.
+
+```
+doctrina change fill 0042-refunds --what "spec billing: refunds" \
+  --scope "no change to invoices" --task "refund endpoint" --task "refund test"
+```
+
+Each `--what` and `--scope` value becomes one bullet (`- ` is added; pass the
+text without it, since a value starting with `-` reads as a flag). An
+unwritten section's placeholder comment is replaced; a written one gains the
+lines. Each `--task` (repeatable) replaces an empty scaffold box, then is
+appended after the last task.
 
 ## `doctrina change card <id> [<n>]`
 
@@ -1578,7 +1609,11 @@ clone, so it names that CLI's entrypoint by absolute path and reads
 PATH may be an older release, and an older release rebuilding the index
 used to rewrite the `framework_version` stamp backwards on every commit.
 
-The hook runs two checks. `doctrina validate --fix` regenerates
+A commit that stages nothing under `.doctrina/` — a fix committed while a
+change is still open — carries no artifact, so the hook lets it through and
+says so; it used to rebuild the index from the working tree, stage it, and
+refuse the commit over the open change's unstaged files. A commit that
+stages any of `.doctrina/` gets two checks. `doctrina validate --fix` regenerates
 `index.json` from the tree (healing the most common gate failure —
 a hand-edited header that drifted the index — and re-staging the
 repaired index) and still blocks the commit on errors a rebuild
@@ -2104,6 +2139,21 @@ unanchored signature is one nothing can hold to the code.
 `status` (every view), `prime`, `handoff` and `doctor` all distinguish
 executed proof from signed proof, so a green total cannot hide how much of
 it was a human's word.
+
+### Where a check runs, and where a proof runs
+
+A check may declare `"on": "windows"` (or a list of `windows`, `linux`,
+`macos`): it runs only there, and elsewhere `verify` lists it as **not run
+here** — its summary names every such check — instead of passing it in
+silence. `"needs": ["AEGIS_POSTGRES_URL"]` names the environment its tests
+need: without it the check **fails**, because a suite that skips itself
+when its service is missing exits 0 and proves nothing (ADR 0038).
+
+A criterion's citation says the same: "verified by `tests/fw.rs` (on
+windows)" or "(needs AEGIS_POSTGRES_URL)". Coverage keeps it covered — the
+CI that runs it is the proof — and says, on a machine that cannot run it,
+that it was not run here. A cited file that git ignores is refused under
+`--strict`: no commit carries it, so CI never runs it.
 
 ### Output expectations — fail-closed on a run that did nothing
 
@@ -3286,3 +3336,4 @@ rather than makes.
 | `NO_COLOR` | Disables ANSI colour in CLI output (per https://no-color.org). |
 | `FORCE_COLOR=0` | Same as `NO_COLOR`. |
 | `FORCE_COLOR` (any other value) | Forces colour even when stdout is not a TTY. |
+| `DOCTRINA_TODAY=YYYY-MM-DD` | The date the CLI writes into new artifacts (ADRs, changes, the ledger) instead of the machine's clock — for a sandbox whose clock is wrong. `validate` warns when the newest ADR is dated before an earlier one. |

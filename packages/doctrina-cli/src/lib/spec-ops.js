@@ -160,6 +160,27 @@ function parseOpLine(line) {
   const rest = sp < 0 ? "" : line.slice(sp + 1).trim();
 
   switch (verb) {
+    case "append-header": {
+      // append-header <Name>: <text> — adds to the header's value instead of
+      // rewriting it (change 0311, field report P14).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `append-header needs "<Name>: <text>" (got "${rest}")` };
+      const name = rest.slice(0, colon).trim();
+      const value = rest.slice(colon + 1).trim();
+      if (!name || !value) return { verb, error: "append-header needs a header name and the text to add" };
+      return { verb, name, value };
+    }
+    case "cite-criterion": {
+      // cite-criterion <n>: <path>[, <path>] — marks criterion n [verified]
+      // and appends its proof, without retyping it (change 0311, P30).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `cite-criterion needs "<n>: <path>[, <path>]" (got "${rest}")` };
+      const n = Number(rest.slice(0, colon).trim());
+      const paths = rest.slice(colon + 1).split(",").map((x) => x.trim().replace(/^`|`$/g, "")).filter(Boolean);
+      if (!Number.isInteger(n) || n < 1) return { verb, error: `cite-criterion needs a positive criterion number (got "${rest}")` };
+      if (paths.length === 0) return { verb, error: `cite-criterion ${n} names no proof` };
+      return { verb, n, paths };
+    }
     case "set-header": {
       // set-header <Name>: <value>
       const colon = rest.indexOf(":");
@@ -261,6 +282,8 @@ export function applyOps(specText, ops) {
   let text = specText;
   const applied = [];
   const errors = [];
+  /** @type {{ verb: string, label: string, old: string, now: string }[]} what each replace op took out (change 0311) */
+  const replaced = [];
   for (const op of ops) {
     if (op.error || !op.verb) {
       errors.push(op.error ?? "malformed operation");
@@ -271,15 +294,24 @@ export function applyOps(specText, ops) {
     else {
       text = res.text;
       applied.push(res.summary);
+      if (res.replaced) replaced.push(res.replaced);
     }
   }
-  return { text, applied, errors };
+  return { text, applied, errors, replaced };
 }
 
 function applyOne(text, op) {
   switch (op.verb) {
     case "set-header":
-      return setHeader(text, op.name, op.value);
+      return setHeader(text, op.name, op.value, { create: true });
+    case "append-header":
+      return appendHeader(text, op.name, op.value);
+    case "cite-criterion": {
+      const marked = setCriterionMark(text, op.n, "verified");
+      if (marked.error) return marked;
+      const cited = citeCriterion(marked.text, op.n, op.paths);
+      return cited.error ? cited : { text: cited.text, summary: `cite-criterion ${op.n}: ${op.paths.join(", ")}` };
+    }
     case "bump-version":
       return bumpVersion(text, op.level);
     case "set-criterion":
@@ -304,9 +336,30 @@ function applyOne(text, op) {
 // Replace the value of a `**Name:** ...` header line (dash-optional),
 // preserving the original prefix. Errors when the header is absent — a
 // set-header that silently does nothing is exactly the drift this prevents.
-export function setHeader(text, name, value) {
+// The spec headers a delta may add when absent (change 0311).
+const CREATABLE = new Set(["Source", "Realizes", "Depends on", "Implementation", "Status", "Last updated"]);
+
+export function setHeader(text, name, value, { create = false } = {}) {
   const re = HEADER_RE(name);
   if (!re.test(text)) {
+    // A delta adds a header the spec never had (change 0311, field report
+    // P17: `set-header Source:` on a spec written before Source existed).
+    // `spec set`, which only edits what is there, keeps refusing.
+    // Only a header a spec knows: a typo (`Implemntation`) must still fail.
+    if (create && CREATABLE.has(name)) {
+      const lines = text.split(/\r?\n/);
+      let last = -1;
+      for (let i = 0; i < lines.length && i < 40; i++) {
+        if (/^\*\*[^*]+:\*\*/.test(lines[i])) last = i;
+        else if (last >= 0 && lines[i].trim() === "") break;
+      }
+      if (last >= 0) {
+        const domain = headerValueError(name, value);
+        if (domain) return { error: `set-header: ${domain}`, cause: "argument" };
+        lines.splice(last + 1, 0, `**${name}:** ${value}`.replace(/\s+$/, ""));
+        return { text: lines.join("\n"), summary: `add ${name}: ${value}` };
+      }
+    }
     return { error: `set-header: no "**${name}:**" header in the spec to set` };
   }
   // The domain is the SPEC's (bare bold header). The list form
@@ -320,6 +373,26 @@ export function setHeader(text, name, value) {
   if (domain) return { error: `set-header: ${domain}`, cause: "argument" };
   const next = text.replace(re, (_m, prefix) => `${prefix} ${value}`.replace(/\s+$/, ""));
   return { text: next, summary: `set ${name}: ${value}` };
+}
+
+/**
+ * append-header <Name>: <text> — add to a header's value ("; <text>"), or
+ * set it when it is empty or absent (change 0311, field report P14: every
+ * change rewrote a paragraph-long Implementation header to add a clause).
+ * @param {string} text
+ * @param {string} name
+ * @param {string} value
+ */
+export function appendHeader(text, name, value) {
+  const re = HEADER_RE(name);
+  const m = text.match(re);
+  const current = m ? (m[2] ?? "").trim() : "";
+  if (!m || current === "") {
+    const set = setHeader(text, name, value, { create: true });
+    return set.error ? { error: set.error.replace("set-header", "append-header"), cause: set.cause } : { text: set.text, summary: `append ${name}: ${value}` };
+  }
+  const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[;.]\s*$/, "")}; ${value}`);
+  return { text: next, summary: `append ${name}: ${value}` };
 }
 
 export function bumpVersion(text, level) {
@@ -422,8 +495,11 @@ export function replaceCriterion(text, n, value) {
   // criterion wrapped over three lines kept its old second and third lines
   // under the new first one, so the spec stated a proof and then the
   // previous proof's tail.
-  loc.lines.splice(item.lineIndex, endOfItem(loc.lines, item.lineIndex) - item.lineIndex + 1, `${item.indent}${n}. ${value}`);
-  return { text: loc.lines.join("\n"), summary: `replace-criterion ${n}` };
+  const end = endOfItem(loc.lines, item.lineIndex);
+  const old = loc.lines.slice(item.lineIndex, end + 1).map((l) => l.trim()).join(" ").replace(/^\d+\.\s+/, "");
+  loc.lines.splice(item.lineIndex, end - item.lineIndex + 1, `${item.indent}${n}. ${value}`);
+  return { text: loc.lines.join("\n"), summary: `replace-criterion ${n}`,
+    replaced: { verb: "replace-criterion", label: `#${n}`, old, now: value } };
 }
 
 // remove-criterion <n> — delete criterion n, continuation lines included,
@@ -607,8 +683,11 @@ export function replaceRequirement(text, section, n, value) {
   // was written afterwards and never picked it up.
   const start = real[n - 1];
   const indent = loc.lines[start].match(/^(\s*)/)[1];
-  loc.lines.splice(start, endOfItem(loc.lines, start) - start + 1, `${indent}- ${value}`);
-  return { text: loc.lines.join("\n"), summary: `replace-requirement ${section} ${n}` };
+  const end = endOfItem(loc.lines, start);
+  const old = loc.lines.slice(start, end + 1).map((l) => l.trim()).join(" ").replace(/^-\s+/, "");
+  loc.lines.splice(start, end - start + 1, `${indent}- ${value}`);
+  return { text: loc.lines.join("\n"), summary: `replace-requirement ${section} ${n}`,
+    replaced: { verb: "replace-requirement", label: `${section} ${n}`, old, now: value } };
 }
 
 // remove-requirement <section> <n> — delete the nth bullet (1-based) of the

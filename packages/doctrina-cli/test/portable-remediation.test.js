@@ -105,8 +105,10 @@ test("the close's docs refusal prints the project's own remedy", () => {
 
     const res = run(dir, ["close", "0001-x"]);
     const out = res.stdout + res.stderr;
-    assert.match(out, /stopped at "docs"/, out);
-    assert.match(out, /hint: document it in docs\/manual\//, out);
+    // Change 0310: asked before the apply, with the same project remedy.
+    assert.match(out, /close stopped before applying anything — it would stop after the apply/, out);
+    assert.match(out, /the docs gate would stop it/, out);
+    assert.match(out, /document it in docs\/manual\//, out);
     assert.doesNotMatch(out, /docs\/en|docs\/pt|keep-docs-en-pt-parity/, out);
     assert.doesNotMatch(out, /EN \+ PT/, out);
   } finally {

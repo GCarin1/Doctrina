@@ -368,7 +368,9 @@ export async function run(_positional, flags) {
     printBootstrapPlaybook(projectRoot);
   } else {
     let hasCode = false;
-    try { hasCode = !holdsNoCode(inventory(projectRoot)); } catch { /* no inventory, no claim */ }
+    // Code means source files, not a manifest (field report P12: a lone
+    // package.json in an empty repository was told to absorb its code).
+    try { const inv = inventory(projectRoot); hasCode = !holdsNoCode(inv) && inv.languages.length > 0; } catch { /* no inventory, no claim */ }
     for (const line of nextStepAfterInit(null, { hasCode })) console.log(line);
   }
   return 0;

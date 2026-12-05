@@ -24,7 +24,9 @@ const RULES_EN = [
     // flags every EARS Optional is unusable on Doctrina-style specs.
     // The remaining weasel terms are unambiguous.
     name: "weasel",
-    re: /\b(might|could|should\s+probably|perhaps|maybe|approximately|roughly)\b/gi,
+    // "could not" states a fact — "settings that could not be read" — never
+    // a hedge (field report P20).
+    re: /\b(might|could(?!\s+not\b|n['’]t\b)|should\s+probably|perhaps|maybe|approximately|roughly)\b/gi,
     hint: "state explicitly with a definite verb",
   },
   {

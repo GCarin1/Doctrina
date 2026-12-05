@@ -319,3 +319,10 @@ One line per archived change, newest last. Appended by
 - 2026-12-02 — 0307-close-attests-the-boxes-it-proves — close attests the boxes it proves (specs: authoring MODIFIED, gates MODIFIED)
 - 2026-12-02 — 0308-doctrina-commands-are-doctrinas-surface — doctrina commands are doctrina's surface (specs: gates MODIFIED)
 - 2026-12-02 — 0309-release-0-22-9 — release 0.22.9
+- 2026-12-05 — 0310-close-checks-before-it-writes — close checks before it writes (specs: gates MODIFIED)
+- 2026-12-05 — 0311-ops-that-say-what-they-replace — ops that say what they replace (specs: authoring MODIFIED)
+- 2026-12-05 — 0312-hook-lets-an-unrelated-commit-through — hook lets an unrelated commit through (specs: scaffolding MODIFIED)
+- 2026-12-05 — 0313-a-proof-says-where-it-runs — a proof says where it runs (specs: gates MODIFIED)
+- 2026-12-05 — 0314-commands-find-the-project-above — commands find the project above (specs: cli MODIFIED)
+- 2026-12-05 — 0315-field-report-edges — field report edges (specs: authoring MODIFIED, gates MODIFIED, scaffolding MODIFIED, validation MODIFIED)
+- 2026-12-05 — 0316-release-0-23-0 — release 0.23.0

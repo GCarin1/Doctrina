@@ -8,8 +8,9 @@ import { c } from "../lib/colors.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
-import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps } from "../lib/scan.js";
+import { closeCoverageGaps, criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
+import { projectedSpecs } from "../lib/change-ops.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
@@ -146,6 +147,37 @@ async function closeOne(projectRoot, id, flags) {
       console.error(c.red("error:") + ` close stopped before applying anything — the archive would refuse "${id}":`);
       for (const b of blockers) console.error(`  - ${b}`);
       console.error(c.gray("hint: ") + `prove each box and tick it (\`doctrina change tick ${id}\` lists them; \`doctrina change check ${id}\` lists every blocker), then \`doctrina close ${id}\` again — nothing was written`);
+      return EXIT.GATE;
+    }
+  }
+  // The gates that can stop the close AFTER the apply, asked before it
+  // (change 0310, field report P1): the coverage of the specs as the delta
+  // will leave them, computed in memory, and the docs and changelog gate,
+  // which read only the change. A close that would stop there refuses now,
+  // with nothing written — the apply-then-stop state needed hand repair.
+  // An applied change resumes past this: its specs are already on disk.
+  const changeDirFull = path.join(projectRoot, ".doctrina", "changes", id);
+  const alreadyApplied = (listHeader(read(path.join(changeDirFull, "proposal.md")), "Status") ?? "").toLowerCase() === "applied";
+  if (!force && !alreadyApplied) {
+    const refusals = [];
+    const gaps = closeCoverageGaps(projectRoot, changeDirFull, { texts: projectedSpecs(projectRoot, changeDirFull) });
+    if (gaps.length > 0) {
+      const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
+      refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>"; write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
+    }
+    const docs = checkDocsImpact(projectRoot, changeDirFull);
+    if (!docs.ok) {
+      refusals.push(`the docs gate would stop it — it ${docs.reason}: ${docs.signals.join("; ")}`);
+      for (const site of signalSites(projectRoot, changeDirFull, docs.signals)) refusals.push(`  named at ${site}`);
+      refusals.push(`  ${docsRemedy(projectRoot)}; or, if the names are only MENTIONED, add \`- **Documented surface:** n/a — <why>\` to the proposal`);
+    } else {
+      const log = checkChangelogImpact(projectRoot, changeDirFull);
+      if (!log.ok) refusals.push(`the changelog gate would stop it — it ${log.reason}: ${log.signals.join("; ")} — add an entry under the changelog's unreleased heading`);
+    }
+    if (refusals.length > 0) {
+      console.error(c.red("error:") + ` close stopped before applying anything — it would stop after the apply:`);
+      for (const r of refusals) console.error(r.startsWith("  ") ? `  ${r}` : `  - ${r}`);
+      console.error(c.gray("hint: ") + `fix them, then \`doctrina close ${id}\` again — nothing was written (\`--force\` closes anyway and records the gap)`);
       return EXIT.GATE;
     }
   }
@@ -339,7 +371,7 @@ async function closeOne(projectRoot, id, flags) {
       label: touched.length > 0 ? `coverage (scoped: ${touched.join(", ")})` : "coverage",
       rerun: coverageRerun,
       run: async () => {
-        const code = await coverage.run([], coverageFlags, { carry: coverageCarry });
+        const code = await coverage.run([], coverageFlags, { carry: coverageCarry, carryAll: touched.length === 0 });
         reportDependentCoverage(projectRoot, touched);
         return attest("coverage", code);
       },

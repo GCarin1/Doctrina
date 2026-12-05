@@ -2,6 +2,7 @@
 import path from "node:path";
 import { getSection } from "./doc-model.js";
 import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
+import { gitLines } from "./git.js";
 
 // The RUNTIME surface: the half of the truth that never lived in Markdown.
 //
@@ -443,6 +444,20 @@ export function checkEmptySemantics(projectRoot, decl) {
   return findings;
 }
 
+/**
+ * The `.env.example` files a repository keeps: the root's and any committed
+ * one below it (`deploy/central/.env.example`), relative to the root.
+ * @param {string} projectRoot
+ * @returns {string[]}
+ */
+export function envExamples(projectRoot) {
+  const out = isFile(path.join(projectRoot, ".env.example")) ? [".env.example"] : [];
+  for (const f of gitLines(projectRoot, ["ls-files", "--", "*.env.example", "**/.env.example"])) {
+    if (f && !out.includes(f) && isFile(path.join(projectRoot, f))) out.push(f);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Check RT04 — a declared enum nobody validates
 // ---------------------------------------------------------------------------
@@ -810,10 +825,13 @@ export function checkStructure(projectRoot, text) {
 
   // CT02. Environment drift — every declared variable must exist in
   //       .env.example (when the project keeps one).
-  const envExamplePath = path.join(projectRoot, ".env.example");
+  // Every `.env.example` the repository keeps, not only the root's (field
+  // report P34: the controller's variables lived in deploy/central/, the
+  // file its Compose reads, and had to be copied to the root to pass).
+  const examples = envExamples(projectRoot);
   const env = parseTable(getSection(text, "Environment"));
-  if (env && isFile(envExamplePath)) {
-    const envExample = read(envExamplePath);
+  if (env && examples.length > 0) {
+    const envExample = examples.map((f) => read(path.join(projectRoot, f))).join("\n");
     const varCol = col(env.headers, "variable");
     for (const row of env.rows) {
       const name = (row[varCol] ?? "").trim();
@@ -822,9 +840,9 @@ export function checkStructure(projectRoot, text) {
       if (!declared) {
         out.push({
           code: "CT02", level: "warn",
-          message: `env var ${name} is in the contract but absent from .env.example`,
-          remedy: `add "${name}=" to .env.example, or drop the row from the Environment table`,
-          file: ".env.example",
+          message: `env var ${name} is in the contract but absent from ${examples.join(", ")}`,
+          remedy: `add "${name}=" to the .env.example of the service that reads it, or drop the row from the Environment table`,
+          file: examples[0],
         });
       }
     }

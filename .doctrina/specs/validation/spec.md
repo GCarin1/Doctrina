@@ -6,7 +6,7 @@
 **Realizes:** SC1, SC2, SC3
 **Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.17.0
+**Version:** 0.18.0
 
 ## Purpose
 
@@ -76,6 +76,7 @@ treatment cohorts using the same definition in each cohort.
 - When a spec declares a `### Pipeline` block, the system shall report as an error any step that requires an artifact which no earlier step produces, and any step numbering that does not read in execution order.
 - When a skill's `when:` frontmatter names no concrete keyword, path, command or error string, the system shall warn that nothing can match the trigger.
 - When a capability spec carries an acceptance criterion still in the scaffold's placeholder form, the system shall report it, saying that its cited proof resolves nowhere.
+- When an ADR's Evidence or Landed cites a path with braces, `doctrina validate` shall check each expanded path, and when the newest ADR is dated before an earlier-numbered one it shall warn; `DOCTRINA_TODAY=<YYYY-MM-DD>` shall set the date the CLI writes.
 
 ### State-driven
 
@@ -196,6 +197,7 @@ The validation capability is delivered when:
 31. [verified] The consolidation command that the size-cap warning names opens a change for that capability — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
 32. [verified] Every Portuguese EARS form passes and a Portuguese requirement that breaks its section's form is flagged in Portuguese, an accented modal (deverá) included; English keywords around Portuguese content pass; the project's language words the warning; validate on a Portuguese project reports no EARS warning for well-formed requirements — verified by `packages/doctrina-cli/test/ears-em-portugues.test.js`.
 33. [verified] The drift error names status index and file values; the planned warning gives spec set --implementation with the capability; next recommends anchors with the n/a way out and stops once spec set --realizes writes n/a — verified by `packages/doctrina-cli/test/tres-mensagens-nomeiam-o-conserto.test.js`.
+34. [verified] Braces in ADR evidence expand, DOCTRINA_TODAY dates a new ADR, and an ADR dated behind its predecessor warns — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 
 ## Out of scope for this spec
 

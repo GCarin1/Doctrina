@@ -57,6 +57,7 @@ export const OPERATIONS = [
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
   ["change renumber", "Give an open change the next free number (two branches took the same one)"],
   ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],
+  ["change fill", "Write a change's What, Scope and tasks without editing markdown"],
   ["change card", "One task as an executor receives it: the task, its why, the spec cut to it"],
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
@@ -586,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.23.0": [
+    "`doctrina close` asks coverage and the docs gate before it writes anything — a close they would stop refuses with nothing written (ADR 0037); a change with no delta carries the tree's unproven criteria.",
+    "Say where a proof runs: cite it \"— verified by `tests/x.rs` (on windows)\" or \"(needs AEGIS_POSTGRES_URL)\", and give the verify check `\"on\"` / `\"needs\"` (ADR 0038). Never cite a file git ignores.",
+    "Write a change without editing markdown: `doctrina change fill <id> --what \"…\" --scope \"…\" --task \"…\"`; in a delta, `--cite-criterion \"<n>: <path>\"` and `--append-header \"<Name>: <text>\"`. A replace prints the line it takes out — check it is the one you meant.",
+  ],
   "0.22.9": [
     "`doctrina close` ticks the Verification boxes its gates prove (\"Automated checks pass\", the criteria box) when verify and coverage pass; `doctrina change tick <id> --all` leaves them for it. Tick by hand only the boxes no gate checks.",
   ],

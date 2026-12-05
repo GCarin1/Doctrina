@@ -6,6 +6,7 @@ import { exists, isDir, isFile, read } from "./fs-ops.js";
 import { changeDeltaOps, specHeader } from "./scan.js";
 import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
 import { loadSignoffs, signoffState } from "./signoff.js";
+import { git, isRepo } from "./git.js";
 
 // The coverage MODEL: how a spec's acceptance criteria are classified, what
 // the tree's coverage adds up to, and the implementation state that
@@ -37,24 +38,33 @@ import { loadSignoffs, signoffState } from "./signoff.js";
 // An absorb leaves its baseline criteria [unverified] on purpose; the first
 // change on that spec could not close until it proved criteria it never
 // went near. A citation that does not resolve stays gated wherever it sits.
+//
+// `texts` (change 0310): spec texts to read instead of the files — the specs
+// as a change's deltas will leave them, so the close can ask its coverage
+// question before it writes. `carryAll`: a change with no delta writes no
+// criterion, so every unproven one is carried (change 0310).
 export function collect(projectRoot, {
   only = /** @type {Set<string> | null} */ (null),
   carry = /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */ (null),
+  texts = /** @type {Map<string, string> | null} */ (null),
+  carryAll = false,
 } = {}) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   const reports = [];
   /** @type {Map<string, boolean>} evidence file → is its suite skipped */
   const skippedOf = new Map();
   if (isDir(specsDir)) {
-    for (const cap of readdirSync(specsDir).sort()) {
+    const caps = new Set(readdirSync(specsDir));
+    for (const cap of texts?.keys() ?? []) caps.add(cap);
+    for (const cap of [...caps].sort()) {
       if (only && !only.has(cap)) continue;
       const specPath = path.join(specsDir, cap, "spec.md");
-      if (!isFile(specPath)) continue;
-      const text = read(specPath);
+      if (!isFile(specPath) && !texts?.has(cap)) continue;
+      const text = texts?.get(cap) ?? read(specPath);
       const criteria = parseAcceptanceCriteria(text).map((row) => row.body);
       if (criteria.length === 0) continue;
       const deferred = isDeclaredDeferral(text);
-      const own = carry?.get(cap) ?? null;
+      const own = carryAll ? { texts: new Set(), numbers: new Set() } : carry?.get(cap) ?? null;
       const rows = criteria.map((crit, i) => {
         const row = classify(crit, i + 1, projectRoot, path.dirname(specPath), skippedOf);
         if (deferred && row.kind !== "covered") {
@@ -66,11 +76,61 @@ export function collect(projectRoot, {
         }
         return row;
       });
+      // Where the proof runs (change 0313, field report P15, P28, P35): a
+      // citation may say "(on windows)" or "(needs AEGIS_POSTGRES_URL)".
+      // Still covered — the CI that runs it is the proof — but said, so a
+      // proof this machine cannot run never reads as one it ran.
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].kind !== "covered") continue;
+        const where = proofConditions(criteria[i]);
+        if (where.on || where.needs.length > 0) rows[i] = { ...rows[i], ...where };
+      }
       reports.push({ cap, specPath, rows, deferred });
     }
   }
+  return ignoredProof(projectRoot, reports);
+}
+
+/**
+ * A covered criterion whose cited proof git ignores is not proven (change
+ * 0313, field report P26): no commit carries the file, so CI never sees it —
+ * a YARA sample under an ignored `samples/` passed locally and broke CI. The
+ * row becomes "unguarded", which fails --strict and names the file.
+ * @param {string} projectRoot
+ * @param {any[]} reports
+ */
+function ignoredProof(projectRoot, reports) {
+  const tokens = [...new Set(reports.flatMap((rep) => rep.rows.filter((/** @type {any} */ r) => r.kind === "covered").flatMap((/** @type {any} */ r) => r.cited ?? r.evidence ?? [])))];
+  if (tokens.length === 0 || !isRepo(projectRoot)) return reports;
+  const ignored = new Set(git(projectRoot, ["check-ignore", "--", ...tokens]).lines.map((l) => l.trim()));
+  if (ignored.size === 0) return reports;
+  for (const rep of reports) {
+    rep.rows = rep.rows.map((/** @type {any} */ r) => {
+      const hit = r.kind === "covered" ? (r.cited ?? r.evidence ?? []).filter((/** @type {string} */ t) => ignored.has(t)) : [];
+      return hit.length === 0 ? r : {
+        kind: "unguarded", n: r.n, label: "its proof is ignored by git",
+        reason: `${hit.map((/** @type {string} */ t) => `\`${t}\``).join(", ")} ${hit.length === 1 ? "is" : "are"} ignored (.gitignore): no commit carries ${hit.length === 1 ? "it" : "them"}, so CI never runs ${hit.length === 1 ? "it" : "them"} — stop ignoring the file, or cite one that is committed`,
+      };
+    });
+  }
   return reports;
 }
+
+/**
+ * Where a criterion's proof can run: "(on windows|linux|macos)" and
+ * "(needs ENV_VAR[, ENV_VAR])" written after its citation (change 0313).
+ * @param {string} criterion
+ * @returns {{ on: string | null, needs: string[] }}
+ */
+export function proofConditions(criterion) {
+  const on = /\(on (windows|linux|macos)\)/i.exec(criterion)?.[1]?.toLowerCase() ?? null;
+  const needs = (/\(needs ([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)\)/.exec(criterion)?.[1] ?? "")
+    .split(",").map((x) => x.trim()).filter(Boolean);
+  return { on, needs };
+}
+
+/** This machine's platform, in the words a criterion uses. */
+export const HERE = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
 
 /** A criterion's text as a delta op and the spec both carry it: no number, one space. */
 // Its mark and its "verified by" tail are left out: a criterion the change
@@ -119,13 +179,17 @@ export function criteriaWritten(deltas) {
  * @param {string} changeDir
  * @returns {{ cap: string, n: number, kind: string, spec: string }[]}
  */
-export function closeCoverageGaps(projectRoot, changeDir) {
+export function closeCoverageGaps(projectRoot, changeDir, { texts = /** @type {Map<string, string> | null} */ (null) } = {}) {
   const deltas = changeDeltaOps(changeDir);
-  if (deltas.length === 0) return [];
-  const only = new Set(deltas.map((d) => d.cap));
+  // No delta: the close carries every unproven criterion (change 0310) and
+  // fails only on a citation that does not resolve, anywhere in the tree.
+  // Given projected texts (the close's preflight), only what was projected
+  // is asked: a REMOVED or unappliable delta is the apply step's to report.
+  const only = deltas.length === 0 ? null
+    : new Set(deltas.map((d) => d.cap).filter((cap) => !texts || texts.has(cap)));
   const carry = criteriaWritten(deltas);
   const out = [];
-  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null })) {
+  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null, texts, carryAll: deltas.length === 0 })) {
     for (const r of rep.rows) {
       if (r.kind === "covered" || r.kind === "deferred") continue;
       out.push({ cap: rep.cap, n: r.n, kind: r.kind, spec: path.relative(projectRoot, rep.specPath).split(path.sep).join("/") });
@@ -571,7 +635,7 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
       !mentions.some((d) => m.startsWith(`${d} `))
       && /[\\/]/.test(m) && !/[\\/]$/.test(m)
       && isClaimed(m));
-    return { kind: "covered", n, evidence, unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
+    return { kind: "covered", n, evidence, cited: resolved.map((r) => r.token), unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
   }
   return { kind: "conditional", n, skipped: resolved.map((r) => r.token), evidence: [], unverified, missing };
 }

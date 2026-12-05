@@ -124,3 +124,26 @@ export function newEarsFindings(before, after, opts = {}) {
   return checkEars(after, opts).filter((f) => !seen.has(`${f.message}|${lineOf(after, f.line)}`))
     .map((f) => ({ ...f, text: lineOf(after, f.line) }));
 }
+
+/**
+ * Replace ops whose new text shares almost no words with the line they took
+ * out (change 0311, field report P5): `replace-requirement` names its
+ * target by number, and a miscount overwrote the OpenAPI requirement with an
+ * unrelated one in silence. A rewrite keeps most of its words; a swap does
+ * not. Advisory: the author confirms the number.
+ * @param {{ verb: string, label: string, old: string, now: string }[]} replaced
+ */
+export function suspiciousSwaps(replaced) {
+  const words = (/** @type {string} */ t) => new Set((t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !STOP.has(w)));
+  return replaced.filter((r) => {
+    const a = words(r.old.replace(/\s+[—–-]+\s+verified by\b.*$/i, "").replace(/^\[[^\]]*\]\s*/, ""));
+    const b = words(r.now.replace(/\s+[—–-]+\s+verified by\b.*$/i, "").replace(/^\[[^\]]*\]\s*/, ""));
+    if (a.size < 3 || b.size < 3) return false;
+    const shared = [...a].filter((w) => b.has(w)).length;
+    return shared / Math.min(a.size, b.size) < 0.3;
+  });
+}
+
+// Words every requirement shares, which say nothing about which one it is.
+const STOP = new Set(["the", "system", "shall", "and", "for", "when", "with", "while", "where", "that", "this", "not",
+  "sistema", "deve", "deverá", "quando", "para", "com", "que", "não", "uma", "dos", "das", "pelo", "pela"]);

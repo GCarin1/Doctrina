@@ -17,6 +17,53 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-05
+
+### Changed
+
+- `doctrina close` asks, before it writes anything, the gates that used to
+  stop it after the apply: the coverage of the specs as the deltas will
+  leave them (computed in memory) and the docs and changelog gates. A close
+  they would stop refuses with nothing written (ADR 0037). A change with no
+  delta now carries the tree's unproven criteria instead of answering for
+  all of them; a citation that does not resolve still fails.
+
+### Added
+
+- `change delta` prints the line each replace takes out and warns when the
+  new text shares almost no words with it — a wrong number used to swap one
+  requirement for another in silence. New ops and flags: `cite-criterion` /
+  `--cite-criterion "<n>: <path>"` marks a criterion proven without retyping
+  it; `append-header` / `--append-header "<Name>: <text>"` adds to a header
+  instead of rewriting it; `set-header` in a delta creates a missing header.
+
+### Fixed
+
+- The pre-commit hook lets through a commit that stages nothing under
+  `.doctrina/`, so a fix can be committed while a change is open; it used to
+  restage an index naming the open change and refuse the commit. Reinstall
+  it with `doctrina hooks install --force`.
+- A proof says where it runs (ADR 0038). A citation may end "(on windows)"
+  or "(needs AEGIS_POSTGRES_URL)", and coverage says when this machine could
+  not run it. A verify check may declare `"on"` (listed as not run here
+  elsewhere) and `"needs"` (fails when the variable is unset — a self-skipping
+  suite proves nothing). A cited proof that git ignores fails `--strict`.
+- A project command run below the project root (`apps/desktop`) runs at the
+  nearest `.doctrina/` above, within the same repository, and says so — the
+  session hook's `prime` used to answer "not a Doctrina project" there.
+- From the same field report, the edges: `doctrina change fill <id> --what
+  … --scope … --task …` writes a change's What, Scope and tasks without
+  editing markdown. An unsure lane records only its signals. A two-word
+  title no longer holds every later change as a duplicate. `init` does not
+  send a repository with only a manifest to absorb code. `clarify` reads
+  "could not" as a fact. `review` counts a file three or more specs claim
+  (shared wiring) against none of them. ADR evidence expands `{a,b}` paths.
+  `DOCTRINA_TODAY` sets the date the CLI writes, and `validate` warns when
+  the newest ADR is dated before its predecessor. A contract variable may
+  live in any committed `.env.example`, a contract may declare `Runtime
+  surface: n/a — <why>`, and the contract template documents a `step`
+  origin. The skill template no longer links a page projects do not have.
+
 ## [0.22.9] — 2026-12-02
 
 ### Changed

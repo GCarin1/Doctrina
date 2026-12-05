@@ -22,6 +22,29 @@ import { globToRegExp } from "./runtime.js";
 // `set-header Source:` claims new paths, and `review` runs before `apply`
 // merges either — so without it the files the change itself claims were
 // reported as belonging to no capability.
+/**
+ * The changed files that three or more specs' `**Source:**` claim — shared
+ * wiring (`src/lib.rs`, a router, a DI module) that every capability's glob
+ * reaches (field report P24: every change touching one of three lib.rs
+ * files was told eleven capabilities carried no delta).
+ * @param {string} projectRoot
+ * @param {string[]} files
+ * @returns {Map<string, string[]>} file → the capabilities claiming it
+ */
+export function sharedWiring(projectRoot, files, min = 3) {
+  const specsDir = path.join(projectRoot, ".doctrina", "specs");
+  /** @type {Map<string, string[]>} */
+  const out = new Map();
+  if (!files || files.length === 0 || !isDir(specsDir)) return out;
+  const specs = readdirSync(specsDir).sort().filter((cap) => isFile(path.join(specsDir, cap, "spec.md")))
+    .map((cap) => ({ cap, declared: parseSourceGlobs(read(path.join(specsDir, cap, "spec.md"))).map((g) => globToRegExp(g)) }));
+  for (const f of files.map((x) => x.replace(/\\/g, "/"))) {
+    const claimed = specs.filter((sp) => sp.declared.some((re) => re.test(f))).map((sp) => sp.cap);
+    if (claimed.length >= min) out.set(f, claimed);
+  }
+  return out;
+}
+
 export function rankCapabilitiesByDiff(projectRoot, files, { limit = 3, pending = new Map() } = {}) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   if (!files || files.length === 0 || !isDir(specsDir)) return [];
@@ -182,7 +205,13 @@ export function similarChanges(projectRoot, prompt) {
     // A title of one term is covered by any prompt that says that word
     // (change 0291): "Release 0.22.2" held a request that merely mentioned
     // a release. The title side counts from two terms up.
-    const cover = Math.max(shared.length / asked.length, titleTerms.length > 1 ? titleShared.length / titleTerms.length : 0);
+    // A two-term title is usually a capability's name ("local api"), which
+    // every later change on it names (field report P31: 0030 held against
+    // 0009-local-api three milestones running): the title side counts from
+    // three terms.
+    const promptCover = shared.length / asked.length;
+    const titleCover = titleTerms.length > 2 ? titleShared.length / titleTerms.length : 0;
+    const cover = Math.max(promptCover, titleCover);
     if (cover >= SIMILAR_MIN_COVER) out.push({ id: cand.id, title, where: cand.where, path: cand.rel, shared, cover });
   }
   return out.sort((a, b) => b.cover - a.cover).map(({ cover: _c, ...rest }) => rest);

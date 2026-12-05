@@ -46,4 +46,4 @@ Cross-links to the spec, ADR, or other artifacts that this skill
 references or extends.
 -->
 
-- [Workflow](../../docs/en/workflow.md)
+- The spec or ADR this skill extends: `.doctrina/specs/<capability>/spec.md`, `.doctrina/decisions/NNNN-<slug>.md`

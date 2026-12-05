@@ -27,9 +27,13 @@ test("change delta drops the RANKED GUESS comment, and a close stopped past the 
     run(["work", "cupom", "--id", "0001-cupom"]);
     const deltaPath = path.join(dir, ".doctrina", "changes", "0001-cupom", "specs", "carrinho", "delta.md");
     assert.match(readFileSync(deltaPath, "utf8"), /RANKED GUESS/, "scaffolded as a guess");
-    // A criterion citing a test that does not exist: the close's coverage
-    // step, after the apply, stops.
-    assert.equal(run(["change", "delta", "0001-cupom", "carrinho", "--criterion", "[verified] a coupon discounts — verified by `test/missing.test.js`", "--bump", "minor"]).status, 0);
+    // A build gate that fails: the close's verify step, after the apply,
+    // stops. (A missing proof no longer gets that far — change 0310 asks
+    // coverage before the apply.)
+    writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "build", run: "node -e \"process.exit(1)\"" }] }));
+    mkdirSync(path.join(dir, "test"), { recursive: true });
+    writeFileSync(path.join(dir, "test", "cupom.test.js"), "// the coupon\n");
+    assert.equal(run(["change", "delta", "0001-cupom", "carrinho", "--criterion", "[verified] a coupon discounts — verified by `test/cupom.test.js`", "--bump", "minor"]).status, 0);
     assert.doesNotMatch(readFileSync(deltaPath, "utf8"), /RANKED GUESS/, "writing ops confirms the capability");
     const ch = path.join(dir, ".doctrina", "changes", "0001-cupom");
     writeFileSync(path.join(ch, "tasks.md"), "# Tasks\n\n- [x] cupom\n");

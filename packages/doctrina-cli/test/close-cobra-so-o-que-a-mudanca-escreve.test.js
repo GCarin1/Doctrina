@@ -76,12 +76,15 @@ test("a change on an absorbed spec closes with the baseline gap carried; a crite
     assert.match(closed.stdout, /1 carried from before this change \(not gated\)/);
 
     open("0002-limite", "[unverified] a cupom above 100% is refused");
+    const before = readFileSync(specPath, "utf8");
     const stopped = run(["close", "0002-limite"]);
     assert.equal(stopped.status, 1, stopped.stdout + stopped.stderr);
-    assert.match(stopped.stdout, /#3 {2}no evidence linked/);
-    assert.match(stopped.stdout, /#1 {2}carried/);
-    assert.match(stopped.stdout, /edit: \.doctrina\/specs\/carrinho\/spec\.md/);
-    assert.doesNotMatch(stopped.stdout, /keep it \[unverified\] as declared debt/);
+    // Change 0310: asked before the apply, so nothing is written.
+    assert.match(stopped.stderr, /close stopped before applying anything — it would stop after the apply/);
+    assert.match(stopped.stderr, /coverage would stop at carrinho #3 — a criterion this change writes needs a cited proof/);
+    assert.match(stopped.stderr, /\.doctrina\/specs\/carrinho\/spec\.md/);
+    assert.doesNotMatch(stopped.stderr, /carrinho #1/, "the baseline criterion is carried");
+    assert.equal(readFileSync(specPath, "utf8"), before, "nothing was written");
 
     // Without a close, coverage is the whole truth: nothing is carried.
     const report = run(["coverage", "--strict", "--only", "carrinho"]);
