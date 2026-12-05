@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -36,6 +36,32 @@ test("prime run from a subdirectory reads the project above it, and says where i
     const outside = run(["prime"], other);
     assert.notEqual(outside.status, 0);
     assert.match(outside.stderr, /not a Doctrina project/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the home's .doctrina is not a project, and a workspace root is never climbed from", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-0314-home-"));
+  try {
+    // On Windows the temp folder sits under the home folder, whose
+    // `.doctrina/` is DOCTRINA_HOME — consoles and rooms, no index.
+    const home = path.join(dir, ".doctrina");
+    mkdirSync(path.join(home, "rooms"), { recursive: true });
+    const env = { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: home };
+    const run = (/** @type {string[]} */ args, /** @type {string} */ cwd) => spawnSync(process.execPath, [cliEntry, ...args], { cwd, encoding: "utf8", env });
+    const below = path.join(dir, "AppData", "Local", "Temp", "x");
+    mkdirSync(below, { recursive: true });
+    const r = run(["prime"], below);
+    assert.doesNotMatch(r.stderr, /running in/, "the home is not the project above");
+    assert.match(r.stderr, /not a Doctrina project/);
+
+    // A workspace root holding no .doctrina/ answers as the workspace.
+    const ws = path.join(dir, "ws");
+    mkdirSync(ws);
+    writeFileSync(path.join(ws, "workspace.json"), JSON.stringify({ name: "ws", projects: [] }));
+    const atWs = run(["prime"], ws);
+    assert.doesNotMatch(atWs.stderr, /running in/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

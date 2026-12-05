@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 import { existsSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { parseArgs } from "./lib/args.js";
@@ -83,14 +84,19 @@ const ANYWHERE = new Set(["init", "workspace", "delivery", "ui", "help"]);
  * @param {string} cwd
  */
 function projectRootAbove(cwd) {
-  if (existsSync(path.join(cwd, ".doctrina")) || existsSync(path.join(cwd, ".git"))) return null;
+  if (existsSync(path.join(cwd, ".doctrina")) || existsSync(path.join(cwd, ".git")) || existsSync(path.join(cwd, "workspace.json"))) return null;
+  // A project's `.doctrina/` holds its index; `~/.doctrina` (DOCTRINA_HOME)
+  // holds consoles and rooms. On Windows the temp folder sits under the
+  // home folder, and the first cut read the home as a project.
+  const home = path.resolve(process.env.DOCTRINA_HOME ?? path.join(os.homedir(), ".doctrina"));
   let dir = cwd;
   for (;;) {
     const up = path.dirname(dir);
     if (up === dir) return null;
     dir = up;
     if (existsSync(path.join(dir, "workspace.json"))) return null;
-    if (existsSync(path.join(dir, ".doctrina"))) return dir;
+    const marker = path.join(dir, ".doctrina");
+    if (path.resolve(marker) !== home && existsSync(path.join(marker, "index.json"))) return dir;
     if (existsSync(path.join(dir, ".git"))) return null;
   }
 }
