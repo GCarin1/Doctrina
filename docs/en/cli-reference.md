@@ -20,6 +20,13 @@ asserts every flag a command reads, and every flag its `--help` documents
 in the Options block, is declared — an undeclared flag used to swallow the
 next argument as its value and report a misleading error.
 
+**A project command runs at the project root above you.** Run below the
+root — in `apps/desktop` — a project command runs at the nearest
+`.doctrina/` above, within the same repository, and says so on stderr
+(`note: running in <root>`). It never climbs out of the repository or past a
+workspace root; `init`, `workspace`, `delivery` and `ui` act where they are
+run.
+
 **An undeclared flag is refused, never ignored.** The CLI exits 2 (USAGE),
 names the flag, and suggests the declared one when it is a near miss.
 Dropping it silently was worse than any parse error: on one tree

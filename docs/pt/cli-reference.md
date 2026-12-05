@@ -25,6 +25,13 @@ estático garante que toda flag que um comando lê, e toda flag que o
 declarada engolia o próximo argumento como valor e reportava um erro
 enganoso.
 
+**Um comando de projeto roda na raiz do projeto acima de você.** Rodado
+abaixo da raiz — em `apps/desktop` — um comando de projeto roda no
+`.doctrina/` mais próximo acima, dentro do mesmo repositório, e diz isso no
+stderr (`note: running in <raiz>`). Ele nunca sai do repositório nem passa
+de uma raiz de workspace; `init`, `workspace`, `delivery` e `ui` agem onde
+são rodados.
+
 **Uma flag não declarada é recusada, nunca ignorada.** O CLI sai 2 (USAGE),
 nomeia a flag e sugere a declarada quando é um erro de digitação próximo.
 Descartá-la em silêncio era pior que qualquer erro de parse: numa mesma

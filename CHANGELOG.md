@@ -46,6 +46,9 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   not run it. A verify check may declare `"on"` (listed as not run here
   elsewhere) and `"needs"` (fails when the variable is unset — a self-skipping
   suite proves nothing). A cited proof that git ignores fails `--strict`.
+- A project command run below the project root (`apps/desktop`) runs at the
+  nearest `.doctrina/` above, within the same repository, and says so — the
+  session hook's `prime` used to answer "not a Doctrina project" there.
 
 ## [0.22.9] — 2026-12-02
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
+import { existsSync } from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { parseArgs } from "./lib/args.js";
 import { c } from "./lib/colors.js";
@@ -70,6 +72,29 @@ Exit codes (a contract — an agent reads these to decide what to do next):
 ${exitCodeHelp()}
 `;
 
+// Commands that act where they are run, never in a project above it.
+const ANYWHERE = new Set(["init", "workspace", "delivery", "ui", "help"]);
+
+/**
+ * The nearest directory above `cwd` holding `.doctrina/`, when `cwd` holds
+ * none — searching no higher than the repository's root (the first
+ * directory with `.git`) or a workspace root. Null when `cwd` is a project,
+ * or none is found.
+ * @param {string} cwd
+ */
+function projectRootAbove(cwd) {
+  if (existsSync(path.join(cwd, ".doctrina")) || existsSync(path.join(cwd, ".git"))) return null;
+  let dir = cwd;
+  for (;;) {
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+    if (existsSync(path.join(dir, "workspace.json"))) return null;
+    if (existsSync(path.join(dir, ".doctrina"))) return dir;
+    if (existsSync(path.join(dir, ".git"))) return null;
+  }
+}
+
 async function main(argv) {
   // `doctrina help [<command> [<subcommand>]]` is `--help`, as most CLIs
   // take it (change 0274): an agent that typed it was told "unknown
@@ -135,6 +160,19 @@ async function main(argv) {
   }
 
   const commandName = positional[0];
+  // A project command run below the project root (change 0314, field
+  // report P29): after a compaction the session sat in `apps/desktop`, the
+  // hook's `doctrina prime` answered "not a Doctrina project", and the primer
+  // that rescued the last resume never came. The nearest `.doctrina/` above,
+  // within the same repository, is the project: the command runs there, and
+  // says so on stderr.
+  if (!ANYWHERE.has(commandName)) {
+    const root = projectRootAbove(process.cwd());
+    if (root) {
+      process.stderr.write(c.gray(`note: running in ${root} — the project root above ${path.relative(root, process.cwd()) || "."}`) + "\n");
+      process.chdir(root);
+    }
+  }
   const command = commandName === bootstrap.positional[0] ? commandModule
     : (Object.hasOwn(COMMANDS, commandName) ? await COMMANDS[commandName]() : null);
   const removed = removalFor(positional);

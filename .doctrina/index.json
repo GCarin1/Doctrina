@@ -30,7 +30,7 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.66.0",
+        "version": "0.67.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -5331,6 +5331,20 @@
         "specs_affected": [
           {
             "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0314-commands-find-the-project-above",
+        "title": "commands find the project above",
+        "path": ".doctrina/changes/archive/2026-12-05-0314-commands-find-the-project-above",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "cli",
             "operation": "MODIFIED"
           }
         ],
