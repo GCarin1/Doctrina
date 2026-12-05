@@ -2118,6 +2118,21 @@ unanchored signature is one nothing can hold to the code.
 executed proof from signed proof, so a green total cannot hide how much of
 it was a human's word.
 
+### Where a check runs, and where a proof runs
+
+A check may declare `"on": "windows"` (or a list of `windows`, `linux`,
+`macos`): it runs only there, and elsewhere `verify` lists it as **not run
+here** — its summary names every such check — instead of passing it in
+silence. `"needs": ["AEGIS_POSTGRES_URL"]` names the environment its tests
+need: without it the check **fails**, because a suite that skips itself
+when its service is missing exits 0 and proves nothing (ADR 0038).
+
+A criterion's citation says the same: "verified by `tests/fw.rs` (on
+windows)" or "(needs AEGIS_POSTGRES_URL)". Coverage keeps it covered — the
+CI that runs it is the proof — and says, on a machine that cannot run it,
+that it was not run here. A cited file that git ignores is refused under
+`--strict`: no commit carries it, so CI never runs it.
+
 ### Output expectations — fail-closed on a run that did nothing
 
 An exit code answers "did the runner crash", never "did the runner run

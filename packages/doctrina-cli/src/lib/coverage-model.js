@@ -6,6 +6,7 @@ import { exists, isDir, isFile, read } from "./fs-ops.js";
 import { changeDeltaOps, specHeader } from "./scan.js";
 import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
 import { loadSignoffs, signoffState } from "./signoff.js";
+import { git, isRepo } from "./git.js";
 
 // The coverage MODEL: how a spec's acceptance criteria are classified, what
 // the tree's coverage adds up to, and the implementation state that
@@ -75,11 +76,61 @@ export function collect(projectRoot, {
         }
         return row;
       });
+      // Where the proof runs (change 0313, field report P15, P28, P35): a
+      // citation may say "(on windows)" or "(needs AEGIS_POSTGRES_URL)".
+      // Still covered — the CI that runs it is the proof — but said, so a
+      // proof this machine cannot run never reads as one it ran.
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].kind !== "covered") continue;
+        const where = proofConditions(criteria[i]);
+        if (where.on || where.needs.length > 0) rows[i] = { ...rows[i], ...where };
+      }
       reports.push({ cap, specPath, rows, deferred });
     }
   }
+  return ignoredProof(projectRoot, reports);
+}
+
+/**
+ * A covered criterion whose cited proof git ignores is not proven (change
+ * 0313, field report P26): no commit carries the file, so CI never sees it —
+ * a YARA sample under an ignored `samples/` passed locally and broke CI. The
+ * row becomes "unguarded", which fails --strict and names the file.
+ * @param {string} projectRoot
+ * @param {any[]} reports
+ */
+function ignoredProof(projectRoot, reports) {
+  const tokens = [...new Set(reports.flatMap((rep) => rep.rows.filter((/** @type {any} */ r) => r.kind === "covered").flatMap((/** @type {any} */ r) => r.cited ?? r.evidence ?? [])))];
+  if (tokens.length === 0 || !isRepo(projectRoot)) return reports;
+  const ignored = new Set(git(projectRoot, ["check-ignore", "--", ...tokens]).lines.map((l) => l.trim()));
+  if (ignored.size === 0) return reports;
+  for (const rep of reports) {
+    rep.rows = rep.rows.map((/** @type {any} */ r) => {
+      const hit = r.kind === "covered" ? (r.cited ?? r.evidence ?? []).filter((/** @type {string} */ t) => ignored.has(t)) : [];
+      return hit.length === 0 ? r : {
+        kind: "unguarded", n: r.n, label: "its proof is ignored by git",
+        reason: `${hit.map((/** @type {string} */ t) => `\`${t}\``).join(", ")} ${hit.length === 1 ? "is" : "are"} ignored (.gitignore): no commit carries ${hit.length === 1 ? "it" : "them"}, so CI never runs ${hit.length === 1 ? "it" : "them"} — stop ignoring the file, or cite one that is committed`,
+      };
+    });
+  }
   return reports;
 }
+
+/**
+ * Where a criterion's proof can run: "(on windows|linux|macos)" and
+ * "(needs ENV_VAR[, ENV_VAR])" written after its citation (change 0313).
+ * @param {string} criterion
+ * @returns {{ on: string | null, needs: string[] }}
+ */
+export function proofConditions(criterion) {
+  const on = /\(on (windows|linux|macos)\)/i.exec(criterion)?.[1]?.toLowerCase() ?? null;
+  const needs = (/\(needs ([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)\)/.exec(criterion)?.[1] ?? "")
+    .split(",").map((x) => x.trim()).filter(Boolean);
+  return { on, needs };
+}
+
+/** This machine's platform, in the words a criterion uses. */
+export const HERE = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
 
 /** A criterion's text as a delta op and the spec both carry it: no number, one space. */
 // Its mark and its "verified by" tail are left out: a criterion the change
@@ -584,7 +635,7 @@ function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map
       !mentions.some((d) => m.startsWith(`${d} `))
       && /[\\/]/.test(m) && !/[\\/]$/.test(m)
       && isClaimed(m));
-    return { kind: "covered", n, evidence, unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
+    return { kind: "covered", n, evidence, cited: resolved.map((r) => r.token), unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
   }
   return { kind: "conditional", n, skipped: resolved.map((r) => r.token), evidence: [], unverified, missing };
 }

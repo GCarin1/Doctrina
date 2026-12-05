@@ -9,7 +9,7 @@ import { c } from "../lib/colors.js";
 import { emitJson } from "../lib/json-out.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { suggest } from "../lib/suggest.js";
-import { collect, summarize } from "../lib/coverage-model.js";
+import { HERE, collect, summarize } from "../lib/coverage-model.js";
 import { knownCapabilities } from "../lib/scan.js";
 
 // The numbers this command reports come from lib/coverage-model.js, which
@@ -177,6 +177,14 @@ export async function run(_positional, flags, { carry = /** @type {any} */ (null
         if ((r.missing ?? []).length > 0) {
           console.log(`    ${c.yellow("!")} #${r.n}  also cites evidence that does not resolve: ${(r.missing ?? []).map((m) => `\`${m}\``).join(", ")}`);
         }
+        // A proof that runs elsewhere (change 0313): covered, and said.
+        if (r.on && r.on !== HERE) {
+          console.log(`    ${c.gray("○")} #${r.n}  proven on ${r.on} — this ${HERE} run cannot execute it; the ${r.on} CI job is its proof`);
+        }
+        const unset = (r.needs ?? []).filter((/** @type {string} */ v) => !process.env[v]);
+        if (unset.length > 0) {
+          console.log(`    ${c.gray("○")} #${r.n}  needs ${unset.join(", ")}, unset here — a run without ${unset.length === 1 ? "it" : "them"} skips its test; the CI that sets ${unset.length === 1 ? "it" : "them"} is its proof`);
+        }
         continue;
       }
       if (r.kind === "deferred" && r.carried) {
@@ -213,6 +221,8 @@ export async function run(_positional, flags, { carry = /** @type {any} */ (null
   if (totalDeferred - totalCarried > 0) extras.push(`${totalDeferred - totalCarried} deferred (not gated)`);
   if (totalCarried > 0) extras.push(`${totalCarried} carried from before this change (not gated)`);
   if (totalManual > 0) extras.push(`${totalManual} manual awaiting sign-off`);
+  const elsewhere = reports.flatMap((rep) => rep.rows).filter((r) => r.kind === "covered" && ((r.on && r.on !== HERE) || (r.needs ?? []).some((/** @type {string} */ v) => !process.env[v])));
+  if (elsewhere.length > 0) extras.push(`${elsewhere.length} proven only where this machine cannot run (CI)`);
   const extraSummary = extras.length > 0 ? `, ${extras.join(", ")}` : "";
   if (clean) {
     console.log(c.green("ok") + " " + summary + extraSummary);

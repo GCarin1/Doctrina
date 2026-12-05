@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.70.0",
+        "version": "1.71.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -703,6 +703,14 @@
         "status": "accepted",
         "date": "2026-12-05",
         "summary": "Before it writes anything, `doctrina close` asks the gates that can stop it"
+      },
+      {
+        "id": "0038",
+        "path": ".doctrina/decisions/0038-a-proof-says-where-it-runs-and-what-this-machine-did-not-run-is-said.md",
+        "title": "A proof says where it runs, and what this machine did not run is said",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "A criterion's citation says where its proof runs: \"(on windows|linux|macos)\""
       }
     ],
     "changes": [
@@ -5313,6 +5321,20 @@
           }
         ],
         "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0313-a-proof-says-where-it-runs",
+        "title": "a proof says where it runs",
+        "path": ".doctrina/changes/archive/2026-12-05-0313-a-proof-says-where-it-runs",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
       }
     ],
     "skills": [
@@ -5351,6 +5373,12 @@
         "path": ".doctrina/skills/a-process-the-console-starts-runs-its-own-doctrina.md",
         "description": "Start an agent, hook or child process from the CLI with the CLI's own `doctrina` first on its PATH, never trusting that `doctrina` on PATH is the running one.",
         "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-proof-names-where-it-runs",
+        "path": ".doctrina/skills/a-proof-names-where-it-runs.md",
+        "description": "Cite a criterion's proof with where it runs — \"(on windows)\", \"(needs ENV_VAR)\" — declare the same on the verify check, and never cite a file git ignores, so a proof this machine cannot run is never read as one it ran.",
+        "last_updated": "2026-12-05"
       },
       {
         "id": "a-remedy-follows-the-kind-of-directory",

@@ -41,6 +41,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `.doctrina/`, so a fix can be committed while a change is open; it used to
   restage an index naming the open change and refuse the commit. Reinstall
   it with `doctrina hooks install --force`.
+- A proof says where it runs (ADR 0038). A citation may end "(on windows)"
+  or "(needs AEGIS_POSTGRES_URL)", and coverage says when this machine could
+  not run it. A verify check may declare `"on"` (listed as not run here
+  elsewhere) and `"needs"` (fails when the variable is unset — a self-skipping
+  suite proves nothing). A cited proof that git ignores fails `--strict`.
 
 ## [0.22.9] — 2026-12-02
 

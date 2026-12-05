@@ -71,7 +71,7 @@ reporting.
 - **Subprocesses are `git`, or commands the project declared.**
   The CLI spawns exactly four kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
-  to read: `cat-file`, `diff`, `for-each-ref`, `log`, `ls-files`,
+  to read: `cat-file`, `check-ignore`, `diff`, `for-each-ref`, `log`, `ls-files`,
   `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
   write: `config` (the merge driver, by `hooks install`), `init`
   (a new workspace folder, by `workspace init`), and `add` with

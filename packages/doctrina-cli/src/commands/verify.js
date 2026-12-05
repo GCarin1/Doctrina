@@ -1,4 +1,5 @@
 // @ts-check
+import { HERE } from "../lib/coverage-model.js";
 import path from "node:path";
 import process from "node:process";
 import { readdirSync } from "node:fs";
@@ -318,6 +319,23 @@ export async function run(_positional, flags) {
       }
     }
 
+    // Where a check can run (change 0313, field report P19, P28): "on"
+    // names the platforms it runs on, and this run says what it left out
+    // instead of passing in silence; "needs" names the environment its
+    // tests need, and a run without it FAILS — a suite that skips itself
+    // when the service is missing exits 0 and proves nothing.
+    const onList = (Array.isArray(ch.on) ? ch.on : ch.on ? [ch.on] : []).map((/** @type {string} */ x) => String(x).toLowerCase());
+    if (onList.length > 0 && !onList.includes(HERE)) {
+      console.log(c.gray(`○ ${name} — runs on ${onList.join(", ")}; not run on this ${HERE} machine (the CI job there runs it)`));
+      results.push({ name, ok: true, kind: "command", elsewhere: onList.join(", ") });
+      continue;
+    }
+    const unset = (Array.isArray(ch.needs) ? ch.needs : []).filter((/** @type {string} */ v) => !process.env[v]);
+    if (unset.length > 0) {
+      console.log(c.red(`✗ ${name}`) + c.gray(` — needs ${unset.join(", ")}, which ${unset.length === 1 ? "is" : "are"} not set: its tests would skip and prove nothing (set ${unset.length === 1 ? "it" : "them"}, or declare "on" for a platform that cannot)`));
+      results.push({ name, ok: false, kind: "command" });
+      continue;
+    }
     const where = ch.cwd ? c.gray(` [${ch.cwd}]`) : "";
     console.log(c.gray(`──── ${name}: `) + ch.run + where);
     // Run through the shell so declared commands can use pipes, &&, env,
@@ -394,11 +412,13 @@ export async function run(_positional, flags) {
   // a non-blocking report.
   const failGate = cmdFailed.length > 0 || (strict && pending.length > 0);
   const skipped = results.filter((r) => r.skipped);
+  const away = results.filter((r) => r.elsewhere);
   const pendNote = (pending.length > 0 ? c.gray(` (${pending.length} manual pending)`) : "") +
+    (away.length > 0 ? c.gray(` (${away.length} not run here: ${away.map((r) => `${r.name} on ${r.elsewhere}`).join(", ")})`) : "") +
     (skipped.length > 0 ? c.gray(` (${skipped.length} skipped by --affected: ${skipped.map((r) => r.name).join(", ")})`) : "");
   if (!failGate) {
-    const ran = passed - skipped.length;
-    console.log(c.green("ok") + ` ${ran}/${results.length - skipped.length} checks passed${pendNote}`);
+    const ran = passed - skipped.length - away.length;
+    console.log(c.green("ok") + ` ${ran}/${results.length - skipped.length - away.length} checks passed${pendNote}`);
     // Remembered only when EVERY check passed — a run green with a manual
     // check still pending is a report, not something a close may stand on,
     // and neither is a run --affected cut short.
@@ -544,6 +564,14 @@ qualitative gate — judged by a human/eval, recorded as a sign-off, not run):
 "paths" (git pathspecs, relative to the project root) says what a check
 covers: --affected runs it only when the uncommitted work touches one, and a
 manual check's sign-off expires when one changes.
+
+WHERE A CHECK RUNS. "on": "windows" (or ["windows", "linux"]; macos too)
+runs the check only there — elsewhere it is listed as not run here, never
+passed in silence. "needs": ["AEGIS_POSTGRES_URL"] names the environment its
+tests need: a run without it FAILS, because a suite that skips itself when
+the service is missing exits 0 and proves nothing. Cite a criterion's proof
+the same way — "verified by \`tests/windows_fw.rs\` (on windows)" or
+"(needs AEGIS_POSTGRES_URL)" — and coverage says it was not run here.
 
 A manual check passes when it has been signed off and is otherwise reported
 as "pending" — non-blocking by default, failing only under --strict (so CI

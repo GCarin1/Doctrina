@@ -2173,6 +2173,21 @@ O `status` (toda vista), `prime`, `handoff` e `doctor` distinguem prova
 EXECUTADA de prova ASSINADA, para que um verde total não esconda quanto
 dele foi a palavra de uma pessoa.
 
+### Onde um check roda, e onde uma prova roda
+
+Um check pode declarar `"on": "windows"` (ou uma lista de `windows`,
+`linux`, `macos`): ele só roda ali, e em outro lugar o `verify` o lista
+como **não rodado aqui** — o resumo nomeia cada um — em vez de passá-lo
+calado. `"needs": ["AEGIS_POSTGRES_URL"]` nomeia o ambiente de que os
+testes dele precisam: sem ele o check **falha**, porque uma suíte que se
+pula sozinha quando falta o serviço sai com 0 e não prova nada (ADR 0038).
+
+A citação de um critério diz o mesmo: "verified by `tests/fw.rs` (on
+windows)" ou "(needs AEGIS_POSTGRES_URL)". O coverage o mantém coberto — o
+CI que o roda é a prova — e diz, numa máquina que não consegue rodá-lo, que
+ele não rodou aqui. Um arquivo citado que o git ignora é recusado no
+`--strict`: nenhum commit o carrega, então o CI nunca o roda.
+
 ### Expectativas de saída — fail-closed numa execução que não fez nada
 
 Um exit code responde "o runner quebrou?", nunca "o runner rodou alguma
