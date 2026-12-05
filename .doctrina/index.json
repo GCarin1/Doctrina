@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.22.9",
-  "last_updated": "2026-12-02",
+  "last_updated": "2026-12-05",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.69.0",
+        "version": "1.70.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -695,6 +695,14 @@
         "status": "accepted",
         "date": "2026-12-02",
         "summary": "Doctrina's command names are a documented surface only in Doctrina's own"
+      },
+      {
+        "id": "0037",
+        "path": ".doctrina/decisions/0037-the-close-asks-its-post-apply-gates-before-it-writes-and-a-change-with-no-delta-carries-the-tree.md",
+        "title": "The close asks its post-apply gates before it writes, and a change with no delta carries the tree",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "Before it writes anything, `doctrina close` asks the gates that can stop it"
       }
     ],
     "changes": [
@@ -5263,6 +5271,20 @@
         "applied": "2026-12-02",
         "specs_affected": [],
         "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0310-close-checks-before-it-writes",
+        "title": "close checks before it writes",
+        "path": ".doctrina/changes/archive/2026-12-05-0310-close-checks-before-it-writes",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
       }
     ],
     "skills": [

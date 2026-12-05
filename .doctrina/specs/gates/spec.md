@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.69.0
+**Version:** 1.70.0
 
 ## Purpose
 
@@ -109,7 +109,7 @@ codes, zero-deps, no-network).
   test file through the project-declared `evidence_runner` command template
   (`{file}` placeholder) from `.doctrina/verify.json`, exiting 1 when any
   run fails or no runner is declared (ADR 0014).
-- When `doctrina close <id>` gates coverage, the system shall scope it to the capabilities the change's deltas touch (falling back to the whole tree for a delta-less change), so a declared deferral elsewhere cannot block an unrelated close (ADR 0014), and within them to the criteria the change writes — an unproven criterion it does not write is reported as carried, never this close's failure, while a citation that does not resolve stays gated; a failing coverage step names the spec file to edit (ADR 0034).
+- When `doctrina close <id>` gates coverage, the system shall scope it to the capabilities the change's deltas touch, so a declared deferral elsewhere cannot block an unrelated close (ADR 0014), and within them to the criteria the change writes — an unproven criterion it does not write is reported as carried, never this close's failure, while a citation that does not resolve stays gated; a change with no delta writes no criterion and carries every unproven criterion of the tree; a failing coverage step names the spec file to edit (ADR 0034, ADR 0037).
 - When `doctrina coverage` runs, the system shall report per spec how
   many `## Acceptance criteria` cite an evidence path (a backtick file
   token) that exists, marking each covered, conditional (the only
@@ -220,6 +220,7 @@ codes, zero-deps, no-network).
 - When `verify --init` seeds a test-shaped check and the code inventory found no test file, the system shall say that the check will fail as running no test and show the `expect` block that declares an honest run.
 - When the docs gate of `close` refuses on a command signal, the system shall name the file and line of the change's authored text that names each command, never the scaffold's own Verification box.
 - When `doctrina close` runs a verify or coverage step that passes, the system shall tick the proposal's Verification box that gate proves — "Automated checks pass" only while `.doctrina/verify.json` declares a gate — and the close preflight, `change check` and `next` shall not count such a box as a blocker; `change archive` by hand shall still require every box (ADR 0035).
+- When `doctrina close <id>` runs on a change not yet applied, the system shall, before writing anything, ask the coverage of the specs as the change's deltas will leave them and the docs and changelog gates, and refuse with nothing written when either would stop the close (ADR 0037).
 
 ### State-driven
 
@@ -395,6 +396,7 @@ The gate surface is spec-compliant when:
 113. [verified] A command signal is located at the proposal line that names it, and the scaffold's Verification box is never that line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 114. [verified] change tick --all leaves the gate-proven boxes, change check says the close ticks them, a hand archive refuses, and the close ticks them when verify and coverage pass — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
 115. [verified] A proposal naming `doctrina verify` signals nothing in a project that uses Doctrina and a command signal in Doctrina's own repository — verified by `packages/doctrina-cli/test/comandos-do-doctrina-sao-do-doctrina.test.js`
+116. [verified] A docs refusal is given before the apply with the spec untouched, and a change with no delta carries the tree's unproven criteria while a false citation still refuses — verified by `packages/doctrina-cli/test/close-confere-antes-de-escrever.test.js`
 
 ## Out of scope for this spec
 

@@ -37,24 +37,33 @@ import { loadSignoffs, signoffState } from "./signoff.js";
 // An absorb leaves its baseline criteria [unverified] on purpose; the first
 // change on that spec could not close until it proved criteria it never
 // went near. A citation that does not resolve stays gated wherever it sits.
+//
+// `texts` (change 0310): spec texts to read instead of the files — the specs
+// as a change's deltas will leave them, so the close can ask its coverage
+// question before it writes. `carryAll`: a change with no delta writes no
+// criterion, so every unproven one is carried (change 0310).
 export function collect(projectRoot, {
   only = /** @type {Set<string> | null} */ (null),
   carry = /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */ (null),
+  texts = /** @type {Map<string, string> | null} */ (null),
+  carryAll = false,
 } = {}) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   const reports = [];
   /** @type {Map<string, boolean>} evidence file → is its suite skipped */
   const skippedOf = new Map();
   if (isDir(specsDir)) {
-    for (const cap of readdirSync(specsDir).sort()) {
+    const caps = new Set(readdirSync(specsDir));
+    for (const cap of texts?.keys() ?? []) caps.add(cap);
+    for (const cap of [...caps].sort()) {
       if (only && !only.has(cap)) continue;
       const specPath = path.join(specsDir, cap, "spec.md");
-      if (!isFile(specPath)) continue;
-      const text = read(specPath);
+      if (!isFile(specPath) && !texts?.has(cap)) continue;
+      const text = texts?.get(cap) ?? read(specPath);
       const criteria = parseAcceptanceCriteria(text).map((row) => row.body);
       if (criteria.length === 0) continue;
       const deferred = isDeclaredDeferral(text);
-      const own = carry?.get(cap) ?? null;
+      const own = carryAll ? { texts: new Set(), numbers: new Set() } : carry?.get(cap) ?? null;
       const rows = criteria.map((crit, i) => {
         const row = classify(crit, i + 1, projectRoot, path.dirname(specPath), skippedOf);
         if (deferred && row.kind !== "covered") {
@@ -119,13 +128,17 @@ export function criteriaWritten(deltas) {
  * @param {string} changeDir
  * @returns {{ cap: string, n: number, kind: string, spec: string }[]}
  */
-export function closeCoverageGaps(projectRoot, changeDir) {
+export function closeCoverageGaps(projectRoot, changeDir, { texts = /** @type {Map<string, string> | null} */ (null) } = {}) {
   const deltas = changeDeltaOps(changeDir);
-  if (deltas.length === 0) return [];
-  const only = new Set(deltas.map((d) => d.cap));
+  // No delta: the close carries every unproven criterion (change 0310) and
+  // fails only on a citation that does not resolve, anywhere in the tree.
+  // Given projected texts (the close's preflight), only what was projected
+  // is asked: a REMOVED or unappliable delta is the apply step's to report.
+  const only = deltas.length === 0 ? null
+    : new Set(deltas.map((d) => d.cap).filter((cap) => !texts || texts.has(cap)));
   const carry = criteriaWritten(deltas);
   const out = [];
-  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null })) {
+  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null, texts, carryAll: deltas.length === 0 })) {
     for (const r of rep.rows) {
       if (r.kind === "covered" || r.kind === "deferred") continue;
       out.push({ cap: rep.cap, n: r.n, kind: r.kind, spec: path.relative(projectRoot, rep.specPath).split(path.sep).join("/") });

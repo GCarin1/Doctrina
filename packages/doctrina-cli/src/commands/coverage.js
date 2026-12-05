@@ -42,7 +42,7 @@ export const jsonNative = true;
 
 export const flags = { boolean: ["json", "run", "strict", "properties"], string: ["only"] };
 
-export async function run(_positional, flags, { carry = /** @type {any} */ (null) } = {}) {
+export async function run(_positional, flags, { carry = /** @type {any} */ (null), carryAll = false } = {}) {
   const projectRoot = process.cwd();
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
@@ -85,7 +85,7 @@ export async function run(_positional, flags, { carry = /** @type {any} */ (null
 
   // `carry` is passed by `close` only (change 0299): the criteria the
   // closing change writes. It is not a flag — a person never carries.
-  const reports = collect(projectRoot, { only, carry });
+  const reports = collect(projectRoot, { only, carry, carryAll });
 
   // --run: execute the cited evidence instead of only checking it exists —
   // promotes "the file is on disk" to "the proof passes". The runner is

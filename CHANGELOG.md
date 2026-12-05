@@ -17,6 +17,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `doctrina close` asks, before it writes anything, the gates that used to
+  stop it after the apply: the coverage of the specs as the deltas will
+  leave them (computed in memory) and the docs and changelog gates. A close
+  they would stop refuses with nothing written (ADR 0037). A change with no
+  delta now carries the tree's unproven criteria instead of answering for
+  all of them; a citation that does not resolve still fails.
+
 ## [0.22.9] — 2026-12-02
 
 ### Changed

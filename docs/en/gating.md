@@ -187,6 +187,13 @@ A citation that does not resolve stays a failure wherever it sits. When
 coverage stops a close, it names the spec file to edit. Run by hand,
 `doctrina coverage --strict` carries nothing.
 
+A change with no delta writes no criterion, so its close carries every
+unproven criterion of the tree and fails only on a citation that does not
+resolve (ADR 0037). And the close asks coverage — on the specs as the
+deltas will leave them, computed in memory — and the docs and changelog
+gates before it writes anything: a close those would stop refuses with the
+spec untouched, instead of stopping after the apply.
+
 The file's own header promises the CLI only appends and invites you to edit
 it. That promise is kept: a line that does not match the grammar is read as
 a note and skipped, never rewritten and never fatal.

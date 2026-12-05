@@ -19,7 +19,7 @@ import { ensureDoctrinaProject, isChangeId, resolveWithinProject } from "./proje
 import { changeEntry } from "./scan.js";
 import { withProjectLock } from "./lock.js";
 import { parseOp, insertOps, extractOps, applyOps } from "./spec-ops.js";
-import { parseOperation } from "./doc-model.js";
+import { parseCapabilityFromDelta, parseOperation } from "./doc-model.js";
 import { substitute } from "./templates.js";
 import { EXIT } from "./exit-codes.js";
 export function changeNew(args, flags) {
@@ -209,6 +209,42 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
   // (change 0280).
   const advice = deltaAdvice(projectRoot, current, dry.text);
   return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice };
+}
+
+/**
+ * The specs as this change's MODIFIED deltas will leave them, computed in
+ * memory (change 0310): what the close's coverage step will read once the
+ * apply has written them. A delta that is ADDED or REMOVED, or whose ops do
+ * not apply, leaves its capability out — the apply step reports that one.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @returns {Map<string, string>} capability → projected spec text
+ */
+export function projectedSpecs(projectRoot, changeDir) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const deltaPath of walk(path.join(changeDir, "specs"))) {
+    if (!deltaPath.endsWith("delta.md")) continue;
+    const text = read(deltaPath);
+    const operation = parseOperation(text);
+    const cap = parseCapabilityFromDelta(text, deltaPath);
+    if (!cap) continue;
+    // An ADDED delta's body, after its `---`, is the spec the apply writes.
+    if (operation === "ADDED") {
+      const lines = text.split(/\r?\n/);
+      const rule = lines.findIndex((l) => l.trim() === "---");
+      if (rule >= 0) out.set(cap, lines.slice(rule + 1).join("\n").replace(/^\s+/, ""));
+      continue;
+    }
+    if (operation !== "MODIFIED") continue;
+    const specPath = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    if (!isFile(specPath)) continue;
+    const ops = extractOps(text);
+    if (ops.length === 0) continue;
+    const dry = applyOps(out.get(cap) ?? read(specPath), ops);
+    if (dry.errors.length === 0) out.set(cap, dry.text);
+  }
+  return out;
 }
 
 /**

@@ -71,7 +71,7 @@ test("the drift check is declared AFTER the step that rewrites the index", () =>
     `the check must follow the write; got archive at ${archive} and drift at ${drift}`);
 });
 
-test("a close refuses to finish on an index that has drifted", () => {
+test("a close that starts on a drifted index leaves it matching the tree", () => {
   const tmp = plannedChange();
   try {
     // Drift the index the way an out-of-order incremental write used to: the
@@ -94,10 +94,15 @@ test("a close refuses to finish on an index that has drifted", () => {
     assert.equal(run(tmp, ["validate"]).status, 0,
       "validate must stay blind to ordering drift — that is why the close needs its own step");
 
+    // This test used to pass by accident: the chore's whole-tree coverage
+    // stopped the close first, and /index drift/ matched the sequence banner.
+    // Since change 0310 a change with no delta carries the tree's unproven
+    // criteria, the close reaches the archive — and the archive's rebuild
+    // heals an order-only drift, so the drift step after it finds none.
     const r = run(tmp, ["close", "0001-uma"]);
-    assert.equal(r.status, 1, `the close must refuse:\n${r.stdout}${r.stderr}`);
-    assert.match(r.stdout + r.stderr, /index drift/,
-      "the refusal must name the step that caught it");
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /index drift\s*\n(?:.*\n)*?ok index\.json matches the tree/, "the step ran, after the archive");
+    assert.equal(run(tmp, ["index", "rebuild", "--check"]).status, 0, "the close leaves the index matching the tree");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
