@@ -1041,6 +1041,16 @@ agora escreve com outros argumentos (`total(itens)` ao lado de um
 `total(itens, percentual)` acrescentado): o texto corrido e os requisitos
 não tocados são um merge à mão, feito na mesma change.
 
+Um replace nomeia o alvo pelo número, então o `change delta` imprime a linha
+que cada replace tira e avisa — aqui, no `change check` e no `apply` —
+quando o texto novo quase não tem palavras em comum com ela: uma contagem
+errada troca um requisito por outro. `--cite-criterion "<n>: <caminho>"`
+marca o critério *n* como `[verified]` e acrescenta a prova sem redigitar o
+critério; `--append-header "<Nome>: <texto>"` soma uma cláusula a um
+cabeçalho como `Implementation` em vez de reescrevê-lo; e `set-header` num
+delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
+`spec set` só edita o que existe.
+
 | Caso | Saída |
 |------|-------|
 | Escrito; o bloco aplica limpo | `0` |

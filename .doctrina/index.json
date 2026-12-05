@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.50.0",
+        "version": "0.51.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5285,6 +5285,20 @@
           }
         ],
         "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0311-ops-that-say-what-they-replace",
+        "title": "ops that say what they replace",
+        "path": ".doctrina/changes/archive/2026-12-05-0311-ops-that-say-what-they-replace",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
       }
     ],
     "skills": [

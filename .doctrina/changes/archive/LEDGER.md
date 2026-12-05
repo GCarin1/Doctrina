@@ -320,3 +320,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-02 — 0308-doctrina-commands-are-doctrinas-surface — doctrina commands are doctrina's surface (specs: gates MODIFIED)
 - 2026-12-02 — 0309-release-0-22-9 — release 0.22.9
 - 2026-12-05 — 0310-close-checks-before-it-writes — close checks before it writes (specs: gates MODIFIED)
+- 2026-12-05 — 0311-ops-that-say-what-they-replace — ops that say what they replace (specs: authoring MODIFIED)

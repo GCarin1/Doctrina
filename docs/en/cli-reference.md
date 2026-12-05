@@ -1014,6 +1014,15 @@ arguments (`total(itens)` beside an appended `total(itens, percentual)`):
 prose and untouched requirements are a by-hand merge, done in the same
 change.
 
+A replace names its target by number, so `change delta` prints the line each
+replace takes out, and warns — here, in `change check` and in `apply` — when
+the new text shares almost no words with it: a miscount swaps one
+requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
+*n* `[verified]` and appends its proof without retyping the criterion;
+`--append-header "<Name>: <text>"` adds a clause to a header such as
+`Implementation` instead of rewriting it; and `set-header` in a delta adds a
+header the spec never had (a `Source:`), where `spec set` only edits one.
+
 | Case | Exit |
 |------|------|
 | Written; the block applies cleanly | `0` |

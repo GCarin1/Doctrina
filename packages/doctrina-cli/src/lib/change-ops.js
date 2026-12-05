@@ -5,7 +5,7 @@
 // to do it (audit finding F7). Creating the folder is an OPERATION over the
 // tree, not a rendering of the `change` command, so both entry points perform
 // it from here.
-import { newEarsFindings, staleProse } from "./delta-advice.js";
+import { newEarsFindings, staleProse, suspiciousSwaps } from "./delta-advice.js";
 import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
@@ -163,7 +163,8 @@ export function reindexChange(projectRoot, id, date = today()) {
  * @param {string[]} lines     op lines, one operation each
  * @returns {{ code: number, error?: string, hint?: string, details?: string[],
  *             deltaRel?: string, created?: boolean, block?: string[],
- *             advice?: { ears: { message: string, text: string, line: number }[], stale: { line: number, section: string, token: string, text: string }[] } }}
+ *             advice?: { ears: { message: string, text: string, line: number }[], stale: { line: number, section: string, token: string, text: string }[], swaps?: { verb: string, label: string, old: string, now: string }[] },
+ *             replaced?: { verb: string, label: string, old: string, now: string }[] }}
  */
 export function addDeltaOps(projectRoot, id, capability, lines) {
   if (lines.length === 0) {
@@ -207,8 +208,11 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
   addAffectedSpec(projectRoot, id, capability);
   // What the delta leaves behind, said now rather than after the archive
   // (change 0280).
-  const advice = deltaAdvice(projectRoot, current, dry.text);
-  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice };
+  const advice = deltaAdvice(projectRoot, current, dry.text, dry.replaced);
+  // What each replace op added here takes out, said every time (change
+  // 0311): the number names the target, the old text confirms it.
+  const replaced = applyOps(current, lines.map((l) => parseOp(l))).replaced;
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice, replaced };
 }
 
 /**
@@ -285,19 +289,21 @@ export function addAffectedSpec(projectRoot, id, capability) {
  * @param {string} before
  * @param {string} after
  */
-export function deltaAdvice(projectRoot, before, after) {
+export function deltaAdvice(projectRoot, before, after, replaced = /** @type {{ verb: string, label: string, old: string, now: string }[]} */ ([])) {
   let language = null;
   try { language = loadConfig(projectRoot).language; } catch { /* default */ }
-  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after) };
+  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after), swaps: suspiciousSwaps(replaced) };
 }
 
 /**
  * The advice as the lines a command prints.
- * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string, now?: string }[] }} advice
+ * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string, now?: string }[], swaps?: { verb: string, label: string, old: string, now: string }[] }} advice
  * @param {string} specRel
  */
 export function adviceLines(advice, specRel) {
   const out = [];
+  const clip = (/** @type {string} */ t) => (t.length > 70 ? t.slice(0, 67) + "…" : t);
+  for (const w of advice.swaps ?? []) out.push(`${specRel}: ${w.verb} ${w.label} takes out "${clip(w.old)}" and writes "${clip(w.now)}" — they share almost no words; check that ${w.label} is the line you mean`);
   for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
   for (const p of advice.stale) {
     out.push(p.now

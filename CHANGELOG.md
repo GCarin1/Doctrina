@@ -26,6 +26,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   delta now carries the tree's unproven criteria instead of answering for
   all of them; a citation that does not resolve still fails.
 
+### Added
+
+- `change delta` prints the line each replace takes out and warns when the
+  new text shares almost no words with it — a wrong number used to swap one
+  requirement for another in silence. New ops and flags: `cite-criterion` /
+  `--cite-criterion "<n>: <path>"` marks a criterion proven without retyping
+  it; `append-header` / `--append-header "<Name>: <text>"` adds to a header
+  instead of rewriting it; `set-header` in a delta creates a missing header.
+
 ## [0.22.9] — 2026-12-02
 
 ### Changed
