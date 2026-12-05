@@ -57,6 +57,7 @@ export const OPERATIONS = [
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
   ["change renumber", "Give an open change the next free number (two branches took the same one)"],
   ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],
+  ["change fill", "Write a change's What, Scope and tasks without editing markdown"],
   ["change card", "One task as an executor receives it: the task, its why, the spec cut to it"],
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],

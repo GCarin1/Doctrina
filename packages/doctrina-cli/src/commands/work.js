@@ -418,7 +418,10 @@ function laneRecord(verdict, { forced, chore, fromDiff }) {
   const detail = hits.length > 0 ? `; signals: ${hits.join(", ")}` : "";
   // "uncertain" read as something to resolve (change 0292): it is the
   // classifier's record, kept for calibration — nothing gates on it.
-  let line = `${verdict.lane} (${verdict.confident ? "confident" : "uncertain — a record, nothing to act on"}${detail})`;
+  // An unsure verdict records only its signals (field report P3: "uncertain
+  // — a record, nothing to act on" read as noise on a capability with eight
+  // specs). Nothing gates on the word; the signals are what calibration reads.
+  let line = verdict.confident ? `${verdict.lane} (confident${detail})` : `${verdict.lane}${detail ? ` (${detail.slice(2)})` : ""}`;
   // The operator disagreed with the classifier, or overrode its hold. That is
   // the row calibration actually needs: recording only the agreements would
   // make the set exactly the one that needs no calibrating.

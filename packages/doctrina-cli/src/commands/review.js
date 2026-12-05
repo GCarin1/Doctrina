@@ -5,7 +5,7 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
-import { rankCapabilitiesByDiff } from "../lib/work-model.js";
+import { rankCapabilitiesByDiff, sharedWiring } from "../lib/work-model.js";
 import { applyOps, extractOps } from "../lib/spec-ops.js";
 import { readLedger, churnByCapability } from "../lib/ledger.js";
 import { changedFiles, windowCutoff, historyState, refExists } from "../lib/git.js";
@@ -120,7 +120,17 @@ export async function run(_positional, flags) {
   );
   const ranked = rankCapabilitiesByDiff(projectRoot, sourceFiles, { limit: Infinity, pending });
   const touched = new Set([...specChanged, ...ranked.map((m) => m.id)]);
-  const stale = ranked.map((m) => m.id).filter((id) => !specChanged.has(id) && !changeCaps?.has(id));
+  // Shared wiring is said once and counted against no capability (change
+  // 0315, field report P24): a capability is stale only through a file
+  // fewer than three specs claim.
+  const shared = sharedWiring(projectRoot, sourceFiles);
+  const owned = shared.size === 0 ? ranked
+    : rankCapabilitiesByDiff(projectRoot, sourceFiles.filter((f) => !shared.has(f.replace(/\\/g, "/"))), { limit: Infinity, pending });
+  if (shared.size > 0) {
+    const files = [...shared.keys()];
+    notes.push(`${files.length === 1 ? "a shared file" : `${files.length} shared files`} changed (${files.slice(0, 3).join(", ")}${files.length > 3 ? ", …" : ""}) — claimed by ${Math.min(...[...shared.values()].map((v) => v.length))}+ capabilities each, so counted against none`);
+  }
+  const stale = owned.map((m) => m.id).filter((id) => !specChanged.has(id) && !changeCaps?.has(id));
   // Without --change, an OPEN change that carries a delta for the capability
   // updates its spec at close (fifth audit, change 0236): the bare review
   // reported "its spec was not updated" for exactly the work a planner had

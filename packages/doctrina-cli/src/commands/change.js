@@ -26,12 +26,12 @@ import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-
 import { propertyShape } from "../lib/properties.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion", "cite-criterion", "append-header"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion", "cite-criterion", "append-header", "what", "scope", "task"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -55,6 +55,8 @@ export async function run(positional, flags) {
       return changeDelta(positional.slice(1), flags);
     case "card":
       return changeCard(positional.slice(1));
+    case "fill":
+      return changeFill(positional.slice(1), flags);
     default:
       console.error(c.red("error:") + ` unknown change subcommand "${sub ?? ""}"`);
       const guess = suggest(sub, SUBCOMMANDS);
@@ -63,6 +65,92 @@ export async function run(positional, flags) {
         : `available: ${SUBCOMMANDS.join(", ")}`));
       return 2;
   }
+}
+
+// `change fill <id> [--what] [--scope] [--task]...` (change 0315, field
+// report P4): the proposal's What and Scope and the task list were written
+// by hand in every change, and a project wrote its own `finish.py` to do it.
+// Each flag fills its part — an unwritten section's placeholder is replaced,
+// a written one gains the text — and tasks replace the scaffold's empty
+// boxes first, then are appended.
+function changeFill(args, flags) {
+  const id = args[0];
+  // Each value is a bullet: "- " is added (a value starting with "-" would
+  // read as a flag, so the text is passed without it).
+  const bullet = (/** @type {string} */ v) => (/^\s*[-*]\s/.test(v) ? v : `- ${v}`);
+  const what = flagAll(flags, "what").map(bullet);
+  const scope = flagAll(flags, "scope").map(bullet);
+  const tasks = flagAll(flags, "task");
+  if (!id || what.length + scope.length + tasks.length === 0) {
+    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task");
+    console.error(c.gray("hint: ") + 'example: doctrina change fill 0042-refunds --what "spec billing: refunds" --task "refund endpoint" --task "refund test"');
+    return EXIT.USAGE;
+  }
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isFile(path.join(changeDir, "proposal.md"))) {
+    console.error(c.red("error:") + ` no open change "${id}" (.doctrina/changes/${id}/proposal.md)`);
+    return EXIT.USAGE;
+  }
+  const done = [];
+  if (what.length + scope.length > 0) {
+    const proposalPath = path.join(changeDir, "proposal.md");
+    let text = read(proposalPath);
+    for (const [heading, values] of /** @type {[string, string[]][]} */ ([["What", what], ["Scope boundaries", scope]])) {
+      if (values.length === 0) continue;
+      const filled = fillSection(text, heading, values);
+      if (filled === null) {
+        console.error(c.red("error:") + ` proposal.md has no "## ${heading}" section — nothing written`);
+        return EXIT.GATE;
+      }
+      text = filled;
+      done.push(`${heading} (${values.length} line${values.length === 1 ? "" : "s"})`);
+    }
+    write(proposalPath, text, { force: true });
+  }
+  if (tasks.length > 0) {
+    const tasksPath = path.join(changeDir, "tasks.md");
+    const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
+    const queue = [...tasks];
+    for (let i = 0; i < lines.length && queue.length > 0; i++) {
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines[i] = `- [ ] ${queue.shift()}`;
+    }
+    if (queue.length > 0) {
+      let last = -1;
+      lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
+      const at = last >= 0 ? last + 1 : lines.length;
+      lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
+    }
+    write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
+    done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
+  }
+  console.log(c.green("filled ") + `${id}: ${done.join(", ")}`);
+  console.log(c.gray("next: ") + `doctrina change check ${id}`);
+  return EXIT.OK;
+}
+
+/**
+ * Replace a section's unwritten body (its placeholder comment, or nothing)
+ * with `values`, or append them to a body already written. Null when the
+ * section is absent.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string[]} values
+ */
+function fillSection(text, heading, values) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(l));
+  if (start < 0) return null;
+  let end = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  if (end < 0) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  const written = body.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+  const next = written
+    ? [...body.slice(0, body.length - (body.length - body.findLastIndex((l) => l.trim() !== "")) + 1), ...values, ""]
+    : ["", ...values, ""];
+  lines.splice(start + 1, end - start - 1, ...next);
+  return lines.join("\n");
 }
 
 // `change card <id> [<n>]` (change 0222, ADR 0030): one task as an executor
@@ -1111,6 +1199,13 @@ Subcommands:
                          it; --append-header "<Name>: <text>" adds to a
                          header (Implementation, Source) instead of
                          rewriting it, and creates it when absent.
+  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
+                         Write the proposal's What and Scope boundaries (each
+                         value one bullet, "- " added) and the tasks
+                         without editing markdown: an unwritten
+                         section's placeholder is replaced, a written one
+                         gains the lines; each --task (repeatable) replaces
+                         an empty scaffold box, then is appended.
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),

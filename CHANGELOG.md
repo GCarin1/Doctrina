@@ -49,6 +49,18 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A project command run below the project root (`apps/desktop`) runs at the
   nearest `.doctrina/` above, within the same repository, and says so — the
   session hook's `prime` used to answer "not a Doctrina project" there.
+- From the same field report, the edges: `doctrina change fill <id> --what
+  … --scope … --task …` writes a change's What, Scope and tasks without
+  editing markdown. An unsure lane records only its signals. A two-word
+  title no longer holds every later change as a duplicate. `init` does not
+  send a repository with only a manifest to absorb code. `clarify` reads
+  "could not" as a fact. `review` counts a file three or more specs claim
+  (shared wiring) against none of them. ADR evidence expands `{a,b}` paths.
+  `DOCTRINA_TODAY` sets the date the CLI writes, and `validate` warns when
+  the newest ADR is dated before its predecessor. A contract variable may
+  live in any committed `.env.example`, a contract may declare `Runtime
+  surface: n/a — <why>`, and the contract template documents a `step`
+  origin. The skill template no longer links a page projects do not have.
 
 ## [0.22.9] — 2026-12-02
 

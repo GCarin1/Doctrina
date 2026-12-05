@@ -52,7 +52,12 @@ table that closes the gap between "I configured it" and "the process saw
 it": a variable can be set in the CI provider and still never reach the
 program, because no `env:` line ever exports it.
 
-  Origin    vars | secrets | literal | local
+  Origin    vars | secrets | step | literal | local
+            step: computed by an earlier step of the same job and written
+            to its environment (`echo "NAME=…" >> "$GITHUB_ENV"`) — a public
+            key derived from a secret, a version read from a tag. Nothing
+            injects it, so RT01/RT02 do not ask for an env: line; RT03
+            still reads its consumer.
             vars and secrets are CI-injected, and CI injects the EMPTY
             STRING for one that is unset — not "absent". That is why a
             `getenv(NAME, default)` default silently never applies.
@@ -73,7 +78,9 @@ really exports it, from the origin and under the name declared, and
 value would trigger.
 
 Delete the rows that do not apply. A contract with no Wiring rows is
-not "verified" — it is unchecked, and check says so.
+not "verified" — it is unchecked, and check says so. A contract that has
+no runtime surface at all (a wire protocol between two binaries) says so
+in its header instead: `- **Runtime surface:** n/a — <why>`.
 -->
 
 | Variable | Origin | Workflow | Job/Step | Consumer |

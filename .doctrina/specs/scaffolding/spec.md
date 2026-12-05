@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js`, `packages/doctrina-cli/src/lib/{adapters,scan,index-json,index-merge,merge-setup,metrics-model,usage,config,preset}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.21.0
+**Version:** 0.22.0
 
 ## Purpose
 
@@ -207,6 +207,7 @@ authoring commands, and the conventions every command shares.
 - The system shall not create, populate, or require a usage log in order to report on one, and shall not treat an operation with no samples as a defect.
 - The system shall not treat a value-taking intake flag written without a value as an absent one; it shall report a usage error and scaffold nothing, so a project is never created without the intake its operator asked for.
 - The system shall not instruct an agent to check a condition that `init` does not leave on disk.
+- If a repository holds a manifest but no source file, then `doctrina init` shall not lead with `intake --from-code`.
 
 ### Optional
 
@@ -242,6 +243,7 @@ Project scaffolding is spec-compliant when:
 26. [verified] A hook runs `doctrina`, `npx --no-install doctrina` or `npx --yes doctrina-cli@<version>` by where the CLI is installed; `adapter add claude` over an earlier hook leaves one primer and the person's own hook; the session hook, run with no doctrina to be found, exits 0 and says the primer did not run; doctor names a hook whose doctrina is neither on the PATH nor in the project — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 27. [verified] init in a repository with code leads with intake --from-code and with none leads with intake --text; delivery tick --na with no box exits 2 naming the form — verified by `packages/doctrina-cli/test/init-tick-close-dizem-o-que-se-aplica.test.js`.
 28. [verified] With a change open, a commit of one unrelated file goes through untouched, and a commit staging the index alone is refused — verified by `packages/doctrina-cli/test/hook-deixa-passar-commit-avulso.test.js`
+29. [verified] init in a repository with only a package.json leads with the description, not the absorb — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 
 ## Out of scope for this spec
 

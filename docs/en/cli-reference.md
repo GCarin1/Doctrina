@@ -1037,6 +1037,21 @@ header the spec never had (a `Source:`), where `spec set` only edits one.
 | A malformed op, nothing to add, an unknown change, or a capability with no spec (a new one is an ADDED delta) | `2` |
 | The delta is ADDED or REMOVED — ops apply only to MODIFIED | `3` |
 
+## `doctrina change fill <id>`
+
+Write a change's What, Scope boundaries and tasks without editing markdown.
+
+```
+doctrina change fill 0042-refunds --what "spec billing: refunds" \
+  --scope "no change to invoices" --task "refund endpoint" --task "refund test"
+```
+
+Each `--what` and `--scope` value becomes one bullet (`- ` is added; pass the
+text without it, since a value starting with `-` reads as a flag). An
+unwritten section's placeholder comment is replaced; a written one gains the
+lines. Each `--task` (repeatable) replaces an empty scaffold box, then is
+appended after the last task.
+
 ## `doctrina change card <id> [<n>]`
 
 One task as an executor receives it (ADR 0030). A subagent does not see
@@ -3321,3 +3336,4 @@ rather than makes.
 | `NO_COLOR` | Disables ANSI colour in CLI output (per https://no-color.org). |
 | `FORCE_COLOR=0` | Same as `NO_COLOR`. |
 | `FORCE_COLOR` (any other value) | Forces colour even when stdout is not a TTY. |
+| `DOCTRINA_TODAY=YYYY-MM-DD` | The date the CLI writes into new artifacts (ADRs, changes, the ledger) instead of the machine's clock — for a sandbox whose clock is wrong. `validate` warns when the newest ADR is dated before an earlier one. |

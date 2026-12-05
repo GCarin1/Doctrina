@@ -1065,6 +1065,22 @@ delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
 | Op malformada, nada a acrescentar, change desconhecida, ou capability sem spec (uma nova é um delta ADDED) | `2` |
 | O delta é ADDED ou REMOVED — ops só se aplicam a MODIFIED | `3` |
 
+## `doctrina change fill <id>`
+
+Escreve o What, o Scope boundaries e as tasks de uma change sem editar
+markdown.
+
+```
+doctrina change fill 0042-refunds --what "spec billing: refunds" \
+  --scope "nada muda nas faturas" --task "endpoint de reembolso" --task "teste do reembolso"
+```
+
+Cada valor de `--what` e `--scope` vira um bullet (o `- ` é acrescentado;
+passe o texto sem ele, porque um valor que começa com `-` é lido como flag).
+O comentário placeholder de uma seção não escrita é substituído; uma seção
+já escrita ganha as linhas. Cada `--task` (repetível) substitui uma caixa
+vazia do esqueleto e depois é acrescentada após a última task.
+
 ## `doctrina change card <id> [<n>]`
 
 Uma tarefa como o executor a recebe (ADR 0030). Um subagente não vê a
@@ -3406,3 +3422,4 @@ ele lista, sem fazer.
 | `NO_COLOR` | Desabilita ANSI no output (per https://no-color.org). |
 | `FORCE_COLOR=0` | Mesmo que `NO_COLOR`. |
 | `FORCE_COLOR` (qualquer outro valor) | Força cor mesmo quando stdout não é TTY. |
+| `DOCTRINA_TODAY=AAAA-MM-DD` | A data que o CLI grava nos artefatos novos (ADRs, changes, ledger) em vez do relógio da máquina — para um sandbox com o relógio errado. O `validate` avisa quando o ADR mais novo tem data anterior à de um ADR anterior. |

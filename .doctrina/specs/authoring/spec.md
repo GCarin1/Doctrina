@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.51.0
+**Version:** 0.52.0
 
 ## Purpose
 
@@ -287,6 +287,7 @@ keep the checks and the read path.
 - When `doctrina work` prints its playbook, the system shall open it with a short summary of the steps — read the context, write the delta with `change delta`, replace the placeholder tasks and the What, implement, close — say that the close applies the delta, and offer `change delta` before the hand-written delta format.
 - When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick.
 - When `change delta` writes a replace-requirement or replace-criterion op, the system shall print the line it takes out, and shall warn — in `change delta`, `change check` and `apply` — when the new text shares almost no words with it.
+- When `doctrina change fill <id>` runs with --what, --scope or --task, the system shall write them into the proposal's What and Scope boundaries and the tasks list, replacing an unwritten placeholder or empty box first.
 
 ### Unwanted-behavior (must-not)
 
@@ -323,6 +324,7 @@ keep the checks and the read path.
 - The system shall not write, in a code inventory, that documentation exists beyond a root README the repository does not have.
 - If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten, then the system shall not convert the intake, unless `--force` is given.
 - If `spec set --criterion <n>:verified` names a criterion that cites no proof, then the system shall not set the mark; `<n>:verified:<path,...>` shall set it and append "— verified by" with those paths.
+- If an open or archived change shares only a two-term title with a new request, then `doctrina work` shall not hold the request as a duplicate.
 
 ## Acceptance criteria
 
@@ -398,6 +400,7 @@ The authoring commands are v0 spec-compliant when:
 68. [verified] The guessed delta's comment names change delta as its remover, and the advice ends with its advisory line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 69. [verified] tick --all names the boxes it left for the close and ticks the rest — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
 70. [verified] A replace that swaps unrelated requirements is flagged and a rewrite is not, and append-header, cite-criterion and a created set-header apply — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
+71. [verified] change fill writes What, Scope and four tasks, an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 
 ## Out of scope for this spec
 
