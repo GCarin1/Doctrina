@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "doctrina-example-express-retrofit",
-  "framework_version": "0.22.9",
-  "last_updated": "2026-12-02",
+  "framework_version": "0.23.0",
+  "last_updated": "2026-12-05",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",

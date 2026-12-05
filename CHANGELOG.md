@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-05
+
 ### Changed
 
 - `doctrina close` asks, before it writes anything, the gates that used to
