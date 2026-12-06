@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.72.0
+**Version:** 1.73.0
 
 ## Purpose
 
@@ -222,7 +222,7 @@ codes, zero-deps, no-network).
 - When `verify --init` seeds a test-shaped check and the code inventory found no test file, the system shall say that the check will fail as running no test and show the `expect` block that declares an honest run.
 - When the docs gate of `close` refuses on a command signal, the system shall name the file and line of the change's authored text that names each command, never the scaffold's own Verification box.
 - When `doctrina close` runs a verify or coverage step that passes, the system shall tick the proposal's Verification box that gate proves — "Automated checks pass" only while `.doctrina/verify.json` declares a gate — and the close preflight, `change check` and `next` shall not count such a box as a blocker; `change archive` by hand shall still require every box (ADR 0035).
-- When `doctrina close <id>` runs on a change not yet applied, the system shall, before writing anything, ask the coverage of the specs as the change's deltas will leave them and the docs and changelog gates, and refuse with nothing written when either would stop the close (ADR 0037).
+- When `doctrina close <id>` runs on a change not yet applied, the system shall, before writing anything, ask the coverage of the specs as the change's deltas will leave them and the docs and changelog gates, and refuse with nothing written when either would stop the close (ADR 0037); and when a step from the apply up to the archive stops the close, the system shall restore every file the apply wrote to its state before the close and name the restored files (ADR 0039).
 - When a verify check declares "on" for platforms other than this one, `doctrina verify` shall list it as not run here instead of running it, and when a check declares "needs" an environment variable that is unset, `doctrina verify` shall fail that check (ADR 0038).
 - When `doctrina review --change` reads a changed file that three or more specs' Source claim, the system shall report it once as shared wiring and count it against no capability.
 
@@ -405,6 +405,7 @@ The gate surface is spec-compliant when:
 116. [verified] A docs refusal is given before the apply with the spec untouched, and a change with no delta carries the tree's unproven criteria while a false citation still refuses — verified by `packages/doctrina-cli/test/close-confere-antes-de-escrever.test.js`
 117. [verified] Coverage says a proof on another platform or needing an unset variable was not run here and refuses a proof git ignores; verify lists a check for another platform and fails one whose environment is missing — verified by `packages/doctrina-cli/test/prova-que-roda-em-outro-lugar.test.js`
 118. [verified] A shared file is reported once and counted against no capability, a variable in deploy/.env.example counts, a contract declaring no runtime surface is not called unchecked, and could not is not flagged — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
+119. [verified] A close stopped at verify after its apply leaves the spec, the proposal and the index byte for byte as before and names them as restored; a spec folder an ADDED delta created is removed and a spec a REMOVED delta took comes back; a change applied by hand still resumes — verified by `packages/doctrina-cli/test/o-close-desfaz-o-proprio-apply.test.js`, `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`
 
 ## Out of scope for this spec
 

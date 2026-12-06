@@ -190,9 +190,9 @@ remarca). Um critério já sem prova que ela não escreve aparece como
 **carried** (herdado), contado à parte, e nunca reprova o close: o absorb
 deixa a baseline `[unverified]` de propósito. Uma change sem delta herda
 todo critério sem prova da árvore (ADR 0037). Uma citação que não resolve
-continua falha onde estiver. O close pergunta o coverage (sobre as specs
-como os deltas vão deixá-las) e os gates de docs e changelog antes de
-escrever, e recusa com a spec intocada. À mão, `coverage --strict` não herda.
+continua falha. O close pergunta coverage, docs e changelog antes de
+escrever; se o verify, que roda após o apply, o para, o close desfaz o
+apply (ADR 0039). À mão, `coverage --strict` não herda.
 
 O cabeçalho do próprio arquivo promete que a CLI só faz append e convida
 você a editá-lo. A promessa é cumprida: uma linha fora da gramática é lida

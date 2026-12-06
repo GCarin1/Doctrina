@@ -326,3 +326,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-05 — 0314-commands-find-the-project-above — commands find the project above (specs: cli MODIFIED)
 - 2026-12-05 — 0315-field-report-edges — field report edges (specs: authoring MODIFIED, gates MODIFIED, scaffolding MODIFIED, validation MODIFIED)
 - 2026-12-05 — 0316-release-0-23-0 — release 0.23.0
+- 2026-12-06 — 0317-close-undoes-its-apply-when-a-gate-stops-it — Close undoes its apply when a later gate stops it (specs: authoring MODIFIED, gates MODIFIED)

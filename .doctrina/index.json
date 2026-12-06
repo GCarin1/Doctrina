@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.23.0",
-  "last_updated": "2026-12-05",
+  "last_updated": "2026-12-06",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.52.0",
+        "version": "0.52.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.72.0",
+        "version": "1.73.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -711,6 +711,14 @@
         "status": "accepted",
         "date": "2026-12-05",
         "summary": "A criterion's citation says where its proof runs: \"(on windows|linux|macos)\""
+      },
+      {
+        "id": "0039",
+        "path": ".doctrina/decisions/0039-the-close-undoes-its-own-apply-when-a-later-gate-stops-it.md",
+        "title": "The close undoes its own apply when a later gate stops it",
+        "status": "accepted",
+        "date": "2026-12-06",
+        "summary": "Before the apply step, the close takes a copy of every file the apply may"
       }
     ],
     "changes": [
@@ -5384,6 +5392,24 @@
         "applied": "2026-12-05",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0317-close-undoes-its-apply-when-a-gate-stops-it",
+        "title": "Close undoes its apply when a later gate stops it",
+        "path": ".doctrina/changes/archive/2026-12-06-0317-close-undoes-its-apply-when-a-gate-stops-it",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [
