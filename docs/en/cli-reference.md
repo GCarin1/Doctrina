@@ -1027,7 +1027,8 @@ the new text shares almost no words with it: a miscount swaps one
 requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
 *n* `[verified]` and appends its proof without retyping the criterion;
 `--append-header "<Name>: <text>"` adds a clause to a header such as
-`Implementation` instead of rewriting it; and `set-header` in a delta adds a
+`Implementation` instead of rewriting it (a list header — `Source`, `Depends
+on`, `Realizes` — gets the item after a comma, once); and `set-header` in a delta adds a
 header the spec never had (a `Source:`), where `spec set` only edits one.
 
 | Case | Exit |

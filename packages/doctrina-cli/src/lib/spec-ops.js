@@ -375,10 +375,18 @@ export function setHeader(text, name, value, { create = false } = {}) {
   return { text: next, summary: `set ${name}: ${value}` };
 }
 
+// The headers whose value is a comma-separated list the CLI parses
+// (`parseSourceGlobs`, `parseDependsOn`, the Realizes anchors). Change 0318,
+// field report P40: append-header joined them with "; ", and the Source
+// globs read the joined pair as one glob that matched nothing.
+const LIST_HEADERS = new Set(["Source", "Depends on", "Realizes"]);
+
 /**
- * append-header <Name>: <text> — add to a header's value ("; <text>"), or
- * set it when it is empty or absent (change 0311, field report P14: every
- * change rewrote a paragraph-long Implementation header to add a clause).
+ * append-header <Name>: <text> — add to a header's value, or set it when it
+ * is empty, absent or "n/a" (change 0311, field report P14: every change
+ * rewrote a paragraph-long Implementation header to add a clause). A list
+ * header (Source, Depends on, Realizes) joins with ", " and skips an item it
+ * already holds; a prose header joins with "; " (change 0318).
  * @param {string} text
  * @param {string} name
  * @param {string} value
@@ -387,9 +395,18 @@ export function appendHeader(text, name, value) {
   const re = HEADER_RE(name);
   const m = text.match(re);
   const current = m ? (m[2] ?? "").trim() : "";
-  if (!m || current === "") {
+  const list = LIST_HEADERS.has(name);
+  if (!m || current === "" || current === "—" || (list && /^n\/a\b/i.test(current))) {
     const set = setHeader(text, name, value, { create: true });
     return set.error ? { error: set.error.replace("set-header", "append-header"), cause: set.cause } : { text: set.text, summary: `append ${name}: ${value}` };
+  }
+  if (list) {
+    const bare = (/** @type {string} */ s) => s.trim().replace(/^`|`$/g, "").trim();
+    const held = new Set(current.replace(/\.\s*$/, "").split(",").map(bare));
+    const fresh = value.split(",").map((v) => v.trim()).filter((v) => v !== "" && !held.has(bare(v)));
+    if (fresh.length === 0) return { text, summary: `append ${name}: ${value} (already listed)` };
+    const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[,;.]\s*$/, "")}, ${fresh.join(", ")}`);
+    return { text: next, summary: `append ${name}: ${fresh.join(", ")}` };
   }
   const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[;.]\s*$/, "")}; ${value}`);
   return { text: next, summary: `append ${name}: ${value}` };

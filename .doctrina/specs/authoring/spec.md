@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.52.1
+**Version:** 0.52.2
 
 ## Purpose
 
@@ -57,7 +57,7 @@ keep the checks and the read path.
 - The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
 - The system shall drop the RANKED GUESS comment when change delta writes ops into the guessed delta, say that stale prose is edited in the spec itself, and say, when a close stops past its apply step, that the apply was undone — or, for a change applied before the close began, that the delta is applied and close resumes.
 - The RANKED GUESS comment of a guessed delta shall say that `change delta` confirms the capability and removes the comment, and the delta advice shall end by saying it is advice the close does not stop on.
-- The ops grammar shall provide `append-header <Name>: <text>`, which adds to a header's value, and `cite-criterion <n>: <path>`, which marks criterion n [verified] and appends its proof; `set-header` in a delta shall add a header the spec does not have.
+- The ops grammar shall provide `append-header <Name>: <text>`, which adds to a header's value — after ", " for a list header (Source, Depends on, Realizes), skipping an item already listed and replacing n/a, and after "; " for any other — and `cite-criterion <n>: <path>`, which marks criterion n [verified] and appends its proof; `set-header` in a delta shall add a header the spec does not have.
 
 ### Event-driven
 
@@ -400,7 +400,8 @@ The authoring commands are v0 spec-compliant when:
 68. [verified] The guessed delta's comment names change delta as its remover, and the advice ends with its advisory line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 69. [verified] tick --all names the boxes it left for the close and ticks the rest — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
 70. [verified] A replace that swaps unrelated requirements is flagged and a rewrite is not, and append-header, cite-criterion and a created set-header apply — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
-71. [verified] change fill writes What, Scope and four tasks, an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
+71. [verified] change fill writes What, Scope and four tasks, and with fewer tasks than the scaffold's boxes leaves no empty box; an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
+72. [verified] append-header joins Source with a comma so its globs parse, skips an item already listed, replaces a Depends on of n/a, and joins a prose header with a semicolon — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
 
 ## Out of scope for this spec
 

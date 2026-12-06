@@ -42,6 +42,12 @@ test("P4: change fill writes What, Scope and tasks; P3: an unsure lane records o
     const tasks = readFileSync(path.join(dir, ".doctrina", "changes", "0001-t", "tasks.md"), "utf8");
     assert.deepEqual(tasks.match(/^- \[ \] .+$/gm), ["- [ ] tidy", "- [ ] links", "- [ ] spelling", "- [ ] a fourth"]);
     assert.doesNotMatch(tasks, /^- \[ \]\s*$/m, "no empty box left");
+    // Change 0318: fewer tasks than the scaffold's boxes leave none empty.
+    run(["work", "tidy the changelog", "--chore", "--id", "0003-c", "--quiet"]);
+    assert.equal(run(["change", "fill", "0003-c", "--task", "only one"]).status, 0);
+    const few = readFileSync(path.join(dir, ".doctrina", "changes", "0003-c", "tasks.md"), "utf8");
+    assert.deepEqual(few.match(/^- \[ \].*$/gm), ["- [ ] only one"]);
+    assert.equal(run(["change", "tick", "0003-c", "--all"]).status, 0, "tick finds no placeholder");
 
     run(["work", "add a widget to the page", "--id", "0002-w", "--quiet"]);
     const lane = readFileSync(path.join(dir, ".doctrina", "changes", "0002-w", "proposal.md"), "utf8").match(/^- \*\*Lane:\*\* (.*)$/m)?.[1] ?? "";

@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.52.1",
+        "version": "0.52.2",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.73.0",
+        "version": "1.73.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -125,7 +125,8 @@
           "scripts/release.mjs",
           "scripts/github-releases.mjs",
           "scripts/dogfood/**",
-          "action.yml"
+          "action.yml",
+          "packages/doctrina-cli/src/lib/apply-undo.js"
         ]
       },
       {
@@ -5397,6 +5398,24 @@
         "id": "0317-close-undoes-its-apply-when-a-gate-stops-it",
         "title": "Close undoes its apply when a later gate stops it",
         "path": ".doctrina/changes/archive/2026-12-06-0317-close-undoes-its-apply-when-a-gate-stops-it",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0318-append-header-joins-list-headers-with-a-comma",
+        "title": "append-header joins list headers with a comma",
+        "path": ".doctrina/changes/archive/2026-12-06-0318-append-header-joins-list-headers-with-a-comma",
         "status": "applied",
         "applied": "2026-12-06",
         "specs_affected": [

@@ -1054,7 +1054,9 @@ quando o texto novo quase não tem palavras em comum com ela: uma contagem
 errada troca um requisito por outro. `--cite-criterion "<n>: <caminho>"`
 marca o critério *n* como `[verified]` e acrescenta a prova sem redigitar o
 critério; `--append-header "<Nome>: <texto>"` soma uma cláusula a um
-cabeçalho como `Implementation` em vez de reescrevê-lo; e `set-header` num
+cabeçalho como `Implementation` em vez de reescrevê-lo (num cabeçalho de
+lista — `Source`, `Depends on`, `Realizes` — o item entra após uma vírgula,
+uma vez só); e `set-header` num
 delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
 `spec set` só edita o que existe.
 

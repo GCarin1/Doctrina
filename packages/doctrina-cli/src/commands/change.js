@@ -122,6 +122,9 @@ function changeFill(args, flags) {
       const at = last >= 0 ? last + 1 : lines.length;
       lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
     }
+    // A scaffold box left empty is a placeholder the tasks given did not
+    // need: `change tick` refuses it and the archive counts it (change 0318).
+    for (let i = lines.length - 1; i >= 0; i--) if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines.splice(i, 1);
     write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
     done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
   }
