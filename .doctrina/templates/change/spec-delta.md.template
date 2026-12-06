@@ -10,9 +10,9 @@ written verbatim to the target path.
 For MODIFIED: prefer a fenced `ops` block — on apply the CLI executes it
 against the target spec, all ops or none (ADR 0007). The verbs cover
 headers, acceptance criteria, AND the EARS requirement bullets, so a
-typical delta applies mechanically end to end; only free-prose rewrites
-(Purpose, Maturity, ...) stay a by-hand merge. A MODIFIED delta with no
-`ops` block prints a manual-merge pointer.
+typical delta applies mechanically end to end, and the prose sections
+(Purpose, Out of scope, Maturity) take append-section / replace-section.
+A MODIFIED delta with no `ops` block prints a manual-merge pointer.
 
   ```ops
   set-header Implementation: verified — durable adapter (`src/db.ts`)
@@ -23,6 +23,8 @@ typical delta applies mechanically end to end; only free-prose rewrites
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
   replace-criterion 3: [unverified] the signal, reworded in place
+  append-section Out of scope: - refunds to a card
+  replace-section Purpose: Takes payments and refunds them.
   ```
 
 Requirement sections: ubiquitous | event | state | unwanted | optional.

@@ -135,7 +135,9 @@ export function newEarsFindings(before, after, opts = {}) {
  */
 export function suspiciousSwaps(replaced) {
   const words = (/** @type {string} */ t) => new Set((t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !STOP.has(w)));
-  return replaced.filter((r) => {
+  // A section is rewritten whole on purpose (change 0319): only a numbered
+  // item can be swapped for its neighbour.
+  return replaced.filter((r) => r.verb !== "replace-section").filter((r) => {
     const a = words(r.old.replace(/\s+[—–-]+\s+verified by\b.*$/i, "").replace(/^\[[^\]]*\]\s*/, ""));
     const b = words(r.now.replace(/\s+[—–-]+\s+verified by\b.*$/i, "").replace(/^\[[^\]]*\]\s*/, ""));
     if (a.size < 3 || b.size < 3) return false;

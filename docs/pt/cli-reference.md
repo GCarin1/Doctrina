@@ -818,8 +818,9 @@ Semântica:
   concorrentes anexando à mesma spec nunca colidem. A sintaxe vive no
   template do delta e no playbook do work.
 - **MODIFIED sem bloco:** imprime `manual[MODIFIED]` com um ponteiro;
-  você faz o merge da prosa à mão (reescrever prosa livre — Purpose,
-  Maturity — é o único caso que resta).
+  você faz o merge à mão. As seções de prosa também têm ops
+  (`append-section` / `replace-section <Título>: <texto>`), então um bloco
+  cobre Purpose e Out of scope.
 
 Quando todos os deltas processam com sucesso (sem erros e sem merges
 manuais) e pelo menos um delta foi escrito, o `Status:` do proposal
@@ -1045,8 +1046,9 @@ comportamento indesejado sem negação), e cada linha da spec — texto corrido
 ou um critério não tocado — que ainda cita um valor que o bloco substituiu
 ("60 dias" depois que o requisito foi para 90), ou uma chamada que o bloco
 agora escreve com outros argumentos (`total(itens)` ao lado de um
-`total(itens, percentual)` acrescentado): o texto corrido e os requisitos
-não tocados são um merge à mão, feito na mesma change.
+`total(itens, percentual)` acrescentado): corrija cada um na mesma change
+— um requisito com `--replace-requirement`, uma seção de prosa com
+`--replace-section`, ou a linha da spec à mão.
 
 Um replace nomeia o alvo pelo número, então o `change delta` imprime a linha
 que cada replace tira e avisa — aqui, no `change check` e no `apply` —
@@ -1058,7 +1060,11 @@ cabeçalho como `Implementation` em vez de reescrevê-lo (num cabeçalho de
 lista — `Source`, `Depends on`, `Realizes` — o item entra após uma vírgula,
 uma vez só); e `set-header` num
 delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
-`spec set` só edita o que existe.
+`spec set` só edita o que existe. `--append-section "<Título>: <texto>"`
+soma uma linha a uma seção de prosa (Purpose, Out of scope, Maturity; o
+título pode ser só o começo), e `--replace-section` troca o corpo, mantendo
+os comentários, e imprime o que tirou. As duas seções numeradas recusam:
+os itens delas têm ops.
 
 | Caso | Saída |
 |------|-------|

@@ -1,5 +1,5 @@
 // @ts-check
-import { commentRanges, isInsideComment } from "./doc-model.js";
+import { commentRanges, isInsideComment, listSections } from "./doc-model.js";
 // Structured spec operations (ADR 0007 / review F3). A MODIFIED spec delta
 // historically carried prose ("flip criterion 2 to verified", "bump to
 // 0.3.0") that a human merged by hand — the single most error-prone step in
@@ -181,6 +181,19 @@ function parseOpLine(line) {
       if (paths.length === 0) return { verb, error: `cite-criterion ${n} names no proof` };
       return { verb, n, paths };
     }
+    case "append-section":
+    case "replace-section": {
+      // append-section <Heading>: <text> / replace-section <Heading>: <text>
+      // — the prose sections (Purpose, Out of scope, Maturity) had no op, so
+      // a delta that changed one was merged by hand (change 0319, field
+      // report P38).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `${verb} needs "<Heading>: <text>" (got "${rest}")` };
+      const heading = rest.slice(0, colon).trim().replace(/^#+\s*/, "");
+      const value = rest.slice(colon + 1).trim();
+      if (!heading || !value) return { verb, error: `${verb} needs a section heading and the text` };
+      return { verb, heading, value };
+    }
     case "set-header": {
       // set-header <Name>: <value>
       const colon = rest.indexOf(":");
@@ -306,6 +319,9 @@ function applyOne(text, op) {
       return setHeader(text, op.name, op.value, { create: true });
     case "append-header":
       return appendHeader(text, op.name, op.value);
+    case "append-section":
+    case "replace-section":
+      return sectionOp(text, op.heading, op.value, op.verb === "replace-section");
     case "cite-criterion": {
       const marked = setCriterionMark(text, op.n, "verified");
       if (marked.error) return marked;
@@ -410,6 +426,75 @@ export function appendHeader(text, name, value) {
   }
   const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[;.]\s*$/, "")}; ${value}`);
   return { text: next, summary: `append ${name}: ${value}` };
+}
+
+// The sections a section op may write: every `## ` section but the two
+// whose items have ops of their own and numbers other ops resolve.
+const SECTION_OWNED = [
+  [/^requirements\b/i, "append-requirement / replace-requirement"],
+  [/^acceptance criteria\b/i, "append-criterion / replace-criterion"],
+];
+
+/**
+ * append-section / replace-section (change 0319): write a prose section's
+ * body. The heading is matched exactly or by its start ("Out of scope"
+ * finds "Out of scope for this spec"), case-insensitive. HTML comments in
+ * the body stay; the template's bare "-" placeholder goes. Append adds a
+ * line after the last written one (a bullet right under a bullet, anything
+ * else as a new paragraph); replace swaps the written body and reports what
+ * it took out.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string} value
+ * @param {boolean} replace
+ */
+export function sectionOp(text, heading, value, replace) {
+  const verb = replace ? "replace-section" : "append-section";
+  const all = listSections(text);
+  const want = heading.toLowerCase();
+  const exact = all.filter((h) => h.toLowerCase() === want);
+  const starts = all.filter((h) => h.toLowerCase().startsWith(want));
+  const found = exact.length === 1 ? exact[0] : starts.length === 1 ? starts[0] : null;
+  if (!found) {
+    return { error: `${verb}: ${starts.length > 1 ? `"${heading}" matches ${starts.map((h) => `"${h}"`).join(", ")}` : `no "## ${heading}" section`} — the spec's sections: ${all.join(", ")}` };
+  }
+  const owned = SECTION_OWNED.find(([re]) => /** @type {RegExp} */ (re).test(found));
+  if (owned) return { error: `${verb}: "## ${found}" is written by ${owned[1]}, which keep its numbering` };
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => /^##\s+/.test(l) && l.replace(/^##\s+/, "").trim() === found);
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) if (/^#{1,2}\s+/.test(lines[i])) { end = i; break; }
+  const body = lines.slice(start + 1, end);
+  // Which body lines sit inside an HTML comment: those stay where they are.
+  /** @type {boolean[]} */
+  const inComment = [];
+  let open = false;
+  for (const l of body) {
+    const starts = l.includes("<!--");
+    inComment.push(open || starts);
+    if (starts) open = !l.slice(l.lastIndexOf("<!--")).includes("-->");
+    else if (open && l.includes("-->")) open = false;
+  }
+  const written = body.map((l, i) => (inComment[i] || l.trim() === "-" ? "" : l));
+  const old = written.filter((l) => l.trim() !== "").map((l) => l.trim()).join(" ");
+  const comments = body.filter((_l, i) => inComment[i]);
+  let out;
+  if (replace || old === "") {
+    out = [...comments, ...(comments.length > 0 ? [""] : []), value, ""];
+  } else {
+    const kept = body.filter((l, i) => !(!inComment[i] && l.trim() === "-"));
+    let last = kept.length - 1;
+    while (last >= 0 && kept[last].trim() === "") last--;
+    const bullet = /^\s*[-*]\s/;
+    const glue = bullet.test(value) && bullet.test(kept[last] ?? "") ? [] : [""];
+    out = [...kept.slice(0, last + 1), ...glue, value, ""];
+  }
+  const next = [...lines.slice(0, start + 1), "", ...out.filter((l, i) => !(i === 0 && l === "")), ...lines.slice(end)];
+  // One blank line between the heading and the body, none doubled.
+  const joined = next.join("\n").replace(new RegExp(`(^##\\s+${found.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n)\\n{2,}`, "m"), "$1\n");
+  return replace && old !== ""
+    ? { text: joined, summary: `replace-section ${found}`, replaced: { verb, label: `"${found}"`, old, now: value } }
+    : { text: joined, summary: `append-section ${found}` };
 }
 
 export function bumpVersion(text, level) {

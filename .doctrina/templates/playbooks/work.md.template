@@ -49,8 +49,8 @@ Execute in order, in a single linear pass:
 [[g]]       replace-requirement ubiquitous 2: The system shall <action>.[[/g]]
 [[g]]       ```[[/g]]
 [[g]]   append-* ops number/position at APPLY time, so concurrent changes[[/g]]
-[[g]]   appending to the same spec never collide. Only free-prose rewrites[[/g]]
-[[g]]   (Purpose, Maturity, ...) stay a by-hand merge.[[/g]]
+[[g]]   appending to the same spec never collide. A prose section (Purpose,[[/g]]
+[[g]]   Out of scope) takes `replace-section <Heading>: <text>`.[[/g]]
 {{FROM_DIFF_DELTA_NOTE}}
 
 4. Replace the placeholder tasks in .doctrina/changes/{{CHANGE_ID}}/tasks.md

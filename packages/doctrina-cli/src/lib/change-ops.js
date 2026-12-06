@@ -306,9 +306,18 @@ export function adviceLines(advice, specRel) {
   for (const w of advice.swaps ?? []) out.push(`${specRel}: ${w.verb} ${w.label} takes out "${clip(w.old)}" and writes "${clip(w.now)}" — they share almost no words; check that ${w.label} is the line you mean`);
   for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
   for (const p of advice.stale) {
+    // The fix that fits where the line sits (change 0319): a requirement or
+    // criterion has a replace op of its own, a prose section has
+    // `--replace-section`; editing the spec line itself stays an option.
+    const where = p.section || "prose";
+    const fix = /^(ubiquitous|event|state|unwanted|optional|requirements)/i.test(where)
+      ? "`change delta --replace-requirement`"
+      : /^acceptance/i.test(where)
+        ? "`change delta --replace-criterion`"
+        : `\`change delta --replace-section "${p.section || "<Heading>"}: <text>"\``;
     out.push(p.now
-      ? `${specRel}:${p.line} ${p.section || "prose"} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change (prose and untouched requirements are not ops), or replace it with \`change delta --replace-requirement\``
-      : `${specRel}:${p.line} ${p.section || "prose"} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change (prose is not an op)`);
+      ? `${specRel}:${p.line} ${where} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`
+      : `${specRel}:${p.line} ${where} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`);
   }
   // Said once, after them: advice, never a gate (round-5 dogfood — an agent
   // could not tell whether the close would stop on it).

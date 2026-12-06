@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.52.2",
+        "version": "0.53.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5429,6 +5429,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0319-delta-ops-for-the-prose-sections",
+        "title": "Delta ops for the prose sections",
+        "path": ".doctrina/changes/archive/2026-12-06-0319-delta-ops-for-the-prose-sections",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
       }
     ],
     "skills": [

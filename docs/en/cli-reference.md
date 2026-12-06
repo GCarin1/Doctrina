@@ -798,8 +798,9 @@ Semantics:
   appending to the same spec never collide. The syntax lives in the
   delta template and the work playbook.
 - **MODIFIED without one:** prints `manual[MODIFIED]` with a pointer;
-  you merge the prose by hand (free-prose rewriting — Purpose,
-  Maturity — is the only case left).
+  you merge it by hand. Prose sections have ops too
+  (`append-section` / `replace-section <Heading>: <text>`), so a block
+  can cover Purpose and Out of scope.
 
 When every delta processed successfully (no errors and no manual merges)
 and at least one delta was written, the proposal's `Status:` header flips
@@ -1018,8 +1019,8 @@ with no negation), and every line of the spec — prose or an untouched
 criterion — that still cites a value the block replaced ("60 dias" after
 the requirement moved to 90), or a call the block now writes with other
 arguments (`total(itens)` beside an appended `total(itens, percentual)`):
-prose and untouched requirements are a by-hand merge, done in the same
-change.
+fix each in the same change — a requirement with `--replace-requirement`,
+a prose section with `--replace-section`, or the spec line by hand.
 
 A replace names its target by number, so `change delta` prints the line each
 replace takes out, and warns — here, in `change check` and in `apply` — when
@@ -1030,6 +1031,10 @@ requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
 `Implementation` instead of rewriting it (a list header — `Source`, `Depends
 on`, `Realizes` — gets the item after a comma, once); and `set-header` in a delta adds a
 header the spec never had (a `Source:`), where `spec set` only edits one.
+`--append-section "<Heading>: <text>"` adds a line to a prose section
+(Purpose, Out of scope, Maturity; the heading may be its start), and
+`--replace-section` swaps its body, keeping its comments, and prints what
+it took out. The two numbered sections refuse them: their items have ops.
 
 | Case | Exit |
 |------|------|

@@ -20,6 +20,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - `doctrina close` undoes its own apply when a later step stops it — verify (an E2E suite) or any gate before the archive: the specs, the proposal and the index are put back byte for byte, and the stop names them (ADR 0039, field report P1). A change applied by hand still resumes.
+- Delta ops for prose sections: `append-section` / `replace-section <Heading>: <text>` (flags `--append-section`, `--replace-section` on `change delta`) write Purpose, Out of scope or Maturity; a replace prints what it takes out, and the stale-prose advice names the op (field report P38).
 - `append-header` on a list header — `Source`, `Depends on`, `Realizes` — joins with ", ", skips an item already listed and replaces `n/a`; it joined with "; ", and the Source globs read the pair as one glob (field report P40).
 - `change fill` with fewer `--task` values than the scaffold's boxes no longer leaves an empty `- [ ]` that `change tick` refused.
 
