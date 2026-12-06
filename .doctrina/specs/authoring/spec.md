@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.53.0
+**Version:** 0.54.0
 
 ## Purpose
 
@@ -139,9 +139,7 @@ keep the checks and the read path.
 - When `doctrina decision new "<title>"` runs, the system shall create
   the next sequentially numbered ADR from the decision template.
 
-- When `doctrina decision supersede <number>` runs, the system shall
-  create a new ADR that supersedes the target, and update only the
-  `Status:` and `Superseded by:` headers of the target ADR.
+- When `doctrina decision supersede <number>...` runs, the system shall create one new ADR that supersedes every target number given before the title, checking each target before writing anything, and update only the `Status:` and `Superseded by:` headers of each target ADR.
 
 - When `doctrina decision land <number> [path ...]` runs against an
   accepted ADR, the system shall stamp the `Landed:` header with the date
@@ -263,7 +261,7 @@ keep the checks and the read path.
 - When a lifecycle transition is forced past its gates, the system shall record the waived blockers in the change ledger only after that transition has actually taken effect.
 - When an ops block replaces an EARS requirement that wraps over continuation lines, the system shall replace the whole item, so no line of the previous requirement survives beside the new one.
 - When `doctrina intake --converted` runs, the system shall write the stored intake's Status header itself, so the bootstrap is closed through the CLI rather than by hand-authoring a metadata header, and shall answer the precondition class when there is no intake to mark.
-- When `doctrina decision supersede` creates a successor ADR, the system shall carry the superseded ADR's Scope into it and say so, because an unscoped ADR is global and the refinement of a decision that governed one capability would otherwise load into every context pack.
+- When `doctrina decision supersede` creates a successor ADR, the system shall carry the superseded ADRs' Scope into it — their union, or none when any of them is global — and say so, because an unscoped ADR is global and the refinement of a decision that governed one capability would otherwise load into every context pack.
 - When `doctrina intent add` is given a text that an existing anchor already states — compared with case, accents, spacing and trailing punctuation folded away, pinned id or not — the system shall refuse without writing, naming the anchor that states it, because the twin would stay dropped once a spec realizes the first and `trace --strict` would fail on a gap no spec can close.
 - When `doctrina spec set` refuses an operation, the system shall answer the usage class if any error lies in the invocation — a value outside the header's or the mark's domain, a malformed flag, a criterion the spec does not declare — and the gate class only when every error lies in the spec itself, because retrying an invocation error unchanged never succeeds.
 - When `doctrina work` runs with `--design`, the system shall also scaffold the change's `design.md`, identical to the one `doctrina change new --design` writes, and without the flag shall scaffold none, so a change that needs a design document never has to leave the recommended door for the manual one.
@@ -313,7 +311,7 @@ keep the checks and the read path.
 - The system shall not write a `Status`, `Implementation` or criterion mark whose state word is outside its domain; the operation fails and the spec is left untouched, while a note after a legal state word remains accepted.
 - The system shall not open a change for a Portuguese prompt that its English twin would be held as RUNTIME; `work` holds both with the precondition class.
 - The system shall not supersede an ADR whose Status is not `accepted`; `decision supersede` refuses a proposed or already-superseded target naming its current state and the remedy for a proposal that fell (set its Status to rejected, or delete it).
-- The system shall not create an ADR whose title is only digits; `decision supersede` refuses it and names the grammar `supersede <number> "<title>"`.
+- The system shall not create an ADR whose title is only digits; `decision supersede` reads every leading number as a target, refuses a target that does not exist with nothing written, and names the grammar `supersede <number>[ <number>...] "<title>"`.
 - The system shall not overwrite an intake whose Status is `converted`, even under `--force`; `intake` refuses with the precondition class and points at `intent add` for new intent and `work` for a change of behaviour, while an intake still `pending` may be replaced.
 - The system shall not record a forced transition that wrote nothing, so the ledger never claims an event that did not occur.
 - The system shall not mark the stored intake converted while `doctrina validate` reports an error; it shall list the errors, name `doctrina validate --fix` for index drift, exit with the gate class and write nothing, and shall convert anyway only under `--force`, because converting makes the specs the source of truth and an error says they are not yet well-formed.
@@ -404,6 +402,7 @@ The authoring commands are v0 spec-compliant when:
 71. [verified] change fill writes What, Scope and four tasks, and with fewer tasks than the scaffold's boxes leaves no empty box; an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 72. [verified] append-header joins Source with a comma so its globs parse, skips an item already listed, replaces a Depends on of n/a, and joins a prose header with a semicolon — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
 73. [verified] append-section adds a bullet under a bullet and a paragraph under prose and drops the template placeholder; replace-section keeps the comment and reports the old body; both refuse a numbered section and an unknown heading, naming the spec's sections; `change delta --replace-section` prints the prose it takes out and the apply writes it — verified by `packages/doctrina-cli/test/ops-de-secao.test.js`
+74. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
 
 ## Out of scope for this spec
 

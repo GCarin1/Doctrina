@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.53.0",
+        "version": "0.54.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5443,6 +5443,20 @@
           }
         ],
         "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0320-decision-supersede-takes-every-target-number",
+        "title": "decision supersede takes every target number",
+        "path": ".doctrina/changes/archive/2026-12-06-0320-decision-supersede-takes-every-target-number",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

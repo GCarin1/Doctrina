@@ -329,3 +329,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-06 — 0317-close-undoes-its-apply-when-a-gate-stops-it — Close undoes its apply when a later gate stops it (specs: authoring MODIFIED, gates MODIFIED)
 - 2026-12-06 — 0318-append-header-joins-list-headers-with-a-comma — append-header joins list headers with a comma (specs: authoring MODIFIED, gates MODIFIED)
 - 2026-12-06 — 0319-delta-ops-for-the-prose-sections — Delta ops for the prose sections (specs: authoring MODIFIED)
+- 2026-12-06 — 0320-decision-supersede-takes-every-target-number — decision supersede takes every target number (specs: authoring MODIFIED)

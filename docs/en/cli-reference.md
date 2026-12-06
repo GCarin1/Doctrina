@@ -1111,6 +1111,12 @@ superseded: a proposed target is refused naming its state (a proposal that
 fell is set to `rejected` or deleted), and a title that is only digits is
 refused as the argument order swapped.
 
+One decision that replaces several takes every number before the title —
+`doctrina decision supersede 0003 0005 "<title>"`, or `0003,0005`. Each
+target is checked before anything is written; the successor carries
+`Supersedes: 0003, 0005`, each target points at it, and its scope is the
+union of theirs (global if any of them was).
+
 The new ADR inherits the old one's `Scope:` — a replacement decides the
 same subject, so it starts with the same reach. Without it the successor
 was unscoped, and an unscoped ADR is global: accepting the refinement of a

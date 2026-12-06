@@ -1143,6 +1143,12 @@ alvo `proposed` é recusado com o estado nomeado (uma proposta que caiu vira
 `rejected` ou é apagada), e um título só de dígitos é recusado como a
 ordem dos argumentos trocada.
 
+Uma decisão que substitui várias recebe todos os números antes do título —
+`doctrina decision supersede 0003 0005 "<título>"`, ou `0003,0005`. Cada
+alvo é conferido antes de escrever qualquer coisa; o sucessor carrega
+`Supersedes: 0003, 0005`, cada alvo aponta para ele, e o escopo é a união
+dos deles (global se algum era).
+
 O novo ADR herda o `Scope:` do antigo — um substituto decide o mesmo
 assunto, então começa com o mesmo alcance. Sem isso o sucessor saía sem
 escopo, e um ADR sem escopo é global: aceitar o refinamento de uma decisão
