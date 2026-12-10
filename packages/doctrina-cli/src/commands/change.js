@@ -31,7 +31,7 @@ const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "ren
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -665,6 +665,7 @@ function changeDelta(args, flags) {
   // re-appended, renumbering the criterion, or hand-edited the block.
   for (const r of flagAll(flags, "replace-requirement")) lines.push(`replace-requirement ${r}`);
   for (const r of flagAll(flags, "replace-criterion")) lines.push(`replace-criterion ${r}`);
+  for (const r of flagAll(flags, "extend-requirement")) lines.push(`extend-requirement ${r}`);
   for (const r of flagAll(flags, "cite-criterion")) lines.push(`cite-criterion ${r}`);
   for (const r of flagAll(flags, "append-header")) lines.push(`append-header ${r}`);
   for (const r of flagAll(flags, "append-section")) lines.push(`append-section ${r}`);
@@ -1183,6 +1184,7 @@ Subcommands:
                          on two branches under one number — \`validate\` names it.
   delta <id> <capability> [--requirement "<section>: <text>"] [--criterion "<text>"]
         [--property "<text>"] [--replace-requirement "<section> <n>: <text>"]
+        [--extend-requirement "<section> <n>: <text>"]
         [--replace-criterion "<n>: <text>"] [--cite-criterion "<n>: <path>"]
         [--append-header "<Name>: <text>"] [--append-section "<Heading>: <text>"]
         [--replace-section "<Heading>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
@@ -1205,6 +1207,9 @@ Subcommands:
                          it; --append-header "<Name>: <text>" adds to a
                          header (Implementation, Source) instead of
                          rewriting it, and creates it when absent.
+                         --extend-requirement "<section> <n>: <text>" adds
+                         to the end of a requirement (a route to a list)
+                         without retyping it.
                          --append-section / --replace-section "<Heading>:
                          <text>" write a prose section (Purpose, Out of
                          scope, Maturity): append adds a line, replace
@@ -1234,6 +1239,7 @@ A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   append-criterion [verified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  extend-requirement ubiquitous 3: \`/v1/export\`
   replace-criterion 3: [unverified] the signal, reworded in place
   cite-criterion 2: \`test/x.test.ts\`
   append-header Implementation: refunds since 0.4 (\`src/refund.ts\`)

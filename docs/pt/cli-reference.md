@@ -1061,7 +1061,10 @@ cabeçalho como `Implementation` em vez de reescrevê-lo (num cabeçalho de
 lista — `Source`, `Depends on`, `Realizes` — o item entra após uma vírgula,
 uma vez só); e `set-header` num
 delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
-`spec set` só edita o que existe. `--append-section "<Título>: <texto>"`
+`spec set` só edita o que existe. `--extend-requirement "<seção> <n>:
+<texto>"` acrescenta ao fim de um requisito — antes do ponto final e de um
+"(ADR …)" final, após ", " a menos que o texto traga a própria pontuação —
+para uma rota entrar numa lista sem redigitar a lista. `--append-section "<Título>: <texto>"`
 soma uma linha a uma seção de prosa (Purpose, Out of scope, Maturity; o
 título pode ser só o começo), e `--replace-section` troca o corpo, mantendo
 os comentários, e imprime o que tirou. As duas seções numeradas recusam:

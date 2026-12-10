@@ -248,6 +248,21 @@ function parseOpLine(line) {
       if (!value) return { verb, error: `replace-requirement ${n} is missing the requirement text` };
       return { verb, section, n, value };
     }
+    case "extend-requirement": {
+      // extend-requirement <section> <n>: <text> — adds to the end of a
+      // requirement, before its closing period (change 0322, field report
+      // P14: a requirement listing routes was recopied whole to add one).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `extend-requirement needs "<section> <n>: <text>" (got "${rest}")` };
+      const head = rest.slice(0, colon).trim().split(/\s+/);
+      const value = rest.slice(colon + 1).trim();
+      const n = Number(head[head.length - 1]);
+      const section = normalizeSection(head.slice(0, -1).join(" "));
+      if (!section) return { verb, error: `extend-requirement: unknown section "${head.slice(0, -1).join(" ")}" (use ${SECTION_TOKENS})` };
+      if (!Number.isInteger(n) || n < 1) return { verb, error: `extend-requirement needs a positive bullet number (got "${rest}")` };
+      if (!value) return { verb, error: `extend-requirement ${n} is missing the text to add` };
+      return { verb, section, n, value };
+    }
     case "remove-requirement": {
       // remove-requirement <section> <n>[: <why>] — the reason is for the
       // reader of the delta; the spec loses the bullet either way.
@@ -340,6 +355,8 @@ function applyOne(text, op) {
       return appendRequirement(text, op.section, op.value);
     case "replace-requirement":
       return replaceRequirement(text, op.section, op.n, op.value);
+    case "extend-requirement":
+      return extendRequirement(text, op.section, op.n, op.value);
     case "remove-requirement":
       return removeRequirement(text, op.section, op.n);
     case "remove-criterion":
@@ -790,6 +807,40 @@ export function replaceRequirement(text, section, n, value) {
   loc.lines.splice(start, end - start + 1, `${indent}- ${value}`);
   return { text: loc.lines.join("\n"), summary: `replace-requirement ${section} ${n}`,
     replaced: { verb: "replace-requirement", label: `${section} ${n}`, old, now: value } };
+}
+
+/**
+ * extend-requirement (change 0322): the requirement as it stands, with the
+ * text added before its closing period — after ", " unless the text starts
+ * with its own punctuation — and before a closing parenthetical such as
+ * "(ADR 0037)", which belongs to the whole sentence. Written through
+ * replaceRequirement, so continuation lines go with it; the echo says what
+ * it extended.
+ * @param {string} text
+ * @param {string} section
+ * @param {number} n
+ * @param {string} value
+ */
+export function extendRequirement(text, section, n, value) {
+  const loc = locateRequirements(text);
+  if (!loc) return { error: "extend-requirement: spec has no '## Requirements (EARS)' section" };
+  const sec = loc.sections[section];
+  if (!sec) return { error: `extend-requirement: no '### ${section}...' subsection found under Requirements` };
+  const real = sec.bullets.filter((i) => !/^\s*-\s*$/.test(loc.lines[i]));
+  if (n > real.length) {
+    return { error: `extend-requirement: section "${section}" has ${real.length} requirement${real.length === 1 ? "" : "s"}, no #${n}` };
+  }
+  const start = real[n - 1];
+  const old = loc.lines.slice(start, endOfItem(loc.lines, start) + 1).map((l) => l.trim()).join(" ").replace(/^-\s+/, "");
+  const m = old.match(/^(.*?)(\s*\([^()]*\))?([.;]?)\s*$/s);
+  const body = (m?.[1] ?? old).replace(/[,;]\s*$/, "");
+  const tail = `${m?.[2] ?? ""}${m?.[3] || "."}`;
+  const glue = /^[,;:]/.test(value) ? "" : ", ";
+  const now = `${body}${glue}${value.replace(/[.]\s*$/, "")}${tail}`;
+  const r = replaceRequirement(text, section, n, now);
+  if (r.error) return { error: r.error.replace("replace-requirement", "extend-requirement") };
+  return { text: r.text, summary: `extend-requirement ${section} ${n}`,
+    replaced: { verb: "extend-requirement", label: `${section} ${n}`, old, now } };
 }
 
 // remove-requirement <section> <n> — delete the nth bullet (1-based) of the

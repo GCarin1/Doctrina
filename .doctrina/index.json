@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.54.1",
+        "version": "0.55.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5471,6 +5471,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0322-extend-requirement-adds-to-a-requirement",
+        "title": "extend-requirement adds to a requirement",
+        "path": ".doctrina/changes/archive/2026-12-10-0322-extend-requirement-adds-to-a-requirement",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add, requirement)"
       }
     ],
     "skills": [

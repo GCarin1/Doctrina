@@ -22,6 +22,7 @@ A MODIFIED delta with no `ops` block prints a manual-merge pointer.
   append-criterion [unverified] a signal no test proves yet
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  extend-requirement ubiquitous 3: `/v1/export`
   replace-criterion 3: [unverified] the signal, reworded in place
   append-section Out of scope: - refunds to a card
   replace-section Purpose: Takes payments and refunds them.

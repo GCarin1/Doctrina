@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.54.1
+**Version:** 0.55.0
 
 ## Purpose
 
@@ -59,6 +59,7 @@ keep the checks and the read path.
 - The RANKED GUESS comment of a guessed delta shall say that `change delta` confirms the capability and removes the comment, and the delta advice shall end by saying it is advice the close does not stop on.
 - The ops grammar shall provide `append-header <Name>: <text>`, which adds to a header's value — after ", " for a list header (Source, Depends on, Realizes), skipping an item already listed and replacing n/a, and after "; " for any other — and `cite-criterion <n>: <path>`, which marks criterion n [verified] and appends its proof; `set-header` in a delta shall add a header the spec does not have.
 - The ops grammar shall provide `append-section <Heading>: <text>` and `replace-section <Heading>: <text>`, which write a prose section of the spec matched by its heading or the start of it — append adding a line, replace swapping the body while keeping its comments and reporting what it took out — and shall refuse them on the Requirements and Acceptance criteria sections, naming the ops that write those.
+- The ops grammar shall provide `extend-requirement <section> <n>: <text>`, which adds the text to the end of requirement n — before its closing period and any closing parenthetical, after ", " unless the text starts with its own punctuation — continuation lines included, and reports the requirement it extended.
 
 ### Event-driven
 
@@ -404,6 +405,7 @@ The authoring commands are v0 spec-compliant when:
 73. [verified] append-section adds a bullet under a bullet and a paragraph under prose and drops the template placeholder; replace-section keeps the comment and reports the old body; both refuse a numbered section and an unknown heading, naming the spec's sections; `change delta --replace-section` prints the prose it takes out and the apply writes it — verified by `packages/doctrina-cli/test/ops-de-secao.test.js`
 74. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
 75. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
+76. [verified] extend-requirement adds before the closing period and a closing parenthetical, joins with the text's own punctuation, takes the continuation lines and names a missing number; `change delta --extend-requirement` echoes the line it extends and the apply writes it — verified by `packages/doctrina-cli/test/estender-um-requisito.test.js`
 
 ## Out of scope for this spec
 

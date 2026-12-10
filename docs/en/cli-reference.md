@@ -1032,6 +1032,10 @@ requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
 `Implementation` instead of rewriting it (a list header — `Source`, `Depends
 on`, `Realizes` — gets the item after a comma, once); and `set-header` in a delta adds a
 header the spec never had (a `Source:`), where `spec set` only edits one.
+`--extend-requirement "<section> <n>: <text>"` adds to the end of a
+requirement — before its closing period and any closing "(ADR …)", after
+", " unless the text brings its own punctuation — so a route joins a list
+without the list being retyped.
 `--append-section "<Heading>: <text>"` adds a line to a prose section
 (Purpose, Out of scope, Maturity; the heading may be its start), and
 `--replace-section` swaps its body, keeping its comments, and prints what
