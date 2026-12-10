@@ -332,3 +332,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-06 — 0320-decision-supersede-takes-every-target-number — decision supersede takes every target number (specs: authoring MODIFIED)
 - 2026-12-10 — 0321-a-capability-name-does-not-make-a-duplicate — A capability name does not make a duplicate (specs: authoring MODIFIED)
 - 2026-12-10 — 0322-extend-requirement-adds-to-a-requirement — extend-requirement adds to a requirement (specs: authoring MODIFIED)
+- 2026-12-10 — 0323-release-0-24-0 — release 0.24.0

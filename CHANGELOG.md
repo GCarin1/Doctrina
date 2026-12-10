@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-10
+
 ### Changed
 
 - `doctrina close` undoes its own apply when a later step stops it — verify (an E2E suite) or any gate before the archive: the specs, the proposal and the index are put back byte for byte, and the stop names them (ADR 0039, field report P1). A change applied by hand still resumes.
