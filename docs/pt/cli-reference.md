@@ -596,7 +596,8 @@ exigindo prova de cada critério mantido. O aviso de 400 linhas do
 **Um pedido que repete trabalho existente é segurado.** Antes de
 esqueletizar, o `work` compara o prompt com as changes abertas e com as
 arquivadas nos últimos 14 dias (sobreposição determinística de termos,
-medida dos dois lados). Uma que ele repete em boa parte segura o pedido com
+medida dos dois lados; o nome de uma capability conta como um termo só,
+como quer que esteja escrito, então citar a capability não repete nada). Uma que ele repete em boa parte segura o pedido com
 saída 3, nomeando-a: uma change aberta é retomada (`work --resume <id>`), uma
 arquivada é relatada como feita, com o caminho. Uma review de campo achou um
 pedido de "criar o doctrina work" para duas changes já fechadas. `--force`

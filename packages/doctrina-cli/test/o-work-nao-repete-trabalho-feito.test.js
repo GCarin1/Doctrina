@@ -66,3 +66,24 @@ test("an open change is offered for resuming, and an unrelated prompt matches no
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Change 0321, field report P31: "local-api" read as three terms — local,
+// api, local-api — the whole threshold, so a request naming the capability
+// was held as a duplicate of any change on it.
+test("a capability's name counts once, so naming it does not make a request a duplicate", () => {
+  const { dir, run } = project();
+  try {
+    assert.equal(run(["spec", "new", "local-api"]).status, 0);
+    const open = path.join(dir, ".doctrina", "changes", "0009-local-api");
+    mkdirSync(open, { recursive: true });
+    writeFileSync(path.join(open, "proposal.md"),
+      "# Change 0009-local-api — local-api: the local API\n\n- **Status:** proposed\n\n## Why\n\nThe local-api serves the desktop app.\n");
+    // Held before: local + api + local-api made three shared terms.
+    assert.deepEqual(similarChanges(dir, "add export route to local-api (local api)"), []);
+    assert.deepEqual(similarChanges(dir, "local-api local api export"), []);
+    // Still a duplicate when the request repeats the change beyond its name.
+    assert.equal(similarChanges(dir, "the local api serves the desktop app")[0]?.id, "0009-local-api");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

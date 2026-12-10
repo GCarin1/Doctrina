@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.23.0",
-  "last_updated": "2026-12-06",
+  "last_updated": "2026-12-10",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.54.0",
+        "version": "0.54.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5457,6 +5457,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0321-a-capability-name-does-not-make-a-duplicate",
+        "title": "A capability name does not make a duplicate",
+        "path": ".doctrina/changes/archive/2026-12-10-0321-a-capability-name-does-not-make-a-duplicate",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

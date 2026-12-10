@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.54.0
+**Version:** 0.54.1
 
 ## Purpose
 
@@ -323,7 +323,7 @@ keep the checks and the read path.
 - The system shall not write, in a code inventory, that documentation exists beyond a root README the repository does not have.
 - If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten, then the system shall not convert the intake, unless `--force` is given.
 - If `spec set --criterion <n>:verified` names a criterion that cites no proof, then the system shall not set the mark; `<n>:verified:<path,...>` shall set it and append "— verified by" with those paths.
-- If an open or archived change shares only a two-term title with a new request, then `doctrina work` shall not hold the request as a duplicate.
+- If an open or archived change shares only a two-term title, or only a capability's name — counted as one term whether written whole, hyphenated or by its parts — with a new request, then `doctrina work` shall not hold the request as a duplicate.
 
 ## Acceptance criteria
 
@@ -403,6 +403,7 @@ The authoring commands are v0 spec-compliant when:
 72. [verified] append-header joins Source with a comma so its globs parse, skips an item already listed, replaces a Depends on of n/a, and joins a prose header with a semicolon — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
 73. [verified] append-section adds a bullet under a bullet and a paragraph under prose and drops the template placeholder; replace-section keeps the comment and reports the old body; both refuse a numbered section and an unknown heading, naming the spec's sections; `change delta --replace-section` prints the prose it takes out and the apply writes it — verified by `packages/doctrina-cli/test/ops-de-secao.test.js`
 74. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
+75. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
 
 ## Out of scope for this spec
 

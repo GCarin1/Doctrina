@@ -582,7 +582,8 @@ this command.
 **A request that repeats existing work is held.** Before anything is
 scaffolded, `work` compares the prompt with the open changes and with the
 changes archived in the last 14 days (deterministic term overlap, measured
-from both sides). One it mostly repeats holds the request with exit 3,
+from both sides; a capability's name counts as one term however it is
+written, so naming the capability alone repeats nothing). One it mostly repeats holds the request with exit 3,
 naming it: an open change is resumed (`work --resume <id>`), an archived one
 is reported as done where it is archived. A field review found a request to
 "create the doctrina work" for two changes already closed. `--force` opens
