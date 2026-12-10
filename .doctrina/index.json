@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.55.0",
+        "version": "0.56.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -23,7 +23,7 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
+          "packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
         ]
       },
       {
@@ -173,6 +173,21 @@
         ]
       },
       {
+        "id": "spec-deltas",
+        "path": ".doctrina/specs/spec-deltas/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "authoring"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/{change-ops,applied-deltas,spec-ops,delta-advice}.js"
+        ]
+      },
+      {
         "id": "structure",
         "path": ".doctrina/specs/structure/spec.md",
         "status": "active",
@@ -299,7 +314,8 @@
           "gates",
           "authoring",
           "insight",
-          "triage"
+          "triage",
+          "spec-deltas"
         ],
         "summary": "The CLI does the deterministic half and prints a playbook for the"
       },
@@ -326,7 +342,8 @@
         "scope": [
           "cli",
           "core",
-          "authoring"
+          "authoring",
+          "spec-deltas"
         ],
         "summary": "Introduce a small, declarative operation set that a MODIFIED delta may carry"
       },
@@ -428,7 +445,8 @@
           "structure",
           "templates",
           "authoring",
-          "scaffolding"
+          "scaffolding",
+          "spec-deltas"
         ],
         "summary": "Close the mechanical-delta gap."
       },
@@ -5517,6 +5535,24 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0325-split-spec-deltas-out-of-authoring",
+        "title": "Split spec-deltas out of authoring",
+        "path": ".doctrina/changes/archive/2026-12-10-0325-split-spec-deltas-out-of-authoring",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (signals: spec)"
       }
     ],
     "skills": [

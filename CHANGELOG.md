@@ -20,6 +20,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - A verify check may declare `"capabilities"`: `doctrina close` runs it only when its change touches one of them or a capability that depends on one, and names the checks it left out; `doctrina verify --only <cap>` runs the same cut by hand (ADR 0040, field report P36).
+- The stale-value advice of `change delta`, `change check` and `apply` no longer reads a removed item, or the renumbering of the criteria after it, as a replaced value.
+- The `authoring` spec was split: the delta ops grammar and `change delta`, `change check` and `change apply` now live in the `spec-deltas` spec.
 
 ## [0.24.0] — 2026-12-10
 
