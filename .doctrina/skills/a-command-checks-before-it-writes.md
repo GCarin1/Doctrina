@@ -22,7 +22,11 @@ The AEGIS field report put these two at the top of its list:
   coverage or the docs gate; the project sat half-closed and needed hand
   removals. Change 0284 moved the checkbox question before the apply;
   change 0310 (ADR 0037) moved coverage — computed on the specs as the
-  delta will leave them, in memory — and the docs gate there too.
+  delta will leave them, in memory — and the docs gate there too. The next
+  round (0035) still found the specs rewritten: the project's E2E suite
+  ran inside verify, which can only run after the apply. Change 0317
+  (ADR 0039): the close takes a copy of what its apply writes and puts it
+  back when a later step stops it.
 - **P5:** `replace-requirement ubiquitous 3` named its target by number, a
   miscount overwrote the OpenAPI requirement, and nothing said so until the
   next milestone. Change 0311 prints the line each replace takes out and
@@ -43,20 +47,28 @@ The AEGIS field report put these two at the top of its list:
 4. Flag a write that looks like a swap: little in common between the old
    and the new text (`suspiciousSwaps`). Advice, not a gate — the author
    confirms.
-5. What can only be known after the write (the build) must be resumable:
-   rerunning the command skips what is already done (`close` does not apply
-   a delta twice) and says so.
-6. Test the refusal with the file left byte-identical, and the resume.
+5. What can only be known after the write (the build, an E2E suite) is
+   asked after it, and a refusal there UNDOES the write: copy the files the
+   write touches before it (`snapshotApply` in `lib/apply-undo.js`), put
+   them back byte for byte on a stop, and name what was restored. The copy
+   covers only what the command writes, never the whole tree — a person may
+   edit while the build runs.
+6. A state the command did not leave (applied by hand, a killed process)
+   stays resumable: rerunning skips what is done and says so.
+7. Test the refusal with the file left byte-identical — before the write
+   and after it — and the resume.
 
 ## Anti-patterns
 
 - A gate placed after the write when its question did not need the write.
-- An undo path written for the post-write failures: a second write path to
-  keep correct. Ask earlier instead.
+- Leaving a post-write refusal to "resume from here": the person cannot
+  tell, mid-repair, what the command wrote (round 0035, P1). Ask earlier
+  what can be asked earlier, and undo what cannot.
 - "Applied 3 ops" with no word on what they replaced.
 
 ## Related material
 
-- ADR 0037 (the close asks before it writes), ADR 0034, ADR 0035.
+- ADR 0037 (the close asks before it writes), ADR 0039 (the close undoes
+  its apply when a later step stops it), ADR 0034, ADR 0035.
 - Skill `a-message-names-its-fix-and-its-place`.
-- Changes 0284, 0310, 0311.
+- Changes 0284, 0310, 0311, 0317.

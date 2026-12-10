@@ -1,7 +1,9 @@
 // @ts-check
 // Change 0295: the RANKED GUESS comment was deleted by hand in every
 // dogfood round, the stale-prose advice did not say how prose is fixed,
-// and a close stopped past the apply did not say it resumes.
+// and a close stopped past the apply did not say it resumes. Change 0317:
+// the close now undoes its own apply instead; a change applied by hand
+// still resumes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -12,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const cliEntry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "index.js");
 
-test("change delta drops the RANKED GUESS comment, and a close stopped past the apply says it resumes", () => {
+test("change delta drops the RANKED GUESS comment, and a close stopped past the apply undoes it; an applied change resumes", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-0295-"));
   try {
     const env = { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: path.join(dir, ".home") };
@@ -40,6 +42,22 @@ test("change delta drops the RANKED GUESS comment, and a close stopped past the 
     writeFileSync(path.join(ch, "proposal.md"), readFileSync(path.join(ch, "proposal.md"), "utf8")
       .replace("<!-- The shape of the change: artifacts created or modified, specs affected. -->", "- cupom.").replace(/^- \[ \]/gm, "- [x]"));
     mkdirSync(path.join(dir, "test"), { recursive: true });
+    const specBefore = readFileSync(spec, "utf8");
+    const proposalBefore = readFileSync(path.join(ch, "proposal.md"), "utf8");
+    const indexBefore = readFileSync(path.join(dir, ".doctrina", "index.json"), "utf8");
+    const stopped = run(["close", "0001-cupom"]);
+    assert.notEqual(stopped.status, 0);
+    // Change 0317: a gate after the apply stops the close, and the close
+    // undoes its apply — the spec, the proposal and the index are as before.
+    assert.match(stopped.stdout, /close stopped at "verify"/);
+    assert.match(stopped.stdout, /undone the apply — \.doctrina\/specs\/carrinho\/spec\.md, .*\.doctrina\/changes\/0001-cupom\/proposal\.md.* are back as before this close; nothing this close wrote is left/, stopped.stdout);
+    assert.match(stopped.stdout, /run the whole close again/);
+    assert.doesNotMatch(stopped.stdout, /already applied/);
+    assert.equal(readFileSync(spec, "utf8"), specBefore, "the spec is as it was");
+    assert.equal(readFileSync(path.join(ch, "proposal.md"), "utf8"), proposalBefore, "the proposal is as it was");
+    assert.equal(readFileSync(path.join(dir, ".doctrina", "index.json"), "utf8"), indexBefore, "the index is as it was");
+    // A change applied by hand (or by a killed close) still resumes.
+    assert.equal(run(["change", "apply", "0001-cupom"]).status, 0);
     const closed = run(["close", "0001-cupom"]);
     assert.notEqual(closed.status, 0);
     assert.match(closed.stdout, /The delta is already applied to the spec; `doctrina close 0001-cupom` resumes from here and does not apply it again/, closed.stdout);

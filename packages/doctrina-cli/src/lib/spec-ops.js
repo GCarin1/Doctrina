@@ -1,5 +1,5 @@
 // @ts-check
-import { commentRanges, isInsideComment } from "./doc-model.js";
+import { commentRanges, isInsideComment, listSections } from "./doc-model.js";
 // Structured spec operations (ADR 0007 / review F3). A MODIFIED spec delta
 // historically carried prose ("flip criterion 2 to verified", "bump to
 // 0.3.0") that a human merged by hand — the single most error-prone step in
@@ -181,6 +181,19 @@ function parseOpLine(line) {
       if (paths.length === 0) return { verb, error: `cite-criterion ${n} names no proof` };
       return { verb, n, paths };
     }
+    case "append-section":
+    case "replace-section": {
+      // append-section <Heading>: <text> / replace-section <Heading>: <text>
+      // — the prose sections (Purpose, Out of scope, Maturity) had no op, so
+      // a delta that changed one was merged by hand (change 0319, field
+      // report P38).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `${verb} needs "<Heading>: <text>" (got "${rest}")` };
+      const heading = rest.slice(0, colon).trim().replace(/^#+\s*/, "");
+      const value = rest.slice(colon + 1).trim();
+      if (!heading || !value) return { verb, error: `${verb} needs a section heading and the text` };
+      return { verb, heading, value };
+    }
     case "set-header": {
       // set-header <Name>: <value>
       const colon = rest.indexOf(":");
@@ -233,6 +246,21 @@ function parseOpLine(line) {
       if (!section) return { verb, error: `replace-requirement: unknown section "${head.slice(0, -1).join(" ")}" (use ${SECTION_TOKENS})` };
       if (!Number.isInteger(n) || n < 1) return { verb, error: `replace-requirement needs a positive bullet number (got "${rest}")` };
       if (!value) return { verb, error: `replace-requirement ${n} is missing the requirement text` };
+      return { verb, section, n, value };
+    }
+    case "extend-requirement": {
+      // extend-requirement <section> <n>: <text> — adds to the end of a
+      // requirement, before its closing period (change 0322, field report
+      // P14: a requirement listing routes was recopied whole to add one).
+      const colon = rest.indexOf(":");
+      if (colon < 0) return { verb, error: `extend-requirement needs "<section> <n>: <text>" (got "${rest}")` };
+      const head = rest.slice(0, colon).trim().split(/\s+/);
+      const value = rest.slice(colon + 1).trim();
+      const n = Number(head[head.length - 1]);
+      const section = normalizeSection(head.slice(0, -1).join(" "));
+      if (!section) return { verb, error: `extend-requirement: unknown section "${head.slice(0, -1).join(" ")}" (use ${SECTION_TOKENS})` };
+      if (!Number.isInteger(n) || n < 1) return { verb, error: `extend-requirement needs a positive bullet number (got "${rest}")` };
+      if (!value) return { verb, error: `extend-requirement ${n} is missing the text to add` };
       return { verb, section, n, value };
     }
     case "remove-requirement": {
@@ -306,6 +334,9 @@ function applyOne(text, op) {
       return setHeader(text, op.name, op.value, { create: true });
     case "append-header":
       return appendHeader(text, op.name, op.value);
+    case "append-section":
+    case "replace-section":
+      return sectionOp(text, op.heading, op.value, op.verb === "replace-section");
     case "cite-criterion": {
       const marked = setCriterionMark(text, op.n, "verified");
       if (marked.error) return marked;
@@ -324,6 +355,8 @@ function applyOne(text, op) {
       return appendRequirement(text, op.section, op.value);
     case "replace-requirement":
       return replaceRequirement(text, op.section, op.n, op.value);
+    case "extend-requirement":
+      return extendRequirement(text, op.section, op.n, op.value);
     case "remove-requirement":
       return removeRequirement(text, op.section, op.n);
     case "remove-criterion":
@@ -375,10 +408,18 @@ export function setHeader(text, name, value, { create = false } = {}) {
   return { text: next, summary: `set ${name}: ${value}` };
 }
 
+// The headers whose value is a comma-separated list the CLI parses
+// (`parseSourceGlobs`, `parseDependsOn`, the Realizes anchors). Change 0318,
+// field report P40: append-header joined them with "; ", and the Source
+// globs read the joined pair as one glob that matched nothing.
+const LIST_HEADERS = new Set(["Source", "Depends on", "Realizes"]);
+
 /**
- * append-header <Name>: <text> — add to a header's value ("; <text>"), or
- * set it when it is empty or absent (change 0311, field report P14: every
- * change rewrote a paragraph-long Implementation header to add a clause).
+ * append-header <Name>: <text> — add to a header's value, or set it when it
+ * is empty, absent or "n/a" (change 0311, field report P14: every change
+ * rewrote a paragraph-long Implementation header to add a clause). A list
+ * header (Source, Depends on, Realizes) joins with ", " and skips an item it
+ * already holds; a prose header joins with "; " (change 0318).
  * @param {string} text
  * @param {string} name
  * @param {string} value
@@ -387,12 +428,90 @@ export function appendHeader(text, name, value) {
   const re = HEADER_RE(name);
   const m = text.match(re);
   const current = m ? (m[2] ?? "").trim() : "";
-  if (!m || current === "") {
+  const list = LIST_HEADERS.has(name);
+  if (!m || current === "" || current === "—" || (list && /^n\/a\b/i.test(current))) {
     const set = setHeader(text, name, value, { create: true });
     return set.error ? { error: set.error.replace("set-header", "append-header"), cause: set.cause } : { text: set.text, summary: `append ${name}: ${value}` };
   }
+  if (list) {
+    const bare = (/** @type {string} */ s) => s.trim().replace(/^`|`$/g, "").trim();
+    const held = new Set(current.replace(/\.\s*$/, "").split(",").map(bare));
+    const fresh = value.split(",").map((v) => v.trim()).filter((v) => v !== "" && !held.has(bare(v)));
+    if (fresh.length === 0) return { text, summary: `append ${name}: ${value} (already listed)` };
+    const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[,;.]\s*$/, "")}, ${fresh.join(", ")}`);
+    return { text: next, summary: `append ${name}: ${fresh.join(", ")}` };
+  }
   const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[;.]\s*$/, "")}; ${value}`);
   return { text: next, summary: `append ${name}: ${value}` };
+}
+
+// The sections a section op may write: every `## ` section but the two
+// whose items have ops of their own and numbers other ops resolve.
+const SECTION_OWNED = [
+  [/^requirements\b/i, "append-requirement / replace-requirement"],
+  [/^acceptance criteria\b/i, "append-criterion / replace-criterion"],
+];
+
+/**
+ * append-section / replace-section (change 0319): write a prose section's
+ * body. The heading is matched exactly or by its start ("Out of scope"
+ * finds "Out of scope for this spec"), case-insensitive. HTML comments in
+ * the body stay; the template's bare "-" placeholder goes. Append adds a
+ * line after the last written one (a bullet right under a bullet, anything
+ * else as a new paragraph); replace swaps the written body and reports what
+ * it took out.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string} value
+ * @param {boolean} replace
+ */
+export function sectionOp(text, heading, value, replace) {
+  const verb = replace ? "replace-section" : "append-section";
+  const all = listSections(text);
+  const want = heading.toLowerCase();
+  const exact = all.filter((h) => h.toLowerCase() === want);
+  const starts = all.filter((h) => h.toLowerCase().startsWith(want));
+  const found = exact.length === 1 ? exact[0] : starts.length === 1 ? starts[0] : null;
+  if (!found) {
+    return { error: `${verb}: ${starts.length > 1 ? `"${heading}" matches ${starts.map((h) => `"${h}"`).join(", ")}` : `no "## ${heading}" section`} — the spec's sections: ${all.join(", ")}` };
+  }
+  const owned = SECTION_OWNED.find(([re]) => /** @type {RegExp} */ (re).test(found));
+  if (owned) return { error: `${verb}: "## ${found}" is written by ${owned[1]}, which keep its numbering` };
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => /^##\s+/.test(l) && l.replace(/^##\s+/, "").trim() === found);
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) if (/^#{1,2}\s+/.test(lines[i])) { end = i; break; }
+  const body = lines.slice(start + 1, end);
+  // Which body lines sit inside an HTML comment: those stay where they are.
+  /** @type {boolean[]} */
+  const inComment = [];
+  let open = false;
+  for (const l of body) {
+    const starts = l.includes("<!--");
+    inComment.push(open || starts);
+    if (starts) open = !l.slice(l.lastIndexOf("<!--")).includes("-->");
+    else if (open && l.includes("-->")) open = false;
+  }
+  const written = body.map((l, i) => (inComment[i] || l.trim() === "-" ? "" : l));
+  const old = written.filter((l) => l.trim() !== "").map((l) => l.trim()).join(" ");
+  const comments = body.filter((_l, i) => inComment[i]);
+  let out;
+  if (replace || old === "") {
+    out = [...comments, ...(comments.length > 0 ? [""] : []), value, ""];
+  } else {
+    const kept = body.filter((l, i) => !(!inComment[i] && l.trim() === "-"));
+    let last = kept.length - 1;
+    while (last >= 0 && kept[last].trim() === "") last--;
+    const bullet = /^\s*[-*]\s/;
+    const glue = bullet.test(value) && bullet.test(kept[last] ?? "") ? [] : [""];
+    out = [...kept.slice(0, last + 1), ...glue, value, ""];
+  }
+  const next = [...lines.slice(0, start + 1), "", ...out.filter((l, i) => !(i === 0 && l === "")), ...lines.slice(end)];
+  // One blank line between the heading and the body, none doubled.
+  const joined = next.join("\n").replace(new RegExp(`(^##\\s+${found.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n)\\n{2,}`, "m"), "$1\n");
+  return replace && old !== ""
+    ? { text: joined, summary: `replace-section ${found}`, replaced: { verb, label: `"${found}"`, old, now: value } }
+    : { text: joined, summary: `append-section ${found}` };
 }
 
 export function bumpVersion(text, level) {
@@ -688,6 +807,40 @@ export function replaceRequirement(text, section, n, value) {
   loc.lines.splice(start, end - start + 1, `${indent}- ${value}`);
   return { text: loc.lines.join("\n"), summary: `replace-requirement ${section} ${n}`,
     replaced: { verb: "replace-requirement", label: `${section} ${n}`, old, now: value } };
+}
+
+/**
+ * extend-requirement (change 0322): the requirement as it stands, with the
+ * text added before its closing period — after ", " unless the text starts
+ * with its own punctuation — and before a closing parenthetical such as
+ * "(ADR 0037)", which belongs to the whole sentence. Written through
+ * replaceRequirement, so continuation lines go with it; the echo says what
+ * it extended.
+ * @param {string} text
+ * @param {string} section
+ * @param {number} n
+ * @param {string} value
+ */
+export function extendRequirement(text, section, n, value) {
+  const loc = locateRequirements(text);
+  if (!loc) return { error: "extend-requirement: spec has no '## Requirements (EARS)' section" };
+  const sec = loc.sections[section];
+  if (!sec) return { error: `extend-requirement: no '### ${section}...' subsection found under Requirements` };
+  const real = sec.bullets.filter((i) => !/^\s*-\s*$/.test(loc.lines[i]));
+  if (n > real.length) {
+    return { error: `extend-requirement: section "${section}" has ${real.length} requirement${real.length === 1 ? "" : "s"}, no #${n}` };
+  }
+  const start = real[n - 1];
+  const old = loc.lines.slice(start, endOfItem(loc.lines, start) + 1).map((l) => l.trim()).join(" ").replace(/^-\s+/, "");
+  const m = old.match(/^(.*?)(\s*\([^()]*\))?([.;]?)\s*$/s);
+  const body = (m?.[1] ?? old).replace(/[,;]\s*$/, "");
+  const tail = `${m?.[2] ?? ""}${m?.[3] || "."}`;
+  const glue = /^[,;:]/.test(value) ? "" : ", ";
+  const now = `${body}${glue}${value.replace(/[.]\s*$/, "")}${tail}`;
+  const r = replaceRequirement(text, section, n, now);
+  if (r.error) return { error: r.error.replace("replace-requirement", "extend-requirement") };
+  return { text: r.text, summary: `extend-requirement ${section} ${n}`,
+    replaced: { verb: "extend-requirement", label: `${section} ${n}`, old, now } };
 }
 
 // remove-requirement <section> <n> — delete the nth bullet (1-based) of the

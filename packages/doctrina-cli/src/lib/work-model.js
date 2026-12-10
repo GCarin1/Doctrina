@@ -158,6 +158,40 @@ const SIMILAR_MIN_SHARED = 3;
 const SIMILAR_MIN_COVER = 0.6;
 
 /**
+ * One term per concept (change 0321, field report P31): a capability's name
+ * and a hyphenated word counted once with their parts. "local-api" read as
+ * `local`, `api` and `local-api` — three shared terms, the whole threshold —
+ * so every request naming the capability was held as a duplicate of any
+ * change on it. A capability's name, whole or by its parts, folds to one
+ * token; another hyphenated word is dropped when its parts are there.
+ * @param {string} projectRoot
+ * @returns {(list: string[]) => string[]}
+ */
+function conceptFolder(projectRoot) {
+  const specsDir = path.join(projectRoot, ".doctrina", "specs");
+  /** @type {Map<string, string>} term -> the capability it names */
+  const owner = new Map();
+  const caps = isDir(specsDir) ? readdirSync(specsDir).filter((n) => /^[a-z][a-z0-9-]*$/.test(n) && n.includes("-")) : [];
+  for (const cap of caps) {
+    owner.set(cap, cap);
+    for (const part of terms(cap.replace(/-/g, " "))) if (!owner.has(part)) owner.set(part, cap);
+  }
+  return (list) => {
+    const present = new Set(list);
+    const out = new Set();
+    for (const t of list) {
+      const cap = owner.get(t);
+      // A part of a capability's name stands for it only when the name, or
+      // every part of it, is in the same text.
+      if (cap && (present.has(cap) || cap.split("-").every((p) => present.has(p) || !terms(p).length))) { out.add(`cap:${cap}`); continue; }
+      if (t.includes("-") && t.split("-").every((p) => present.has(p))) continue;
+      out.add(t);
+    }
+    return [...out];
+  };
+}
+
+/**
  * Open changes, and changes archived in the last SIMILAR_CHANGE_DAYS, whose
  * title and Why the prompt mostly repeats. A field review: two changes were
  * done and archived, and the next request — "create the doctrina work for
@@ -170,7 +204,8 @@ const SIMILAR_MIN_COVER = 0.6;
  * @returns {Array<{ id: string, title: string, where: "open"|"archived", path: string, shared: string[] }>}
  */
 export function similarChanges(projectRoot, prompt) {
-  const asked = terms(prompt);
+  const fold = conceptFolder(projectRoot);
+  const asked = fold(terms(prompt));
   if (asked.length === 0) return [];
   const changesDir = path.join(projectRoot, ".doctrina", "changes");
   if (!isDir(changesDir)) return [];
@@ -194,13 +229,13 @@ export function similarChanges(projectRoot, prompt) {
   for (const cand of candidates) {
     const title = (cand.text.match(/^#\s+Change\s+\S+\s+—\s+(.+)$/m)?.[1] ?? cand.id).trim();
     const why = cand.text.match(/##\s*Why\s*\r?\n+([^\r\n]+)/)?.[1] ?? "";
-    const theirs = terms(`${cand.id.replace(/^\d+-/, "").replace(/-/g, " ")} ${title} ${why}`);
+    const theirs = fold(terms(`${cand.id.replace(/^\d+-/, "").replace(/-/g, " ")} ${title} ${why}`));
     const shared = asked.filter((t) => theirs.includes(t));
     if (shared.length < SIMILAR_MIN_SHARED) continue;
     // Each side's cover counts only the terms on that side: a word the Why
     // happens to share must not stand in for the title (a prompt about "the
     // work" matched "trabalho aparece para o humano" through its Why).
-    const titleTerms = terms(title);
+    const titleTerms = fold(terms(title));
     const titleShared = asked.filter((t) => titleTerms.includes(t));
     // A title of one term is covered by any prompt that says that word
     // (change 0291): "Release 0.22.2" held a request that merely mentioned

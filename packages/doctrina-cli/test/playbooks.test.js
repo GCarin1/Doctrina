@@ -49,6 +49,10 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // names `doctrina intake --converted`, the command that writes it. The
 // bootstrap golden was re-captured; every other line in it is the original.
 //
+// Change 0319 rewrote two lines of step 3: prose sections were "a by-hand
+// merge", and they now have an op — the step names `replace-section`. The
+// work, pinned, thin and ANSI goldens were re-captured for those two lines.
+//
 // And change 0180 rewrote the CHORE playbook's closing steps: it told the
 // agent to `change apply`, `change archive` and `validate` by hand, skipping
 // the close — the definition of done — and with it review, the docs and

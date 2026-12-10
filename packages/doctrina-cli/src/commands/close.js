@@ -11,6 +11,7 @@ import { collectRuntimeFindings } from "../lib/runtime.js";
 import { closeCoverageGaps, criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { projectedSpecs } from "../lib/change-ops.js";
+import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
@@ -480,6 +481,12 @@ async function closeOne(projectRoot, id, flags) {
   // most expensive claim in the tree (change 0089).
   const ran = new Set();
   const skippedSteps = [];
+  // What the apply is about to write, as it is now (change 0317, ADR 0039):
+  // a step that stops the close after the apply and before the archive puts
+  // it back, so a stopped close leaves the project as it found it. A resumed
+  // close (the change already applied) has nothing of its own to undo.
+  const undo = alreadyApplied ? null : snapshotApply(projectRoot, changeDirFull);
+  let applyStarted = false;
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -490,6 +497,7 @@ async function closeOne(projectRoot, id, flags) {
       skippedSteps.push(step);
       continue;
     }
+    if (step.id === "apply") applyStarted = true;
     let code;
     try {
       code = await step.run();
@@ -514,9 +522,21 @@ async function closeOne(projectRoot, id, flags) {
       }
       console.log("");
       console.log(c.red(`✗ close stopped at "${step.label}"`) + c.gray(` (step ${i + 1}/${steps.length})`));
-      // Past the apply, the spec already holds the delta (change 0295): say
-      // so, and that the close resumes instead of applying twice.
-      if (ran.has("apply")) console.log(c.gray(`The delta is already applied to the spec; \`doctrina close ${id}\` resumes from here and does not apply it again.`));
+      // Stopped after the apply began and before the archive: the apply is
+      // undone (change 0317), so the next close starts from the same tree.
+      if (undo && applyStarted && !ran.has("archive")) {
+        const restored = restoreApply(projectRoot, undo);
+        console.log(c.yellow("undone ") + (restored.length > 0
+          ? `the apply — ${restored.join(", ")} ${restored.length === 1 ? "is" : "are"} back as before this close; nothing this close wrote is left`
+          : "nothing to undo — this close wrote no file before it stopped"));
+        console.log(c.gray("Fix it, then run the whole close again (the step alone checks the fix, on the tree before the apply):"));
+        console.log(`    ${c.cyan(`doctrina close ${id}`)}`);
+        console.log(`    ${c.cyan(step.rerun)}`);
+        return 1;
+      }
+      // Past the archive, or a close that resumed an applied change: the
+      // spec holds the delta (change 0295); the close resumes from here.
+      if (ran.has("apply") || alreadyApplied) console.log(c.gray(`The delta is already applied to the spec; \`doctrina close ${id}\` resumes from here and does not apply it again.`));
       console.log(c.gray("Fix it, then rerun the step or the whole close:"));
       console.log(`    ${c.cyan(step.rerun)}`);
       console.log(`    ${c.cyan(`doctrina close ${id}`)}`);

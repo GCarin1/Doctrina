@@ -587,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.24.0": [
+    "`doctrina close` undoes its own apply when verify (or any step before the archive) stops it: the specs, proposal and index are put back and named (ADR 0039). Fix and run `doctrina close <id>` again; only a change applied by hand resumes.",
+    "Prose sections have delta ops: `--append-section \"Out of scope: - …\"` and `--replace-section \"Purpose: …\"`; `--extend-requirement \"<section> <n>: <text>\"` adds to the end of a requirement. Do not edit a spec by hand for these.",
+    "`--append-header` on Source, Depends on or Realizes joins with \", \" and skips an item already listed; `doctrina decision supersede 0003 0005 \"<title>\"` replaces two or more ADRs with one.",
+  ],
   "0.23.0": [
     "`doctrina close` asks coverage and the docs gate before it writes anything — a close they would stop refuses with nothing written (ADR 0037); a change with no delta carries the tree's unproven criteria.",
     "Say where a proof runs: cite it \"— verified by `tests/x.rs` (on windows)\" or \"(needs AEGIS_POSTGRES_URL)\", and give the verify check `\"on\"` / `\"needs\"` (ADR 0038). Never cite a file git ignores.",

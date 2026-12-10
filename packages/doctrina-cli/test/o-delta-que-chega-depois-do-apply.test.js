@@ -68,12 +68,19 @@ test("the record names every op the stamp covers, and what is not in it is pendi
   assert.deepEqual(pendingOps(["a", "b"], ["a", "x"]), { fresh: [1], gone: true }, "an applied op that changed is not pending — it is gone");
 });
 
-test("ops and a delta added after a close that stopped are applied by the next close, once", () => {
+test("ops and a delta added after an apply are applied by the next close, once", () => {
   const p = project();
   try {
     const first = p.run(["close", p.id]);
     assert.match(first.out, /close stopped at "verify"/);
-    assert.equal(count(p.spec("auth"), "shall answer 200"), 1, "the apply ran before the gate that stopped it");
+    // Change 0317: the close undoes its apply when a later gate stops it, so
+    // the applied state this test needs is the one `change apply` by hand
+    // (or a killed close) leaves.
+    assert.match(first.out, /undone the apply/);
+    assert.equal(count(p.spec("auth"), "shall answer 200"), 0, "the stopped close left the spec as it found it");
+    assert.match(readFileSync(p.proposal, "utf8"), /- \*\*Status:\*\* proposed/);
+    p.run(["change", "apply", p.id]);
+    assert.equal(count(p.spec("auth"), "shall answer 200"), 1);
     assert.match(readFileSync(p.proposal, "utf8"), /- \*\*Status:\*\* applied/);
     assert.match(readFileSync(p.proposal, "utf8"), /<!-- doctrina:applied-deltas specs\/auth\/delta\.md=[0-9a-f]{8},[0-9a-f]{8} -->/);
 
@@ -97,7 +104,7 @@ test("ops and a delta added after a close that stopped are applied by the next c
 test("an applied op that was edited stops the apply instead of landing twice", () => {
   const p = project();
   try {
-    p.run(["close", p.id]);
+    p.run(["change", "apply", p.id]);
     const delta = path.join(p.change, "specs", "auth", "delta.md");
     writeFileSync(delta, readFileSync(delta, "utf8").replace("shall answer 200", "shall answer 204"));
     const again = p.run(["change", "apply", p.id]);
@@ -113,7 +120,7 @@ test("an applied op that was edited stops the apply instead of landing twice", (
 test("an applied change with no record is left alone, as before", () => {
   const p = project();
   try {
-    p.run(["close", p.id]);
+    p.run(["change", "apply", p.id]);
     writeFileSync(p.proposal, readFileSync(p.proposal, "utf8").replace(/<!-- doctrina:applied-deltas [^>]*-->\n?/, ""));
     p.run(["change", "delta", p.id, "auth", "--requirement", "event: When the password is wrong, the system shall answer 401."]);
     const again = p.run(["change", "apply", p.id]);

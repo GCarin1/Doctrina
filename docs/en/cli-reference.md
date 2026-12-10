@@ -582,7 +582,8 @@ this command.
 **A request that repeats existing work is held.** Before anything is
 scaffolded, `work` compares the prompt with the open changes and with the
 changes archived in the last 14 days (deterministic term overlap, measured
-from both sides). One it mostly repeats holds the request with exit 3,
+from both sides; a capability's name counts as one term however it is
+written, so naming the capability alone repeats nothing). One it mostly repeats holds the request with exit 3,
 naming it: an open change is resumed (`work --resume <id>`), an archived one
 is reported as done where it is archived. A field review found a request to
 "create the doctrina work" for two changes already closed. `--force` opens
@@ -798,8 +799,9 @@ Semantics:
   appending to the same spec never collide. The syntax lives in the
   delta template and the work playbook.
 - **MODIFIED without one:** prints `manual[MODIFIED]` with a pointer;
-  you merge the prose by hand (free-prose rewriting — Purpose,
-  Maturity — is the only case left).
+  you merge it by hand. Prose sections have ops too
+  (`append-section` / `replace-section <Heading>: <text>`), so a block
+  can cover Purpose and Out of scope.
 
 When every delta processed successfully (no errors and no manual merges)
 and at least one delta was written, the proposal's `Status:` header flips
@@ -1018,8 +1020,8 @@ with no negation), and every line of the spec — prose or an untouched
 criterion — that still cites a value the block replaced ("60 dias" after
 the requirement moved to 90), or a call the block now writes with other
 arguments (`total(itens)` beside an appended `total(itens, percentual)`):
-prose and untouched requirements are a by-hand merge, done in the same
-change.
+fix each in the same change — a requirement with `--replace-requirement`,
+a prose section with `--replace-section`, or the spec line by hand.
 
 A replace names its target by number, so `change delta` prints the line each
 replace takes out, and warns — here, in `change check` and in `apply` — when
@@ -1027,8 +1029,17 @@ the new text shares almost no words with it: a miscount swaps one
 requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
 *n* `[verified]` and appends its proof without retyping the criterion;
 `--append-header "<Name>: <text>"` adds a clause to a header such as
-`Implementation` instead of rewriting it; and `set-header` in a delta adds a
+`Implementation` instead of rewriting it (a list header — `Source`, `Depends
+on`, `Realizes` — gets the item after a comma, once); and `set-header` in a delta adds a
 header the spec never had (a `Source:`), where `spec set` only edits one.
+`--extend-requirement "<section> <n>: <text>"` adds to the end of a
+requirement — before its closing period and any closing "(ADR …)", after
+", " unless the text brings its own punctuation — so a route joins a list
+without the list being retyped.
+`--append-section "<Heading>: <text>"` adds a line to a prose section
+(Purpose, Out of scope, Maturity; the heading may be its start), and
+`--replace-section` swaps its body, keeping its comments, and prints what
+it took out. The two numbered sections refuse them: their items have ops.
 
 | Case | Exit |
 |------|------|
@@ -1104,6 +1115,12 @@ The body of the old ADR is never touched. The new ADR carries
 superseded: a proposed target is refused naming its state (a proposal that
 fell is set to `rejected` or deleted), and a title that is only digits is
 refused as the argument order swapped.
+
+One decision that replaces several takes every number before the title —
+`doctrina decision supersede 0003 0005 "<title>"`, or `0003,0005`. Each
+target is checked before anything is written; the successor carries
+`Supersedes: 0003, 0005`, each target points at it, and its scope is the
+union of theirs (global if any of them was).
 
 The new ADR inherits the old one's `Scope:` — a replacement decides the
 same subject, so it starts with the same reach. Without it the successor

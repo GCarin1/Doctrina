@@ -31,7 +31,7 @@ const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "ren
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "replace-criterion", "cite-criterion", "append-header", "what", "scope", "task"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -122,6 +122,9 @@ function changeFill(args, flags) {
       const at = last >= 0 ? last + 1 : lines.length;
       lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
     }
+    // A scaffold box left empty is a placeholder the tasks given did not
+    // need: `change tick` refuses it and the archive counts it (change 0318).
+    for (let i = lines.length - 1; i >= 0; i--) if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines.splice(i, 1);
     write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
     done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
   }
@@ -662,8 +665,11 @@ function changeDelta(args, flags) {
   // re-appended, renumbering the criterion, or hand-edited the block.
   for (const r of flagAll(flags, "replace-requirement")) lines.push(`replace-requirement ${r}`);
   for (const r of flagAll(flags, "replace-criterion")) lines.push(`replace-criterion ${r}`);
+  for (const r of flagAll(flags, "extend-requirement")) lines.push(`extend-requirement ${r}`);
   for (const r of flagAll(flags, "cite-criterion")) lines.push(`cite-criterion ${r}`);
   for (const r of flagAll(flags, "append-header")) lines.push(`append-header ${r}`);
+  for (const r of flagAll(flags, "append-section")) lines.push(`append-section ${r}`);
+  for (const r of flagAll(flags, "replace-section")) lines.push(`replace-section ${r}`);
   // A criterion that claims something of every input (change 0254): the
   // mark is what makes coverage ask the cited test to be a property.
   for (const r of flagAll(flags, "property")) lines.push(`append-criterion [property] ${r.replace(/^\[property\]\s*/i, "")}`);
@@ -1178,8 +1184,10 @@ Subcommands:
                          on two branches under one number — \`validate\` names it.
   delta <id> <capability> [--requirement "<section>: <text>"] [--criterion "<text>"]
         [--property "<text>"] [--replace-requirement "<section> <n>: <text>"]
+        [--extend-requirement "<section> <n>: <text>"]
         [--replace-criterion "<n>: <text>"] [--cite-criterion "<n>: <path>"]
-        [--append-header "<Name>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
+        [--append-header "<Name>: <text>"] [--append-section "<Heading>: <text>"]
+        [--replace-section "<Heading>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
                          Write ops into the change's MODIFIED delta for the
                          capability — created from the template when absent —
                          parsed by the grammar apply reads and dry-run against
@@ -1199,6 +1207,13 @@ Subcommands:
                          it; --append-header "<Name>: <text>" adds to a
                          header (Implementation, Source) instead of
                          rewriting it, and creates it when absent.
+                         --extend-requirement "<section> <n>: <text>" adds
+                         to the end of a requirement (a route to a list)
+                         without retyping it.
+                         --append-section / --replace-section "<Heading>:
+                         <text>" write a prose section (Purpose, Out of
+                         scope, Maturity): append adds a line, replace
+                         swaps the body and prints what it took out.
   fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
                          Write the proposal's What and Scope boundaries (each
                          value one bullet, "- " added) and the tasks
@@ -1224,9 +1239,12 @@ A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   append-criterion [verified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  extend-requirement ubiquitous 3: \`/v1/export\`
   replace-criterion 3: [unverified] the signal, reworded in place
   cite-criterion 2: \`test/x.test.ts\`
   append-header Implementation: refunds since 0.4 (\`src/refund.ts\`)
+  append-section Out of scope: - refunds to a card
+  replace-section Purpose: Takes payments and refunds them.
   remove-requirement state 1: superseded by event 3
   remove-criterion 4: proven by criterion 2 since 0.9
   \`\`\`

@@ -596,7 +596,8 @@ exigindo prova de cada critério mantido. O aviso de 400 linhas do
 **Um pedido que repete trabalho existente é segurado.** Antes de
 esqueletizar, o `work` compara o prompt com as changes abertas e com as
 arquivadas nos últimos 14 dias (sobreposição determinística de termos,
-medida dos dois lados). Uma que ele repete em boa parte segura o pedido com
+medida dos dois lados; o nome de uma capability conta como um termo só,
+como quer que esteja escrito, então citar a capability não repete nada). Uma que ele repete em boa parte segura o pedido com
 saída 3, nomeando-a: uma change aberta é retomada (`work --resume <id>`), uma
 arquivada é relatada como feita, com o caminho. Uma review de campo achou um
 pedido de "criar o doctrina work" para duas changes já fechadas. `--force`
@@ -818,8 +819,9 @@ Semântica:
   concorrentes anexando à mesma spec nunca colidem. A sintaxe vive no
   template do delta e no playbook do work.
 - **MODIFIED sem bloco:** imprime `manual[MODIFIED]` com um ponteiro;
-  você faz o merge da prosa à mão (reescrever prosa livre — Purpose,
-  Maturity — é o único caso que resta).
+  você faz o merge à mão. As seções de prosa também têm ops
+  (`append-section` / `replace-section <Título>: <texto>`), então um bloco
+  cobre Purpose e Out of scope.
 
 Quando todos os deltas processam com sucesso (sem erros e sem merges
 manuais) e pelo menos um delta foi escrito, o `Status:` do proposal
@@ -1045,8 +1047,9 @@ comportamento indesejado sem negação), e cada linha da spec — texto corrido
 ou um critério não tocado — que ainda cita um valor que o bloco substituiu
 ("60 dias" depois que o requisito foi para 90), ou uma chamada que o bloco
 agora escreve com outros argumentos (`total(itens)` ao lado de um
-`total(itens, percentual)` acrescentado): o texto corrido e os requisitos
-não tocados são um merge à mão, feito na mesma change.
+`total(itens, percentual)` acrescentado): corrija cada um na mesma change
+— um requisito com `--replace-requirement`, uma seção de prosa com
+`--replace-section`, ou a linha da spec à mão.
 
 Um replace nomeia o alvo pelo número, então o `change delta` imprime a linha
 que cada replace tira e avisa — aqui, no `change check` e no `apply` —
@@ -1054,9 +1057,18 @@ quando o texto novo quase não tem palavras em comum com ela: uma contagem
 errada troca um requisito por outro. `--cite-criterion "<n>: <caminho>"`
 marca o critério *n* como `[verified]` e acrescenta a prova sem redigitar o
 critério; `--append-header "<Nome>: <texto>"` soma uma cláusula a um
-cabeçalho como `Implementation` em vez de reescrevê-lo; e `set-header` num
+cabeçalho como `Implementation` em vez de reescrevê-lo (num cabeçalho de
+lista — `Source`, `Depends on`, `Realizes` — o item entra após uma vírgula,
+uma vez só); e `set-header` num
 delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
-`spec set` só edita o que existe.
+`spec set` só edita o que existe. `--extend-requirement "<seção> <n>:
+<texto>"` acrescenta ao fim de um requisito — antes do ponto final e de um
+"(ADR …)" final, após ", " a menos que o texto traga a própria pontuação —
+para uma rota entrar numa lista sem redigitar a lista. `--append-section "<Título>: <texto>"`
+soma uma linha a uma seção de prosa (Purpose, Out of scope, Maturity; o
+título pode ser só o começo), e `--replace-section` troca o corpo, mantendo
+os comentários, e imprime o que tirou. As duas seções numeradas recusam:
+os itens delas têm ops.
 
 | Caso | Saída |
 |------|-------|
@@ -1134,6 +1146,12 @@ O corpo do ADR antigo nunca é tocado. O novo ADR carrega
 alvo `proposed` é recusado com o estado nomeado (uma proposta que caiu vira
 `rejected` ou é apagada), e um título só de dígitos é recusado como a
 ordem dos argumentos trocada.
+
+Uma decisão que substitui várias recebe todos os números antes do título —
+`doctrina decision supersede 0003 0005 "<título>"`, ou `0003,0005`. Cada
+alvo é conferido antes de escrever qualquer coisa; o sucessor carrega
+`Supersedes: 0003, 0005`, cada alvo aponta para ele, e o escopo é a união
+dos deles (global se algum era).
 
 O novo ADR herda o `Scope:` do antigo — um substituto decide o mesmo
 assunto, então começa com o mesmo alcance. Sem isso o sucessor saía sem

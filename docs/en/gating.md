@@ -189,10 +189,11 @@ coverage stops a close, it names the spec file to edit. Run by hand,
 
 A change with no delta writes no criterion, so its close carries every
 unproven criterion of the tree and fails only on a citation that does not
-resolve (ADR 0037). And the close asks coverage — on the specs as the
-deltas will leave them, computed in memory — and the docs and changelog
-gates before it writes anything: a close those would stop refuses with the
-spec untouched, instead of stopping after the apply.
+resolve (ADR 0037). The close asks coverage (on the specs as the deltas
+will leave them) and the docs and changelog gates before it writes. A gate
+only the applied tree can answer, such as verify, runs after the apply; when
+it stops the close, the close undoes its apply, so a stopped close leaves
+the project as it found it (ADR 0039).
 
 The file's own header promises the CLI only appends and invites you to edit
 it. That promise is kept: a line that does not match the grammar is read as

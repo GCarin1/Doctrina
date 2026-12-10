@@ -326,3 +326,10 @@ One line per archived change, newest last. Appended by
 - 2026-12-05 — 0314-commands-find-the-project-above — commands find the project above (specs: cli MODIFIED)
 - 2026-12-05 — 0315-field-report-edges — field report edges (specs: authoring MODIFIED, gates MODIFIED, scaffolding MODIFIED, validation MODIFIED)
 - 2026-12-05 — 0316-release-0-23-0 — release 0.23.0
+- 2026-12-06 — 0317-close-undoes-its-apply-when-a-gate-stops-it — Close undoes its apply when a later gate stops it (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-06 — 0318-append-header-joins-list-headers-with-a-comma — append-header joins list headers with a comma (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-06 — 0319-delta-ops-for-the-prose-sections — Delta ops for the prose sections (specs: authoring MODIFIED)
+- 2026-12-06 — 0320-decision-supersede-takes-every-target-number — decision supersede takes every target number (specs: authoring MODIFIED)
+- 2026-12-10 — 0321-a-capability-name-does-not-make-a-duplicate — A capability name does not make a duplicate (specs: authoring MODIFIED)
+- 2026-12-10 — 0322-extend-requirement-adds-to-a-requirement — extend-requirement adds to a requirement (specs: authoring MODIFIED)
+- 2026-12-10 — 0323-release-0-24-0 — release 0.24.0
