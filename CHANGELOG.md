@@ -17,6 +17,16 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-10
+
+### Changed
+
+- A verify check may declare `"capabilities"`: `doctrina close` runs it only when its change touches one of them or a capability that depends on one, and names the checks it left out; `doctrina verify --only <cap>` runs the same cut by hand (ADR 0040, field report P36).
+- `doctrina context --for` slices an ADDED delta of the change in focus like a spec: a change that adds a large spec no longer puts all of it in every pack. A parked change's proposal is read without the template's comments, as the change in focus is.
+- The stale-value advice of `change delta`, `change check` and `apply` no longer reads a removed item, or the renumbering of the criteria after it, as a replaced value.
+- The `authoring` spec was split: the delta ops grammar and `change delta`, `change check` and `change apply` now live in the `spec-deltas` spec.
+- The `gates` spec was split: the runtime surface checks (`contract check`, the close's runtime step, `validate --runtime`, the doctor's runtime row) now live in the `runtime-surface` spec.
+
 ## [0.24.0] — 2026-12-10
 
 ### Changed

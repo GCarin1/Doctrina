@@ -14,8 +14,16 @@ description: "Split a capability spec that crossed the 400-line cap into two coh
 ## Procedure
 
 Do not compress prose to sneak under the cap — split along a
-responsibility seam. (Precedent: `cli` 551 lines → `cli` 399 +
-`gates` 227, 2026-07-02.)
+responsibility seam. (Precedents: `cli` 551 lines → `cli` 399 +
+`gates` 227, 2026-07-02; `authoring` 425 → 379 + `spec-deltas` 100,
+change 0325; `gates` 423 → 394 + `runtime-surface` 83, change 0326.)
+
+Do it as a change, never by hand: an ADDED delta for the new spec (the
+moved blocks after the delta's `---`) and a MODIFIED delta for the source
+with `remove-requirement` / `remove-criterion` ops — highest number first
+in each section, since a removal renumbers what follows — plus
+`append-section Purpose:` / `append-section Out of scope:` for the
+pointers and `set-header Source:` for the code that moves.
 
 1. Find the seam: group the Event-driven requirements by theme and
    pick the largest coherent cluster that names a capability on its
@@ -37,9 +45,19 @@ responsibility seam. (Precedent: `cli` 551 lines → `cli` 399 +
 6. `doctrina spec set <old-cap> --bump minor` — it stamps
    `Last updated` and rebuilds `index.json`, registering the new
    spec in the same pass.
-7. Update anything that counts specs (`README.md`, `README.pt.md`)
-   and run the gates: `validate` (cap warning gone), `trace`
-   (anchors intact), `coverage --strict` (both specs cite proof).
+7. Before closing, prove nothing was lost: apply the ops in memory
+   (`applyOps` from `lib/spec-ops.js`) and check that every item of the
+   source is in the result or in the ADDED body, none in both, and the
+   remaining criteria run 1..n.
+8. Every ADR the new spec cites must name it in its `Scope:` header — a
+   metadata line, not the immutable body; add it in the same change, or
+   `validate` warns and the repository's scope test fails.
+9. Update anything that counts specs (`README.md`, `README.pt.md`) in the
+   change that adds the spec, and only then: the docs check counts the
+   specs on disk, so a count raised for a change not yet closed fails
+   another change's close.
+10. Close it. The close runs every gate; if one stops it, the close undoes
+    the apply (ADR 0039) and the split can be fixed and closed again.
 
 ## Anti-patterns
 
@@ -49,6 +67,9 @@ responsibility seam. (Precedent: `cli` 551 lines → `cli` 399 +
   there) instead of by responsibility: both halves stay incoherent.
 - Forgetting `Realizes:` on the new spec — it becomes the only
   untraceable capability and `trace --strict` goes red.
+- Giving each removal a reason (`remove-criterion 12: moved to …`): the
+  proposal says it once, and forty copies swell every context pack while
+  the change is open.
 
 ## Related material
 

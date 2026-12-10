@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`
 **Last updated:** 2026-09-07
-**Version:** 0.24.0
+**Version:** 0.25.0
 
 ## Purpose
 
@@ -105,6 +105,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When the current onboarding step is the first task, the system shall list up to six candidates read from the repository: acceptance criteria that cite no proof or a missing one, then a to-do marker left in a tracked code file.
 - When all six onboarding steps are done, the system shall print the tour for a newcomer: the commands to read the project with and the path of the last archived change.
 - When a change's archive would be refused, the system shall name the blockers in next and list the unchecked Verification items of its proposal in handoff.
+- When `doctrina context --for` reads an open change, the system shall slice an ADDED delta of the change in focus like a spec — headers, Purpose and the items the task matches, the rest named — and shall read each parked change's proposal without the template's HTML comments, as it reads the change in focus.
 
 ### State-driven
 
@@ -161,6 +162,7 @@ The read path is spec-compliant when:
 35. [verified] Before `init`, `onboard` exits 0 naming the install and writes nothing; after it, the description step names `intake --text` in an empty repository and `intake --from-code` where code exists — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 36. [verified] The first-task step lists an unproven criterion and a to-do marker from a code file, never prose or a proven criterion, in text and in `--json`; each later step is ticked as the change is opened, planned, ticked and closed, and the closed project prints the newcomer's tour with the archive path — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 37. [verified] An applied change whose proposal has unmet Verification boxes is shown by next with the archive's blockers, including how to declare a missing gate, and by handoff with each unchecked item — verified by `packages/doctrina-cli/test/next-e-handoff-nomeiam-o-bloqueio.test.js`.
+38. [verified] An ADDED delta of the change in focus is sliced for the task with the matching item kept and the rest named, a parked change's entry carries no authoring comment, and this repository's gates pack for a task stays within 10k tokens — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`
 
 ## Out of scope for this spec
 

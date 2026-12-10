@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,6 +86,35 @@ test("the change in focus is read without the templates' authoring comments, unl
     assert.doesNotMatch(lean, /For ADDED: include the full new spec body/, "the template's instructions do not");
     const whole = run(["context", "auth", "--for", "lock the account", "--concat", "--full"]).stdout;
     assert.match(whole, /For ADDED: include the full new spec body/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Change 0327: an ADDED delta in the change in focus is a whole spec; a split
+// that moved forty requirements put every one of them in each pack of the
+// source capability, and this repository's own gates pack crossed 10k.
+test("an ADDED delta of the change in focus is sliced for the task like a spec", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-0327-"));
+  try {
+    const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, [cliEntry, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+    run(["init", "--non-interactive", "--project-name", "p"]);
+    run(["spec", "new", "billing"]);
+    run(["work", "split invoices out of billing", "--id", "0001-split", "--capability", "billing", "--quiet"]);
+    const reqs = Array.from({ length: 30 }, (_, i) => `- When invoice event ${i} happens, the system shall record ledger entry ${i}.`).join("\n");
+    mkdirSync(path.join(dir, ".doctrina", "changes", "0001-split", "specs", "invoices"), { recursive: true });
+    writeFileSync(path.join(dir, ".doctrina", "changes", "0001-split", "specs", "invoices", "delta.md"),
+      `# Spec Delta — capability: invoices\n\n**Operation:** ADDED\n\n---\n\n# Spec — Invoices\n\n**Capability:** invoices\n\n## Purpose\n\nInvoices.\n\n## Requirements (EARS)\n\n### Event-driven\n\n${reqs}\n- When a refund is issued, the system shall void the invoice.\n\n## Acceptance criteria\n\n1. [unverified] a refund voids it\n`);
+    const out = spawnSync(process.execPath, [cliEntry, "context", "billing", "--for", "split invoices refund void", "--concat"], { cwd: dir, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } }).stdout;
+    assert.match(out, /invoices\/delta\.md \(open change: 0001-split — sliced: \d+ of 32 items match\)/);
+    assert.match(out, /shall void the invoice/, "the item the task is about survives");
+    assert.doesNotMatch(out, /record ledger entry 17\./, "the rest is named, not repeated");
+    // A parked change is read without the template's comments too.
+    run(["work", "tidy the readme", "--chore", "--id", "0002-tidy", "--quiet"]);
+    const two = spawnSync(process.execPath, [cliEntry, "context", "billing", "--for", "split invoices refund void", "--concat"], { cwd: dir, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } }).stdout;
+    const parked = two.split(/^=====/m).find((p) => p.includes("0002-tidy/proposal.md")) ?? "";
+    assert.match(parked, /\(parked\)/);
+    assert.doesNotMatch(parked, /<!--/, "no authoring comment in a parked entry");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

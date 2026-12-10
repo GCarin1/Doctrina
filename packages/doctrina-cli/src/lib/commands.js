@@ -587,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.25.0": [
+    "Give a verify check `\"capabilities\": [\"<cap>\"]` when it proves one part of the product (a database E2E suite): `doctrina close` runs it only for a change that touches those capabilities or what depends on them, and names the checks it left out (ADR 0040).",
+    "`doctrina verify --only <cap>[,<cap>]` runs the close's cut by hand; a plain `doctrina verify` still runs every check, and a check with no \"capabilities\" runs for every change.",
+    "Split a spec over its 400-line cap as a change: an ADDED delta for the new spec and `remove-requirement` / `remove-criterion` ops (highest number first) in the source; the skill `split-an-oversized-spec` has the steps.",
+  ],
   "0.24.0": [
     "`doctrina close` undoes its own apply when verify (or any step before the archive) stops it: the specs, proposal and index are put back and named (ADR 0039). Fix and run `doctrina close <id>` again; only a change applied by hand resumes.",
     "Prose sections have delta ops: `--append-section \"Out of scope: - …\"` and `--replace-section \"Purpose: …\"`; `--extend-requirement \"<section> <n>: <text>\"` adds to the end of a requirement. Do not edit a spec by hand for these.",

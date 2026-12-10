@@ -83,3 +83,13 @@ test("change delta and change check say both, through the CLI", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Change 0325: a spec split removed requirements and criteria, and every
+// criterion after a removed one was renumbered — read as a rewrite, each
+// printed its number as a stale value (48 findings for "1").
+test("a removal and the renumbering it causes are not a replaced value", async () => {
+  const { staleProse } = await import("../src/lib/delta-advice.js");
+  const before = "# S\n\n## Purpose\n\nRetries 3 times; see `change check`.\n\n## Requirements (EARS)\n\n### Ubiquitous\n\n- The system shall run `change check` before apply.\n- The system shall retry 3 times.\n\n## Acceptance criteria\n\n1. [verified] check runs — verified by `t/a.js`\n2. [verified] retries 3 times — verified by `t/b.js`\n";
+  const after = "# S\n\n## Purpose\n\nRetries 3 times; see `change check`.\n\n## Requirements (EARS)\n\n### Ubiquitous\n\n- The system shall retry 3 times.\n\n## Acceptance criteria\n\n1. [verified] retries 3 times — verified by `t/b.js`\n";
+  assert.deepEqual(staleProse(before, after), []);
+});

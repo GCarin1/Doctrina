@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli
-**Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
+**Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.55.0
+**Version:** 0.56.0
 
 ## Purpose
 
@@ -31,11 +31,12 @@ write the tree. The `cli` spec keeps the surface; `scaffolding` keeps the
 commands that materialise and maintain the project; `gates` and `insight`
 keep the checks and the read path.
 
+The delta's ops grammar and the commands that write, preview and apply it (`change delta`, `change check`, `change apply`) moved to the `spec-deltas` spec when this one crossed its 400-line cap again (change 0325).
+
 ## Requirements (EARS)
 
 ### Ubiquitous
 
-- The system shall support the EARS requirement verbs `append-requirement <section>: <text>` and `replace-requirement <section> <n>: <text>` in a MODIFIED delta's ops block, resolving bullet position and numbering at apply time so concurrent open changes appending to the same spec cannot collide.
 
 
 - The system shall rank an accepted decision that names a capability in its `Scope:` header above one that reaches that capability only through a declared dependency, and both above an unscoped decision, when assembling that capability's context pack.
@@ -47,7 +48,6 @@ keep the checks and the read path.
 - The system shall validate the name of a new spec, contract or skill against one shared grammar, defined once in `packages/doctrina-cli/src/lib/names.js` — lowercase letters, digits and hyphens, starting with a letter, no trailing or doubled hyphen, at most 64 characters, never a Windows reserved device name (con, prn, aux, nul, com1-com9, lpt1-lpt9) — and shall name the rule that failed.
 - The system shall keep a version or a number from the prompt in a derived change slug — "cortar a 0.17.0" slugs to `cortar-0-17-0`, "migrar para Node 24" to `migrar-node-24` — reading the slug's own tokens rather than the retrieval tokenizer's letter-first words, while still dropping stopwords and one-letter words.
 - The system shall scaffold a change's `tasks.md` with implementation tasks only, and shall count its boxes through one counter that leaves out a legacy `## Closing steps` list, so no surface asks an agent to tick "apply", "archive" or "update the index" before the command that performs them has run.
-- The system shall let a MODIFIED delta take a requirement or an acceptance criterion out — `remove-requirement <section> <n>` and `remove-criterion <n>`, the criteria after a removed one renumbered — and every op that replaces or removes an item shall take it whole, continuation lines included.
 - The system shall keep the line ending a change file already uses when `change tick` ticks its boxes or `work` writes its Why, its pinned capability or its `Delivery:` line, so a CRLF checkout does not see every line of the file change.
 - The system shall print, in the bootstrap and absorb playbooks, the rules that keep a spec to what its source states — no requirement without the intake sentence or the code that does it, numbers and messages verbatim, a contradiction or a missing value as a question — and a step that checks the facts before the gates: the bootstrap rereads the intake sentence by sentence, the absorb hands each spec to a reader that did not write it.
 - The system shall number a new change past every id the ledger records, abandoned ones included, and past every number another `doctrina work` running at the same moment takes.
@@ -55,11 +55,6 @@ keep the checks and the read path.
 - The system shall scaffold a spec whose example acceptance criterion cites no proof, with the advice to cite a test only once it exists, the Portuguese EARS forms and the Source header.
 - The system shall leave the files its adapters write out of the code inventory and out of the review's files with no capability, and shall name the top-level folders holding code when the inventory finds no conventional area.
 - The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
-- The system shall drop the RANKED GUESS comment when change delta writes ops into the guessed delta, say that stale prose is edited in the spec itself, and say, when a close stops past its apply step, that the apply was undone — or, for a change applied before the close began, that the delta is applied and close resumes.
-- The RANKED GUESS comment of a guessed delta shall say that `change delta` confirms the capability and removes the comment, and the delta advice shall end by saying it is advice the close does not stop on.
-- The ops grammar shall provide `append-header <Name>: <text>`, which adds to a header's value — after ", " for a list header (Source, Depends on, Realizes), skipping an item already listed and replacing n/a, and after "; " for any other — and `cite-criterion <n>: <path>`, which marks criterion n [verified] and appends its proof; `set-header` in a delta shall add a header the spec does not have.
-- The ops grammar shall provide `append-section <Heading>: <text>` and `replace-section <Heading>: <text>`, which write a prose section of the spec matched by its heading or the start of it — append adding a line, replace swapping the body while keeping its comments and reporting what it took out — and shall refuse them on the Requirements and Acceptance criteria sections, naming the ops that write those.
-- The ops grammar shall provide `extend-requirement <section> <n>: <text>`, which adds the text to the end of requirement n — before its closing period and any closing parenthetical, after ", " unless the text starts with its own punctuation — continuation lines included, and reports the requirement it extended.
 
 ### Event-driven
 
@@ -116,16 +111,6 @@ keep the checks and the read path.
   (none — chore)`) for infra/docs/build changes that still earn a
   proposal + ledger (ADR 0010).
 
-- When `doctrina change apply <id>` runs, the system shall process every
-  spec delta under the change folder: ADDED writes the new spec, REMOVED
-  deletes the target spec, and MODIFIED carrying a fenced `ops` block
-  (`set-header` / `bump-version` / `set-criterion` / `replace-criterion`
-  / `append-criterion`) is applied mechanically to the target spec —
-  all ops or none, refusing to write and exiting 1 when any op errors —
-  while a MODIFIED delta with no `ops` block prints a manual-merge
-  pointer without writing (ADR 0007). On any spec write the system shall
-  regenerate `.doctrina/index.json` from the tree so the index never
-  drifts from the applied spec.
 
 - When `doctrina change abandon <id>` runs, the system shall delete the
   open change folder and its `.doctrina/index.json` entry, append a
@@ -211,10 +196,6 @@ keep the checks and the read path.
   anchor in document order. Read-only apart from the appended bullet
   (0.12.0 field-review follow-ups; ADR 0014).
 
-- When `doctrina change apply <id>` processes an ADDED delta whose target
-  spec is still the untouched `spec new` scaffold, the system shall replace
-  the scaffold with the delta body; a target with real content shall refuse
-  with a MODIFIED/REMOVE hint (ADR 0014).
 
 - When `doctrina change archive <id>` archives a proposal still marked
   `proposed` (the manual-merge path), the system shall stamp it
@@ -233,7 +214,6 @@ keep the checks and the read path.
   the spec's `Version:` header explicitly, and every `spec set` output
   shall echo the SPEC's resulting version, not the CLI's (ADR 0014).
 
-- When `doctrina change check <id...>` runs, the system shall report, read-only: analyze's structural findings, every MODIFIED delta's ops block executed in memory against its target spec, the archive-gate blockers, and an advisory list of accepted ADRs whose text cites the touched capabilities; with `--verbose` it shall additionally print, per delta, what applying it would do to its target — the same preview the deprecated `change diff` prints.
 
 - When `doctrina change tick <id>` runs, the system shall list the unchecked boxes of `tasks.md` and the proposal's `## Verification` section in one ordinal space, and shall check the boxes named by ordinal arguments or every box under `--all`.
 
@@ -260,13 +240,11 @@ keep the checks and the read path.
 - When `doctrina change new <id>` runs with an id that is not lowercase letters, digits and hyphens opening on a letter or a digit, the system shall report a usage error and create nothing.
 - When `change tick` names a box that is already ticked, the system shall leave it as is and say so; when it names something that is not a box number, the system shall refuse with the usage class and name the argument.
 - When a lifecycle transition is forced past its gates, the system shall record the waived blockers in the change ledger only after that transition has actually taken effect.
-- When an ops block replaces an EARS requirement that wraps over continuation lines, the system shall replace the whole item, so no line of the previous requirement survives beside the new one.
 - When `doctrina intake --converted` runs, the system shall write the stored intake's Status header itself, so the bootstrap is closed through the CLI rather than by hand-authoring a metadata header, and shall answer the precondition class when there is no intake to mark.
 - When `doctrina decision supersede` creates a successor ADR, the system shall carry the superseded ADRs' Scope into it — their union, or none when any of them is global — and say so, because an unscoped ADR is global and the refinement of a decision that governed one capability would otherwise load into every context pack.
 - When `doctrina intent add` is given a text that an existing anchor already states — compared with case, accents, spacing and trailing punctuation folded away, pinned id or not — the system shall refuse without writing, naming the anchor that states it, because the twin would stay dropped once a spec realizes the first and `trace --strict` would fail on a gap no spec can close.
 - When `doctrina spec set` refuses an operation, the system shall answer the usage class if any error lies in the invocation — a value outside the header's or the mark's domain, a malformed flag, a criterion the spec does not declare — and the gate class only when every error lies in the spec itself, because retrying an invocation error unchanged never succeeds.
 - When `doctrina work` runs with `--design`, the system shall also scaffold the change's `design.md`, identical to the one `doctrina change new --design` writes, and without the flag shall scaffold none, so a change that needs a design document never has to leave the recommended door for the manual one.
-- When `change delta <id> <capability>` is given requirements, criteria, a bump or op lines, the system shall write them into the change's MODIFIED delta for that capability — creating it from the template when absent — parsed by the grammar `apply` reads, one op for every `--requirement`, `--criterion` and `--op` given, in the order given, with a later bump replacing an earlier one, and shall write nothing unless the whole block applies to the spec.
 - When `work --consolidate <capability>` is run, the system shall open a change pinned to that capability with a MODIFIED delta scaffolded and print the spec's measured shape — lines, requirements per EARS subsection, criteria — with a consolidation playbook, leaving what is redundant for the agent to decide (ADR 0005).
 - When a change's delta targets a capability — scaffolded by `work`, pinned or ranked, or written by `change delta` — the system shall name that capability in the proposal's `Affects specs:` header once, leaving a chore's declared none untouched.
 - When `work` opens a change, the system shall end with the sentence for the human naming the change id, its title and its folder.
@@ -277,16 +255,11 @@ keep the checks and the read path.
 - When `change abandon` deletes a change whose proposal names a delivery, the system shall record `(delivery <id>)` on its ledger line.
 - When `doctrina change renumber <id>` runs on an open change, the system shall move its folder to the next free number, rewrite the id in the Markdown files of that change and derive the index again; an id that is not an open change shall exit 2.
 - When `doctrina validate` runs and an open change shares its number with another change, the system shall warn, naming `doctrina change renumber <id>` for one of the two — the same one from either side.
-- When `doctrina change apply` runs on a change already stamped `applied`, the system shall apply the deltas and the ops its record in `proposal.md` does not name, each once, and shall refuse with exit 1 when an op the record names changed or is gone; a change with no record shall be left as it is.
-- When change delta, change check or apply meets a MODIFIED delta, the system shall warn about each requirement it writes in a shape the EARS check flags and about each spec line that still cites a value the delta replaced.
-- When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
 - When work finds no term match and the project has exactly one spec, the system shall scaffold that spec's delta as a marked guess, and the duplicate check shall not count a one-term title as covered.
-- When a delta writes a call (a code span shaped `name(…)`) that a line of the spec — prose, or a requirement or criterion the delta does not touch — cites by the same name with other arguments, `change delta`, `change check` and `apply` shall name that line and the call the delta writes, as advice that never refuses.
 - When `intake --from-code` finds no conventional root, the system shall name the top-level folders holding code in its summary line instead of counting zero candidate areas.
 - When `change tick` ticks a box of the proposal's Verification section, the system shall say that each is a claim that something was proven and that the close runs the checks again.
 - When `doctrina work` prints its playbook, the system shall open it with a short summary of the steps — read the context, write the delta with `change delta`, replace the placeholder tasks and the What, implement, close — say that the close applies the delta, and offer `change delta` before the hand-written delta format.
 - When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick.
-- When `change delta` writes a replace-requirement or replace-criterion op, the system shall print the line it takes out, and shall warn — in `change delta`, `change check` and `apply` — when the new text shares almost no words with it.
 - When `doctrina change fill <id>` runs with --what, --scope or --task, the system shall write them into the proposal's What and Scope boundaries and the tasks list, replacing an unwritten placeholder or empty box first.
 
 ### Unwanted-behavior (must-not)
@@ -295,12 +268,7 @@ keep the checks and the read path.
   `Status:` and `Superseded by:` headers may be rewritten, and only by
   the `decision accept` and `decision supersede` commands.
 
-- The system shall not auto-merge arbitrary MODIFIED spec prose; only a
-  delta's declared, bounded `ops` block (headers and acceptance-criteria
-  markers) is applied mechanically (ADR 0007), and any other MODIFIED
-  body is left for the user to merge.
 
-- The system shall not execute an ops block that sits inside an HTML comment of a delta (the scaffolded template carries an example block in its instructional comment).
 
 - The system shall not treat a token substitution as authorship when deciding whether a scaffolded file is pristine; comparison is by template shape, excluding the volatile date line and the CLI-owned surface block.
 
@@ -354,58 +322,42 @@ The authoring commands are v0 spec-compliant when:
 22. [verified] A forced apply that fails claims nothing in the ledger, and the target spec and proposal prove nothing happened — verified by `packages/doctrina-cli/test/the-ledger-records-what-happened.test.js`.
 23. [verified] A forced apply that succeeds is still recorded, naming the gate it waived, and a forced archive is recorded only once the folder has moved — verified by `packages/doctrina-cli/test/the-ledger-records-what-happened.test.js`.
 24. [verified] Recording follows the outcome across every gated transition, not the override — verified by `packages/doctrina-cli/test/gate-parity.test.js`.
-25. [verified] Replacing a wrapped requirement removes its continuation lines, leaves the bullets around it intact, and still numbers by bullet rather than by line — verified by `packages/doctrina-cli/test/spec-ops.test.js`.
-26. [verified] Every tracked source file in this repository is claimed by a capability's declared `Source:` header, and a file a spec merely mentions does not read as declared — verified by `packages/doctrina-cli/test/code-has-an-owner.test.js`.
-27. [verified] The command closes the bootstrap and `next` stops asking for it, marking one that never started costs the precondition class, and the bootstrap playbook names the command instead of the file — verified by `packages/doctrina-cli/test/o-status-do-intake-tem-dono.test.js`.
-28. [verified] A successor inherits its predecessor's scope and, once accepted, stays out of the packs its predecessor stayed out of, while an unscoped predecessor yields an unscoped successor — verified by `packages/doctrina-cli/test/uma-adr-substituta-herda-o-escopo.test.js`.
-29. [verified] The same intent added twice, in any casing, accenting, spacing or with a pinned id, is refused naming the existing anchor and writes nothing, while a different intent is still added — verified by `packages/doctrina-cli/test/uma-intencao-nao-vira-duas-ancoras.test.js`.
-30. [verified] An out-of-domain value, a malformed flag and a missing criterion answer the usage class and leave the spec untouched, a spec lacking the header the operation needs answers the gate class and passes once repaired, and both at once answer the usage class — verified by `packages/doctrina-cli/test/spec-set-diz-o-que-corrigir.test.js`.
-31. [verified] The chore playbook and its opening line name `doctrina close` and neither `change apply` nor `change archive`, and a chore done by its playbook closes in one pass in a fresh project — verified by `packages/doctrina-cli/test/a-chore-fecha-como-toda-change.test.js`.
-32. [verified] `work --design` writes the design.md that `change new --design` writes for the same title, and `work` without the flag writes none — verified by `packages/doctrina-cli/test/o-work-esboca-o-design.test.js`.
-33. [verified] Prompts carrying a version or a number keep it in the slug, and one-letter words are still dropped — verified by `packages/doctrina-cli/test/change-title.test.js`.
-34. [verified] Over a tree whose hand-edited spec drifted the index, `intake --converted` exits 1 naming the errors and the fix and leaves the intake pending; with `--force` it converts — verified by `packages/doctrina-cli/test/o-status-do-intake-tem-dono.test.js`.
-35. [verified] A scaffolded tasks.md carries no closing steps, `change tick` numbers the tasks and then the Verification claims, and the counter leaves a legacy `## Closing steps` list out while the grammar still sees its boxes — verified by `packages/doctrina-cli/test/one-box-count.test.js`.
-36. [verified] Every command that takes a change reference refuses `../../victim` and `archive` with exit 2, leaving an outside directory, the ledger and the index untouched, and a legacy id such as `Add_Login` still resolves — verified by `packages/doctrina-cli/test/um-id-de-change-e-um-nome.test.js`.
-37. [verified] `change delta` turns --requirement, --criterion, --bump and a raw op line into one block that `change check` applies cleanly, replaces a second bump, writes nothing for a block that would not apply (exit 1), refuses a malformed op, an unknown change or a capability with no spec (exit 2) and an ADDED delta (exit 3), and never writes into an example block inside a comment — verified by `packages/doctrina-cli/test/o-change-delta-escreve-as-ops.test.js`.
-38. [verified] `remove-requirement` and `remove-criterion` delete the whole item and renumber the criteria after it, `replace-criterion` replaces a wrapped criterion without leaving its old tail, and a removal naming nothing refuses — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
-39. [verified] `work --consolidate auth` opens `0001-consolidate-auth` affecting `auth`, prints its measured shape and the `change delta` removal commands, and an unknown capability exits 2 — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
-40. [verified] An unpinned `work` whose ranked delta targets `health` writes `Affects specs: health`, and two `change delta` calls for `cloud` add it once, with the index following — verified by `packages/doctrina-cli/test/o-proposal-nomeia-a-spec-do-delta.test.js`.
-41. [verified] `work --chore` ends with `Tell the human: opened change 0001-tidy` naming its title and folder — verified by `packages/doctrina-cli/test/o-trabalho-aparece-para-o-humano.test.js`.
-42. [verified] A request for "the doctrina work" of payment and admin scenarios is held with exit 3 naming the archived change and its path and scaffolds nothing, an open change is offered with `work --resume`, unrelated work and `--force` go through, and a term shared only with the Why does not match — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`.
-43. [verified] `intake --from-code` stores the inventory — stack, test count, candidate areas, build command, env names without values — prints the absorb playbook naming the workspace when there is one, refuses a converted intake with exit 3 and a pending one without `--force` — verified by `packages/doctrina-cli/test/o-codigo-existente-vira-intake.test.js`.
-44. [verified] `work --resume --delivery` stamps a CRLF proposal and `change tick` ticks a CRLF tasks file, neither leaving a line that ends in LF alone — verified by `packages/doctrina-cli/test/um-arquivo-crlf-continua-crlf.test.js`.
-45. [verified] `change delta` given two --requirement, two --criterion and two --op writes them as six ops in the order given, then the bump — verified by `packages/doctrina-cli/test/o-change-delta-escreve-as-ops.test.js`.
-46. [verified] `change check --verbose` previews an ops delta as the spec before against the spec after apply — the new requirement and the bumped version as changes, unchanged lines as context — verified by `packages/doctrina-cli/test/o-change-delta-escreve-as-ops.test.js`.
-47. [verified] On reductions of five public projects the inventory reads every build a polyglot repository declares, a full-stack monorepo's units, package manager and areas, a Spring app's own name, feature packages and entry point, interfaces, delivery and migrations, never names or reads a real `.env`, and names the facts it had no access to — verified by `packages/doctrina-cli/test/o-intake-le-o-projeto-inteiro.test.js`.
-48. [verified] `--watch`, `--ui` and the npm placeholder are listed and not seeded, and test files with no declared runner seed nothing — verified by `packages/doctrina-cli/test/o-intake-le-o-projeto-inteiro.test.js`.
-49. [verified] The bootstrap playbook prints the no-invention rules and the sentence-by-sentence check before the gates — verified by `packages/doctrina-cli/test/playbooks.test.js`.
-50. [verified] `change card` renders the card the delivery spec states — the story, what the delta does, the spec as it stands, the binding decisions — and a plain change's card unchanged — verified by `packages/doctrina-cli/test/o-cartao-leva-o-que-a-change-faz.test.js`.
-51. [verified] `change check` prints the clarify warnings for the spec a delta writes — verified by `packages/doctrina-cli/test/o-change-delta-escreve-as-ops.test.js`.
-52. [verified] a watching script is listed as not seeded, and the flags that make a runner return are seeded; a Python unit is seeded with the linter and the type checker it declares and with nothing it does not; `change renumber` leaves a longer id that starts the same untouched — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js` and `packages/doctrina-cli/test/a-setima-auditoria-fecha-fim-de-linha-conflito-e-concorrencia.test.js`.
-53. [verified] a bare `intake` reprints the absorb playbook for a stored inventory, its workspace step numbered after step 9 — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
-54. [verified] a delivery's story ranks the capability its title does not name — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
-55. [verified] the ledger keeps the abandoned change's delivery and its number is not reused — verified by `packages/doctrina-cli/test/a-terceira-auditoria-fecha-os-caminhos-de-falha.test.js`.
-56. [verified] A change opened on `main` takes 0002 when a branch the clone knows already added 0001; two open changes under one number are named by `validate` for the one that sorts last, and `change renumber` moves it to the next free number with its title lines rewritten and the index in step — verified by `packages/doctrina-cli/test/branches-paralelas-se-juntam.test.js`.
-57. [verified] After an apply, an op added to the same delta and a delta added for another capability are applied by the next close exactly once, with one version bump; an applied op that was edited stops the apply with nothing written; an applied change with no record answers "already applied" — verified by `packages/doctrina-cli/test/o-delta-que-chega-depois-do-apply.test.js`.
-58. [verified] spec new writes `[unverified] <observable signal>` with no citation, the Portuguese EARS forms and the Source header; validate's scaffold warning advises [unverified] with no citation; next recommends criteria with no linked proof — verified by `packages/doctrina-cli/test/o-modelo-de-spec-nao-cita-prova-provisoria.test.js`.
-59. [verified] A replaced value still cited in Purpose, Maturity or an untouched criterion is reported and a rewritten one is not; an unwanted requirement with no negation is reported before the close; change delta and change check print both and rewrite nothing — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`.
-60. [verified] --replace-requirement and --replace-criterion rewrite in place and the next criterion keeps its number, nothing stale is left, and change --help names both flags and the replace-criterion verb — verified by `packages/doctrina-cli/test/change-delta-substitui-no-lugar.test.js`.
-61. [verified] The inventory of a freshly initialised project lists no .claude folder and names src/ as the area to read, not test/; the review lists no adapter file or AGENTS.md as code with no capability — verified by `packages/doctrina-cli/test/arquivos-do-doctrina-nao-sao-codigo.test.js`.
-62. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
-63. [verified] The absorb playbook says what to do with no second reader, an uncertain Lane says it is a record, and coverage's bare criterion line shows an example citation — verified by `packages/doctrina-cli/test/passos-opcionais-dizem-que-sao.test.js`.
-64. [verified] change delta removes the RANKED GUESS comment; a close that stops at verify after the apply says the apply was undone, and over a change applied by hand says the delta is applied and close resumes; the stale advice says to edit the spec line — verified by `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`.
-65. [verified] An appended requirement citing `total(itens, percentual = 0)` makes change delta name the untouched line still citing `total(itens)` — verified by `packages/doctrina-cli/test/delta-avisa-assinatura-desatualizada.test.js`
-66. [verified] The intake names src/, a template product.md refuses the conversion, an uncited [verified] is refused and a given path is cited, and change tick names the Verification claims it ticked — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
-67. [verified] The work playbook opens with its In short summary and names change delta first, and the bootstrap playbook tells a specs-only repository to declare Implementation planned — verified by `packages/doctrina-cli/test/playbooks.test.js`
-68. [verified] The guessed delta's comment names change delta as its remover, and the advice ends with its advisory line — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
-69. [verified] tick --all names the boxes it left for the close and ticks the rest — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
-70. [verified] A replace that swaps unrelated requirements is flagged and a rewrite is not, and append-header, cite-criterion and a created set-header apply — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
-71. [verified] change fill writes What, Scope and four tasks, and with fewer tasks than the scaffold's boxes leaves no empty box; an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
-72. [verified] append-header joins Source with a comma so its globs parse, skips an item already listed, replaces a Depends on of n/a, and joins a prose header with a semicolon — verified by `packages/doctrina-cli/test/ops-que-dizem-o-que-trocam.test.js`
-73. [verified] append-section adds a bullet under a bullet and a paragraph under prose and drops the template placeholder; replace-section keeps the comment and reports the old body; both refuse a numbered section and an unknown heading, naming the spec's sections; `change delta --replace-section` prints the prose it takes out and the apply writes it — verified by `packages/doctrina-cli/test/ops-de-secao.test.js`
-74. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
-75. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
-76. [verified] extend-requirement adds before the closing period and a closing parenthetical, joins with the text's own punctuation, takes the continuation lines and names a missing number; `change delta --extend-requirement` echoes the line it extends and the apply writes it — verified by `packages/doctrina-cli/test/estender-um-requisito.test.js`
+25. [verified] Every tracked source file in this repository is claimed by a capability's declared `Source:` header, and a file a spec merely mentions does not read as declared — verified by `packages/doctrina-cli/test/code-has-an-owner.test.js`.
+26. [verified] The command closes the bootstrap and `next` stops asking for it, marking one that never started costs the precondition class, and the bootstrap playbook names the command instead of the file — verified by `packages/doctrina-cli/test/o-status-do-intake-tem-dono.test.js`.
+27. [verified] A successor inherits its predecessor's scope and, once accepted, stays out of the packs its predecessor stayed out of, while an unscoped predecessor yields an unscoped successor — verified by `packages/doctrina-cli/test/uma-adr-substituta-herda-o-escopo.test.js`.
+28. [verified] The same intent added twice, in any casing, accenting, spacing or with a pinned id, is refused naming the existing anchor and writes nothing, while a different intent is still added — verified by `packages/doctrina-cli/test/uma-intencao-nao-vira-duas-ancoras.test.js`.
+29. [verified] An out-of-domain value, a malformed flag and a missing criterion answer the usage class and leave the spec untouched, a spec lacking the header the operation needs answers the gate class and passes once repaired, and both at once answer the usage class — verified by `packages/doctrina-cli/test/spec-set-diz-o-que-corrigir.test.js`.
+30. [verified] The chore playbook and its opening line name `doctrina close` and neither `change apply` nor `change archive`, and a chore done by its playbook closes in one pass in a fresh project — verified by `packages/doctrina-cli/test/a-chore-fecha-como-toda-change.test.js`.
+31. [verified] `work --design` writes the design.md that `change new --design` writes for the same title, and `work` without the flag writes none — verified by `packages/doctrina-cli/test/o-work-esboca-o-design.test.js`.
+32. [verified] Prompts carrying a version or a number keep it in the slug, and one-letter words are still dropped — verified by `packages/doctrina-cli/test/change-title.test.js`.
+33. [verified] Over a tree whose hand-edited spec drifted the index, `intake --converted` exits 1 naming the errors and the fix and leaves the intake pending; with `--force` it converts — verified by `packages/doctrina-cli/test/o-status-do-intake-tem-dono.test.js`.
+34. [verified] A scaffolded tasks.md carries no closing steps, `change tick` numbers the tasks and then the Verification claims, and the counter leaves a legacy `## Closing steps` list out while the grammar still sees its boxes — verified by `packages/doctrina-cli/test/one-box-count.test.js`.
+35. [verified] Every command that takes a change reference refuses `../../victim` and `archive` with exit 2, leaving an outside directory, the ledger and the index untouched, and a legacy id such as `Add_Login` still resolves — verified by `packages/doctrina-cli/test/um-id-de-change-e-um-nome.test.js`.
+36. [verified] `work --consolidate auth` opens `0001-consolidate-auth` affecting `auth`, prints its measured shape and the `change delta` removal commands, and an unknown capability exits 2 — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
+37. [verified] An unpinned `work` whose ranked delta targets `health` writes `Affects specs: health`, and two `change delta` calls for `cloud` add it once, with the index following — verified by `packages/doctrina-cli/test/o-proposal-nomeia-a-spec-do-delta.test.js`.
+38. [verified] `work --chore` ends with `Tell the human: opened change 0001-tidy` naming its title and folder — verified by `packages/doctrina-cli/test/o-trabalho-aparece-para-o-humano.test.js`.
+39. [verified] A request for "the doctrina work" of payment and admin scenarios is held with exit 3 naming the archived change and its path and scaffolds nothing, an open change is offered with `work --resume`, unrelated work and `--force` go through, and a term shared only with the Why does not match — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`.
+40. [verified] `intake --from-code` stores the inventory — stack, test count, candidate areas, build command, env names without values — prints the absorb playbook naming the workspace when there is one, refuses a converted intake with exit 3 and a pending one without `--force` — verified by `packages/doctrina-cli/test/o-codigo-existente-vira-intake.test.js`.
+41. [verified] `work --resume --delivery` stamps a CRLF proposal and `change tick` ticks a CRLF tasks file, neither leaving a line that ends in LF alone — verified by `packages/doctrina-cli/test/um-arquivo-crlf-continua-crlf.test.js`.
+42. [verified] On reductions of five public projects the inventory reads every build a polyglot repository declares, a full-stack monorepo's units, package manager and areas, a Spring app's own name, feature packages and entry point, interfaces, delivery and migrations, never names or reads a real `.env`, and names the facts it had no access to — verified by `packages/doctrina-cli/test/o-intake-le-o-projeto-inteiro.test.js`.
+43. [verified] `--watch`, `--ui` and the npm placeholder are listed and not seeded, and test files with no declared runner seed nothing — verified by `packages/doctrina-cli/test/o-intake-le-o-projeto-inteiro.test.js`.
+44. [verified] The bootstrap playbook prints the no-invention rules and the sentence-by-sentence check before the gates — verified by `packages/doctrina-cli/test/playbooks.test.js`.
+45. [verified] `change card` renders the card the delivery spec states — the story, what the delta does, the spec as it stands, the binding decisions — and a plain change's card unchanged — verified by `packages/doctrina-cli/test/o-cartao-leva-o-que-a-change-faz.test.js`.
+46. [verified] a watching script is listed as not seeded, and the flags that make a runner return are seeded; a Python unit is seeded with the linter and the type checker it declares and with nothing it does not; `change renumber` leaves a longer id that starts the same untouched — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js` and `packages/doctrina-cli/test/a-setima-auditoria-fecha-fim-de-linha-conflito-e-concorrencia.test.js`.
+47. [verified] a bare `intake` reprints the absorb playbook for a stored inventory, its workspace step numbered after step 9 — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
+48. [verified] a delivery's story ranks the capability its title does not name — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
+49. [verified] the ledger keeps the abandoned change's delivery and its number is not reused — verified by `packages/doctrina-cli/test/a-terceira-auditoria-fecha-os-caminhos-de-falha.test.js`.
+50. [verified] A change opened on `main` takes 0002 when a branch the clone knows already added 0001; two open changes under one number are named by `validate` for the one that sorts last, and `change renumber` moves it to the next free number with its title lines rewritten and the index in step — verified by `packages/doctrina-cli/test/branches-paralelas-se-juntam.test.js`.
+51. [verified] spec new writes `[unverified] <observable signal>` with no citation, the Portuguese EARS forms and the Source header; validate's scaffold warning advises [unverified] with no citation; next recommends criteria with no linked proof — verified by `packages/doctrina-cli/test/o-modelo-de-spec-nao-cita-prova-provisoria.test.js`.
+52. [verified] The inventory of a freshly initialised project lists no .claude folder and names src/ as the area to read, not test/; the review lists no adapter file or AGENTS.md as code with no capability — verified by `packages/doctrina-cli/test/arquivos-do-doctrina-nao-sao-codigo.test.js`.
+53. [verified] work in a one-spec project scaffolds the delta for it with a note naming why; a prompt saying the one word of an archived title is not held as a duplicate — verified by `packages/doctrina-cli/test/work-adivinha-a-unica-spec.test.js`.
+54. [verified] The absorb playbook says what to do with no second reader, an uncertain Lane says it is a record, and coverage's bare criterion line shows an example citation — verified by `packages/doctrina-cli/test/passos-opcionais-dizem-que-sao.test.js`.
+55. [verified] The intake names src/, a template product.md refuses the conversion, an uncited [verified] is refused and a given path is cited, and change tick names the Verification claims it ticked — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
+56. [verified] The work playbook opens with its In short summary and names change delta first, and the bootstrap playbook tells a specs-only repository to declare Implementation planned — verified by `packages/doctrina-cli/test/playbooks.test.js`
+57. [verified] tick --all names the boxes it left for the close and ticks the rest — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
+58. [verified] change fill writes What, Scope and four tasks, and with fewer tasks than the scaffold's boxes leaves no empty box; an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
+59. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
+60. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
 
 ## Out of scope for this spec
 
@@ -423,3 +375,5 @@ The authoring commands are v0 spec-compliant when:
   direct answer `work` gives) — covered by the `triage` capability spec.
 - Semantic judgement of any artifact's content: whether a requirement is
   the right requirement stays the agent's job (ADR 0005).
+
+- The delta ops grammar and `change delta`, `change check` and `change apply` — covered by the `spec-deltas` capability spec.

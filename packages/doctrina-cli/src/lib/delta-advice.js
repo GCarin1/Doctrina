@@ -74,14 +74,20 @@ const tokensOf = (/** @type {string} */ text) => new Set((text.match(TOKEN) ?? [
 export function staleProse(before, after) {
   const was = sections(before);
   const now = sections(after);
-  const beforeLines = was.owned.split("\n").map((l) => l.trim()).filter(Boolean);
-  const afterLines = now.owned.split("\n").map((l) => l.trim()).filter(Boolean);
+  // A criterion's number is its address, not its content (change 0325): a
+  // removal renumbers every criterion after it, and read as text each of
+  // them looked rewritten — a spec split printed 48 findings for "1".
+  const unnumbered = (/** @type {string} */ l) => l.trim().replace(/^\d+\.\s+/, "");
+  const beforeLines = was.owned.split("\n").map(unnumbered).filter(Boolean);
+  const afterLines = now.owned.split("\n").map(unnumbered).filter(Boolean);
   const removedLines = beforeLines.filter((l) => !afterLines.includes(l));
   const addedLines = afterLines.filter((l) => !beforeLines.includes(l));
   /** @type {{ line: number, section: string, token: string, text: string, now?: string }[]} */
   const out = [];
   const added = tokensOf(addedLines.join("\n"));
-  const removed = [...tokensOf(removedLines.join("\n"))].filter((t) => !added.has(t));
+  // A pure removal replaces no value: what it took out is gone, not
+  // rewritten, so a line elsewhere that cites it is not stale for that.
+  const removed = addedLines.length === 0 ? [] : [...tokensOf(removedLines.join("\n"))].filter((t) => !added.has(t));
   // A call the delta writes with other arguments (change 0301): an appended
   // requirement saying `total(itens, percentual)` beside an untouched one
   // still saying `total(itens)`. Nothing was removed, so the value check
@@ -92,7 +98,7 @@ export function staleProse(before, after) {
     if (name) calls.set(name, [...(calls.get(name) ?? []), span]);
   }
   for (const p of [...now.prose, ...now.ownedRows]) {
-    if (addedLines.includes(p.text.trim())) continue;
+    if (addedLines.includes(unnumbered(p.text))) continue;
     const hit = removed.find((t) => p.text.includes(t));
     if (hit) { out.push({ line: p.line, section: p.section, token: hit, text: p.text.trim() }); continue; }
     for (const span of p.text.match(CALL) ?? []) {

@@ -2172,6 +2172,17 @@ CI that runs it is the proof — and says, on a machine that cannot run it,
 that it was not run here. A cited file that git ignores is refused under
 `--strict`: no commit carries it, so CI never runs it.
 
+### What a check proves
+
+A check may declare `"capabilities": ["db", "api"]`, the capabilities whose
+behaviour it proves. `doctrina close` runs it only when its change touches
+one of them, or a capability whose `Depends on` names one, and lists the
+others as **not this change's**: a change to an AI capability no longer
+needs the database the E2E suite needs (ADR 0040). A check with no
+`"capabilities"` runs for every change, and a plain `doctrina verify` runs
+every check; `--only <cap>[,<cap>]` runs the close's cut by hand. A name
+with no spec is refused, since a typo would skip the check for good.
+
 ### Output expectations — fail-closed on a run that did nothing
 
 An exit code answers "did the runner crash", never "did the runner run
@@ -2779,9 +2790,10 @@ the opening of its Decision, with `doctrina show NNNN` for the rest. With
 `--for "<task>"` the task's spec, and the specs it depends on, are
 **sliced**: the headers, the Purpose, and the requirements and criteria
 the task matches best, each gap named in place (`… 3 not matching the
-task`) and a footer saying how many were kept. The change in focus is
-read without its HTML comments — the authoring instructions every
-proposal, tasks and delta template carries. `--full` restores every text
+task`) and a footer saying how many were kept. The change in focus, and
+each parked one, are read without their HTML comments — the authoring instructions every
+proposal, tasks and delta template carries — and an ADDED delta in it,
+which is a whole new spec, is sliced like one. `--full` restores every text
 whole. A field review found agents skipping `context` for `prime`;
 measured here, `context gates --concat` was ~40k tokens and `--for` cut
 nothing below the budget. The same task's pack is now ~5k.

@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.24.0",
+  "framework_version": "0.25.0",
   "last_updated": "2026-12-10",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.55.0",
+        "version": "0.56.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -23,7 +23,7 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,change-numbers,applied-deltas,spec-ops,delta-advice,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
+          "packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
         ]
       },
       {
@@ -114,31 +114,47 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.73.1",
+        "version": "1.75.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js",
-          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js",
+          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js",
           "scripts/bench.js",
           "scripts/e2e-packed.mjs",
           "scripts/release.mjs",
           "scripts/github-releases.mjs",
           "scripts/dogfood/**",
           "action.yml",
-          "packages/doctrina-cli/src/lib/apply-undo.js"
+          "packages/doctrina-cli/src/lib/apply-undo.js",
+          "packages/doctrina-cli/src/lib/verify-scope.js"
         ]
       },
       {
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.24.0",
+        "version": "0.25.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
           "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js"
+        ]
+      },
+      {
+        "id": "runtime-surface",
+        "path": ".doctrina/specs/runtime-surface/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "gates"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/runtime.js"
         ]
       },
       {
@@ -169,6 +185,21 @@
           "packages/doctrina-cli/src/lib/skill-export.js",
           ".agents/skills/**",
           ".claude/skills/**"
+        ]
+      },
+      {
+        "id": "spec-deltas",
+        "path": ".doctrina/specs/spec-deltas/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "authoring"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/{change-ops,applied-deltas,spec-ops,delta-advice}.js"
         ]
       },
       {
@@ -298,7 +329,9 @@
           "gates",
           "authoring",
           "insight",
-          "triage"
+          "triage",
+          "spec-deltas",
+          "runtime-surface"
         ],
         "summary": "The CLI does the deterministic half and prints a playbook for the"
       },
@@ -325,7 +358,8 @@
         "scope": [
           "cli",
           "core",
-          "authoring"
+          "authoring",
+          "spec-deltas"
         ],
         "summary": "Introduce a small, declarative operation set that a MODIFIED delta may carry"
       },
@@ -427,7 +461,8 @@
           "structure",
           "templates",
           "authoring",
-          "scaffolding"
+          "scaffolding",
+          "spec-deltas"
         ],
         "summary": "Close the mechanical-delta gap."
       },
@@ -720,6 +755,14 @@
         "status": "accepted",
         "date": "2026-12-06",
         "summary": "Before the apply step, the close takes a copy of every file the apply may"
+      },
+      {
+        "id": "0040",
+        "path": ".doctrina/decisions/0040-the-close-runs-the-verify-checks-of-the-capabilities-its-change-touches.md",
+        "title": "The close runs the verify checks of the capabilities its change touches",
+        "status": "accepted",
+        "date": "2026-12-10",
+        "summary": "A verify check may declare `\"capabilities\"`: the capabilities whose"
       }
     ],
     "changes": [
@@ -5490,6 +5533,79 @@
         "id": "0323-release-0-24-0",
         "title": "release 0.24.0",
         "path": ".doctrina/changes/archive/2026-12-10-0323-release-0-24-0",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "title": "verify in the close runs the checks of its capabilities",
+        "path": ".doctrina/changes/archive/2026-12-10-0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0325-split-spec-deltas-out-of-authoring",
+        "title": "Split spec-deltas out of authoring",
+        "path": ".doctrina/changes/archive/2026-12-10-0325-split-spec-deltas-out-of-authoring",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0326-split-runtime-surface-out-of-gates",
+        "title": "Split runtime-surface out of gates",
+        "path": ".doctrina/changes/archive/2026-12-10-0326-split-runtime-surface-out-of-gates",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "runtime-surface",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (signals: selector) — opened anyway (--force)"
+      },
+      {
+        "id": "0327-the-pack-cuts-an-added-delta-to-the-task",
+        "title": "The pack cuts an ADDED delta to the task",
+        "path": ".doctrina/changes/archive/2026-12-10-0327-the-pack-cuts-an-added-delta-to-the-task",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0328-release-0-25-0",
+        "title": "release 0.25.0",
+        "path": ".doctrina/changes/archive/2026-12-10-0328-release-0-25-0",
         "status": "applied",
         "applied": "2026-12-10",
         "specs_affected": [],
