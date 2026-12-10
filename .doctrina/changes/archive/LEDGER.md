@@ -337,3 +337,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-10 — 0325-split-spec-deltas-out-of-authoring — Split spec-deltas out of authoring (specs: authoring MODIFIED, spec-deltas ADDED)
 - 2026-12-10 — 0327-the-pack-cuts-an-added-delta-to-the-task — The pack cuts an ADDED delta to the task (specs: insight MODIFIED)
 - 2026-12-10 — 0326-split-runtime-surface-out-of-gates — Split runtime-surface out of gates (specs: gates MODIFIED, runtime-surface ADDED)
+- 2026-12-10 — 0328-release-0-25-0 — release 0.25.0
