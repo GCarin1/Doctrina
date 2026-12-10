@@ -2862,9 +2862,10 @@ a abertura da Decision, com `doctrina show NNNN` para o resto. Com
 `--for "<tarefa>"` a spec da tarefa, e as specs de que ela depende, são
 **recortadas**: os headers, o Purpose e os requisitos e critérios que a
 tarefa mais casa, cada lacuna nomeada no lugar (`… 3 not matching the
-task`) e um rodapé dizendo quantos ficaram. A change em foco é lida sem
-os comentários HTML — as instruções de autoria que todo template de
-proposal, tasks e delta carrega. `--full` devolve todo texto inteiro. Uma review de campo achou agentes pulando o `context` pelo
+task`) e um rodapé dizendo quantos ficaram. A change em foco, e cada uma
+estacionada, são lidas sem os comentários HTML — as instruções de autoria que todo template de
+proposal, tasks e delta carrega — e um delta ADDED dela, que é uma spec
+nova inteira, é recortado como uma. `--full` devolve todo texto inteiro. Uma review de campo achou agentes pulando o `context` pelo
 `prime`; medido aqui, `context gates --concat` custava ~40k tokens e o
 `--for` não cortava nada abaixo do orçamento. O pacote da mesma tarefa
 agora fica em ~5k.

@@ -341,7 +341,16 @@ export async function run(positional, cmdFlags) {
           // Read, not written: the templates' authoring comments stay out
           // unless --full (change 0228).
           const bare = item && !full ? withoutComments(read(f)) : null;
-          if (item && bare !== null) {
+          // An ADDED delta is a whole spec (change 0327): a split that moved
+          // forty requirements put all of them in every pack of the source
+          // capability. Read for a task, it is cut like a spec.
+          const added = item && !full && terms.length > 0 && /^\*\*Operation:\*\*\s*ADDED\b/m.test(read(f))
+            ? sliceSpec(bare ?? read(f), terms, relPath(projectRoot, f)) : null;
+          if (item && added) {
+            item.slice = added.text;
+            item.tokens = estimateTokens(added.text);
+            item.note = `${item.note} — sliced: ${added.kept} of ${added.total} items match`;
+          } else if (item && bare !== null) {
             item.slice = bare;
             item.tokens = estimateTokens(bare);
             item.note = `${item.note} — comments left out`;
@@ -358,12 +367,20 @@ export async function run(positional, cmdFlags) {
       // carries the rest.
       const anchor = ch.files.find((f) => path.basename(f) === "proposal.md") ?? ch.files[0];
       const rel = relPath(projectRoot, anchor);
-      pushFile(rel, `open change: ${ch.id} (parked)`, {
+      const parked = pushFile(rel, `open change: ${ch.id} (parked)`, {
         tier: TIER.CHANGE,
         rank: ch.rank,
         title: ch.id,
         summary: parkedSummary(projectRoot, ch),
       });
+      // Read without its authoring comments, as the change in focus is
+      // (change 0327): within budget a parked proposal printed whole, and
+      // the template's comments were most of it.
+      const bareParked = parked && !full ? withoutComments(read(anchor)) : null;
+      if (parked && bareParked !== null) {
+        parked.slice = bareParked;
+        parked.tokens = estimateTokens(bareParked);
+      }
     }
   }
 

@@ -114,12 +114,12 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.74.0",
+        "version": "1.75.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js",
-          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,runtime,docs-impact,verify-cache,install,properties}.js",
+          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js",
           "scripts/bench.js",
           "scripts/e2e-packed.mjs",
           "scripts/release.mjs",
@@ -134,12 +134,27 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.24.0",
+        "version": "0.25.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
           "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js"
+        ]
+      },
+      {
+        "id": "runtime-surface",
+        "path": ".doctrina/specs/runtime-surface/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "gates"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/runtime.js"
         ]
       },
       {
@@ -315,7 +330,8 @@
           "authoring",
           "insight",
           "triage",
-          "spec-deltas"
+          "spec-deltas",
+          "runtime-surface"
         ],
         "summary": "The CLI does the deterministic half and prints a playbook for the"
       },
@@ -5553,6 +5569,38 @@
           }
         ],
         "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0326-split-runtime-surface-out-of-gates",
+        "title": "Split runtime-surface out of gates",
+        "path": ".doctrina/changes/archive/2026-12-10-0326-split-runtime-surface-out-of-gates",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "runtime-surface",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (signals: selector) — opened anyway (--force)"
+      },
+      {
+        "id": "0327-the-pack-cuts-an-added-delta-to-the-task",
+        "title": "The pack cuts an ADDED delta to the task",
+        "path": ".doctrina/changes/archive/2026-12-10-0327-the-pack-cuts-an-added-delta-to-the-task",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

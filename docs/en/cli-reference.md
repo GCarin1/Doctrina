@@ -2790,9 +2790,10 @@ the opening of its Decision, with `doctrina show NNNN` for the rest. With
 `--for "<task>"` the task's spec, and the specs it depends on, are
 **sliced**: the headers, the Purpose, and the requirements and criteria
 the task matches best, each gap named in place (`… 3 not matching the
-task`) and a footer saying how many were kept. The change in focus is
-read without its HTML comments — the authoring instructions every
-proposal, tasks and delta template carries. `--full` restores every text
+task`) and a footer saying how many were kept. The change in focus, and
+each parked one, are read without their HTML comments — the authoring instructions every
+proposal, tasks and delta template carries — and an ADDED delta in it,
+which is a whole new spec, is sliced like one. `--full` restores every text
 whole. A field review found agents skipping `context` for `prime`;
 measured here, `context gates --concat` was ~40k tokens and `--for` cut
 nothing below the budget. The same task's pack is now ~5k.
