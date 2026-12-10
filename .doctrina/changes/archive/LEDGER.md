@@ -333,3 +333,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-10 — 0321-a-capability-name-does-not-make-a-duplicate — A capability name does not make a duplicate (specs: authoring MODIFIED)
 - 2026-12-10 — 0322-extend-requirement-adds-to-a-requirement — extend-requirement adds to a requirement (specs: authoring MODIFIED)
 - 2026-12-10 — 0323-release-0-24-0 — release 0.24.0
+- 2026-12-10 — 0324-verify-in-the-close-runs-the-checks-of-its-capabilities — verify in the close runs the checks of its capabilities (specs: gates MODIFIED)

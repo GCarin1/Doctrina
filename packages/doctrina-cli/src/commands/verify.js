@@ -17,6 +17,7 @@ import { loadSignoffs, saveSignoffs, recordSignoff, signoffState, short, SIGNOFF
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { collectReproducibility } from "../lib/reproducibility.js";
 import { verifyFingerprint, recordGreen, recordRun, reusableGreen } from "../lib/verify-cache.js";
+import { checkCapabilities, outOfScope, unknownCheckCapabilities } from "../lib/verify-scope.js";
 
 // The build/verify gate `validate` is not. `validate` checks the shape of
 // the artifact tree; it never runs the project, so a repo that does not
@@ -80,7 +81,7 @@ const SEEDED_COMMENT =
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "clean", "force", "init", "list", "strict", "reuse", "affected"], string: ["signoff"] };
+export const flags = { boolean: ["json", "clean", "force", "init", "list", "strict", "reuse", "affected"], string: ["signoff", "only"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -187,6 +188,14 @@ export async function run(_positional, flags) {
     console.error(c.red("error:") + ` ${CONFIG_REL} declares zero checks — a verify gate with no checks proves nothing`);
     return 1;
   }
+  // A "capabilities" entry that names no spec would skip its check for
+  // every change (change 0324): refused, naming the spec folders there are.
+  const unknownCaps = unknownCheckCapabilities(projectRoot, checks);
+  if (unknownCaps.length > 0) {
+    for (const u of unknownCaps) console.error(c.red("error:") + ` check "${u.check}" in ${CONFIG_REL} declares "capabilities" ${u.unknown.map((x) => `"${x}"`).join(", ")} — no spec at .doctrina/specs/${u.unknown[0]}/`);
+    console.error(c.gray("hint: ") + "name capabilities as their spec folders (`doctrina spec list`), or remove the entry — a check with no \"capabilities\" runs for every change");
+    return EXIT.USAGE;
+  }
 
   // Sign-off store for manual checks. Since change 0039 a record carries what
   // it covered and the commit it covered it at, so the signature can expire
@@ -251,6 +260,10 @@ export async function run(_positional, flags) {
 
   const strict = flagBool(flags, "strict", false);
   const affected = flagBool(flags, "affected", false);
+  // --only <cap>[,<cap>] (change 0324): the close's scope — its change's
+  // capabilities and their dependents. A check that declares capabilities
+  // outside it is skipped and said; one that declares none always runs.
+  const only = String(flagString(flags, "only") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   // The fingerprint of the code these checks are about to run on, taken
   // BEFORE they run (change 0203): what a green run proves is the tree it
   // started from. Null outside git — then nothing is remembered or reused.
@@ -305,9 +318,15 @@ export async function run(_positional, flags) {
       continue;
     }
 
+    if (outOfScope(ch, only)) {
+      console.log(c.gray(`──── ${name}: `) + c.gray(`skip — proves ${checkCapabilities(ch).join(", ")}; this change touches ${only.join(", ")} (with what depends on it)`));
+      results.push({ name, ok: true, kind: "command", skipped: true, scoped: true });
+      continue;
+    }
+
     // --affected (change 0204): a check that declares the "paths" it covers
     // runs only when the uncommitted work touches one of them. The inner
-    // loop of a change — not the close, which always runs every check. A
+    // loop of a change — not the close, which scopes by capability. A
     // check that declares no paths covers everything and always runs; a
     // question git cannot answer runs the check.
     if (affected && declaredPaths(ch).length > 0) {
@@ -412,10 +431,13 @@ export async function run(_positional, flags) {
   // a non-blocking report.
   const failGate = cmdFailed.length > 0 || (strict && pending.length > 0);
   const skipped = results.filter((r) => r.skipped);
+  const scopedOut = skipped.filter((r) => r.scoped);
+  const affectedOut = skipped.filter((r) => !r.scoped);
   const away = results.filter((r) => r.elsewhere);
   const pendNote = (pending.length > 0 ? c.gray(` (${pending.length} manual pending)`) : "") +
     (away.length > 0 ? c.gray(` (${away.length} not run here: ${away.map((r) => `${r.name} on ${r.elsewhere}`).join(", ")})`) : "") +
-    (skipped.length > 0 ? c.gray(` (${skipped.length} skipped by --affected: ${skipped.map((r) => r.name).join(", ")})`) : "");
+    (scopedOut.length > 0 ? c.gray(` (${scopedOut.length} not this change's: ${scopedOut.map((r) => r.name).join(", ")})`) : "") +
+    (affectedOut.length > 0 ? c.gray(` (${affectedOut.length} skipped by --affected: ${affectedOut.map((r) => r.name).join(", ")})`) : "");
   if (!failGate) {
     const ran = passed - skipped.length - away.length;
     console.log(c.green("ok") + ` ${ran}/${results.length - skipped.length - away.length} checks passed${pendNote}`);
@@ -542,7 +564,7 @@ function renderReproducibility(projectRoot) {
 }
 
 export const help = `
-Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--reuse] [--affected] [--signoff "<name>=<note>"] [--force]
+Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--reuse] [--affected] [--only <cap>[,<cap>]] [--signoff "<name>=<note>"] [--force]
 
 Run the project-declared build/verify checks from ${CONFIG_REL} in order,
 streaming their output, and exit non-zero if any check fails. This is the
@@ -564,6 +586,12 @@ qualitative gate — judged by a human/eval, recorded as a sign-off, not run):
 "paths" (git pathspecs, relative to the project root) says what a check
 covers: --affected runs it only when the uncommitted work touches one, and a
 manual check's sign-off expires when one changes.
+
+WHAT A CHECK PROVES. "capabilities": ["db", "api"] names the capabilities
+whose behaviour the check proves. \`close\` runs it only when its change
+touches one of them, or a capability whose Depends on names one; a check
+with no "capabilities" runs for every change. A plain \`doctrina verify\`
+runs every check. A name with no spec is refused.
 
 WHERE A CHECK RUNS. "on": "windows" (or ["windows", "linux"]; macos too)
 runs the check only there — elsewhere it is listed as not run here, never
@@ -611,7 +639,12 @@ Flags:
   --affected Run a check that declares "paths" only when the uncommitted work
              (edits against HEAD, untracked files) touches one of them —
              the inner loop of a change. Checks with no "paths" always run;
-             \`close\` always runs every check. Never remembered by --reuse.
+             \`close\` never passes it. Never remembered by --reuse.
+  --only <cap>[,<cap>]
+             Skip a check whose "capabilities" are none of these (what
+             \`close\` passes: its change's capabilities and their
+             dependents). Checks with no "capabilities" always run. Never
+             remembered by --reuse.
   --signoff "<name>=<note>"
              Record today's sign-off for a manual check, then exit
   --force    With --init, overwrite an existing config

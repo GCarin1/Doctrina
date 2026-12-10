@@ -11,6 +11,7 @@ import { collectRuntimeFindings } from "../lib/runtime.js";
 import { closeCoverageGaps, criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { projectedSpecs } from "../lib/change-ops.js";
+import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
@@ -193,6 +194,8 @@ async function closeOne(projectRoot, id, flags) {
   // item 4). A change with no deltas (chore / metadata-only) falls back to
   // the whole-tree gate — there is no narrower honest scope for it.
   const touched = touchedCapabilities(projectRoot, id);
+  // The capabilities whose verify checks this close runs (change 0324).
+  const scope = verifyScope(projectRoot, touched);
   /** @type {FlagMap} */
   const coverageFlags = new Map([["strict", true]]);
   let coverageRerun = "doctrina coverage --strict";
@@ -365,7 +368,18 @@ async function closeOne(projectRoot, id, flags) {
       // --reuse (change 0203): the suite the agent just ran by hand, or the
       // one the previous id of this batch ran, on byte-identical code, is
       // not run a second time. Anything that differs runs everything.
-      ? { run: async () => attest("verify", await verify.run([], new Map([["reuse", true]]))) }
+      // --only (change 0324, ADR 0040): the checks that prove the touched
+      // capabilities and what depends on them; a check with no declared
+      // capabilities still runs.
+      ? {
+        // The step keeps its label: agents and tests read `close stopped
+        // at "verify"`. The cut is said inside it.
+        rerun: scope.length > 0 ? `doctrina verify --only ${scope.join(",")}` : undefined,
+        run: async () => {
+          if (scope.length > 0) console.log(c.gray(`scope: ${scope.join(", ")} — a check that declares only other capabilities is not this change's`));
+          return attest("verify", await verify.run([], new Map(/** @type {[string, string|boolean][]} */ ([["reuse", true], ...(scope.length > 0 ? [["only", scope.join(",")]] : [])]))));
+        },
+      }
       : { skip: "no .doctrina/verify.json — declare the real gate with `doctrina verify --init`" },
 
     coverage: {

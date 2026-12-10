@@ -2229,6 +2229,17 @@ CI que o roda é a prova — e diz, numa máquina que não consegue rodá-lo, qu
 ele não rodou aqui. Um arquivo citado que o git ignora é recusado no
 `--strict`: nenhum commit o carrega, então o CI nunca o roda.
 
+### O que um check prova
+
+Um check pode declarar `"capabilities": ["db", "api"]`, as capabilities
+cujo comportamento ele prova. O `doctrina close` só o roda quando a change
+toca uma delas, ou uma capability cujo `Depends on` cita uma, e lista os
+outros como **não são desta change**: uma change numa capability de IA
+deixa de precisar do banco que a suíte E2E precisa (ADR 0040). Um check sem
+`"capabilities"` roda em toda change, e um `doctrina verify` sozinho roda
+todos; `--only <cap>[,<cap>]` faz à mão o recorte do close. Um nome sem
+spec é recusado, porque um erro de digitação pularia o check para sempre.
+
 ### Expectativas de saída — fail-closed numa execução que não fez nada
 
 Um exit code responde "o runner quebrou?", nunca "o runner rodou alguma

@@ -17,6 +17,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- A verify check may declare `"capabilities"`: `doctrina close` runs it only when its change touches one of them or a capability that depends on one, and names the checks it left out; `doctrina verify --only <cap>` runs the same cut by hand (ADR 0040, field report P36).
+
 ## [0.24.0] — 2026-12-10
 
 ### Changed

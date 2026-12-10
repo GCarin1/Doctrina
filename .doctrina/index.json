@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.73.1",
+        "version": "1.74.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -126,7 +126,8 @@
           "scripts/github-releases.mjs",
           "scripts/dogfood/**",
           "action.yml",
-          "packages/doctrina-cli/src/lib/apply-undo.js"
+          "packages/doctrina-cli/src/lib/apply-undo.js",
+          "packages/doctrina-cli/src/lib/verify-scope.js"
         ]
       },
       {
@@ -720,6 +721,14 @@
         "status": "accepted",
         "date": "2026-12-06",
         "summary": "Before the apply step, the close takes a copy of every file the apply may"
+      },
+      {
+        "id": "0040",
+        "path": ".doctrina/decisions/0040-the-close-runs-the-verify-checks-of-the-capabilities-its-change-touches.md",
+        "title": "The close runs the verify checks of the capabilities its change touches",
+        "status": "accepted",
+        "date": "2026-12-10",
+        "summary": "A verify check may declare `\"capabilities\"`: the capabilities whose"
       }
     ],
     "changes": [
@@ -5494,6 +5503,20 @@
         "applied": "2026-12-10",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "title": "verify in the close runs the checks of its capabilities",
+        "path": ".doctrina/changes/archive/2026-12-10-0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

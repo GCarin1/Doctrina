@@ -95,5 +95,6 @@ test("verify --reuse skips only after a green run on byte-identical code", () =>
 
 test("the close runs verify with --reuse", () => {
   const src = readFileSync(path.resolve(here, "..", "src", "commands", "close.js"), "utf8");
-  assert.match(src, /verify\.run\(\[\], new Map\(\[\["reuse", true\]\]\)\)/);
+  // Change 0324: the flags may also carry the close's --only scope.
+  assert.match(src, /verify\.run\(\[\], new Map\([^\n]*\["reuse", true\]/);
 });
