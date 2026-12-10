@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,7 +102,6 @@ test("an ADDED delta of the change in focus is sliced for the task like a spec",
     run(["spec", "new", "billing"]);
     run(["work", "split invoices out of billing", "--id", "0001-split", "--capability", "billing", "--quiet"]);
     const reqs = Array.from({ length: 30 }, (_, i) => `- When invoice event ${i} happens, the system shall record ledger entry ${i}.`).join("\n");
-    const { mkdirSync, writeFileSync } = /** @type {typeof import("node:fs")} */ (/** @type {unknown} */ (globalThis.process.getBuiltinModule("node:fs")));
     mkdirSync(path.join(dir, ".doctrina", "changes", "0001-split", "specs", "invoices"), { recursive: true });
     writeFileSync(path.join(dir, ".doctrina", "changes", "0001-split", "specs", "invoices", "delta.md"),
       `# Spec Delta — capability: invoices\n\n**Operation:** ADDED\n\n---\n\n# Spec — Invoices\n\n**Capability:** invoices\n\n## Purpose\n\nInvoices.\n\n## Requirements (EARS)\n\n### Event-driven\n\n${reqs}\n- When a refund is issued, the system shall void the invoice.\n\n## Acceptance criteria\n\n1. [unverified] a refund voids it\n`);
