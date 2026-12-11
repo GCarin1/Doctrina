@@ -541,13 +541,16 @@ test("the console in a terminal: a command, two requests in one conversation, an
     assert.match(first, / › refuse an expired link with @spec:codes +\n {3}└ Bash {2}doctrina next +\n ◆ heard: refuse an expired link with @spec:codes \(resume none\) +\n {3}✓ 2 turns · 1\.2s/);
     assert.match(first, /╭─ to Claude Code · same conversation ─/);
     term.inp.write("and log it\r");
-    await term.until((s) => /heard: and log it \(resume sess-1\)/.test(s), "the second request continuing the first");
+    // The turn's end, not only its first line: a line typed while the agent
+    // still runs is held in the box, and on a slow runner (macOS CI) its
+    // Enter arrived before the turn ended and submitted nothing.
+    await term.until((s) => /heard: and log it \(resume sess-1\) *\n *✓ 2 turns/.test(s), "the second request continuing the first, ended");
     term.inp.write("/new\r");
     // Each step waits for the screen to show it, like the ones above: two
     // writes in a row reached a slow runner as one read (macOS CI).
     await term.until((s) => /the next request starts a new conversation/.test(s), "the /new note");
     term.inp.write("start over\r");
-    await term.until((s) => /heard: start over \(resume none\)/.test(s), "a new conversation");
+    await term.until((s) => /heard: start over \(resume none\) *\n *✓ 2 turns/.test(s), "a new conversation, ended");
 
     // A model chosen here reaches the agent's command line, and is kept for next time.
     term.inp.write("/model opus\r");
