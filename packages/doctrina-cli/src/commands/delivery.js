@@ -352,7 +352,10 @@ function deliveryClose(wsDir, ws, id, flags) {
     const st = git(project.path, ["status", "--porcelain"]);
     // The paths, not a count (change 0330): "2 uncommitted paths" sent the
     // planner to run `git status` in each repository to learn which.
-    const paths = st.state === GIT_STATE.OK ? st.lines.filter(Boolean).map((l) => l.slice(3).trim()) : [];
+    // From stdout, not `lines`: those are trimmed, and a porcelain line
+    // starting with its blank status column (" M src/x.js") lost its first
+    // character to slice(3) — `rc/x.js` (round 6 of the dogfood).
+    const paths = st.state === GIT_STATE.OK ? st.stdout.split(/\r?\n/).filter((l) => l.trim() !== "").map((l) => l.slice(3).trim()) : [];
     if (paths.length > 0) {
       const shown = paths.slice(0, 10).join(", ") + (paths.length > 10 ? `, +${paths.length - 10} more` : "");
       console.log(c.yellow("note:") + ` ${name} has ${paths.length} uncommitted path${paths.length === 1 ? "" : "s"} at ${project.path}: ${shown} — commit the code there (${cdThen(project.path, "git status")}); the workspace keeps only the context`);
