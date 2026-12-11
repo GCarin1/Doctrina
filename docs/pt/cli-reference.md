@@ -627,10 +627,16 @@ Cria uma nova spec de capability a partir do template.
 ```
 doctrina spec new billing
 doctrina spec new checkout-flow --bug
+doctrina spec new payments --purpose "Recebe pagamentos e os estorna." \
+  --requirement "event: Quando um estorno é pedido, o sistema deve anular o pagamento." \
+  --criterion "[unverified] um estorno anula o pagamento" --realizes "SC2"
 ```
 
 Escreve `.doctrina/specs/<capability>/spec.md` e adiciona entrada
-em `.doctrina/index.json`. Nomes de capability — e de contrato e de
+em `.doctrina/index.json`. `--purpose`, `--requirement "<seção>: <texto>"`
+e `--criterion` (ambos repetíveis) e `--realizes` escrevem o conteúdo pelas
+mesmas ops de um delta, antes de o arquivo existir: um requisito cuja seção
+não é uma das cinco formas recusa sem escrever nada. Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,

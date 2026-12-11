@@ -27,6 +27,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `doctrina work --delivery` prints the short playbook — the steps one line each and `work --resume <id>` for the whole — since the delivery playbook already gave the orchestration.
 - `doctrina delivery close` names each repository's uncommitted paths (up to ten, then a count) instead of counting them.
 - A task card asks the executor to report the test that proves the task, and says the planner marks the criterion `[verified]` with it (`change delta --cite-criterion`).
+- `doctrina spec new <cap>` takes `--purpose`, `--requirement "<section>: <text>"`, `--criterion` (both repeatable) and `--realizes`, and writes the spec's content through the delta ops — all of it or nothing.
 
 ## [0.25.0] — 2026-12-10
 

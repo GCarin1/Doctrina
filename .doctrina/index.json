@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.57.0",
+        "version": "0.58.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5673,6 +5673,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0332-spec-new-fills-the-spec-by-flag",
+        "title": "spec new fills the spec by flag",
+        "path": ".doctrina/changes/archive/2026-12-11-0332-spec-new-fills-the-spec-by-flag",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
       }
     ],
     "skills": [

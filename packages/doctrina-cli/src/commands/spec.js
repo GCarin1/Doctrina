@@ -5,11 +5,11 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, lineCount, read, relPath, write } from "../lib/fs-ops.js";
 import { readTemplate, locateTemplatesDir, substitute } from "../lib/templates.js";
 import { specHeader, deriveIndex } from "../lib/scan.js";
-import { setHeader, bumpVersion, setCriterionMark, citeCriterion } from "../lib/spec-ops.js";
+import { setHeader, bumpVersion, setCriterionMark, citeCriterion, applyOps, parseOp } from "../lib/spec-ops.js";
 import { parseAcceptanceCriteria } from "../lib/criteria.js";
 import * as idx from "../lib/index-json.js";
 import { today } from "../lib/dates.js";
-import { flagBool, flagString } from "../lib/args.js";
+import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
@@ -21,7 +21,7 @@ const SUBCOMMANDS = ["new", "list", "set"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes"] };
+export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -58,7 +58,33 @@ export async function run(positional, flags) {
   const tplName = bug ? "spec-bug.md.template" : "spec.md.template";
   const tpl = readTemplate(projectRoot, tplName);
   const date = today();
-  const body = substitute(tpl.body, { CAPABILITY: capability, DATE: date });
+  let body = substitute(tpl.body, { CAPABILITY: capability, DATE: date });
+  // Content by flag (change 0332): two dogfood runs filled the scaffold by
+  // rewriting it with a script. The same ops a delta uses write it here, in
+  // memory, before the file exists — all of them or none.
+  const purpose = flagString(flags, "purpose");
+  const requirements = flagAll(flags, "requirement");
+  const criteria = flagAll(flags, "criterion");
+  const realizes = flagString(flags, "realizes");
+  const filled = [];
+  if (purpose) filled.push(`replace-section Purpose: ${purpose}`);
+  for (const r of requirements) filled.push(`append-requirement ${r}`);
+  criteria.forEach((cr, i) => filled.push(i === 0 ? `replace-criterion 1: ${cr}` : `append-criterion ${cr}`));
+  if (realizes) filled.push(`set-header Realizes: ${realizes}`);
+  if (filled.length > 0) {
+    if (bug) {
+      console.error(c.red("error:") + " --purpose, --requirement, --criterion and --realizes fill the capability template, not the bug shape — nothing written");
+      return EXIT.USAGE;
+    }
+    const result = applyOps(body, filled.map(parseOp));
+    if (result.errors.length > 0) {
+      console.error(c.red("error:") + ` ${result.errors.length} of the content flags cannot be written — nothing written:`);
+      for (const e of result.errors) console.error(`  - ${e}`);
+      console.error(c.gray("hint: ") + "a requirement is \"<section>: <text>\", the section one of ubiquitous, event, state, unwanted, optional");
+      return EXIT.USAGE;
+    }
+    body = result.text;
+  }
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}${bug ? " (bug-spec shape)" : ""}` +
     (tpl.source === "project" ? c.gray(" (project template)") : ""));
@@ -81,6 +107,7 @@ export async function run(positional, flags) {
   idx.touch(index, date);
   idx.save(projectRoot, index);
   console.log(c.green("indexed") + ` spec "${capability}"`);
+  if (filled.length > 0) console.log(c.gray(`filled  ${[purpose && "Purpose", requirements.length && `${requirements.length} requirement${requirements.length === 1 ? "" : "s"}`, criteria.length && `${criteria.length} criteri${criteria.length === 1 ? "on" : "a"}`, realizes && "Realizes"].filter(Boolean).join(", ")}`));
   return 0;
 }
 
@@ -270,7 +297,9 @@ Usage: doctrina spec <subcommand>
 Subcommands:
   new <capability> [--bug] [--force]   Create a capability spec under
                                        .doctrina/specs/<capability>/spec.md
-                                       and index it.
+                                       and index it; --purpose,
+                                       --requirement, --criterion and
+                                       --realizes write its content.
   list                                 One line per spec: id, version,
                                        status, line count, last updated.
                                        Read-only.
@@ -282,9 +311,17 @@ Options:
   --bug                  Scaffold the bug-shape template (current / expected /
                          unchanged behaviour) instead of the EARS capability spec.
   --force                Overwrite an existing spec (with \`new\`).
+  --purpose "<text>"     With \`new\`: write the Purpose paragraph.
+  --requirement "<section>: <text>"
+                         With \`new\` (repeatable): add an EARS requirement;
+                         section is ubiquitous, event, state, unwanted or
+                         optional.
+  --criterion "<text>"   With \`new\` (repeatable): add an acceptance criterion
+                         ("[unverified] <signal>" until a test proves it).
+                         With \`set\` it is "<n>:<mark>[:<path>]" instead.
   --implementation "..." With \`set\`: set the Implementation header.
   --status "..."         With \`set\`: set the Status header.
-  --realizes "..."       With \`set\`: set the Realizes header — the product.md
+  --realizes "..."       With \`new\` or \`set\`: set the Realizes header — the product.md
                          anchors it delivers ("SC1, SC2"), or "n/a — <why>".
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
