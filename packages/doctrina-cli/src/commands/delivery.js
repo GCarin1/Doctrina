@@ -350,8 +350,13 @@ function deliveryClose(wsDir, ws, id, flags) {
     const project = ws.projects.find((p) => p.name === name);
     if (!project) continue;
     const st = git(project.path, ["status", "--porcelain"]);
-    const dirty = st.state === GIT_STATE.OK ? st.lines.filter(Boolean).length : 0;
-    if (dirty > 0) console.log(c.yellow("note:") + ` ${name} has ${dirty} uncommitted path${dirty === 1 ? "" : "s"} at ${project.path} — commit the code there; the workspace keeps only the context`);
+    // The paths, not a count (change 0330): "2 uncommitted paths" sent the
+    // planner to run `git status` in each repository to learn which.
+    const paths = st.state === GIT_STATE.OK ? st.lines.filter(Boolean).map((l) => l.slice(3).trim()) : [];
+    if (paths.length > 0) {
+      const shown = paths.slice(0, 10).join(", ") + (paths.length > 10 ? `, +${paths.length - 10} more` : "");
+      console.log(c.yellow("note:") + ` ${name} has ${paths.length} uncommitted path${paths.length === 1 ? "" : "s"} at ${project.path}: ${shown} — commit the code there (${cdThen(project.path, "git status")}); the workspace keeps only the context`);
+    }
   }
   return EXIT.OK;
 }

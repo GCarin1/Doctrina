@@ -3327,7 +3327,9 @@ sai `1` enquanto um projeto roteado não tem change para ela ou tem uma
 ainda aberta, e enquanto falta o registro da própria entrega — um
 `## Story` vazio, uma caixa de `## Release` desmarcada, ou um
 `## Observability` que não registra nada observado depois da subida; o
-`close` roda o check e então grava `Status: closed` e a data `Closed`. O
+`close` roda o check e então grava `Status: closed` e a data `Closed`, e
+nomeia os caminhos não commitados de cada repositório — o workspace
+versiona o contexto, nunca o código. O
 `list` mostra a idade de cada entrega — o lead time depois de fechada — e
 a mediana das fechadas. O `<id>` é o nome da pasta ou o número dela.
 

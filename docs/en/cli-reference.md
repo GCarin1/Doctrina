@@ -3241,7 +3241,8 @@ routed project has no change for it or one still open, and while the
 delivery's own record is missing — an empty `## Story`, an unticked
 `## Release` box, or an `## Observability` that records nothing watched
 after the release; `close` runs the check, then writes `Status: closed`
-and the `Closed` date. `list` shows each delivery's age — lead time once
+and the `Closed` date, and names each repository's uncommitted paths —
+the workspace versions the context, never the code. `list` shows each delivery's age — lead time once
 closed — and the median over the closed ones. `<id>` is the folder name
 or its number.
 

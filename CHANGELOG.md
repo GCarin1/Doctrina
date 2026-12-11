@@ -25,6 +25,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - `doctrina work --delivery` prints the short playbook — the steps one line each and `work --resume <id>` for the whole — since the delivery playbook already gave the orchestration.
+- `doctrina delivery close` names each repository's uncommitted paths (up to ten, then a count) instead of counting them.
 
 ## [0.25.0] — 2026-12-10
 
