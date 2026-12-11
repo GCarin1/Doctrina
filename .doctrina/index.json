@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.25.0",
-  "last_updated": "2026-12-10",
+  "last_updated": "2026-12-11",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -263,7 +263,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.13.0",
+        "version": "0.14.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -763,18 +763,21 @@
         "status": "accepted",
         "date": "2026-12-10",
         "summary": "A verify check may declare `\"capabilities\"`: the capabilities whose"
-      }
-    ],
-    "changes": [
+      },
       {
-        "id": "0276-workspace-evolution",
-        "title": "Workspace evolution for the orchestrator (parked, next minor)",
-        "path": ".doctrina/changes/0276-workspace-evolution",
-        "status": "proposed",
-        "opened": "2026-12-01",
-        "lane": "product (uncertain)"
+        "id": "0041",
+        "path": ".doctrina/decisions/0041-the-orchestrator-reads-every-repository-s-next-card-and-documents-from-the-workspace-root.md",
+        "title": "The orchestrator reads every repository's next card and documents from the workspace root",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "scope": [
+          "workspace",
+          "delivery"
+        ],
+        "summary": "The root reads into the repositories; it never copies from them."
       }
     ],
+    "changes": [],
     "changes_archive": [
       {
         "id": "0001-review-followups",
@@ -5610,6 +5613,24 @@
         "applied": "2026-12-10",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0276-workspace-evolution",
+        "title": "The orchestrator reads every repository from the workspace root",
+        "path": ".doctrina/changes/archive/2026-12-11-0276-workspace-evolution",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
       }
     ],
     "skills": [

@@ -10,7 +10,8 @@ import { today } from "../lib/dates.js";
 import { EXIT, PreconditionError } from "../lib/exit-codes.js";
 import { readTemplate, substitute } from "../lib/templates.js";
 import { renderPlaybook } from "../lib/playbook.js";
-import { absorbCommand, findWorkspace, readWorkspace } from "../lib/workspace.js";
+import { absorbCommand, artifactRootOf, findWorkspace, readWorkspace } from "../lib/workspace.js";
+import { cardLines, taskCard } from "../lib/task-card.js";
 import {
   deliveryBlockers, deliveryChanges, deliveryPath, dependencyOrder, listDeliveries, nextDeliveryId,
   rankProjects, readDelivery, resolveDeliveryId, setDeliveryHeader, daysBetween, recordBlockers,
@@ -23,7 +24,7 @@ import { cdThen, qarg } from "../lib/shell.js";
 
 const SUBCOMMANDS = ["new", "route", "list", "status", "tick", "check", "close"];
 
-export const flags = { boolean: ["json", "all", "force"], string: ["ref", "projects", "date", "na"] };
+export const flags = { boolean: ["json", "all", "force", "cards"], string: ["ref", "projects", "date", "na"] };
 // `delivery status` builds its own payload (change 0234); the rest answer in the envelope.
 export const jsonNative = (/** @type {string[]} */ args) => args[0] === "status";
 
@@ -51,7 +52,7 @@ export async function run(positional, flags) {
   }
   if (sub === "route") return deliveryRoute(wsDir, ws, id, positional[2] ?? flagString(flags, "projects"), flags);
   if (sub === "tick") return deliveryTick(wsDir, id, positional.slice(2), flags);
-  if (sub === "status") return deliveryStatus(wsDir, ws, id, flagBool(flags, "json", false));
+  if (sub === "status") return deliveryStatus(wsDir, ws, id, flagBool(flags, "json", false), flagBool(flags, "cards", false));
   if (sub === "check") return deliveryCheck(wsDir, ws, id);
   return deliveryClose(wsDir, ws, id, flags);
 }
@@ -194,7 +195,7 @@ function deliveryList(wsDir, ws) {
   return EXIT.OK;
 }
 
-function deliveryStatus(wsDir, ws, id, json = false) {
+function deliveryStatus(wsDir, ws, id, json = false, cards = false) {
   const d = readDelivery(wsDir, id);
   // A structured payload for the planner's loop (third audit, change 0234):
   // the envelope's text lines were all an agent got to branch on.
@@ -239,6 +240,25 @@ function deliveryStatus(wsDir, ws, id, json = false) {
   if (record.length > 0) {
     console.log(`  ${c.cyan("record")}`);
     for (const r of record) console.log(c.yellow("    ") + r);
+  }
+  // --cards (change 0276, ADR 0041): the next task card of every open
+  // change, read from its repository and printed here. The orchestrator
+  // saw each repository's state and a command to read its card — and, in
+  // two dogfood rounds, never the card itself.
+  if (cards) {
+    for (const row of deliveryChanges(wsDir, ws, d)) {
+      const project = ws.projects.find((x) => x.name === row.project);
+      if (!project || row.missing || row.absent) continue;
+      for (const ch of row.changes) {
+        if (ch.archived || ch.placeholders > 0 || ch.tasksDone >= ch.tasksTotal) continue;
+        const root = artifactRootOf(wsDir, project);
+        const { card, reason } = taskCard(root, ch.id);
+        console.log("");
+        console.log(c.gray(`──── ${row.project} · ${ch.id} — the executor's next card (run it from ${row.path})`));
+        if (!card) { console.log(c.gray(reason ?? "no card")); continue; }
+        for (const line of cardLines(card, row.path ?? root)) console.log(line);
+      }
+    }
   }
   const blockers = deliveryBlockers(wsDir, ws, d);
   console.log("");
@@ -359,10 +379,12 @@ from those changes, never copied into it.
   list
       Every delivery with its status, ref, closed/total changes and age —
       lead time once closed, with the median over the closed ones.
-  status <id>
+  status <id> [--cards]
       Per project: the changes carrying this delivery, their state and tasks,
       the command that reads the next task card, and any other open change
       in the same repository — one writer per repository at a time.
+      --cards: also print each open change's next task card, read from its
+      repository — what every executor does next, from the workspace root.
       --json: the same as a payload (rows, release boxes, blockers).
   tick <id> [<n>... | --all] [--na "<reason>"]
       List the ## Release boxes, or tick them: they are claims the check

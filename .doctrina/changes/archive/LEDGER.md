@@ -338,3 +338,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-10 — 0327-the-pack-cuts-an-added-delta-to-the-task — The pack cuts an ADDED delta to the task (specs: insight MODIFIED)
 - 2026-12-10 — 0326-split-runtime-surface-out-of-gates — Split runtime-surface out of gates (specs: gates MODIFIED, runtime-surface ADDED)
 - 2026-12-10 — 0328-release-0-25-0 — release 0.25.0
+- 2026-12-11 — 0276-workspace-evolution — The orchestrator reads every repository from the workspace root (specs: delivery MODIFIED, workspace MODIFIED)

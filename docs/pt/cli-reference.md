@@ -3175,6 +3175,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "API REST"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
+doctrina workspace list --docs     # specs, changes abertas e decisões de cada projeto
 doctrina workspace attach front-core --path ~/src/front-core   # depois de um clone novo
 doctrina workspace detach front-core
 ```
@@ -3305,6 +3306,7 @@ doctrina delivery route 1 front-core,back-end      # dependências primeiro: bac
 cd ../back-end && doctrina work "Tela de login com bloqueio" --delivery 0001-tela-de-login-com-bloqueio
 doctrina change card <change-id>                   # entrega a próxima tarefa a um executor
 doctrina delivery status 1
+doctrina delivery status 1 --cards                 # e o próximo cartão de cada repositório
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3317,7 +3319,10 @@ vez —, revisar e fechar cada change você mesmo, subir e observar, e então
 fechar a entrega. Sem `--projects` ele ranqueia os projetos do workspace
 contra o título (uma sugestão, nunca uma decisão). O `route` grava os
 projetos em ordem de dependência e imprime a linha de `work` de cada um. O
-`status` lista, por projeto, as changes que carregam a entrega; o `check`
+`status` lista, por projeto, as changes que carregam a entrega, e com
+`--cards` imprime o próximo cartão de tarefa de cada change aberta, lido do
+repositório dela — o que cada executor faz em seguida, da raiz do workspace
+(ADR 0041); o `check`
 sai `1` enquanto um projeto roteado não tem change para ela ou tem uma
 ainda aberta, e enquanto falta o registro da própria entrega — um
 `## Story` vazio, uma caixa de `## Release` desmarcada, ou um

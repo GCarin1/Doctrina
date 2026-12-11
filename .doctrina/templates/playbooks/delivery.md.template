@@ -27,7 +27,7 @@ File: {{DELIVERY_FILE}}
 
 4. [[b]]Delegate, one writer per repository.[[/b]] For each card, from inside the repository:
        [[c]]cd <path> && doctrina change card <change-id>[[/c]]   (the next open card, with its spec slice)
-   [[c]]doctrina delivery status {{DELIVERY_ID}}[[/c]] prints that line for every open change.
+   [[c]]doctrina delivery status {{DELIVERY_ID}} --cards[[/c]] prints every open change's next card.
    Hand the card to the executor; it edits, runs the card's Verify line,
    ticks the box and reports back. Two agents never write in the same
    repository at the same time; different repositories may run in parallel.

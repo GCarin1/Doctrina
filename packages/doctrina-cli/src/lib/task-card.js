@@ -193,3 +193,56 @@ function bindingDecisions(projectRoot, capabilities) {
 const DECISIONS_ON_CARD = 8;
 const DECISION_EXCERPT = 240;
 
+/**
+ * The card as the lines an executor reads (change 0276): `change card`
+ * prints them from inside the repository, and `delivery status --cards`
+ * prints every repository's from the workspace root, so the orchestrator
+ * sees what each executor does next without a `cd` per repository.
+ * @param {any} card the card `taskCard` returns
+ * @param {string} projectRoot the repository the card is read from
+ * @returns {string[]}
+ */
+export function cardLines(card, projectRoot) {
+  const L = [];
+  L.push(`# Task card — ${card.change}, task ${card.ordinal} of ${card.total}` + (card.checked ? " (already ticked)" : ""));
+  L.push("");
+  L.push(`Change: ${card.title}` + (card.delivery ? ` · delivery ${card.delivery}` : ""));
+  L.push(`Repository: ${projectRoot}`);
+  L.push("");
+  L.push("## Task");
+  L.push("");
+  L.push(card.text);
+  for (const d of card.details) L.push(`- ${d}`);
+  if (card.why) {
+    L.push("", "## Why the change exists", "", card.why);
+  }
+  if (card.story) {
+    L.push("", `## The story (delivery ${card.delivery})`, "", card.story);
+  }
+  // What the change does to the spec — the requirement the card implements
+  // is here, not in the spec as it stands (change 0231).
+  if (card.changes.length > 0) {
+    L.push("", "## What this change does to the spec", "");
+    for (const ch of card.changes) L.push(`- ${ch.capability} ${ch.line}`);
+  }
+  for (const s of card.slices) {
+    L.push("", `## Spec — ${s.capability} as it stands (${s.whole ? "whole: nothing in it matched the task" : "cut to this task"})`, "", s.text.trim());
+  }
+  if (card.decisions.list.length > 0) {
+    L.push("", "## Decisions that bind it", "");
+    for (const d of card.decisions.list) {
+      L.push(`- ADR ${d.id} — ${d.title} (\`doctrina show ${d.id}\`)`);
+      if (d.decision) L.push(`  ${d.decision}`);
+    }
+    if (card.decisions.more > 0) L.push(`- … and ${card.decisions.more} more accepted global decisions — \`doctrina prime --rules\``);
+    L.push("", "Where the story or the task contradicts one of these, stop and report it: the decision stands until the planner supersedes it.");
+  }
+  L.push("", "## When done", "");
+  L.push(card.fields.verify
+    ? `1. Run the card's check: \`${card.fields.verify}\` — it must pass.`
+    : "1. Run the project's check: `doctrina verify` — it must pass.");
+  L.push(`2. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\`.`);
+  L.push("3. Report back: the files you changed, the commands you ran and what they printed.");
+  L.push("Stay inside this card: do not open, close or archive a change, and do not edit `.doctrina/` — the planner does.");
+  return L;
+}

@@ -5,13 +5,13 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { exists, isDir, mkdirp, read, relPath, write } from "../lib/fs-ops.js";
-import { flagString, flagGivenWithoutValue } from "../lib/args.js";
+import { flagBool, flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { EXIT, PreconditionError } from "../lib/exit-codes.js";
 import {
   PROJECT_MODES, PROJECT_NAME, WORKSPACE_FILE, applyLinks, blankWorkspace, excludeEntries,
-  findWorkspace, isWorkspaceDir, linkPlan, projectAt, projectState, readWorkspace, removeLinks,
+  findWorkspace, isWorkspaceDir, linkPlan, projectAt, projectDocs, projectState, readWorkspace, removeLinks,
   shadowDirOf, writeExclude, writePointer, writeWorkspace, gitInit,
 } from "../lib/workspace.js";
 import { TOOL_PRESETS, toolEntry } from "../lib/workspace-tools.js";
@@ -28,7 +28,7 @@ const SUBCOMMANDS = ["init", "add", "attach", "detach", "list", "tool", "guard"]
 const CLI_ENTRY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "index.js");
 
 export const flags = {
-  boolean: ["json", "no-git", "remove"],
+  boolean: ["json", "no-git", "remove", "docs"],
   string: ["name", "mode", "role", "about", "depends-on", "agent", "path", "server", "access", "for", "purpose", "only", "hook"],
 };
 
@@ -56,7 +56,7 @@ export async function run(positional, flags) {
   else if (sub === "attach") code = workspaceAttach(found.dir, positional[1], flags);
   else if (sub === "detach") code = workspaceDetach(found.dir, positional[1]);
   else if (sub === "tool") code = workspaceTool(found.dir, positional[1], flags);
-  else return workspaceList(found.dir);
+  else return workspaceList(found.dir, flagBool(flags, "docs", false));
   if (code === EXIT.OK) regenerate(found.dir);
   return code;
 }
@@ -337,7 +337,7 @@ function workspaceTool(wsDir, name, flags) {
 // own format. Never exits non-zero and never blocks on bad input: a broken
 // guard must not take the agent's tools away.
 
-function workspaceList(wsDir) {
+function workspaceList(wsDir, docs = false) {
   const ws = readWorkspace(wsDir);
   console.log(c.bold(`Workspace "${ws.name}"`) + c.gray(` — ${wsDir}`));
   if (ws.projects.length === 0) {
@@ -354,6 +354,18 @@ function workspaceList(wsDir) {
     const meta = [p.role && `role ${p.role}`, p.dependsOn?.length && `depends on ${p.dependsOn.join(", ")}`].filter(Boolean).join(" · ");
     console.log(c.gray(`  ${"".padEnd(16)} ${p.path}${meta ? " · " + meta : ""}`));
     if (p.about) console.log(c.gray(`  ${"".padEnd(16)} ${p.about}`));
+    // --docs (change 0276, ADR 0041): what each project's .doctrina/ holds,
+    // by name — the specs, the open changes, the decisions.
+    const held = docs ? projectDocs(wsDir, p) : null;
+    if (held) {
+      const pad = `  ${"".padEnd(16)} `;
+      console.log(pad + c.bold("specs") + (held.specs.length ? "" : c.gray(" none")));
+      for (const sp of held.specs) console.log(pad + `  ${sp.name.padEnd(22)} ${sp.version.padEnd(8)} ${c.gray(sp.implementation)}`);
+      console.log(pad + c.bold("open changes") + (held.changes.length ? "" : c.gray(" none")));
+      for (const ch of held.changes) console.log(pad + `  ${ch.id}` + (ch.title ? c.gray(` — ${ch.title}`) : ""));
+      console.log(pad + c.bold("decisions") + (held.decisions.length ? "" : c.gray(" none")));
+      for (const dec of held.decisions) console.log(pad + `  ${dec.id} ${c.gray(dec.status.padEnd(10))} ${dec.title}`);
+    }
   }
   const pending = ws.projects.filter((p) => projectState(wsDir, p).state === "pending");
   if (pending.length > 0) {
@@ -408,10 +420,12 @@ artifacts of repositories that cannot carry .doctrina/ themselves.
   detach <name>
       Remove a shadow's links and its exclude block; the shadow stays.
 
-  list
+  list [--docs]
       Every project with its mode, state (ready / pending / missing) and
       open changes, then the declared tools; refreshes the orchestrator
       files when a project's state or workspace.json changed since.
+      --docs: under each project, its specs (version, implementation), its
+      open changes and its decisions (status), by name.
 
   tool <name> [--server <mcp-name>] [--access read|write] [--for <roles>]
               [--purpose "<what for>"] [--only "<calls>"] [--remove]

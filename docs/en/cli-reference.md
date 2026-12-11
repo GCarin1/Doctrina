@@ -3097,6 +3097,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "REST API"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
+doctrina workspace list --docs     # each project's specs, open changes and decisions
 doctrina workspace attach front-core --path ~/src/front-core   # after a fresh clone
 doctrina workspace detach front-core
 ```
@@ -3220,6 +3221,7 @@ doctrina delivery route 1 front-core,back-end      # dependencies first: back-en
 cd ../back-end && doctrina work "Login screen with lockout" --delivery 0001-login-screen-with-lockout
 doctrina change card <change-id>                   # hand the next task to an executor
 doctrina delivery status 1
+doctrina delivery status 1 --cards                 # and each repository's next task card
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3232,7 +3234,9 @@ and close each change yourself, release and watch, then close the
 delivery. Without `--projects` it ranks the workspace's projects against
 the title (a hint, never a decision). `route` writes the projects in
 dependency order and prints the `work` line for each. `status` lists, per
-project, the changes carrying the delivery; `check` exits `1` while a
+project, the changes carrying the delivery, and with `--cards` prints each
+open change's next task card, read from its repository — what every
+executor does next, from the workspace root (ADR 0041); `check` exits `1` while a
 routed project has no change for it or one still open, and while the
 delivery's own record is missing — an empty `## Story`, an unticked
 `## Release` box, or an `## Observability` that records nothing watched

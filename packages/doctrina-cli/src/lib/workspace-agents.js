@@ -201,7 +201,7 @@ export function workspacePrimer(ws, wsDir, open) {
   L.push("", "Next");
   const pending = ws.projects.map((p) => ({ p, s: projectState(wsDir, p) })).filter((x) => x.s.state === "pending");
   if (pending.length) L.push(`  absorb ${pending[0].p.name} before routing work to it: ${absorbCommand({ path: toPosix(pending[0].p.path), name: pending[0].p.name }, pending[0].s.reason)}`);
-  if (open.length) L.push(`  continue ${open[0].id}: doctrina delivery status ${open[0].id}`);
+  if (open.length) L.push(`  continue ${open[0].id}: doctrina delivery status ${open[0].id} --cards (each repository's next task card)`);
   L.push("  new work across repositories: doctrina delivery new \"<title>\" --ref <tracker-id>");
   return L;
 }

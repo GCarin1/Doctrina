@@ -7,7 +7,7 @@
 **Source:** `packages/doctrina-cli/src/lib/delivery.js`, `packages/doctrina-cli/src/commands/delivery.js`, `packages/doctrina-cli/src/lib/task-card.js`
 **Depends on:** workspace
 **Last updated:** 2026-11-03
-**Version:** 0.9.0
+**Version:** 0.10.0
 
 ## Purpose
 
@@ -47,6 +47,7 @@ those changes can be handed to an executor as a self-contained card.
 - When a routed project's repository is not at its registered path, the system shall report it as moved with `doctrina workspace attach <name> --path <dir>`, and print no command that changes into the missing path.
 - When `delivery status --json` runs, the system shall emit a payload with the delivery's rows, release boxes, other writers and blockers.
 - When delivery tick runs with --na and a reason, the system shall tick the named Release boxes as not applicable and write the reason on each, and shall refuse an empty reason.
+- When `doctrina delivery status <id> --cards` runs, the system shall print, after the table, each open change's next task card, read from its repository and rendered as `change card` renders it, and shall print no card for a repository with no open change (ADR 0041).
 
 ### Unwanted behavior
 
@@ -74,6 +75,7 @@ A delivery is spec-compliant when:
 13. [verified] a moved repository is reported as moved — verified by `packages/doctrina-cli/test/a-terceira-auditoria-fecha-os-caminhos-de-falha.test.js`.
 14. [verified] a global ADR binds the card with what it decides — verified by `packages/doctrina-cli/test/a-sexta-auditoria-confere-o-cursor.test.js`.
 15. [verified] A Release box ticked with --na carries 'n/a: <reason>', is written once, and no longer blocks the check; an empty reason exits 2; the blocker names the --na form; a delivery with no --ref takes the human's request as the story — verified by `packages/doctrina-cli/test/entrega-local-registra-o-nao-aplicavel.test.js`.
+16. [verified] From the workspace root, `delivery status --cards` prints the next card of the open change in one repository — its task and its tick command — and none for a repository with no change, while plain `delivery status` prints no card — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 
 ## Out of scope for this spec
 
