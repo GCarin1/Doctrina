@@ -4,6 +4,7 @@ import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
 import { readdirSync } from "node:fs";
 import { flagString, flagBool } from "../lib/args.js";
+import { qarg } from "../lib/shell.js";
 import * as idx from "../lib/index-json.js";
 import { c } from "../lib/colors.js";
 import { assessBrief } from "../lib/clarity.js";
@@ -336,7 +337,20 @@ export async function run(positional, flags) {
   }
 
   console.log("");
-  if (consolidate) {
+  // Opened for a delivery (change 0329): the delivery playbook has already
+  // given the orchestration, and the ~70-line change playbook printed again
+  // after it was read as noise in the workspace rounds. The steps in short,
+  // the delta written for it, and where the full playbook is.
+  const forDelivery = flagString(flags, "delivery");
+  if (forDelivery && !consolidate && !chore) {
+    console.log(c.bold(`${title} — change ${id}`) + c.gray(` · delivery ${forDelivery}`));
+    if (scaffolded) console.log(c.gray(`delta: .doctrina/changes/${id}/specs/${scaffolded.capability}/delta.md (${scaffolded.op})`));
+    console.log("");
+    console.log(c.bold("In short:") + ` read the context (${c.cyan(`doctrina context --for ${qarg(effPrompt)} --concat`)}) · write the delta with ${c.cyan(`doctrina change delta ${id} ${scaffolded?.capability ?? "<capability>"} …`)} ·`);
+    console.log(`write the tasks as cards (${c.cyan(`doctrina change fill ${id} --what "…" --task "…"`)}) · hand each to an executor (${c.cyan(`doctrina change card ${id}`)}) ·`);
+    console.log(`${c.cyan(`doctrina close ${id}`)} once every task is ticked.`);
+    console.log(c.gray(`The full playbook: doctrina work --resume ${id}`));
+  } else if (consolidate) {
     printConsolidatePlaybook(projectRoot, { id, capability: consolidate });
   } else if (chore) {
     printChorePlaybook(projectRoot, { id, prompt: effPrompt });
@@ -719,7 +733,9 @@ Options:
   --id <id>            Override the derived change id
   --resume <id>        Reprint the playbook for an open change; create nothing
   --delivery <id>      Stamp the change with the workspace delivery it is part
-                       of (ADR 0030); with --resume, join an open change to it
+                       of (ADR 0030) and print the short playbook (the
+                       delivery's gave the orchestration; --resume prints
+                       the whole); with --resume, join an open change to it
   --from-diff          Backfill: scaffold from the working-tree changes (no
                        prompt needed) and print a code-first playbook (F8)
   --consolidate <cap>  Open a change that consolidates <cap>'s spec — merge

@@ -576,7 +576,7 @@ arquivo nenhum. O ranking do prompt esqueletiza; `--from-diff` e
 | `--id <id>` | Sobrescreve o id de change derivado. |
 | `--chore`, `--no-spec` | Abre um change de chore sem spec (infra/docs/build), com playbook que pula as etapas de delta. |
 | `--consolidate <cap>` | Abre uma change que consolida a spec de `<cap>`, com playbook próprio (abaixo). Não precisa de prompt. |
-| `--delivery <id>` | Esta change é a parte do repositório numa entrega do workspace (`doctrina delivery`): a proposal ganha `- **Delivery:** <id>`. Recusado antes de criar qualquer coisa quando a entrega não existe (saída `2`) ou não foi roteada para este repositório (saída `3`, citando `delivery route`). |
+| `--delivery <id>` | Esta change é a parte do repositório numa entrega do workspace (`doctrina delivery`): a proposal ganha `- **Delivery:** <id>`. Recusado antes de criar qualquer coisa quando a entrega não existe (saída `2`) ou não foi roteada para este repositório (saída `3`, citando `delivery route`). O playbook que imprime é o curto — os passos numa linha cada e `work --resume <id>` para o inteiro — já que o playbook da entrega deu a orquestração. |
 | `--design` | Também esboça o `design.md`, para um change com escolhas não triviais (opt-in, como em `change new --design`). |
 | `--force` | Sobrescreve uma pasta de change existente, e passa pela retenção de raia descrita abaixo. |
 

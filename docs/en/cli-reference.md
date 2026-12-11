@@ -562,7 +562,7 @@ prompt ranking scaffolds; `--from-diff` and `--chore` do not.
 | `--id <id>` | Override the derived change id. |
 | `--chore`, `--no-spec` | Open a spec-less chore change (infra/docs/build) whose playbook skips the spec-delta steps. |
 | `--consolidate <cap>` | Open a change that consolidates `<cap>`'s spec, with its own playbook (below). No prompt needed. |
-| `--delivery <id>` | This change is the repository's part of a workspace delivery (`doctrina delivery`): the proposal gets `- **Delivery:** <id>`. Refused before anything is scaffolded when the delivery does not exist (exit `2`) or was not routed to this repository (exit `3`, naming `delivery route`). |
+| `--delivery <id>` | This change is the repository's part of a workspace delivery (`doctrina delivery`): the proposal gets `- **Delivery:** <id>`. Refused before anything is scaffolded when the delivery does not exist (exit `2`) or was not routed to this repository (exit `3`, naming `delivery route`). The playbook it prints is the short one — the steps in one line each and `work --resume <id>` for the whole — since the delivery playbook already gave the orchestration. |
 | `--design` | Also scaffold `design.md`, for a change with non-trivial choices (opt-in, as with `change new --design`). |
 | `--force` | Overwrite an existing change folder, and proceed past the lane hold below. |
 

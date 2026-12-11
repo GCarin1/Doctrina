@@ -2,7 +2,8 @@
 // Change 0276 (ADR 0041): from the workspace root the orchestrator saw each
 // repository's state and a command to read its next card — never the card
 // (dogfood rounds 2–4, both models) — and counts of each project's
-// documents, never their names.
+// documents, never their names. Change 0329: `work --delivery` prints its
+// steps in short.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -53,6 +54,18 @@ test("delivery status --cards prints each open change's next card from the works
     assert.match(docs.stdout, /web[\s\S]*open changes none/);
     assert.doesNotMatch(run(ws, ["workspace", "list"]).stdout, /open changes/, "without --docs the list keeps its counts");
     assert.match(readdirSync(ws).join(","), /AGENTS\.md/);
+
+    // Change 0329: opened for a delivery, the change prints its steps in
+    // short — the delivery playbook already gave the orchestration.
+    const web = path.join(base, "web");
+    const opened = run(web, ["work", "export invoices", "--delivery", "0001-export-invoices", "--id", "0001-web"]);
+    assert.equal(opened.status, 0, opened.stdout + opened.stderr);
+    assert.ok(opened.stdout.split("\n").length < 20, `short: ${opened.stdout.split("\n").length} lines`);
+    assert.match(opened.stdout, /In short: .*doctrina change delta 0001-web web/);
+    assert.match(opened.stdout, /The full playbook: doctrina work --resume 0001-web/);
+    assert.match(opened.stdout, /Tell the human: opened change 0001-web/);
+    assert.doesNotMatch(opened.stdout, /Execute in order/);
+    assert.match(run(web, ["work", "--resume", "0001-web"]).stdout, /Execute in order/, "--resume still prints the whole playbook");
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

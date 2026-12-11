@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.56.0
+**Version:** 0.57.0
 
 ## Purpose
 
@@ -261,6 +261,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `doctrina work` prints its playbook, the system shall open it with a short summary of the steps — read the context, write the delta with `change delta`, replace the placeholder tasks and the What, implement, close — say that the close applies the delta, and offer `change delta` before the hand-written delta format.
 - When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick.
 - When `doctrina change fill <id>` runs with --what, --scope or --task, the system shall write them into the proposal's What and Scope boundaries and the tasks list, replacing an unwritten placeholder or empty box first.
+- When `doctrina work` opens a change with `--delivery`, the system shall print the short playbook — the change, its delta, the steps one line each naming `change delta`, `change fill`, `change card` and `close`, and `work --resume <id>` for the whole playbook — since the delivery playbook already gave the orchestration.
 
 ### Unwanted-behavior (must-not)
 
@@ -358,6 +359,7 @@ The authoring commands are v0 spec-compliant when:
 58. [verified] change fill writes What, Scope and four tasks, and with fewer tasks than the scaffold's boxes leaves no empty box; an unsure lane records only its signals, and a skill scaffold links no missing page — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 59. [verified] One ADR supersedes two given as `0001,0002`, carrying `Supersedes: 0001, 0002` with each target superseded by it; a target still proposed refuses the whole supersede with nothing written; a second number that is no ADR is refused naming the grammar — verified by `packages/doctrina-cli/test/only-an-accepted-adr-is-superseded.test.js`
 60. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
+61. [verified] `work --delivery` prints fewer than twenty lines naming change delta for the scaffolded capability, the full playbook's resume command and the sentence for the human, and `work --resume` still prints the whole playbook — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 
 ## Out of scope for this spec
 
