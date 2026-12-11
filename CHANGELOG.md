@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-11
+
 ### Added
 
 - `doctrina spec new` also takes `--source`, `--status` and `--implementation`, warns as it writes about a requirement the EARS check flags (in the spec's language), and leaves no empty bullet in a requirement section; `doctrina spec set --source` writes the Source header. The bootstrap and absorb playbooks name the flags.
