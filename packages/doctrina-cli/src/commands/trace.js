@@ -143,6 +143,12 @@ export async function run(_positional, flags) {
   if (untraceable.length > 0) {
     console.log(`  ${c.yellow("!")} untraceable specs (no Realizes:): ${untraceable.sort().join(", ")}`);
   }
+  // The fix for a dropped anchor, named (change 0339, round 6): the close
+  // printed "dropped" and a run found the command by trial.
+  const droppedIds = anchors.filter((a) => !(realizedBy.get(a.id)?.length)).map((a) => a.id);
+  if (droppedIds.length > 0) {
+    console.log(c.gray("  hint: ") + `name the spec that delivers each dropped anchor — \`doctrina spec set <capability> --realizes "${droppedIds.join(", ")}"\` (a spec that delivers none says "n/a — <why>")`);
+  }
 
   const dropped = anchors.length - realized;
   console.log("");

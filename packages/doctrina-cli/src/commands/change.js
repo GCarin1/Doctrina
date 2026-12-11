@@ -659,6 +659,12 @@ function changeDelta(args, flags) {
   console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
     c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
   for (const w of r.replaced ?? []) console.log(c.gray(`    ${w.verb} ${w.label} replaces: "${w.old.length > 90 ? w.old.slice(0, 87) + "…" : w.old}"`));
+  // A delta that rewrites the contract and leaves the version (change 0339,
+  // round 6): two changes added requirements and the spec stayed 0.1.0.
+  const block = r.block ?? [];
+  if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
+    console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
+  }
   for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
   // The moment the requirement is written is the moment its proof is
   // chosen (change 0254): one that claims something of every input is told
@@ -672,7 +678,7 @@ function changeDelta(args, flags) {
       console.log(c.yellow("note: ") + `"${req.length > 70 ? req.slice(0, 69) + "…" : req}" reads as ${shape.id === "invariant" ? "an invariant" : shape.id} — ${shape.property}.`);
     }
     if (noted > 0) {
-      console.log(c.gray("  An example test proves the cases somebody thought of. If a failure here would be a bug, write a property test and claim it: ") +
+      console.log(c.gray("  Advice only — the close does not ask for it. An example test proves the cases somebody thought of. If a failure here would be a bug, write a property test and claim it: ") +
         c.cyan(`doctrina change delta ${id} ${capability} --property "<what holds for every input> — verified by \`<the property test>\`"`));
     }
   }

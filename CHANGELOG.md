@@ -23,6 +23,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `doctrina change fill --task "<task> | Files: … | Verify: …"` writes the task card's lines indented under the box.
 - `doctrina delivery new --story "<text>"` writes the story under `## Story` — the human's request when there is no tracker item; the delivery playbook says so, and the workspace AGENTS.md cycle names `delivery status <id> --cards`.
 
+### Changed
+
+- `doctrina coverage` opens its summary with `deferred`, not `ok`, when no criterion is proven and every one is deferred; `doctrina trace` names `spec set <cap> --realizes "<id>"` for a dropped anchor; `change delta` notes a delta that changes requirements without a version bump, and calls its property note advice.
+
 ### Fixed
 
 - The EARS warnings read a spec's language from its requirements alone: the template's English comment and headings made Portuguese warnings come out in English.

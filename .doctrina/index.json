@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.75.1",
+        "version": "1.76.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -191,7 +191,7 @@
         "id": "spec-deltas",
         "path": ".doctrina/specs/spec-deltas/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -5770,6 +5770,24 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0339-round-6-messages-name-their-result-and-fix",
+        "title": "Round 6 messages name their result and fix",
+        "path": ".doctrina/changes/archive/2026-12-11-0339-round-6-messages-name-their-result-and-fix",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: bump)"
       }
     ],
     "skills": [

@@ -1935,8 +1935,9 @@ Um critério está **covered** quando ao menos um path citado resolve,
 é citado. Uma spec que declara adiamento deliberado — `Implementation:
 planned — <porquê>`, o mesmo escape que o `validate` respeita — tem seus
 critérios não-provados reportados como **deferred**: visíveis, nunca uma
-falha de `--strict` (dívida declarada não é dívida escondida). Read-only
-sem `--run`.
+falha de `--strict` (dívida declarada não é dívida escondida). Quando
+todo critério está adiado e nenhum provado, o resumo abre com `deferred`,
+não com `ok`. Read-only sem `--run`.
 
 Um projeto que não declara critério nenhum não tem razão a reportar, então
 o coverage diz isso — *no criteria declared*, `pct: null` no `--json` — em
@@ -2066,8 +2067,9 @@ Mapeia cada âncora para as specs cujo header `**Realizes:**` a
 nomeia, e relata as três quebras de proveniência: **dropped intent**
 (âncora que nenhuma spec realiza), **dangling realizes** (spec
 citando âncora que não existe) e specs ativas **untraceable** (sem
-header `Realizes:` — um `n/a — <porquê>` deliberado é aceito).
-Read-only.
+header `Realizes:` — um `n/a — <porquê>` deliberado é aceito). Uma
+âncora dropped vem com a correção: `doctrina spec set <capability>
+--realizes "<id>"`. Read-only.
 
 Uma capability conta como **participante** só quando o header `Realizes:`
 dela cita um id de âncora. O header sozinho não é participação: o `spec

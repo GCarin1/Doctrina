@@ -1887,7 +1887,9 @@ A criterion is **covered** when at least one cited path resolves,
 cited. A spec that declares a deliberate deferral — `Implementation:
 planned — <why>`, the same escape hatch `validate` honours — has its
 unproven criteria reported as **deferred**: visible, never a `--strict`
-failure (declared debt is not hidden debt). Read-only without `--run`.
+failure (declared debt is not hidden debt). When every criterion is
+deferred and none is proven, the summary opens with `deferred`, not `ok`.
+Read-only without `--run`.
 
 A project that declares no criterion at all has no ratio to report, so
 coverage says so — *no criteria declared*, `pct: null` in `--json` — rather
@@ -2013,7 +2015,9 @@ Maps every anchor to the specs whose `**Realizes:**` header names it,
 and reports the three provenance breaks: **dropped intent** (an anchor
 no spec realizes), **dangling realizes** (a spec citing an anchor that
 does not exist), and **untraceable** active specs (no `Realizes:`
-header at all — a deliberate `n/a — <why>` is fine). Read-only.
+header at all — a deliberate `n/a — <why>` is fine). A dropped anchor
+comes with the fix: `doctrina spec set <capability> --realizes "<id>"`.
+Read-only.
 
 A capability counts as **opted in** only when its `Realizes:` header cites
 an anchor id. The header alone is not participation: `spec new` scaffolds
