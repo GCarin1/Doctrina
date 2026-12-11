@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-11
+
 ### Added
 
 - `doctrina delivery observe <id> "<what was watched>"` writes a line under the delivery's `## Observability`, and `--na "<reason>"` records why nothing was watched (work done locally, nothing deployed). It was the one part of the delivery record with no command — planners appended it with `cat >>`. `delivery check`, `next`, the delivery playbook and template, and the workspace's AGENTS cycle and observer agent name it (change 0346).
