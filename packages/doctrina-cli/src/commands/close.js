@@ -8,9 +8,9 @@ import { c } from "../lib/colors.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { closeCoverageGaps, criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
-import { projectedSpecs } from "../lib/change-ops.js";
+import { afterApplyRefusals } from "../lib/close-preflight.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -161,21 +161,7 @@ async function closeOne(projectRoot, id, flags) {
   const changeDirFull = path.join(projectRoot, ".doctrina", "changes", id);
   const alreadyApplied = (listHeader(read(path.join(changeDirFull, "proposal.md")), "Status") ?? "").toLowerCase() === "applied";
   if (!force && !alreadyApplied) {
-    const refusals = [];
-    const gaps = closeCoverageGaps(projectRoot, changeDirFull, { texts: projectedSpecs(projectRoot, changeDirFull) });
-    if (gaps.length > 0) {
-      const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
-      refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>"; write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
-    }
-    const docs = checkDocsImpact(projectRoot, changeDirFull);
-    if (!docs.ok) {
-      refusals.push(`the docs gate would stop it — it ${docs.reason}: ${docs.signals.join("; ")}`);
-      for (const site of signalSites(projectRoot, changeDirFull, docs.signals)) refusals.push(`  named at ${site}`);
-      refusals.push(`  ${docsRemedy(projectRoot)}; or, if the names are only MENTIONED, add \`- **Documented surface:** n/a — <why>\` to the proposal`);
-    } else {
-      const log = checkChangelogImpact(projectRoot, changeDirFull);
-      if (!log.ok) refusals.push(`the changelog gate would stop it — it ${log.reason}: ${log.signals.join("; ")} — add an entry under the changelog's unreleased heading`);
-    }
+    const refusals = afterApplyRefusals(projectRoot, changeDirFull);
     if (refusals.length > 0) {
       console.error(c.red("error:") + ` close stopped before applying anything — it would stop after the apply:`);
       for (const r of refusals) console.error(r.startsWith("  ") ? `  ${r}` : `  - ${r}`);
@@ -548,8 +534,16 @@ async function closeOne(projectRoot, id, flags) {
         console.log(`    ${c.cyan(step.rerun)}`);
         return 1;
       }
-      // Past the archive, or a close that resumed an applied change: the
-      // spec holds the delta (change 0295); the close resumes from here.
+      // Past the archive (change 0341): the change is no longer open, so a
+      // second close answers "not found" — the step alone is the rerun.
+      if (ran.has("archive")) {
+        const archivedAt = archivedPathOf(projectRoot, id);
+        console.log(c.gray(`The change is already archived${archivedAt ? ` at ${archivedAt}` : ""} — the specs hold the delta and \`doctrina close ${id}\` has nothing left to run. Fix what the step names, then rerun it:`));
+        console.log(`    ${c.cyan(step.rerun)}`);
+        return 1;
+      }
+      // A close that resumed an applied change: the spec holds the delta
+      // (change 0295); the close resumes from here.
       if (ran.has("apply") || alreadyApplied) console.log(c.gray(`The delta is already applied to the spec; \`doctrina close ${id}\` resumes from here and does not apply it again.`));
       console.log(c.gray("Fix it, then rerun the step or the whole close:"));
       console.log(`    ${c.cyan(step.rerun)}`);

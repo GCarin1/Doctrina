@@ -59,12 +59,12 @@ test("delivery tick keeps a CRLF delivery CRLF, and counts only what it ticked",
   try {
     assert.equal(s.run(s.ws, ["delivery", "new", "Login"]).status, 0);
     toCrlf(s.deliveryFile());
-    assert.match(s.run(s.ws, ["delivery", "tick", "1", "1"]).stdout, /ticked 1 Release box/);
+    assert.match(s.run(s.ws, ["delivery", "tick", "1", "1"]).stdout, /ticked Release box 1 in/);
     const text = readFileSync(s.deliveryFile(), "utf8");
     assert.match(text, /- \[x\] Every project's change is merged/);
     assert.ok(!bareLf(text), "no LF-only line after the tick");
     assert.match(s.run(s.ws, ["delivery", "tick", "1", "1"]).stdout, /nothing to tick/, "a ticked box is not ticked again");
-    assert.match(s.run(s.ws, ["delivery", "tick", "1", "2", "2"]).stdout, /ticked 1 Release box/, "a box named twice is one tick");
+    assert.match(s.run(s.ws, ["delivery", "tick", "1", "2", "2"]).stdout, /ticked Release box 2 in/, "a box named twice is one tick");
   } finally {
     s.done();
   }

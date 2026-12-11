@@ -351,3 +351,7 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0338-delivery-new-takes-the-story — delivery new takes the story (specs: delivery MODIFIED)
 - 2026-12-11 — 0339-round-6-messages-name-their-result-and-fix — Round 6 messages name their result and fix (specs: gates MODIFIED, spec-deltas MODIFIED)
 - 2026-12-11 — 0340-release-0-27-0 — release 0.27.0
+- 2026-12-11 — 0341-check-asks-what-close-asks — change check asks what the close asks (specs: gates MODIFIED)
+- 2026-12-11 — 0342-delta-says-what-the-close-will-say — change delta says at the write what the close will say (specs: spec-deltas MODIFIED)
+- 2026-12-11 — 0343-spec-set-applies-every-criterion — spec set applies every criterion before deriving Implementation (specs: authoring MODIFIED)
+- 2026-12-11 — 0344-messages-name-what-they-did — messages name what they did and the command that fixes it (specs: delivery MODIFIED, templates MODIFIED)

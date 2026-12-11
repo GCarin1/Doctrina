@@ -66,12 +66,12 @@ test("the Release claims are listed and ticked through the CLI", () => {
     assert.match(list.stdout, /1\. \[ \] Every project's change is merged/);
     assert.match(list.stdout, /2\. \[ \] The delivery was validated/);
     assert.equal(s.run(s.ws, ["delivery", "tick", "1", "9"]).status, 2);
-    assert.match(s.run(s.ws, ["delivery", "tick", "1", "1"]).stdout, /ticked 1 Release box/);
+    assert.match(s.run(s.ws, ["delivery", "tick", "1", "1"]).stdout, /ticked Release box 1 in/);
     const file = readdirSync(path.join(s.ws, "deliveries")).find((d) => /^0001-/.test(d));
     const text = readFileSync(path.join(s.ws, "deliveries", String(file), "delivery.md"), "utf8");
     assert.match(text, /- \[x\] Every project's change is merged/);
     assert.match(text, /- \[ \] The delivery was validated/);
-    assert.match(s.run(s.ws, ["delivery", "tick", "1", "--all"]).stdout, /ticked 1 Release box/);
+    assert.match(s.run(s.ws, ["delivery", "tick", "1", "--all"]).stdout, /ticked Release box 2 in/, "--all names the one box it turned");
     assert.doesNotMatch(s.run(s.ws, ["delivery", "check", "1"]).stdout, /## Release: unticked/);
   } finally {
     s.done();

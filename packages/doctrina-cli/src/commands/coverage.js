@@ -10,7 +10,7 @@ import { emitJson } from "../lib/json-out.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { suggest } from "../lib/suggest.js";
 import { HERE, collect, summarize } from "../lib/coverage-model.js";
-import { knownCapabilities } from "../lib/scan.js";
+import { knownCapabilities, specHeader } from "../lib/scan.js";
 
 // The numbers this command reports come from lib/coverage-model.js, which
 // `status`, `review`, `validate`, `close` and `spec set` read too — so no
@@ -190,7 +190,10 @@ export async function run(_positional, flags, { carry = /** @type {any} */ (null
       if (r.kind === "deferred" && r.carried) {
         console.log(`    ${c.gray("○")} #${r.n}  carried — unproven before this change, which does not write it (visible, not this close's gate)`);
       } else if (r.kind === "deferred") {
-        console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: planned — <why>" (visible, not gated)`);
+        // The header as written (change 0344): the template's "<why>"
+        // read as a placeholder the author had not filled.
+        const declared = isFile(rep.specPath) ? specHeader(read(rep.specPath), "Implementation") : null;
+        console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: ${declared ?? "planned — <why>"}" (visible, not gated)`);
       } else if (r.kind === "manual") {
         console.log(`    ${c.yellow("!")} #${r.n}  manual QA proof ${r.reason}`);
       } else if (r.kind === "bare") {

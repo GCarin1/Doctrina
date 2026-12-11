@@ -700,6 +700,7 @@ deixa a spec intocada.
 ```
 doctrina spec set billing --implementation partial
 doctrina spec set billing --bump minor --criterion "2:verified"
+doctrina spec set billing --criterion "1:verified:test/a.test.js" --criterion "2:verified:test/b.test.js" --implementation auto
 ```
 
 | Flag | Propósito |
@@ -710,7 +711,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<âncoras>"` | Define o header `Realizes:` — as âncoras do product.md que a spec entrega (`SC1, SC2`), ou `n/a — <por quê>` quando não há nenhuma a rastrear. |
 | `--bump major\|minor\|patch` | Incrementa o `Version:` da spec. |
 | `--version X.Y.Z` | Define o `Version:` da spec explicitamente. |
-| `--criterion "<n>:<marca>[:<caminho,...>]"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. `[verified]` exige uma prova citada: num critério que não cita nenhuma ele é recusado (saída `2`) — nomeie o teste depois de um segundo dois-pontos, `"2:verified:test/x.test.js"`, e ele acrescenta `— verified by \`test/x.test.js\``. |
+| `--criterion "<n>:<marca>[:<caminho,...>]"` | Define a `[marca]` do critério *n*, ex.: `"2:verified"`. `[verified]` exige uma prova citada: num critério que não cita nenhuma ele é recusado (saída `2`) — nomeie o teste depois de um segundo dois-pontos, `"2:verified:test/x.test.js"`, e ele acrescenta `— verified by \`test/x.test.js\`` (um caminho que o critério já cita sem crases ganha as crases onde está — um "verified by test/x.test.js" sem crases não é citação que o coverage lê). Repita-o para vários critérios; eles se aplicam antes do `--implementation auto`, que deriva dos critérios como a chamada os deixa. Um critério que muda sem `--implementation` nomeia um header `Implementation:` que o coverage já não sustenta. |
 
 Carimba `Last updated:` e regenera `.doctrina/index.json` a partir
 da árvore, ecoando a versão resultante da **spec** (não a do CLI — as
@@ -912,7 +913,12 @@ Três passes mais um advisory:
    léxicos do clarify: uma palavra vaga que o delta escreve vira aviso
    agora, e não um `clarify` vermelho depois do merge.
 3. **gate do archive** — as caixas desmarcadas que o `archive` vai
-   recusar, com o conserto em lote (`change tick <id> --all`) nomeado.
+   recusar, com o conserto em lote (`change tick <id> --all`) nomeado —
+   e, numa change ainda não aplicada, o que o `close` pergunta antes do
+   apply, pela mesma função: o coverage das specs como os deltas as
+   deixam (um critério cuja prova não é um caminho entre crases), o gate
+   de docs e o gate de changelog. Cada recusa é uma linha `✗ [close]`,
+   então o `ready to close` nunca encontra um close que recusa.
 
 Advisory (nunca bloqueia): os ADRs aceitos cujo texto cita as
 capabilities tocadas — se a change altera o que um ADR decidiu, registre
@@ -1064,6 +1070,16 @@ agora escreve com outros argumentos (`total(itens)` ao lado de um
 `total(itens, percentual)` acrescentado): corrija cada um na mesma change
 — um requisito com `--replace-requirement`, uma seção de prosa com
 `--replace-section`, ou a linha da spec à mão.
+O aviso de EARS nomeia o requisito como o delta o escreve — `unwanted 1` —
+e o `--replace-requirement "unwanted 1: <texto>"` que o reescreve. Um
+critério `[verified]` que o bloco escreve é nomeado quando não cita um
+caminho entre crases, ou cita um arquivo que ainda não está no disco: o
+coverage do close recusaria os dois. Cada linha que a chamada acrescenta é
+impressa com o número que terá quando o delta entrar — `new auth-R3 · event
+2: …`, `new auth-C4 · criterion 4: …` —, os ids que o `show` e um cartão de
+tarefa leem. Cada seção EARS tem sua forma: "When <trigger>, the system
+shall …", "The system shall not …"; em português "Quando …, o sistema deve
+…", "O sistema não deve …".
 
 Um replace nomeia o alvo pelo número, então o `change delta` imprime a linha
 que cada replace tira e avisa — aqui, no `change check` e no `apply` —
@@ -1071,7 +1087,9 @@ quando o texto novo quase não tem palavras em comum com ela: uma contagem
 errada troca um requisito por outro. `--cite-criterion "<n>: <caminho>"`
 marca o critério *n* como `[verified]` e acrescenta a prova sem redigitar o
 critério; `--append-header "<Nome>: <texto>"` soma uma cláusula a um
-cabeçalho como `Implementation` em vez de reescrevê-lo (num cabeçalho de
+cabeçalho como `Implementation` em vez de reescrevê-lo — a cláusula entra
+na nota, após " — " quando ainda não há nota, e um valor que já é um estado
+é recusado nomeando `set-header` (num cabeçalho de
 lista — `Source`, `Depends on`, `Realizes` — o item entra após uma vírgula,
 uma vez só); e `set-header` num
 delta acrescenta um cabeçalho que a spec nunca teve (um `Source:`), onde o
@@ -2643,7 +2661,9 @@ contagem. Uma review de campo da 0.17 achou uma change publicada e deixada
 aberta sem que nenhum close seguinte a mencionasse. O `prime` mostra a mesma
 idade, e o `next` aponta uma change aplicada para `doctrina close <id>` —
 nunca para `change archive`, o único caminho que passa por fora do verify,
-do coverage e do gate de docs.
+do coverage e do gate de docs. Um passo depois do archive (validate, drift do
+índice) que para o close nomeia o caminho arquivado e esse passo para rodar
+de novo, não um segundo close: a change já não está aberta.
 
 **A frase para o humano.** O `work` termina com `Tell the human: opened
 change <id> — "<title>" (.doctrina/changes/<id>/)` e o `close` com `Tell

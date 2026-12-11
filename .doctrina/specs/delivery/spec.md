@@ -7,7 +7,7 @@
 **Source:** `packages/doctrina-cli/src/lib/delivery.js`, `packages/doctrina-cli/src/commands/delivery.js`, `packages/doctrina-cli/src/lib/task-card.js`
 **Depends on:** workspace
 **Last updated:** 2026-11-03
-**Version:** 0.12.0
+**Version:** 0.12.1
 
 ## Purpose
 
@@ -43,7 +43,7 @@ those changes can be handed to an executor as a self-contained card.
 - When `doctrina delivery list` runs, the system shall print each delivery's age — open days, or lead time from `Date` to `Closed` once closed — and the median and longest lead time over the closed ones.
 - When `doctrina delivery tick <id>` runs, the system shall list the `## Release` boxes with their numbers, and with numbers or `--all` tick them, refusing a number that names no box with the usage class.
 - When `doctrina delivery status <id>` runs, the system shall print, for every open change with unticked tasks, the command that reads its next task card from inside its repository, and shall name every other open change in a routed repository as a second writer to sequence.
-- When `doctrina delivery tick <id> <n>...` ticks boxes, the system shall count only the boxes this call turned from open to ticked — a box already ticked or named twice is not counted again — and write nothing when there is none.
+- When `doctrina delivery tick <id> <n>...` ticks boxes, the system shall count only the boxes this call turned from open to ticked — a box already ticked or named twice is not counted again — and write nothing when there is none, and name the boxes it ticked by their numbers.
 - When a project's only change for a delivery was abandoned, the system shall show it abandoned in the delivery's `status`, `check` and `handoff`, and name the re-route without that project as the next action.
 - When `delivery route` would drop a project that carries an open change for the delivery, the system shall refuse with exit 3 unless `--force`, and `validate` at the root shall warn of a change naming a delivery that does not route its project.
 - When a routed project's repository is not at its registered path, the system shall report it as moved with `doctrina workspace attach <name> --path <dir>`, and print no command that changes into the missing path.
@@ -83,6 +83,7 @@ A delivery is spec-compliant when:
 17. [verified] A delivery closed while a routed repository holds an uncommitted file names that file and `git status` in that repository — verified by `packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js`
 18. [verified] The card printed by `delivery status --cards` asks for the test that proves the task and names the planner's `change delta --cite-criterion` line — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 19. [verified] `delivery new --story` writes the story under ## Story so the check no longer reports it empty, and the workspace AGENTS.md cycle names `delivery status <id> --cards` — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
+20. [verified] `delivery tick <id> 2 --na` answers "ticked Release box 2", and `--all` names the boxes it turned — verified by `packages/doctrina-cli/test/as-mensagens-nomeiam-o-que-fizeram.test.js`
 
 ## Out of scope for this spec
 

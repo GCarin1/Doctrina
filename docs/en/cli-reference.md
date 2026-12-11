@@ -684,6 +684,7 @@ atomically: any error leaves the spec untouched.
 ```
 doctrina spec set billing --implementation partial
 doctrina spec set billing --bump minor --criterion "2:verified"
+doctrina spec set billing --criterion "1:verified:test/a.test.js" --criterion "2:verified:test/b.test.js" --implementation auto
 ```
 
 | Flag | Purpose |
@@ -694,7 +695,7 @@ doctrina spec set billing --bump minor --criterion "2:verified"
 | `--realizes "<anchors>"` | Set the `Realizes:` header — the product.md anchors the spec delivers (`SC1, SC2`), or `n/a — <why>` when there is none to trace to. |
 | `--bump major\|minor\|patch` | Bump the spec `Version:`. |
 | `--version X.Y.Z` | Set the spec `Version:` explicitly. |
-| `--criterion "<n>:<mark>[:<path,...>]"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. `[verified]` needs a cited proof: on a criterion that cites none it is refused (exit `2`) — name the test after a second colon, `"2:verified:test/x.test.js"`, and it appends `— verified by \`test/x.test.js\``. |
+| `--criterion "<n>:<mark>[:<path,...>]"` | Set criterion *n*'s `[mark]`, e.g. `"2:verified"`. `[verified]` needs a cited proof: on a criterion that cites none it is refused (exit `2`) — name the test after a second colon, `"2:verified:test/x.test.js"`, and it appends `— verified by \`test/x.test.js\`` (a path the criterion already names without backticks is quoted where it stands — a bare "verified by test/x.test.js" is no citation coverage reads). Repeat it for several criteria; they apply before `--implementation auto`, which derives from the criteria as the call leaves them. A criterion moved without `--implementation` names an `Implementation:` header coverage no longer supports. |
 
 Stamps `Last updated:` and regenerates `.doctrina/index.json` from the
 tree, echoing the **spec's** resulting version (not the CLI's — the two
@@ -892,7 +893,12 @@ Three passes plus an advisory:
    vague word the delta writes is a warning now, not a red `clarify`
    after the merge.
 3. **archive gate** — the unchecked boxes `archive` will refuse, with
-   the bulk fix (`change tick <id> --all`) named.
+   the bulk fix (`change tick <id> --all`) named — and, on a change not
+   yet applied, what `close` asks before its apply, through the same
+   function: the coverage of the specs as the deltas leave them (a
+   criterion whose proof is not a path in backticks), the docs gate and
+   the changelog gate. Each refusal is a `✗ [close]` line, so `ready to
+   close` never meets a close that refuses.
 
 Advisory (never gates): the accepted ADRs whose text cites the change's
 touched capabilities — if the change alters what an ADR decided, amend
@@ -1037,6 +1043,15 @@ the requirement moved to 90), or a call the block now writes with other
 arguments (`total(itens)` beside an appended `total(itens, percentual)`):
 fix each in the same change — a requirement with `--replace-requirement`,
 a prose section with `--replace-section`, or the spec line by hand.
+The EARS warning names the requirement as the delta writes it — `unwanted
+1` — and the `--replace-requirement "unwanted 1: <text>"` that rewrites it.
+A `[verified]` criterion the block writes is named when it cites no path in
+backticks, or cites a file not on disk yet: the close's coverage would
+refuse both. Each line the call appends is printed with the number it will
+have once the delta lands — `new auth-R3 · event 2: …`, `new auth-C4 ·
+criterion 4: …` — the ids `show` and a task card read. Each EARS section has
+its shape: "When <trigger>, the system shall …", "The system shall not …"; in
+Portuguese "Quando …, o sistema deve …", "O sistema não deve …".
 
 A replace names its target by number, so `change delta` prints the line each
 replace takes out, and warns — here, in `change check` and in `apply` — when
@@ -1044,7 +1059,9 @@ the new text shares almost no words with it: a miscount swaps one
 requirement for another. `--cite-criterion "<n>: <path>"` marks criterion
 *n* `[verified]` and appends its proof without retyping the criterion;
 `--append-header "<Name>: <text>"` adds a clause to a header such as
-`Implementation` instead of rewriting it (a list header — `Source`, `Depends
+`Implementation` instead of rewriting it — the clause joins its note, after
+" — " when it has none, and a value that is itself a state is refused naming
+`set-header` (a list header — `Source`, `Depends
 on`, `Realizes` — gets the item after a comma, once); and `set-header` in a delta adds a
 header the spec never had (a `Source:`), where `spec set` only edits one.
 `--extend-requirement "<section> <n>: <text>"` adds to the end of a
@@ -2579,7 +2596,9 @@ closed gets a line with its `doctrina close <id>`, one open
 review of 0.17 found a change shipped and left open with no later close
 mentioning it. `prime` shows the same age, and `next` points an applied
 change at `doctrina close <id>` — never at `change archive`, the one path
-past verify, coverage and the docs gate.
+past verify, coverage and the docs gate. A step after the archive (validate,
+index drift) that stops the close names the archived path and that step to
+rerun, not a second close: the change is no longer open.
 
 **The sentence for the human.** `work` ends with `Tell the human: opened
 change <id> — "<title>" (.doctrina/changes/<id>/)` and `close` with `Tell

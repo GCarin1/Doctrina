@@ -13,6 +13,7 @@
 //
 // Both are advisory: the change author decides, the gate does not.
 import { checkEars, isEarsSpec } from "./ears.js";
+import { maskComments } from "./doc-model.js";
 
 /** The sections ops rewrite: everything else is prose a person merges. */
 const OPS_SECTION = /^##\s+(?:Requirements \(EARS\)|Acceptance criteria\b)/i;
@@ -127,8 +128,39 @@ export function newEarsFindings(before, after, opts = {}) {
   if (!isEarsSpec(after)) return [];
   const lineOf = (/** @type {string} */ text, /** @type {number} */ n) => (text.split(/\r?\n/)[n - 1] ?? "").trim();
   const seen = new Set(isEarsSpec(before) ? checkEars(before, opts).map((f) => `${f.message}|${lineOf(before, f.line)}`) : []);
+  const where = earsPositions(after);
   return checkEars(after, opts).filter((f) => !seen.has(`${f.message}|${lineOf(after, f.line)}`))
-    .map((f) => ({ ...f, text: lineOf(after, f.line) }));
+    .map((f) => {
+      const at = where.get(f.line);
+      return { ...f, text: lineOf(after, f.line), ...(at?.section ? { section: at.section, n: at.n } : {}) };
+    });
+}
+
+// The `<section> <n>` a replace-requirement op names, and the `<cap>-R<n>`
+// `show` and a task card read, per bullet line of a spec's Requirements
+// (change 0342): the EARS advice names the op that rewrites the line, and
+// `change delta` the number a new requirement gets. Numbered as `show`
+// numbers them — authored bullets only, comments masked.
+/** @type {[RegExp, string][]} */
+const SECTION_WORD = [[/^ubiquitous/i, "ubiquitous"], [/^event/i, "event"], [/^state/i, "state"], [/^unwanted/i, "unwanted"], [/^optional/i, "optional"]];
+/** @param {string} text @returns {Map<number, { section: string | null, n: number, r: number }>} */
+export function earsPositions(text) {
+  const out = new Map();
+  let inReq = false;
+  /** @type {string | null} */
+  let section = null;
+  let n = 0;
+  let r = 0;
+  const lines = maskComments(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^##\s+/.test(line)) { inReq = /^##\s+Requirements\b/i.test(line); section = null; n = 0; continue; }
+    if (!inReq) continue;
+    const h = /^###\s+(.*)$/.exec(line);
+    if (h) { section = SECTION_WORD.find(([re]) => re.test(h[1].trim()))?.[1] ?? null; n = 0; continue; }
+    if (/^-\s+/.test(line)) { n += 1; r += 1; out.set(i + 1, { section, n, r }); }
+  }
+  return out;
 }
 
 /**

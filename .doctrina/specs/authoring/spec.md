@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.61.0
+**Version:** 0.62.0
 
 ## Purpose
 
@@ -96,13 +96,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
   `.doctrina/specs/<capability>/spec.md` from `templates/spec.md.template`
   and add the entry to `.doctrina/index.json`.
 
-- When `doctrina spec set <capability>` runs with at least one of
-  `--implementation`, `--status`, `--bump major|minor|patch`, or
-  `--criterion "<n>:<mark>"`, the system shall apply those bounded ops to
-  the spec headers (and criterion mark), stamp `Last updated`, and
-  regenerate `.doctrina/index.json` from the tree so the spec and index
-  never drift — all ops or none, leaving the spec untouched on any error
-  (ADR 0007/0009). With no edit flag it exits 2.
+- When `doctrina spec set <capability>` runs with at least one of `--implementation`, `--status`, `--bump major|minor|patch`, or `--criterion "<n>:<mark>"`, the system shall apply those bounded ops to the spec headers (and criterion marks) — every `--criterion` given, in order, before `--implementation auto` derives the header from the criteria as the call leaves them — stamp `Last updated`, and regenerate `.doctrina/index.json` from the tree so the spec and index never drift, all ops or none, leaving the spec untouched on any error (ADR 0007/0009); with no edit flag it exits 2. When a criterion moves without `--implementation`, the system shall name an Implementation header coverage no longer supports and `--implementation auto`.
 
 - When `doctrina change new <id> "<title>"` runs, the system shall create
   `.doctrina/changes/<id>/` populated with `proposal.md`, `tasks.md`,
@@ -294,7 +288,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - The system shall not seed into `verify --init` a package script that keeps running — `--watchAll`, `-w`, `nodemon`, and `ng test`, `react-scripts test` or `karma start` without `--watch=false`, `--no-watch`, `--single-run` or `CI=true` — and shall seed one those flags make return.
 - The system shall not write, in a code inventory, that documentation exists beyond a root README the repository does not have.
 - If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten — under their English headings or their Portuguese ones (Visão, Problema, Usuários-alvo) — then the system shall not convert the intake, unless `--force` is given, and shall name the headings it reads.
-- If `spec set --criterion <n>:verified` names a criterion that cites no proof, then the system shall not set the mark; `<n>:verified:<path,...>` shall set it and append "— verified by" with those paths.
+- If `spec set --criterion <n>:verified` names a criterion that cites no path in backticks — a bare "verified by <path>" included — then the system shall not set the mark; `<n>:verified:<path,...>` shall set it, quoting a path the criterion already names where it stands and appending "— verified by" with the others.
 - If an open or archived change shares only a two-term title, or only a capability's name — counted as one term whether written whole, hyphenated or by its parts — with a new request, then `doctrina work` shall not hold the request as a duplicate.
 
 ## Acceptance criteria
@@ -367,6 +361,7 @@ The authoring commands are v0 spec-compliant when:
 64. [verified] A template product.md is refused with the headings named in both languages, and the same file with its Vision written under `## Visão` converts — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
 65. [verified] `spec new` writes Source, Status and Implementation, keeps no bullet in an empty requirement section, names a Portuguese requirement without "deve" in Portuguese and leaves validate with no error; `spec set --source` writes a brace glob whole — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 66. [verified] `change fill --task` with `| Files: … | Verify: …` writes the card lines under the box, appends after the last box's lines, keeps a bar with no field in the text, and `change card` runs the Verify line — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
+67. [verified] spec set applies two --criterion, derives auto after them, quotes a bare path once, refuses a bare "verified by" as no proof, and names a partial header a verified criterion left behind — verified by `packages/doctrina-cli/test/o-spec-set-aplica-cada-criterio.test.js`
 
 ## Out of scope for this spec
 

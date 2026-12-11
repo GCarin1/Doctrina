@@ -323,7 +323,7 @@ function deliveryTick(wsDir, id, args, flags) {
   const n = fresh.length;
   console.log(n === 0
     ? c.gray(`nothing to tick in ${id} — every named Release box is already ticked`)
-    : c.green("ticked") + ` ${n} Release box${n === 1 ? "" : "es"} in ${id}${na ? ` as not applicable — n/a: ${na}` : ""}`);
+    : c.green("ticked") + ` Release box${n === 1 ? "" : "es"} ${fresh.map((b) => b.ordinal).join(", ")} in ${id}${na ? ` as not applicable — n/a: ${na}` : ""}`);
   return EXIT.OK;
 }
 

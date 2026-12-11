@@ -91,6 +91,12 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // step 3, said in step 4 that no task applies the delta, and gave the
 // bootstrap playbook the line a specs-only repository needs. The goldens
 // were re-captured with the test's own invocations.
+//
+// Change 0344 gave step 3 of the BOOTSTRAP playbook each EARS section's
+// shape, in English and Portuguese, and `--status active` on the `spec new`
+// line (dogfood round 7: specs were written without "deve" and rewritten
+// with --force, then activated one `spec set` at a time). The bootstrap
+// golden was re-captured with the test's own invocation.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.resolve(here, "..", "src", "index.js");
 // The recorded expectation, with its line terminators normalised.
