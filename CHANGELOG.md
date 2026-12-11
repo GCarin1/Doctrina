@@ -20,6 +20,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `doctrina spec new` also takes `--source`, `--status` and `--implementation`, warns as it writes about a requirement the EARS check flags (in the spec's language), and leaves no empty bullet in a requirement section; `doctrina spec set --source` writes the Source header. The bootstrap and absorb playbooks name the flags.
+- `doctrina change fill --task "<task> | Files: … | Verify: …"` writes the task card's lines indented under the box.
 
 ### Fixed
 

@@ -1076,7 +1076,10 @@ Each `--what` and `--scope` value becomes one bullet (`- ` is added; pass the
 text without it, since a value starting with `-` reads as a flag). An
 unwritten section's placeholder comment is replaced; a written one gains the
 lines. Each `--task` (repeatable) replaces an empty scaffold box, then is
-appended after the last task.
+appended after the last task. A task carries its card's lines after a bar —
+`--task "refund endpoint | Files: src/refund.js | Verify: npm test"` writes
+`Files:` and `Verify:` indented under the box, which `change card` reads; a
+bar not followed by `Name:` stays part of the text.
 
 ## `doctrina change card <id> [<n>]`
 

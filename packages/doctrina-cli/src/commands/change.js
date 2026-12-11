@@ -112,15 +112,29 @@ function changeFill(args, flags) {
   if (tasks.length > 0) {
     const tasksPath = path.join(changeDir, "tasks.md");
     const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
+    // A task may carry its card's lines after a bar (change 0337, round 6):
+    // "write the endpoint | Files: src/x.js | Verify: npm test". Both
+    // workspace runs wrote that, and got one long line. A bar not followed by
+    // a "Name:" stays part of the text.
+    const taskLines = (/** @type {string} */ t) => {
+      const parts = t.split(/\s*\|\s*(?=[A-Za-z][A-Za-z ]{0,20}:)/);
+      return [`- [ ] ${parts[0].trim()}`, ...parts.slice(1).map((d) => `  ${d.trim()}`)];
+    };
     const queue = [...tasks];
     for (let i = 0; i < lines.length && queue.length > 0; i++) {
-      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines[i] = `- [ ] ${queue.shift()}`;
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) {
+        const block = taskLines(/** @type {string} */ (queue.shift()));
+        lines.splice(i, 1, ...block);
+        i += block.length - 1;
+      }
     }
     if (queue.length > 0) {
       let last = -1;
       lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
-      const at = last >= 0 ? last + 1 : lines.length;
-      lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
+      // After the last box and the card lines indented under it.
+      let at = last >= 0 ? last + 1 : lines.length;
+      while (last >= 0 && at < lines.length && /^\s+\S/.test(lines[at])) at++;
+      lines.splice(at, 0, ...queue.flatMap(taskLines));
     }
     // A scaffold box left empty is a placeholder the tasks given did not
     // need: `change tick` refuses it and the archive counts it (change 0318).
@@ -1193,7 +1207,9 @@ Subcommands:
                          without editing markdown: an unwritten
                          section's placeholder is replaced, a written one
                          gains the lines; each --task (repeatable) replaces
-                         an empty scaffold box, then is appended.
+                         an empty scaffold box, then is appended; the card's
+                         lines follow a bar: --task "the endpoint | Files:
+                         src/x.js | Verify: npm test".
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),

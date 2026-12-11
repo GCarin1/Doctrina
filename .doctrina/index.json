@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.60.0",
+        "version": "0.61.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5742,6 +5742,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0337-change-fill-writes-the-card-lines",
+        "title": "change fill writes the card lines",
+        "path": ".doctrina/changes/archive/2026-12-11-0337-change-fill-writes-the-card-lines",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
       }
     ],
     "skills": [

@@ -1105,7 +1105,11 @@ Cada valor de `--what` e `--scope` vira um bullet (o `- ` é acrescentado;
 passe o texto sem ele, porque um valor que começa com `-` é lido como flag).
 O comentário placeholder de uma seção não escrita é substituído; uma seção
 já escrita ganha as linhas. Cada `--task` (repetível) substitui uma caixa
-vazia do esqueleto e depois é acrescentada após a última task.
+vazia do esqueleto e depois é acrescentada após a última task. Uma task
+carrega as linhas do cartão depois de uma barra — `--task "endpoint de
+estorno | Files: src/estorno.js | Verify: npm test"` escreve `Files:` e
+`Verify:` indentadas sob a caixa, que o `change card` lê; uma barra que não
+é seguida de `Nome:` fica no texto.
 
 ## `doctrina change card <id> [<n>]`
 
