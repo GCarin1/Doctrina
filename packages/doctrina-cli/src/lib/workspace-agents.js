@@ -144,14 +144,16 @@ export function workspaceHub(ws, wsDir, states) {
   }
   L.push("");
   L.push("## The cycle", "");
-  L.push("1. An item of work arrives: `doctrina delivery new \"<title>\" --ref <tracker-id>`, then");
+  L.push("1. An item of work arrives: `doctrina delivery new \"<title>\" --ref <tracker-id>` (or");
+  L.push("   `--story \"<the request>\"` with no tracker item), then");
   L.push("   execute the playbook it prints, step by step.");
   L.push("2. Route it to the projects it touches; open ONE change in each with");
   L.push("   `doctrina work \"<title>\" --delivery <id>` from inside that repository.");
   L.push("3. Write each change's delta and its tasks as self-contained cards (`Files:`,");
   L.push("   `Requirement:`, `Verify:` lines), then hand `doctrina change card <id>` to");
   L.push("   the `doctrina-executor` (or `doctrina-qa`) subagent — one writer per");
-  L.push("   repository at a time.");
+  L.push("   repository at a time. `doctrina delivery status <id> --cards` shows, from");
+  L.push("   here, every repository's state and its executor's next card.");
   L.push("4. Review with `doctrina-reviewer`, then close each change yourself:");
   L.push("   `doctrina close <id>`. Executors never close.");
   L.push("5. Record the release under the delivery's Release and tick each claim");

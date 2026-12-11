@@ -3252,7 +3252,9 @@ item and copy its story verbatim, route, open one change per repository,
 delegate the task cards — one writer per repository at a time — review
 and close each change yourself, release and watch, then close the
 delivery. Without `--projects` it ranks the workspace's projects against
-the title (a hint, never a decision). `route` writes the projects in
+the title (a hint, never a decision). `--story "<text>"` writes the story
+under `## Story`, verbatim — the human's request when there is no tracker
+item. `route` writes the projects in
 dependency order and prints the `work` line for each. `status` lists, per
 project, the changes carrying the delivery, and with `--cards` prints each
 open change's next task card, read from its repository — what every

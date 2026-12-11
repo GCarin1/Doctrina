@@ -12,6 +12,7 @@ import { readTemplate, substitute } from "../lib/templates.js";
 import { renderPlaybook } from "../lib/playbook.js";
 import { absorbCommand, artifactRootOf, findWorkspace, readWorkspace } from "../lib/workspace.js";
 import { cardLines, taskCard } from "../lib/task-card.js";
+import { sectionOp } from "../lib/spec-ops.js";
 import {
   deliveryBlockers, deliveryChanges, deliveryPath, dependencyOrder, listDeliveries, nextDeliveryId,
   rankProjects, readDelivery, resolveDeliveryId, setDeliveryHeader, daysBetween, recordBlockers,
@@ -24,7 +25,7 @@ import { cdThen, qarg } from "../lib/shell.js";
 
 const SUBCOMMANDS = ["new", "route", "list", "status", "tick", "check", "close"];
 
-export const flags = { boolean: ["json", "all", "force", "cards"], string: ["ref", "projects", "date", "na"] };
+export const flags = { boolean: ["json", "all", "force", "cards"], string: ["ref", "projects", "date", "na", "story"] };
 // `delivery status` builds its own payload (change 0234); the rest answer in the envelope.
 export const jsonNative = (/** @type {string[]} */ args) => args[0] === "status";
 
@@ -97,11 +98,19 @@ function deliveryNew(wsDir, ws, title, flags) {
   const ordered = dependencyOrder(ws, names);
   const tpl = readTemplate(wsDir, "delivery.md.template");
   const file = deliveryPath(wsDir, id);
-  write(file, substitute(tpl.body, {
+  let body = substitute(tpl.body, {
     DELIVERY_ID: id, DELIVERY_TITLE: title, DATE: flagString(flags, "date") ?? today(),
     DELIVERY_REF: ref, DELIVERY_PROJECTS: ordered.length ? ordered.join(", ") : "—",
-  }));
-  console.log(c.green("created") + ` ${relPath(wsDir, file)}`);
+  });
+  // --story (change 0338, round 6): with no tracker, the human's request is
+  // the story — written under ## Story, verbatim, instead of by awk.
+  const story = flagString(flags, "story");
+  if (story && story.trim()) {
+    const res = sectionOp(body, "Story", story.trim(), true);
+    if (!res.error) body = res.text;
+  }
+  write(file, body);
+  console.log(c.green("created") + ` ${relPath(wsDir, file)}` + (story && story.trim() ? c.gray(" (## Story written)") : ""));
   console.log("");
   console.log(renderPlaybook(wsDir, "delivery", playbookTokens(wsDir, ws, readDelivery(wsDir, id))));
   return EXIT.OK;
@@ -373,11 +382,13 @@ owns. Each project it touches gets ONE change, opened there with
 \`doctrina work "<title>" --delivery <id>\`; the delivery's state is read
 from those changes, never copied into it.
 
-  new "<title>" [--ref <tracker-id>] [--projects <a,b>] [--force]
+  new "<title>" [--ref <tracker-id>] [--story "<text>"] [--projects <a,b>] [--force]
       Create deliveries/<NNNN-slug>/delivery.md and print the orchestration
       playbook: read the story, route, open one change per repository,
       delegate the task cards, close each change, release, watch, close.
       Without --projects it ranks the workspace's projects against the title.
+      --story writes the story under ## Story, verbatim — the human's request
+      when there is no tracker item.
   route <id> <a,b> [--force]
       Set the projects (dependencies first) and print the \`work\` line for each.
       A project still pending (no spec) or missing is refused — absorb it with

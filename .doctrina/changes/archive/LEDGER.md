@@ -348,3 +348,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0335-product-md-in-portuguese-converts — product.md in Portuguese converts (specs: authoring MODIFIED)
 - 2026-12-11 — 0336-a-spec-written-whole-by-flag — A spec written whole by flag (specs: authoring MODIFIED, gates MODIFIED)
 - 2026-12-11 — 0337-change-fill-writes-the-card-lines — change fill writes the card lines (specs: authoring MODIFIED)
+- 2026-12-11 — 0338-delivery-new-takes-the-story — delivery new takes the story (specs: delivery MODIFIED)

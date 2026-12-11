@@ -7,7 +7,7 @@
 **Source:** `packages/doctrina-cli/src/lib/delivery.js`, `packages/doctrina-cli/src/commands/delivery.js`, `packages/doctrina-cli/src/lib/task-card.js`
 **Depends on:** workspace
 **Last updated:** 2026-11-03
-**Version:** 0.11.1
+**Version:** 0.12.0
 
 ## Purpose
 
@@ -28,6 +28,7 @@ those changes can be handed to an executor as a self-contained card.
 - The system shall slice a task card's spec by the task's words, the change's title and the text of the requirements its delta adds or replaces, and shall carry no HTML comment of the spec.
 - The system shall name on a task card every accepted decision scoped to a capability the change touches and every accepted global decision, each with the opening of its Decision, at most eight with the rest counted, and tell the executor to stop and report a contradiction.
 - A task card shall ask the executor to report the test that proves the task, and shall say that the planner marks the criterion the task proves as [verified], citing that test with `change delta --cite-criterion`, while the executor leaves `.doctrina/` to the planner.
+- The workspace AGENTS.md cycle shall name `doctrina delivery status <id> --cards` as the way the orchestrator reads every repository's state and its executor's next card.
 
 ### Event-driven
 
@@ -50,6 +51,7 @@ those changes can be handed to an executor as a self-contained card.
 - When delivery tick runs with --na and a reason, the system shall tick the named Release boxes as not applicable and write the reason on each, and shall refuse an empty reason.
 - When `doctrina delivery status <id> --cards` runs, the system shall print, after the table, each open change's next task card, read from its repository and rendered as `change card` renders it, and shall print no card for a repository with no open change (ADR 0041).
 - When `doctrina delivery close <id>` closes a delivery, the system shall name, for each routed repository with uncommitted work, the uncommitted paths — up to ten, then how many more — and the command that shows them, because the workspace versions the context and never the code.
+- When `doctrina delivery new` is given `--story "<text>"`, the system shall write the text under the delivery's ## Story, verbatim, and the delivery playbook shall name it for a delivery with no tracker item.
 
 ### Unwanted behavior
 
@@ -80,6 +82,7 @@ A delivery is spec-compliant when:
 16. [verified] From the workspace root, `delivery status --cards` prints the next card of the open change in one repository — its task and its tick command — and none for a repository with no change, while plain `delivery status` prints no card — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 17. [verified] A delivery closed while a routed repository holds an uncommitted file names that file and `git status` in that repository — verified by `packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js`
 18. [verified] The card printed by `delivery status --cards` asks for the test that proves the task and names the planner's `change delta --cite-criterion` line — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
+19. [verified] `delivery new --story` writes the story under ## Story so the check no longer reports it empty, and the workspace AGENTS.md cycle names `delivery status <id> --cards` — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 
 ## Out of scope for this spec
 

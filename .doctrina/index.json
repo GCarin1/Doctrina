@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.11.1",
+        "version": "0.12.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -5756,6 +5756,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0338-delivery-new-takes-the-story",
+        "title": "delivery new takes the story",
+        "path": ".doctrina/changes/archive/2026-12-11-0338-delivery-new-takes-the-story",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

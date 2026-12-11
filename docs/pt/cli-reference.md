@@ -3336,7 +3336,9 @@ rastreador e copiar a história literalmente, rotear, abrir uma change por
 repositório, delegar os cartões — um escritor por repositório de cada
 vez —, revisar e fechar cada change você mesmo, subir e observar, e então
 fechar a entrega. Sem `--projects` ele ranqueia os projetos do workspace
-contra o título (uma sugestão, nunca uma decisão). O `route` grava os
+contra o título (uma sugestão, nunca uma decisão). `--story "<texto>"`
+grava a história sob `## Story`, literal — o pedido do humano quando não
+há item de tracker. O `route` grava os
 projetos em ordem de dependência e imprime a linha de `work` de cada um. O
 `status` lista, por projeto, as changes que carregam a entrega, e com
 `--cards` imprime o próximo cartão de tarefa de cada change aberta, lido do
