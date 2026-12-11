@@ -30,6 +30,18 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   tool calls, files re-read, files written and tokens. Metadata only.
 - This repository runs a 64-case triage suite and its context budgets in
   `verify` and CI.
+- Governed execution. A proposal may declare `- **Mode:** plan|apply|bounded`
+  and a `## Scope` (`write:`, `commands:`, `exclude:`, `expires:`);
+  `doctrina change approve <id>` records a human's approval by fingerprint,
+  and the close refuses a scope edited afterwards, an expired one, or a file
+  written outside it.
+- Task attributes `{depends; covers; gate; kind; tier}` in tasks.md.
+  `doctrina change next <id>` prints the next ready task; `change tick` runs
+  the task's gate first, escalates after two failures and stops for a human
+  after three (`doctrina change unblock <id> --reason`). `validate` refuses a
+  task cycle or a `covers` naming no criterion.
+- `doctrina context --task <id>#<task>`: a per-task pack of capsules labelled
+  normative, anti-pattern and illustrative, with a fingerprint.
 
 ### Fixed
 
@@ -37,6 +49,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the template's comment became the new spec. Only the body after the
   `---` separator is written now, on any line ending, and the template's
   `<!-- delta body below -->` marker no longer leaks into the spec.
+- A close that stopped after its apply (at `verify`, say) could not be
+  resumed: rerunning it, as its stop message says, refused at structure and
+  then at apply because the ADDED target held the content the apply wrote.
+  An applied change is now asked the integrity questions and the apply is
+  skipped.
 
 ### Changed
 

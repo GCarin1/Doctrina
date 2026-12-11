@@ -89,10 +89,21 @@
         ]
       },
       {
+        "id": "execution",
+        "path": ".doctrina/specs/execution/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-11",
+        "implementation": "implemented",
+        "source": [
+          "packages/doctrina-cli/src/lib/{governance,task-pack}.js"
+        ]
+      },
+      {
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.42.0",
+        "version": "1.43.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -557,6 +568,15 @@
         "status": "accepted",
         "date": "2026-12-11",
         "summary": "Behaviour is proven by eval suites in `.doctrina/evals/`, each with a"
+      },
+      {
+        "id": "0030",
+        "path": ".doctrina/decisions/0030-scope-is-approved-by-fingerprint-and-execution-state-belongs-to-the-cli.md",
+        "title": "Scope is approved by fingerprint and execution state belongs to the CLI",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/governance.js`, `packages/doctrina-cli/test/a-execucao-e-governada.test.js`",
+        "summary": "A change's mode and scope are fingerprinted, and a human approves the"
       }
     ],
     "changes": [],
@@ -3331,6 +3351,24 @@
           {
             "capability": "evaluation",
             "operation": "ADDED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0200-execucao-governada-modo-escopo",
+        "title": "execução governada: modo e escopo aprovados por humano, tarefas com gate, dependências e escalonamento, pack por tarefa",
+        "path": ".doctrina/changes/archive/2026-12-11-0200-execucao-governada-modo-escopo",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "execution",
+            "operation": "ADDED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
           }
         ],
         "lane": "product"

@@ -567,6 +567,74 @@ Without `--force`, `abandon` lists the files it would delete, states that
 the deletion cannot be undone, and asks. On a non-interactive stdin there
 is nobody to ask, so it refuses (exit `2`) rather than proceeding.
 
+## `doctrina change next <id>`
+
+The next task to work on: the first unticked task in `tasks.md` whose
+dependencies are all ticked, with its kind, tier, gate and covered criteria.
+
+```
+doctrina change next 0042-export
+```
+
+A task may end in an attribute block:
+
+```
+- [ ] T2 Export invoices as CSV {depends: T1; covers: billing-C3; gate: npm test; kind: code; tier: t2}
+```
+
+| Attribute | Meaning |
+|-----------|---------|
+| `depends` | Task ids that must be ticked first. `validate` refuses a cycle or an unknown id. |
+| `covers` | Acceptance criteria (`<cap>-C<n>`) the task makes true. `validate` refuses one the spec does not have. |
+| `gate` | A command `change tick` runs before ticking the task; the tick is refused while it fails. |
+| `kind` | `code`, `tests`, `docs`, `manual` or `consolidation`. |
+| `tier` | Free-form model tier for the task (`t1` cheapest). |
+
+Gate failures are counted per task in `.doctrina/changes/<id>/state.json`,
+which only the CLI writes. After two failures of the same gate, `tick` and
+`next` tell the agent to change approach; after three, the change stops for
+a human: `tick` refuses, `next` exits 1, and the close is blocked until
+`change unblock`. Exits 0 with a ready task or when every task is done, 1
+when the graph cannot be ordered or the change is stopped.
+
+## `doctrina change approve <id>`
+
+A human approves the scope the proposal declares. A proposal may carry a
+mode and a scope:
+
+```
+- **Mode:** bounded
+
+## Scope
+
+- write: src/export/**, test/export/**
+- exclude: src/export/legacy/**
+- commands: npm test
+- expires: 2026-12-31
+```
+
+`plan` writes nothing outside `.doctrina/`; `apply` (the default) is
+ungoverned; `bounded` closes only inside an approved scope. `approve` prints
+the scope and its fingerprint and records `- **Scope approved:** <hash> on
+<date>`. Editing the scope afterwards changes the fingerprint, and the close
+refuses until it is approved again.
+
+The close's governance gate also refuses an expired scope and, in a git
+repository, any changed file outside `write:` (or inside `exclude:`);
+`.doctrina/` is always writable. `commands:` is enforced by the guard hook,
+not by the close.
+
+| Flag | Purpose |
+|------|---------|
+| `--confirm <id>` | Off a terminal, the change id typed back as consent. Without it, a non-interactive run exits 3. |
+
+## `doctrina change unblock <id> --reason "<why>"`
+
+A human lifts the stop set after a task's gate failed three times. The
+reason is recorded in `state.json` and the task's failure count starts
+again. `--reason` is required (exit 2 without it); off a terminal
+`--confirm <id>` is too (exit 3 without it).
+
 ## `doctrina decision new "<title>"`
 
 Create the next sequentially numbered ADR from the decision template.
@@ -1982,6 +2050,7 @@ order.
 doctrina context billing
 doctrina context billing --concat
 doctrina context --meter
+doctrina context --task 0042-export#T2
 ```
 
 The pack is: `AGENTS.md` → `.doctrina/product.md` → the capability
@@ -2017,6 +2086,7 @@ pack; see [`doctrina decision scope`](#doctrina-decision-scope-number).
 | `--budget <n>` | Token ceiling for this call, overriding the project's `config.context_budget`. |
 | `--diff <ref>` | Scope the stable artifacts (AGENTS.md, product.md, specs, ADRs) to those changed since the git ref; open changes are always included. The resume-session read. |
 | `--meter` | Measure the scenarios declared in `.doctrina/budgets.json` — each a list of `files` or a doctrina `command`, with a `max` in estimated tokens — and exit 1 when one is over or cannot be measured. With no file it measures `prime` and `AGENTS.md` and never gates. |
+| `--task <id>#<task>` | Assemble the pack for one task of a change instead (`0042-export#T2`, or an ordinal): labelled capsules — `normative` (the task, the scope, covered criteria, requirements), `anti-pattern` (must-not requirements) and `illustrative` (files the task names) — with a fingerprint. Read-only; exits 2 on a bad reference. |
 
 With no capability and no `--for` there is nothing to retrieve on,
 so the pack degrades to an orientation index: every capability by

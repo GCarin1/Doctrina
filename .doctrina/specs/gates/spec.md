@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,reproducibility,signoff,runtime,docs-impact}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.42.0
+**Version:** 1.43.0
 
 ## Purpose
 
@@ -62,6 +62,7 @@ codes, zero-deps, no-network).
 - The system shall measure a gate's sensitivity against a fixed sample of the project's own history, excluding the artifacts that silence the gate by declaration, so that ordinary new work cannot move the measurement and only a weakened check can.
 - The system shall offer the same smell categories in every language lexicon it carries, so that a document and its translation receive the same verdict; a term that belongs to one language only shall carry, beside it, the reason it cannot cross.
 - The system shall hold every prose enumeration of what a driver runs to that driver's own declaration — the gate sequence for a sequence, the shipped template for a hook — so that an abridged list is a failure rather than a reading.
+- The system shall guard the archive transition with the integrity, verification and governance gates, the last reporting every blocker the change's mode, scope, state and task graph raise.
 
 ### Event-driven
 
@@ -200,6 +201,7 @@ codes, zero-deps, no-network).
 - When `product.md` declares two intent anchors that state the same intent under different ids, the system shall report a warning naming both lines and the remedy, because realizing one leaves the other dropped and `trace --strict` fails on a gap no spec can close.
 - When the deprecated `doctrina analyze <id>` runs, the system shall behave as before and name `doctrina change check` on stderr, because `change check` prints the same structural checks as its first section and then answers whether the close would pass — so it also exits with the gate class while a Verification box is open, where `analyze` did not; `change apply` keeps refusing what `analyze` refused.
 - When a change has its tasks done and a delta to merge, `doctrina next` shall recommend `doctrina change check <id>` followed by `doctrina close <id>`, and when the close stops on its structural step it shall name `doctrina change check <id>` as the rerun instead of the deprecated `analyze`.
+- When `doctrina close` is run again on a change its earlier run already applied, the system shall ask the integrity questions instead of the pre-apply structure questions, and shall skip the apply, so the resumed close continues from the step that stopped it.
 
 ### State-driven
 
@@ -342,6 +344,8 @@ The gate surface is spec-compliant when:
 83. [verified] The contract's description of the composite action names every step of the declared CI sequence — verified by `packages/doctrina-cli/test/o-que-um-driver-roda-tem-um-autor.test.js`.
 84. [verified] A hand-written twin anchor in `product.md` makes `validate` warn, naming the twin and the first anchor's line — verified by `packages/doctrina-cli/test/uma-intencao-nao-vira-duas-ancoras.test.js`.
 85. [verified] Over a hollow change `analyze` and the first section of `change check` print the same check lines with the same verdict; over a structurally sound change with open Verification boxes `analyze` exits 0 and `change check` exits 1 naming the verification blocker while `change apply` still refuses a hollow proposal; `analyze` warns naming `change check`, and `close` and `next` point to `change check` — verified by `packages/doctrina-cli/test/o-change-check-cobre-o-analyze.test.js`.
+86. [verified] The archive transition names the integrity, verification and governance gates, each present in the gate map — verified by `packages/doctrina-cli/test/gate-parity.test.js`.
+87. [verified] A close resumed on an applied change with an ADDED delta passes the structure step and does not report the delta's target as real content — verified by `packages/doctrina-cli/test/um-delta-crlf-aplica-so-o-corpo.test.js`.
 
 ## Out of scope for this spec
 

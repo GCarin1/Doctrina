@@ -586,6 +586,76 @@ Sem `--force`, o `abandon` lista os arquivos que deletaria, diz que a
 deleção não pode ser desfeita, e pergunta. Num stdin não interativo não há
 a quem perguntar, então ele recusa (saída `2`) em vez de prosseguir.
 
+## `doctrina change next <id>`
+
+A próxima tarefa a fazer: a primeira tarefa não marcada do `tasks.md` cujas
+dependências estão todas marcadas, com seu tipo, tier, gate e critérios
+cobertos.
+
+```
+doctrina change next 0042-export
+```
+
+Uma tarefa pode terminar num bloco de atributos:
+
+```
+- [ ] T2 Exportar faturas em CSV {depends: T1; covers: billing-C3; gate: npm test; kind: code; tier: t2}
+```
+
+| Atributo | Significado |
+|----------|-------------|
+| `depends` | Ids de tarefas que precisam estar marcadas antes. O `validate` recusa um ciclo ou um id desconhecido. |
+| `covers` | Critérios de aceite (`<cap>-C<n>`) que a tarefa torna verdadeiros. O `validate` recusa um que a spec não tem. |
+| `gate` | Um comando que o `change tick` roda antes de marcar a tarefa; a marcação é recusada enquanto ele falha. |
+| `kind` | `code`, `tests`, `docs`, `manual` ou `consolidation`. |
+| `tier` | Tier de modelo livre para a tarefa (`t1` o mais barato). |
+
+As falhas de gate são contadas por tarefa em
+`.doctrina/changes/<id>/state.json`, que só o CLI escreve. Depois de duas
+falhas do mesmo gate, `tick` e `next` mandam o agente mudar de abordagem;
+depois de três, a change para à espera de um humano: o `tick` recusa, o
+`next` sai com 1 e o close fica bloqueado até o `change unblock`. Sai com 0
+com uma tarefa pronta ou quando todas estão feitas, 1 quando o grafo não
+pode ser ordenado ou a change está parada.
+
+## `doctrina change approve <id>`
+
+Um humano aprova o escopo que a proposta declara. Uma proposta pode trazer
+um modo e um escopo:
+
+```
+- **Mode:** bounded
+
+## Scope
+
+- write: src/export/**, test/export/**
+- exclude: src/export/legacy/**
+- commands: npm test
+- expires: 2026-12-31
+```
+
+`plan` não escreve nada fora de `.doctrina/`; `apply` (o padrão) não é
+governado; `bounded` só fecha dentro de um escopo aprovado. O `approve`
+mostra o escopo e sua impressão digital e registra `- **Scope approved:**
+<hash> on <data>`. Editar o escopo depois muda a impressão digital, e o
+close recusa até ele ser aprovado de novo.
+
+O gate de governança do close também recusa um escopo expirado e, num
+repositório git, qualquer arquivo alterado fora do `write:` (ou dentro do
+`exclude:`); `.doctrina/` é sempre gravável. O `commands:` é imposto pelo
+hook do guard, não pelo close.
+
+| Flag | Função |
+|------|--------|
+| `--confirm <id>` | Fora de um terminal, o id da change digitado de volta como consentimento. Sem ele, uma execução não interativa sai com 3. |
+
+## `doctrina change unblock <id> --reason "<por quê>"`
+
+Um humano levanta a parada criada depois que o gate de uma tarefa falhou
+três vezes. O motivo fica registrado no `state.json` e a contagem de falhas
+da tarefa recomeça. `--reason` é obrigatório (sai com 2 sem ele); fora de
+um terminal, `--confirm <id>` também (sai com 3 sem ele).
+
 ## `doctrina decision new "<title>"`
 
 Cria o próximo ADR sequencial a partir do template.
@@ -2040,6 +2110,7 @@ leitura documentada.
 doctrina context billing
 doctrina context billing --concat
 doctrina context --meter
+doctrina context --task 0042-export#T2
 ```
 
 O pacote é: `AGENTS.md` → `.doctrina/product.md` → a spec da
@@ -2076,6 +2147,7 @@ pack; veja [`doctrina decision scope`](#doctrina-decision-scope-number).
 | `--budget <n>` | Teto de tokens desta chamada, sobrepondo o `config.context_budget` do projeto. |
 | `--diff <ref>` | Restringe os artefatos estáveis (AGENTS.md, product.md, specs, ADRs) aos alterados desde o ref do git; changes abertas entram sempre. A leitura de retomada de sessão. |
 | `--meter` | Mede os cenários declarados em `.doctrina/budgets.json` — cada um uma lista de `files` ou um `command` do doctrina, com um `max` em tokens estimados — e sai com 1 quando um passa do teto ou não pode ser medido. Sem o arquivo, mede o `prime` e o `AGENTS.md` e nunca barra. |
+| `--task <id>#<tarefa>` | Monta em vez disso o pack de uma tarefa de uma change (`0042-export#T2`, ou um ordinal): cápsulas rotuladas — `normative` (a tarefa, o escopo, critérios cobertos, requisitos), `anti-pattern` (requisitos de proibição) e `illustrative` (arquivos que a tarefa cita) — com uma impressão digital. Só leitura; sai com 2 numa referência inválida. |
 
 Sem capability e sem `--for` não há sobre o que recuperar, então o
 pack degrada para um índice de orientação: cada capability por

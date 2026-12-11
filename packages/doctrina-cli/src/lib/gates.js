@@ -6,6 +6,7 @@ import { exists, isFile, mkdirp, read } from "./fs-ops.js";
 import { today } from "./dates.js";
 import { collectAnalysis } from "./analysis.js";
 import { appendLedgerLine, forcedLine } from "./ledger.js";
+import { governanceBlockers } from "./governance.js";
 
 // The gate-to-transition map (audit item C6).
 //
@@ -83,6 +84,20 @@ export const GATES = {
       return out;
     },
   },
+
+  // Governance (change 0200): the change stays inside what a human agreed
+  // to. A scope edited after approval, an expired scope, a bounded change
+  // nobody approved, a file written outside the scope (or anywhere outside
+  // `.doctrina/` in plan mode), a task graph that cannot be ordered, or a
+  // human gate the CLI set after repeated gate failures. A change that
+  // declares no Mode and no Scope meets none of these and passes.
+  governance: {
+    label: "governance",
+    rerun: (id) => `doctrina change check ${id}`,
+    blockers(projectRoot, changeDir) {
+      return governanceBlockers(projectRoot, changeDir);
+    },
+  },
 };
 
 // Which gates guard each lifecycle transition. The single declaration.
@@ -106,7 +121,7 @@ export const GATES = {
 // `## What` could still be archived and stamped "applied".
 export const TRANSITIONS = {
   apply: { label: "change apply", gates: ["structure"] },
-  archive: { label: "change archive", gates: ["integrity", "verification"] },
+  archive: { label: "change archive", gates: ["integrity", "verification", "governance"] },
 };
 
 // ---------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 import path from "node:path";
 import process from "node:process";
 import { BUDGETS_REL, measureAll } from "../lib/meter.js";
+import { buildTaskPack } from "../lib/task-pack.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read, relPath, walk } from "../lib/fs-ops.js";
 import { listHeader, parseDependsOn, parseAdrScope, adrSummary, knownCapabilities } from "../lib/scan.js";
@@ -73,7 +74,7 @@ export const TIER = { CORE: 0, SPEC: 1, CHANGE: 2, DEPENDENCY: 3, DECISION: 4 };
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "concat", "meter"], string: ["budget", "diff", "for"] };
+export const flags = { boolean: ["json", "concat", "meter"], string: ["budget", "diff", "for", "task"] };
 
 export async function run(positional, cmdFlags) {
   const capability = positional[0] ?? null;
@@ -89,6 +90,10 @@ export async function run(positional, cmdFlags) {
   // --meter measures the declared budget scenarios instead of assembling a
   // pack (change 0199): the gate on everything read every turn.
   if (flagBool(cmdFlags, "meter", false)) return renderMeter(projectRoot);
+
+  // --task assembles the per-task pack instead (change 0200): labelled
+  // capsules for one task of a change, with a fingerprint.
+  if (cmdFlags.has("task")) return renderTaskPack(projectRoot, flagString(cmdFlags, "task"));
 
   if (capability && !/^[a-z][a-z0-9-]*$/.test(capability)) {
     console.error(c.red("error:") + ` invalid capability "${capability}" (lowercase letters, digits, hyphens)`);
@@ -764,4 +769,25 @@ function renderMeter(projectRoot) {
   }
   if (!declared) console.log(c.gray(`hint: declare ceilings in ${BUDGETS_REL} to make this a gate`));
   return failed ? EXIT.GATE : EXIT.OK;
+}
+
+function renderTaskPack(projectRoot, ref) {
+  if (!ref) {
+    console.error(c.red("error:") + " --task needs <change-id>#<task> (e.g. 0042-export#T2)");
+    return EXIT.USAGE;
+  }
+  const pack = buildTaskPack(projectRoot, ref);
+  if ("error" in pack) {
+    console.error(c.red("error:") + ` ${pack.error}`);
+    return EXIT.USAGE;
+  }
+  const { capsules, hash, tokens, changeId, task } = pack;
+  console.log(c.bold(`Task pack — ${changeId}#${task.id ?? task.ordinal}`) + c.gray(` (${capsules.length} capsules, ~${tokens} tokens, fingerprint ${hash})`));
+  console.log(c.gray("normative: must hold · anti-pattern: must not appear · illustrative: shows a shape, binds nothing"));
+  for (const cap of capsules) {
+    console.log("");
+    console.log(c.bold(`[${cap.kind}] ${cap.label}`));
+    console.log(cap.text);
+  }
+  return EXIT.OK;
 }

@@ -33,6 +33,7 @@ import { derivedImplementations, implementationMismatch } from "./coverage-model
 import { headerValueError, criterionMarkError } from "./spec-ops.js";
 import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
 import { loadConfig, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
+import { parseMode, parseScope, parseTasks, taskGraphErrors } from "./governance.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
 // documents at least this many real commands; below it, the file defers to
@@ -455,6 +456,21 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
               `the change was opened but never planned (replace them with real tasks; \`change check\` and the close refuse them)`,
           );
         }
+      }
+      // The task graph and the governance headers (change 0200): a cycle, a
+      // dependency on a task nobody declares, a `covers` naming no criterion,
+      // or a Mode/Scope line the gate cannot read would otherwise surface
+      // only at close, after the work was done in the wrong order.
+      if (isFile(tasksPath)) {
+        for (const e of taskGraphErrors(projectRoot, parseTasks(read(tasksPath)))) {
+          errors.push(`open change "${entry}": ${e}`);
+        }
+      }
+      if (isFile(proposal)) {
+        const ptext = read(proposal);
+        const modeError = parseMode(ptext).error;
+        if (modeError) errors.push(`open change "${entry}": ${modeError}`);
+        for (const e of parseScope(ptext).errors) errors.push(`open change "${entry}": ${e}`);
       }
       // A ghost in `Affects specs:` (change 0108). The header names the
       // capabilities a change touches, and a name with no spec behind it

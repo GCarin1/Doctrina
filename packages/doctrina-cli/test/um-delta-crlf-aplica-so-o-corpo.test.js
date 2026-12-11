@@ -73,3 +73,31 @@ for (const [label, eol] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
     }
   });
 }
+
+// A close that stopped after its apply is resumed by running the close
+// again, as its own stop message says. The structure step used to refuse
+// that resume: the ADDED target "already has real content" — the content
+// the apply had just written.
+test("a close resumed after its apply passes the structure step", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-resume-"));
+  try {
+    assert.equal(runCli(["init", "--non-interactive", "--project-name", "Acme"], dir).status, 0);
+    assert.equal(runCli(["change", "new", "0001-billing", "Billing"], dir).status, 0);
+    const deltaDir = path.join(dir, ".doctrina", "changes", "0001-billing", "specs", "billing");
+    mkdirSync(deltaDir, { recursive: true });
+    writeFileSync(path.join(deltaDir, "delta.md"), delta("\r\n"));
+    const changeDir = path.join(dir, ".doctrina", "changes", "0001-billing");
+    const proposal = readFileSync(path.join(changeDir, "proposal.md"), "utf8").replace(/\r\n/g, "\n")
+      .replace(/## Why\n\n[\s\S]*?\n## What\n\n<!--[\s\S]*?-->/, "## Why\n\nInvoices are summed by hand.\n\n## What\n\nA billing spec.");
+    writeFileSync(path.join(changeDir, "proposal.md"), proposal);
+    writeFileSync(path.join(changeDir, "tasks.md"), "# Tasks\n\n- [x] Write the billing spec\n");
+    const applied = runCli(["change", "apply", "0001-billing"], dir);
+    assert.equal(applied.status, 0, applied.stdout + applied.stderr);
+    const r = runCli(["close", "0001-billing"], dir);
+    assert.doesNotMatch(r.stdout + r.stderr, /has real content/);
+    assert.match(r.stdout, /already applied — the integrity checks still hold/, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /close stopped at "structure"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

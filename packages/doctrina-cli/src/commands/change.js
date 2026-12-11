@@ -20,13 +20,20 @@ import { EXIT } from "../lib/exit-codes.js";
 import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
 import { changeNew } from "../lib/change-ops.js";
+import { spawnSync } from "node:child_process";
+import { setHeader } from "../lib/doc-model.js";
+import { ask } from "../lib/prompt.js";
+import {
+  ESCALATE_AFTER, HUMAN_GATE_AFTER, liftHumanGate, parseApproval, parseMode, parseScope, parseTasks,
+  readState, readyTasks, recordGateFailure, recordGatePass, scopeHash, taskGraphErrors,
+} from "../lib/governance.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "approve", "next", "unblock"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "confirm"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -44,6 +51,12 @@ export async function run(positional, flags) {
       return changeTick(positional.slice(1), flags);
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
+    case "approve":
+      return await changeApprove(positional.slice(1), flags);
+    case "next":
+      return changeNext(positional.slice(1));
+    case "unblock":
+      return await changeUnblock(positional.slice(1), flags);
     default:
       console.error(c.red("error:") + ` unknown change subcommand "${sub ?? ""}"`);
       const guess = suggest(sub, SUBCOMMANDS);
@@ -146,14 +159,6 @@ function changeApply(args, flags) {
     return EXIT.USAGE;
   }
 
-  // Gate parity (C6). `apply` used to mutate specs with no preconditions,
-  // so `analyze` could exit 1 on a change and `apply` would write it anyway
-  // and exit 0 — through the very analyze → apply path the docs prescribe.
-  // The preconditions now come from the shared map, so what guards a
-  // transition does not depend on which command drove it.
-  const applyGate = enforceTransition(projectRoot, id, changeDir, "apply", flags);
-  if (!applyGate.ok) return 1;
-
   // Applying twice is silent corruption. The ops verbs are ADDITIVE —
   // `append-requirement` appends, `bump-version` bumps — so a second pass
   // duplicates every requirement and criterion the delta carries and bumps
@@ -170,6 +175,17 @@ function changeApply(args, flags) {
     console.log(c.gray("only after reverting the specs to their pre-apply state."));
     return 0;
   }
+
+  // Gate parity (C6). `apply` used to mutate specs with no preconditions,
+  // so `analyze` could exit 1 on a change and `apply` would write it anyway
+  // and exit 0 — through the very analyze → apply path the docs prescribe.
+  // The preconditions now come from the shared map, so what guards a
+  // transition does not depend on which command drove it. Asked AFTER the
+  // already-applied skip: the structure gate is a pre-apply question, and
+  // on an applied change it refused the resumed close its own stop message
+  // recommended (an ADDED target "has real content" — the apply's own).
+  const applyGate = enforceTransition(projectRoot, id, changeDir, "apply", flags);
+  if (!applyGate.ok) return 1;
 
   const deltaFiles = walk(path.join(changeDir, "specs")).filter((p) => p.endsWith("delta.md"));
   const date = today();
@@ -497,6 +513,44 @@ function changeTick(args, flags) {
     return 2;
   }
 
+  // Each task may name its own gate (change 0200). The box is a claim that
+  // the step is done; the gate is the proof, so it runs BEFORE the tick and a
+  // failure leaves every box as it was. Failures are counted per task in
+  // state.json: past ESCALATE_AFTER the agent is told to change approach,
+  // and at HUMAN_GATE_AFTER the change stops until a human lifts it.
+  const tasksFile = files[0].path;
+  const tasks = isFile(tasksFile) ? parseTasks(read(tasksFile)) : [];
+  const pickedTasks = picked.filter((n) => boxes[n - 1].file === files[0]).map((n) => tasks[n - 1]).filter(Boolean);
+  if (pickedTasks.length > 0) {
+    const state = readState(changeDir);
+    if (state.human_gate) {
+      console.error(c.red("error:") + ` ${id} is stopped for a human: ${state.human_gate.reason} (task ${state.human_gate.task}) — nothing was ticked`);
+      console.error(c.gray("hint: ") + `a human runs \`doctrina change unblock ${id} --reason "<why>"\``);
+      return EXIT.GATE;
+    }
+    for (const task of pickedTasks) {
+      const gate = task.attrs.gate;
+      if (!gate) continue;
+      const key = task.id ?? `#${task.ordinal}`;
+      console.log(c.gray(`gate  ${key}: ${gate}`));
+      const r = spawnSync(gate, { cwd: projectRoot, shell: true, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+      if (r.status === 0) {
+        recordGatePass(changeDir, key, gate);
+        continue;
+      }
+      const tail = `${r.stdout ?? ""}${r.stderr ?? ""}`.trimEnd().split(/\r?\n/).slice(-10);
+      for (const l of tail) console.error(c.gray(`  │ ${l}`));
+      const { count, escalate, humanGate } = recordGateFailure(changeDir, key, gate, r.status ?? -1);
+      console.error(c.red("error:") + ` the gate of ${key} failed (exit ${r.status}, failure ${count}) — nothing was ticked`);
+      if (humanGate) {
+        console.error(c.red("stop:") + ` ${HUMAN_GATE_AFTER} failures of the same gate — ${id} now waits for a human (\`doctrina change unblock ${id} --reason "<why>"\`)`);
+      } else if (escalate) {
+        console.error(c.yellow("escalate:") + ` ${count} failures of the same gate — change the approach (re-read the covered criteria, use a stronger model tier, or split the task) before another attempt`);
+      }
+      return EXIT.GATE;
+    }
+  }
+
   // Group edits per file so each file is read/written once.
   const byPath = new Map();
   for (const n of picked) {
@@ -679,6 +733,169 @@ async function changeAbandon(args, flags) {
   return 0;
 }
 
+// A human act (change 0200): approving a scope, lifting a human gate. The
+// change id typed back is the consent — at a terminal it is asked for, off
+// one it must be passed as `--confirm <id>`. An agent that runs these is
+// impersonating the operator; the guard hook (`doctrina guard hook`) refuses
+// the call before it reaches the CLI.
+async function humanConsent(id, flags, act) {
+  const given = flagString(flags, "confirm");
+  if (given !== undefined) {
+    if (given === id) return true;
+    console.error(c.red("error:") + ` --confirm must repeat the change id exactly ("${id}") — nothing was ${act}`);
+    return false;
+  }
+  if (!isInteractive()) {
+    console.error(c.red("error:") + ` ${act === "approved" ? "approving a scope" : "lifting a human gate"} is a human act — run it in a terminal, or pass --confirm ${id}`);
+    return null;
+  }
+  const typed = await ask(`Type the change id to confirm (${id}):`);
+  if (typed === id) return true;
+  console.log(c.gray(`aborted — nothing was ${act}`));
+  return false;
+}
+
+function openChange(id) {
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return { code: refused };
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return { code: EXIT.USAGE };
+  }
+  return { projectRoot, changeDir, code: null };
+}
+
+async function changeApprove(args, flags) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change approve requires <id>");
+    return EXIT.USAGE;
+  }
+  const { projectRoot, changeDir, code } = openChange(id);
+  if (code !== null) return code;
+  const proposalPath = path.join(changeDir, "proposal.md");
+  const text = read(proposalPath);
+  const { mode, error } = parseMode(text);
+  const scope = parseScope(text);
+  if (error || scope.errors.length) {
+    for (const e of [error, ...scope.errors].filter(Boolean)) console.error(c.red("error:") + ` ${e}`);
+    return EXIT.GATE;
+  }
+  if (!scope.declared) {
+    console.error(c.red("error:") + ` ${id} declares no ## Scope — there is nothing to approve`);
+    console.error(c.gray("hint: ") + "add `## Scope` with `- write: <globs>`, `- commands: <cmds>`, `- expires: YYYY-MM-DD`");
+    return EXIT.PRECONDITION;
+  }
+  const hash = scopeHash(mode, scope);
+  console.log(c.bold(`Scope of ${id}`) + c.gray(` (mode ${mode}, fingerprint ${hash})`));
+  console.log(`  write:    ${scope.write.join(", ") || c.gray("(anything — no write: line)")}`);
+  console.log(`  commands: ${scope.commands.join(", ") || c.gray("(none declared)")}`);
+  if (scope.exclude.length) console.log(`  exclude:  ${scope.exclude.join(", ")}`);
+  console.log(`  expires:  ${scope.expires ?? c.gray("(never)")}`);
+  const prior = parseApproval(text);
+  if (prior?.hash === hash) {
+    console.log(c.green("ok") + ` already approved on ${prior.date ?? "an unrecorded date"}`);
+    return EXIT.OK;
+  }
+  const ok = await humanConsent(id, flags, "approved");
+  if (ok === null) return EXIT.PRECONDITION;
+  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
+  const value = `${hash} on ${today()}`;
+  let next = setHeader(text, "Scope approved", value);
+  if (next === null) {
+    const nl = text.includes("\r\n") ? "\r\n" : "\n";
+    const lines = text.split(/\r?\n/);
+    const at = lines.findIndex((l) => /^-\s+\*\*(Mode|Status):\*\*/.test(l));
+    lines.splice(at >= 0 ? at + 1 : 1, 0, `- **Scope approved:** ${value}`);
+    next = lines.join(nl);
+  }
+  write(proposalPath, next, { force: true });
+  console.log(c.green("approved") + ` ${relPath(projectRoot, proposalPath)} — Scope approved: ${value}`);
+  return EXIT.OK;
+}
+
+function changeNext(args) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change next requires <id>");
+    return EXIT.USAGE;
+  }
+  const { projectRoot, changeDir, code } = openChange(id);
+  if (code !== null) return code;
+  const tasksPath = path.join(changeDir, "tasks.md");
+  const tasks = isFile(tasksPath) ? parseTasks(read(tasksPath)) : [];
+  const graphErrors = taskGraphErrors(projectRoot, tasks);
+  if (graphErrors.length) {
+    console.error(c.red("error:") + ` the task graph of ${id} cannot be ordered:`);
+    for (const e of graphErrors) console.error(`  - ${e}`);
+    return EXIT.GATE;
+  }
+  const state = readState(changeDir);
+  if (state.human_gate) {
+    console.log(c.red("stopped") + ` for a human: ${state.human_gate.reason} (task ${state.human_gate.task})`);
+    console.log(c.gray("a human runs: ") + c.cyan(`doctrina change unblock ${id} --reason "<why>"`));
+    return EXIT.GATE;
+  }
+  const ready = readyTasks(tasks);
+  if (ready.length === 0) {
+    const open = tasks.filter((t) => !t.checked).length;
+    if (open === 0) {
+      console.log(c.green("done") + ` every task of ${id} is ticked — next: ` + c.cyan(`doctrina change check ${id}`) + " then " + c.cyan(`doctrina close ${id}`));
+      return EXIT.OK;
+    }
+    console.log(c.yellow("waiting") + ` ${open} task${open === 1 ? "" : "s"} open, none with every dependency done`);
+    return EXIT.GATE;
+  }
+  const t = ready[0];
+  const key = t.id ?? `#${t.ordinal}`;
+  console.log(c.bold(`Next in ${id}: `) + `${t.ordinal}. ${t.text}`);
+  const facts = [
+    ["kind", t.attrs.kind], ["tier", t.attrs.tier], ["gate", t.attrs.gate],
+    ["covers", t.attrs.covers.join(", ") || null], ["after", t.attrs.depends.join(", ") || null],
+  ].filter(([, v]) => v);
+  for (const [k, v] of facts) console.log(`  ${c.gray(k.padEnd(7))}${v}`);
+  const failures = state.failures[key];
+  if (failures && failures.count >= ESCALATE_AFTER) {
+    console.log(c.yellow("escalate:") + ` its gate has failed ${failures.count} times — change the approach before another attempt (stops for a human at ${HUMAN_GATE_AFTER})`);
+  } else if (failures) {
+    console.log(c.gray(`  its gate failed ${failures.count} time${failures.count === 1 ? "" : "s"} (last exit ${failures.last_exit})`));
+  }
+  if (t.id) console.log(c.gray("read:  ") + c.cyan(`doctrina context --task ${id}#${t.id}`));
+  console.log(c.gray("done:  ") + c.cyan(`doctrina change tick ${id} ${t.ordinal}`) + (t.attrs.gate ? c.gray(" (runs its gate first)") : ""));
+  if (ready.length > 1) console.log(c.gray(`also ready: ${ready.slice(1).map((r) => r.id ?? `#${r.ordinal}`).join(", ")}`));
+  return EXIT.OK;
+}
+
+async function changeUnblock(args, flags) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change unblock requires <id>");
+    return EXIT.USAGE;
+  }
+  const reason = flagString(flags, "reason");
+  if (!reason || !reason.trim()) {
+    console.error(c.red("error:") + ` change unblock needs --reason "<why the work may continue>"`);
+    return EXIT.USAGE;
+  }
+  const { changeDir, code } = openChange(id);
+  if (code !== null) return code;
+  const state = readState(changeDir);
+  if (!state.human_gate) {
+    console.log(c.green("ok") + ` ${id} is not stopped for a human`);
+    return EXIT.OK;
+  }
+  console.log(c.bold(`${id} is stopped: `) + `${state.human_gate.reason} (task ${state.human_gate.task}, since ${state.human_gate.since})`);
+  const ok = await humanConsent(id, flags, "unblocked");
+  if (ok === null) return EXIT.PRECONDITION;
+  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
+  liftHumanGate(changeDir, reason.trim());
+  console.log(c.green("unblocked") + ` ${id} — the failure count of task ${state.human_gate.task} starts again`);
+  return EXIT.OK;
+}
+
 // The per-delta preview: what applying this delta would do to its target.
 // ADDED reports the body it would write, REMOVED the spec it would delete,
 // MODIFIED a line diff against the current spec.
@@ -774,6 +991,20 @@ Subcommands:
                          or every one with --all. No args = list only.
   abandon <id>           Delete an open change folder and its index entry, and
                          record the abandonment in the ledger ([--reason "..."]).
+  next <id>              The next task whose dependencies are done: its kind,
+                         tier, gate and covered criteria, and the escalation
+                         advice when its gate keeps failing.
+  approve <id>           A HUMAN approves the proposal's ## Scope: the scope's
+                         fingerprint is recorded as "Scope approved:". Asks
+                         for the id at a terminal; elsewhere --confirm <id>.
+  unblock <id> --reason  A HUMAN lifts the stop the CLI sets after a task's
+                         gate failed 3 times in a row (--confirm <id> off a terminal).
+
+Governed execution: a proposal may declare "- **Mode:** plan|apply|bounded"
+and a "## Scope" of "- write: <globs>", "- commands: <cmds>",
+"- exclude: <globs>", "- expires: YYYY-MM-DD". A task may end in
+"{depends: T1; covers: cap-C3; gate: <cmd>; kind: code; tier: t1}";
+tick runs that gate first and refuses the tick when it fails.
 
 apply / archive / check accept multiple ids (batch close of a backlog); the
 exit code is the worst per-id result.
@@ -794,7 +1025,10 @@ Options:
   --force                Overwrite existing files (where applicable)
   --chore, --no-spec     With new, open a spec-less chore change
   --design               With new, also scaffold design.md (opt-in)
-  --reason "<text>"      With abandon, the reason recorded in the ledger
+  --reason "<text>"      With abandon, the reason recorded in the ledger; with
+                         unblock, why the work may continue
+  --confirm <id>         With approve or unblock off a terminal: the change id,
+                         typed back as the human's consent
 `;
 
 // Re-export parsers so scan.js (index rebuild) can reuse them, and the

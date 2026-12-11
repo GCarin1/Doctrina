@@ -7,7 +7,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { commentRanges, isInsideComment, maskComments } from "../src/lib/doc-model.js";
 import { documentedSurfaceSignals } from "../src/lib/docs-impact.js";
-import { parseRequirements } from "../src/commands/show.js";
+import { parseRequirements } from "../src/lib/criteria.js";
 import { extractOps } from "../src/lib/spec-ops.js";
 
 // Change 0055 — a comment is annotation, not content.

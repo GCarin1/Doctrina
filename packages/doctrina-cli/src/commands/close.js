@@ -5,13 +5,13 @@ import { appendFileSync } from "node:fs";
 import { exists, isDir, isFile, read, walk } from "../lib/fs-ops.js";
 import { flagBool } from "../lib/args.js";
 import { c } from "../lib/colors.js";
-import { parseCapabilityFromDelta } from "../lib/doc-model.js";
+import { getHeader, parseCapabilityFromDelta } from "../lib/doc-model.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
 import { derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf } from "../lib/scan.js";
-import { sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
+import { GATES, sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
 import * as analyze from "./analyze.js";
@@ -112,8 +112,31 @@ async function closeOne(projectRoot, id, flags) {
   // rerun line with a context-aware one (the coverage scope, the --force
   // archive), which is rendering, not sequencing.
   const verifyConfigured = isFile(path.join(projectRoot, ".doctrina", "verify.json"));
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  const alreadyApplied = () => {
+    const proposal = path.join(changeDir, "proposal.md");
+    return isFile(proposal) && (getHeader(read(proposal), "Status") ?? "").trim().toLowerCase() === "applied";
+  };
   const runners = {
-    analyze: { run: () => analyze.run([id], new Map()) },
+    // A close that stopped AFTER its apply (at verify, say) is resumed by
+    // running the close again — which is what its own stop message says.
+    // The structure gate is a PRE-APPLY question: on an applied change an
+    // ADDED delta's target holds exactly what the apply wrote, and asking
+    // "is the target free?" refused the resume it had just recommended. So
+    // an applied change is asked the integrity questions instead — the ones
+    // true at every point of its life, as the archive transition does.
+    analyze: {
+      run: () => {
+        if (!alreadyApplied()) return analyze.run([id], new Map());
+        const blockers = GATES.integrity.blockers(projectRoot, changeDir);
+        if (blockers.length === 0) {
+          console.log(c.green("ok") + " already applied — the integrity checks still hold (resuming the close)");
+          return 0;
+        }
+        for (const b of blockers) console.error(c.red("  ✗ ") + b);
+        return 1;
+      },
+    },
 
     // ADR checkpoint (operator review §4.6): the playbook's "record an ADR"
     // step was skippable in silence. Advisory — it names the accepted ADRs
