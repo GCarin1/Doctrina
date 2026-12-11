@@ -7,7 +7,7 @@
 **Source:** `packages/doctrina-cli/src/lib/delivery.js`, `packages/doctrina-cli/src/commands/delivery.js`, `packages/doctrina-cli/src/lib/task-card.js`
 **Depends on:** workspace
 **Last updated:** 2026-11-03
-**Version:** 0.12.1
+**Version:** 0.13.0
 
 ## Purpose
 
@@ -52,6 +52,7 @@ those changes can be handed to an executor as a self-contained card.
 - When `doctrina delivery status <id> --cards` runs, the system shall print, after the table, each open change's next task card, read from its repository and rendered as `change card` renders it, and shall print no card for a repository with no open change (ADR 0041).
 - When `doctrina delivery close <id>` closes a delivery, the system shall name, for each routed repository with uncommitted work, the uncommitted paths — up to ten, then how many more — and the command that shows them, because the workspace versions the context and never the code.
 - When `doctrina delivery new` is given `--story "<text>"`, the system shall write the text under the delivery's ## Story, verbatim, and the delivery playbook shall name it for a delivery with no tracker item.
+- When `doctrina delivery observe <id> "<what was watched>"` runs, the system shall add it as one line under the delivery's `## Observability`, keeping the section's comment, and with `--na "<reason>"` instead add `n/a: <reason>`; it shall refuse the text together with `--na` or an empty value with the usage class and a closed delivery with the precondition class, and `delivery check`, `next` and the delivery playbook shall name the command for an empty Observability.
 
 ### Unwanted behavior
 
@@ -84,6 +85,7 @@ A delivery is spec-compliant when:
 18. [verified] The card printed by `delivery status --cards` asks for the test that proves the task and names the planner's `change delta --cite-criterion` line — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 19. [verified] `delivery new --story` writes the story under ## Story so the check no longer reports it empty, and the workspace AGENTS.md cycle names `delivery status <id> --cards` — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 20. [verified] `delivery tick <id> 2 --na` answers "ticked Release box 2", and `--all` names the boxes it turned — verified by `packages/doctrina-cli/test/as-mensagens-nomeiam-o-que-fizeram.test.js`
+21. [verified] `delivery observe` appends a line and an `n/a:` line under Observability with the comment kept, clears the check's Observability blocker, refuses text with `--na`, an empty value and a closed delivery, and `next` names it — verified by `packages/doctrina-cli/test/a-entrega-registra-o-que-observou.test.js`
 
 ## Out of scope for this spec
 

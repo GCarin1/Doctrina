@@ -356,3 +356,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0343-spec-set-applies-every-criterion — spec set applies every criterion before deriving Implementation (specs: authoring MODIFIED)
 - 2026-12-11 — 0344-messages-name-what-they-did — messages name what they did and the command that fixes it (specs: delivery MODIFIED, templates MODIFIED)
 - 2026-12-11 — 0345-release-0-27-1 — release 0.27.1 (specs: gates MODIFIED)
+- 2026-12-11 — 0346-delivery-observe — delivery observe writes the Observability record (specs: delivery MODIFIED)

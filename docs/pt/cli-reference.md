@@ -3330,7 +3330,7 @@ o `doctrina prime` na raiz do workspace é o primer do orquestrador.
 | `--remove` | `tool`: tira a ferramenta. |
 | `--hook cursor\|claude` | `guard`: o agente cujo payload de pré-chamada chega pelo stdin. |
 
-## `doctrina delivery new` / `route` / `list` / `status` / `tick` / `check` / `close`
+## `doctrina delivery new` / `route` / `list` / `status` / `tick` / `observe` / `check` / `close`
 
 Um item de trabalho que atravessa repositórios — uma história, uma tela,
 uma correção — planejado, roteado, delegado e fechado a partir de um
@@ -3348,6 +3348,7 @@ cd ../back-end && doctrina work "Tela de login com bloqueio" --delivery 0001-tel
 doctrina change card <change-id>                   # entrega a próxima tarefa a um executor
 doctrina delivery status 1
 doctrina delivery status 1 --cards                 # e o próximo cartão de cada repositório
+doctrina delivery observe 1 "taxa de erro e p95 do checkout, 24h depois da release: estáveis"
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3395,7 +3396,14 @@ escritor a sequenciar, um escritor por repositório de cada vez. O `tick`
 lista as caixas de `## Release` e as marca pelo número ou com `--all`: são
 afirmações que o `check` cobra, então passam pelo CLI. Ele conta só o que
 passou de aberta para marcada — uma caixa já marcada, ou citada duas vezes,
-não é marcada de novo — e mantém o fim de linha do arquivo. Uma change aberta sem
+não é marcada de novo — e mantém o fim de linha do arquivo. O `observe`
+acrescenta uma linha em `## Observability` — o monitor, painel ou consulta,
+a janela e o que mostrou —, então o registro que o `check` cobra é escrito
+pelo CLI, como as afirmações da Release; com `--na "<motivo>"` registra por
+que nada foi observado (trabalho local, nada implantado) como `n/a:
+<motivo>`. Cada chamada acrescenta uma linha, o comentário do template fica,
+e uma entrega fechada é recusada (saída `3`). O `check`, o `next` e o
+playbook o nomeiam. Uma change aberta sem
 `--delivery` entra numa com `doctrina work --resume <change> --delivery
 <id>`; o `prime` num repositório nomeia a entrega a que uma change aberta
 pertence.
@@ -3407,6 +3415,7 @@ pertence.
 | `--date <AAAA-MM-DD>` | Data gravada pelo `new` / `close` (padrão: hoje). |
 | `--force` | `new` / `route`: roteia um projeto ainda pendente ou ausente. |
 | `--all` | `tick`: marca todas as caixas de Release. |
+| `--na "<motivo>"` | `tick`: marca as caixas como não aplicáveis, com o motivo; `observe`: registra por que nada foi observado. |
 
 ## `doctrina ci --emit <target>`
 

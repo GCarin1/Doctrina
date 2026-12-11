@@ -16,14 +16,14 @@ import { sectionOp } from "../lib/spec-ops.js";
 import {
   deliveryBlockers, deliveryChanges, deliveryPath, dependencyOrder, listDeliveries, nextDeliveryId,
   rankProjects, readDelivery, resolveDeliveryId, setDeliveryHeader, daysBetween, recordBlockers,
-  releaseBoxes, tickRelease, unroutable, otherWriters,
+  releaseBoxes, tickRelease, unroutable, otherWriters, observe,
 } from "../lib/delivery.js";
 import { cdThen, qarg } from "../lib/shell.js";
 
 // `doctrina delivery` — one item of work across repositories (ADR 0030).
 // Decisions in lib/delivery.js; this module renders them.
 
-const SUBCOMMANDS = ["new", "route", "list", "status", "tick", "check", "close"];
+const SUBCOMMANDS = ["new", "route", "list", "status", "tick", "observe", "check", "close"];
 
 export const flags = { boolean: ["json", "all", "force", "cards"], string: ["ref", "projects", "date", "na", "story"] };
 // `delivery status` builds its own payload (change 0234); the rest answer in the envelope.
@@ -53,6 +53,7 @@ export async function run(positional, flags) {
   }
   if (sub === "route") return deliveryRoute(wsDir, ws, id, positional[2] ?? flagString(flags, "projects"), flags);
   if (sub === "tick") return deliveryTick(wsDir, id, positional.slice(2), flags);
+  if (sub === "observe") return deliveryObserve(wsDir, id, positional.slice(2).join(" "), flags);
   if (sub === "status") return deliveryStatus(wsDir, ws, id, flagBool(flags, "json", false), flagBool(flags, "cards", false));
   if (sub === "check") return deliveryCheck(wsDir, ws, id);
   return deliveryClose(wsDir, ws, id, flags);
@@ -327,6 +328,34 @@ function deliveryTick(wsDir, id, args, flags) {
   return EXIT.OK;
 }
 
+// The Observability record through the CLI (change 0346, dogfood round 7):
+// the planner appended it with `cat >>`, the one part of the delivery with
+// no command, against "do not edit the markdown by hand".
+function deliveryObserve(wsDir, id, value, flags) {
+  const file = deliveryPath(wsDir, id);
+  const text = read(file);
+  const d = readDelivery(wsDir, id);
+  if (d.status === "closed") {
+    console.error(c.red("error:") + ` ${id} is closed (${d.closed ?? "?"}) — its record is history; a new observation belongs to a new delivery`);
+    return EXIT.PRECONDITION;
+  }
+  const na = flagString(flags, "na");
+  if (na !== undefined && value.trim() !== "") {
+    console.error(c.red("error:") + ` give what was watched or --na "<reason>", not both`);
+    return EXIT.USAGE;
+  }
+  const res = observe(text, na ?? value, { na: na !== undefined });
+  if ("error" in res) {
+    console.error(c.red("error:") + ` ${res.error}`);
+    console.error(c.gray("hint: ") + `doctrina delivery observe ${id} "Grafana checkout p95 and error rate, 24h after the release: flat" — or, with nothing deployed to watch, --na "local work, no environment"`);
+    return EXIT.USAGE;
+  }
+  write(file, withEol(res.text, eolOf(text)), { force: true });
+  console.log(c.green("recorded") + ` under ## Observability in ${id}: ${res.line.replace(/^-\s+/, "")}`);
+  console.log(c.gray("next: ") + c.cyan(`doctrina delivery check ${id}`));
+  return EXIT.OK;
+}
+
 function deliveryCheck(wsDir, ws, id) {
   const d = readDelivery(wsDir, id);
   const blockers = deliveryBlockers(wsDir, ws, d);
@@ -374,7 +403,7 @@ function deliveryClose(wsDir, ws, id, flags) {
 }
 
 export const help = `
-Usage: doctrina delivery <new|route|list|status|tick|check|close> [options]
+Usage: doctrina delivery <new|route|list|status|tick|observe|check|close> [options]
 
 One item of work across repositories (ADR 0030) — a story, a screen, a fix.
 It lives in the workspace's deliveries/ and holds what no single repository
@@ -410,6 +439,12 @@ from those changes, never copied into it.
       holds you to, so they are ticked through the CLI. --na ticks them as
       not applicable and writes the reason on the box — work done locally,
       with no pipeline or target environment.
+  observe <id> "<what was watched>" [--na "<reason>"]
+      Add a line under ## Observability: the monitor, dashboard or query,
+      the window, and what it showed after the release. --na records why
+      nothing was watched (work done locally, nothing deployed). Each call
+      adds a line; a closed delivery is refused. Text starting with "-" is
+      read as a flag: write it without the dash.
   check <id>
       Exit 1 while a routed project has no change for it or one still open,
       while ## Story is empty, a ## Release box is unticked, or

@@ -3248,7 +3248,7 @@ prime` at the workspace root is the orchestrator's primer.
 | `--remove` | `tool`: take the tool out. |
 | `--hook cursor\|claude` | `guard`: the agent whose pre-call payload arrives on stdin. |
 
-## `doctrina delivery new` / `route` / `list` / `status` / `tick` / `check` / `close`
+## `doctrina delivery new` / `route` / `list` / `status` / `tick` / `observe` / `check` / `close`
 
 One item of work that crosses repositories — a story, a screen, a fix —
 planned, routed, delegated and closed from a workspace (ADR 0030). The
@@ -3265,6 +3265,7 @@ cd ../back-end && doctrina work "Login screen with lockout" --delivery 0001-logi
 doctrina change card <change-id>                   # hand the next task to an executor
 doctrina delivery status 1
 doctrina delivery status 1 --cards                 # and each repository's next task card
+doctrina delivery observe 1 "checkout error rate and p95, 24h after the release: flat"
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3310,7 +3311,13 @@ writer per repository at a time. `tick` lists the `## Release` boxes and
 ticks them by number or with `--all`: they are claims `check` holds you to,
 so they go through the CLI. It counts only what it turned from open to
 ticked — a box already ticked, or named twice, is not ticked again — and
-keeps the file's line endings. A change opened without `--delivery` joins one
+keeps the file's line endings. `observe` adds one line under
+`## Observability` — the monitor, dashboard or query, the window, and what it
+showed — so the record that `check` asks for is written through the CLI like
+the Release claims; with `--na "<reason>"` it records why nothing was watched
+(work done locally, nothing deployed) as `n/a: <reason>`. Each call adds a
+line, the template's comment stays, and a closed delivery is refused (exit
+`3`). The `check`, `next` and the playbook name it. A change opened without `--delivery` joins one
 with `doctrina work --resume <change> --delivery <id>`; `prime` in a
 repository names the delivery an open change belongs to.
 
@@ -3321,6 +3328,7 @@ repository names the delivery an open change belongs to.
 | `--date <YYYY-MM-DD>` | Date written by `new` / `close` (default today). |
 | `--force` | `new` / `route`: route a project that is still pending or missing. |
 | `--all` | `tick`: tick every Release box. |
+| `--na "<reason>"` | `tick`: tick the boxes as not applicable, with the reason; `observe`: record why nothing was watched. |
 
 ## `doctrina ci --emit <target>`
 

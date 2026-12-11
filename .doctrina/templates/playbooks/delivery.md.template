@@ -37,8 +37,10 @@ File: {{DELIVERY_FILE}}
        [[c]]doctrina review[[/c]] · [[c]]doctrina verify[[/c]] · [[c]]doctrina close <change-id>[[/c]]
 
 6. [[b]]Release and watch.[[/b]] Write the evidence under [[c]]## Release[[/c]] (pipeline, environment)
-   and tick each claim: [[c]]doctrina delivery tick {{DELIVERY_ID}} <n>[[/c]]. Record under
-   [[c]]## Observability[[/c]] what you watched after it, and what it showed.
+   and tick each claim: [[c]]doctrina delivery tick {{DELIVERY_ID}} <n>[[/c]]. Record what you
+   watched after it, and what it showed:
+       [[c]]doctrina delivery observe {{DELIVERY_ID}} "<monitor or query, window, what it showed>"[[/c]]
+   (nothing deployed to watch: [[c]]--na "<reason>"[[/c]] instead of the text).
 
 7. [[b]]Finish.[[/b]]
        [[c]]doctrina delivery check {{DELIVERY_ID}}[[/c]] → [[c]]doctrina delivery close {{DELIVERY_ID}}[[/c]]

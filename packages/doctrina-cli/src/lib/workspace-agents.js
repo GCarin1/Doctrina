@@ -77,7 +77,7 @@ const ROLE_AGENTS = {
       "",
       "- For the window the planner gives you, read the monitors, error rates, logs and traces of the services the delivery touched.",
       "- Report each signal with its query or link, the window and the value, and whether it moved after the release.",
-      "- The planner copies your report under `## Observability` of the delivery.",
+      "- The planner records your report under `## Observability` with `doctrina delivery observe <id> \"<signal, window, value>\"`.",
     ],
   },
 };
@@ -157,8 +157,9 @@ export function workspaceHub(ws, wsDir, states) {
   L.push("4. Review with `doctrina-reviewer`, then close each change yourself:");
   L.push("   `doctrina close <id>`. Executors never close.");
   L.push("5. Record the release under the delivery's Release and tick each claim");
-  L.push("   (`doctrina delivery tick <id> <n>`), record what was watched under");
-  L.push("   Observability, then `doctrina delivery check <id>` → `doctrina delivery close <id>`.");
+  L.push("   (`doctrina delivery tick <id> <n>`), record what was watched with");
+  L.push("   `doctrina delivery observe <id> \"<what was watched>\"`, then");
+  L.push("   `doctrina delivery check <id>` → `doctrina delivery close <id>`.");
   L.push("6. Name the delivery id in your first sentence to the human, repeat the");
   L.push("   `Tell the human:` lines, and commit the workspace when a delivery closes.", "");
   L.push("## Rules", "");

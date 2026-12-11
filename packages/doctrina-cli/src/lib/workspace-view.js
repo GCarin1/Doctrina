@@ -115,11 +115,11 @@ export function workspaceActions(snap) {
 }
 
 /** The step that clears a delivery's first record gap — the command for it, not the check. */
-function recordAction(d, blocker) {
+export function recordAction(d, blocker) {
   const file = `deliveries/${d.id}/delivery.md`;
   if (/^## Story/.test(blocker)) return { text: `delivery ${d.id}: copy the item's story and acceptance criteria, verbatim, under ## Story in ${file}`, command: `doctrina delivery check ${d.id}` };
   if (/^## Release/.test(blocker)) return { text: `delivery ${d.id}: record the release evidence under ## Release and tick each claim`, command: `doctrina delivery tick ${d.id}` };
-  if (/^## Observability/.test(blocker)) return { text: `delivery ${d.id}: record what was watched after the release under ## Observability in ${file}`, command: `doctrina delivery check ${d.id}` };
+  if (/^## Observability/.test(blocker)) return { text: `delivery ${d.id}: record what was watched after the release under ## Observability (or why nothing was, with --na)`, command: `doctrina delivery observe ${d.id} "<what was watched, the window, what it showed>"` };
   return { text: `delivery ${d.id}: ${blocker}`, command: `doctrina delivery check ${d.id}` };
 }
 
