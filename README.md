@@ -14,7 +14,7 @@
 
 > Spec-driven, AGENTS.md-native framework for multi-agent AI development.
 
-**Status:** v0.27.1 — released.
+**Status:** v0.28.0 — released.
 **Read this in [Portuguese](./README.pt.md).**
 
 ## Install
@@ -111,7 +111,7 @@ governs how a body of agents acts.
 - A `.doctrina/` skeleton with `product.md`, `specs/`, `changes/`, `decisions/`,
   `skills/`, `templates/`, and `index.json`.
 - The `doctrina` CLI (Node.js, zero runtime dependencies) with 41 commands
-  and 80 operations covering init, intake, adapter, workspace, delivery, work, prime, spec,
+  and 81 operations covering init, intake, adapter, workspace, delivery, work, prime, spec,
   change, decision, contract, skill, intent, clarify, context,
   show, search, validate, coverage, trace, review, verify, close, doctor,
   status, why, handoff, watch, templates, hooks, index, next,

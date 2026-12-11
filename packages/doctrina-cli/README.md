@@ -3,7 +3,7 @@
 > CLI for the Doctrina framework. The package is published as
 > `doctrina-cli`; the executable it installs is `doctrina`.
 
-**Status:** v0.27.1 — current release. Zero runtime dependencies
+**Status:** v0.28.0 — current release. Zero runtime dependencies
 (Node.js standard library only).
 
 ## Install
@@ -29,7 +29,7 @@ Change      triage · work · spec new|list|set · change new|apply|archive|chec
             contract new|list|check · decision new|accept|land|supersede|list|scope
             skill new|list|suggest · intent add|list
 Gate        clarify · validate · coverage · trace · review · verify · close · doctor
-Orchestrate workspace init|add|attach|detach|list|tool|guard · delivery new|route|list|status|tick|check|close
+Orchestrate workspace init|add|attach|detach|list|tool|guard · delivery new|route|list|status|tick|observe|check|close
 Maintain    upgrade · index rebuild|merge · hooks install · watch · metrics · completion · ci · templates list
 ```
 

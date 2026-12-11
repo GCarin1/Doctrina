@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.27.1",
+  "framework_version": "0.28.0",
   "last_updated": "2026-12-11",
   "artifacts": {
     "product": {
@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.12.1",
+        "version": "0.13.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -5871,6 +5871,29 @@
             "operation": "MODIFIED"
           }
         ],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0346-delivery-observe",
+        "title": "delivery observe writes the Observability record",
+        "path": ".doctrina/changes/archive/2026-12-11-0346-delivery-observe",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add)"
+      },
+      {
+        "id": "0347-release-0-28-0",
+        "title": "release 0.28.0",
+        "path": ".doctrina/changes/archive/2026-12-11-0347-release-0-28-0",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [],
         "lane": "product — opened as chore"
       }
     ],

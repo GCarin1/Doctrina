@@ -105,6 +105,7 @@ export const OPERATIONS = [
   ["delivery list", "Deliveries with status, ref and closed/total changes"],
   ["delivery status", "Per project: the changes carrying a delivery and their tasks"],
   ["delivery tick", "List or tick a delivery's Release claims"],
+  ["delivery observe", "Record what was watched after a delivery's release (or why nothing was)"],
   ["delivery check", "What still keeps a delivery from closing (exit 1 while anything does)"],
   ["delivery close", "Close a delivery once every project's change is closed"],
   ["templates list", "List the templates shipped by the installed CLI"],
@@ -587,6 +588,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.28.0": [
+    "Record a delivery's ## Observability with `doctrina delivery observe <id> \"<monitor or query, window, what it showed>\"` — or `--na \"<reason>\"` when nothing was deployed to watch. Never append it with `cat >>`.",
+    "`doctrina change check <id>` asks what the close asks before its apply (coverage, docs, changelog): fix each `✗ [close]` line it prints, then close.",
+    "Cite a proof as a path in backticks, as in verified by `test/x.test.js`; `change delta` prints the id each appended line gets (`new auth-R3`, `new auth-C4`) — cite those in task cards.",
+  ],
   "0.27.1": [
     "`doctrina change check <id>` now asks what the close asks before its apply (coverage, docs, changelog): trust its `ready to close`, and fix each `✗ [close]` line it prints.",
     "Cite a proof as a path in backticks, as in verified by `test/x.test.js`, or coverage does not read it; `change delta` names a [verified] criterion without one, and `spec set --criterion <n>:verified:<path>` quotes it.",

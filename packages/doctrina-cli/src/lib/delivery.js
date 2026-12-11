@@ -8,6 +8,7 @@ import { parseLedger } from "./ledger.js";
 import { terms } from "./lexicon.js";
 import { slugify, padNumber } from "./dates.js";
 import { artifactRootOf, projectState } from "./workspace.js";
+import { sectionOp } from "./spec-ops.js";
 
 // A DELIVERY is one item of work that crosses repositories (ADR 0030): a
 // story, a screen, a fix. It lives in the workspace's `deliveries/` and
@@ -197,8 +198,29 @@ export function recordBlockers(delivery) {
   for (const box of releaseBoxes(delivery.text).filter((b) => !b.checked)) {
     out.push(`## Release: unticked — ${box.text} (tick it once proven, or record why it does not apply: \`doctrina delivery tick ${delivery.id} ${box.ordinal} --na "<reason>"\`)`);
   }
-  if (sectionText(delivery.text, "Observability") === "") out.push("## Observability is empty — record what was watched after the release (monitor, dashboard or query, the window, what it showed)");
+  if (sectionText(delivery.text, "Observability") === "") out.push(`## Observability is empty — record what was watched after the release (monitor, dashboard or query, the window, what it showed): \`doctrina delivery observe ${delivery.id} "<what was watched>"\`, or, with nothing deployed to watch, \`--na "<reason>"\``);
   return out;
+}
+
+/**
+ * The text with one line added under `## Observability` (change 0346): what
+ * was watched after the release — the monitor, dashboard or query, the
+ * window, what it showed. With `na`, the line says why nothing was watched
+ * ("n/a: local work, no deployment"), the way a Release box records it.
+ * Agents filled the section with `cat >>` — the one part of the delivery
+ * that had no command.
+ * @param {string} text
+ * @param {string} value
+ * @param {{ na?: boolean }} [opts]
+ * @returns {{ text: string, line: string } | { error: string }}
+ */
+export function observe(text, value, { na = false } = {}) {
+  const v = String(value ?? "").trim().replace(/^[-*]\s+/, "");
+  if (v === "") return { error: na ? "--na needs the reason nothing was watched" : "observe needs what was watched" };
+  const line = `- ${na ? `n/a: ${v}` : v}`;
+  const res = sectionOp(String(text).replace(/\r\n/g, "\n"), "Observability", line, false);
+  if ("error" in res && res.error) return { error: res.error.replace(/^append-section: /, "").replace(/the spec's sections/, "the delivery's sections") };
+  return { text: /** @type {{ text: string }} */ (res).text, line };
 }
 
 /**
