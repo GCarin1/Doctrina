@@ -58,6 +58,7 @@ const INVOCATION = {
   trace: ["trace"],
   review: ["review"],
   verify: ["verify", "--list"],
+  eval: ["eval"],
   close: ["close", "--help"],
   doctor: ["doctor"],
   templates: ["templates", "list"],

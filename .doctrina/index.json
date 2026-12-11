@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.17.0",
-  "last_updated": "2026-09-27",
+  "last_updated": "2026-12-11",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.25.0",
+        "version": "0.26.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -74,6 +74,18 @@
           "SECURITY.md",
           "CONTRIBUTING.md",
           "CONVENTIONS.md"
+        ]
+      },
+      {
+        "id": "evaluation",
+        "path": ".doctrina/specs/evaluation/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-11",
+        "implementation": "implemented",
+        "source": [
+          "packages/doctrina-cli/src/commands/eval.js",
+          "packages/doctrina-cli/src/lib/{eval-model,meter,session-audit}.js"
         ]
       },
       {
@@ -537,6 +549,14 @@
           "structure"
         ],
         "summary": "`doctrina validate` e a gramática do `.doctrina/` que ele cobra saem para"
+      },
+      {
+        "id": "0029",
+        "path": ".doctrina/decisions/0029-behaviour-is-proven-by-eval-suites-with-a-floor.md",
+        "title": "Behaviour is proven by eval suites with a floor",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "summary": "Behaviour is proven by eval suites in `.doctrina/evals/`, each with a"
       }
     ],
     "changes": [],
@@ -3296,6 +3316,24 @@
         "applied": "2026-09-27",
         "specs_affected": [],
         "lane": "chore — opened as chore"
+      },
+      {
+        "id": "0199-medicao-eval-orcamento-e-sessao",
+        "title": "Behaviour is measured, not assumed",
+        "path": ".doctrina/changes/archive/2026-12-11-0199-medicao-eval-orcamento-e-sessao",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "evaluation",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

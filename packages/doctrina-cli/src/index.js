@@ -48,6 +48,7 @@ import * as upgrade from "./commands/upgrade.js";
 import * as adapter from "./commands/adapter.js";
 import * as triage from "./commands/triage.js";
 import * as ci from "./commands/ci.js";
+import * as evalCmd from "./commands/eval.js";
 
 const COMMANDS = {
   init, spec, change, decision, validate, hooks, analyze, clarify,
@@ -55,7 +56,7 @@ const COMMANDS = {
   intake, work, coverage, verify, contract, trace,
   status, close, review, watch, why,
   prime, handoff, show, doctor, report, completion,
-  intent, upgrade, adapter, triage, ci,
+  intent, upgrade, adapter, triage, ci, eval: evalCmd,
 };
 
 const TOP_HELP = `

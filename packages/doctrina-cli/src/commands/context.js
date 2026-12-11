@@ -1,6 +1,7 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
+import { BUDGETS_REL, measureAll } from "../lib/meter.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read, relPath, walk } from "../lib/fs-ops.js";
 import { listHeader, parseDependsOn, parseAdrScope, adrSummary, knownCapabilities } from "../lib/scan.js";
@@ -72,7 +73,7 @@ export const TIER = { CORE: 0, SPEC: 1, CHANGE: 2, DEPENDENCY: 3, DECISION: 4 };
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "concat"], string: ["budget", "diff", "for"] };
+export const flags = { boolean: ["json", "concat", "meter"], string: ["budget", "diff", "for"] };
 
 export async function run(positional, cmdFlags) {
   const capability = positional[0] ?? null;
@@ -84,6 +85,10 @@ export async function run(positional, cmdFlags) {
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
   }
+
+  // --meter measures the declared budget scenarios instead of assembling a
+  // pack (change 0199): the gate on everything read every turn.
+  if (flagBool(cmdFlags, "meter", false)) return renderMeter(projectRoot);
 
   if (capability && !/^[a-z][a-z0-9-]*$/.test(capability)) {
     console.error(c.red("error:") + ` invalid capability "${capability}" (lowercase letters, digits, hyphens)`);
@@ -738,3 +743,25 @@ Flags:
 Read-only. Exits 1 only when the pack's core alone exceeds the budget —
 which the report explains rather than silently exceeding.
 `;
+
+// The budget meter (change 0199). One row per declared scenario; any row over
+// its ceiling, or that could not be measured, fails the gate.
+function renderMeter(projectRoot) {
+  const { declared, errors, rows } = measureAll(projectRoot);
+  if (errors.length) {
+    for (const e of errors) console.error(c.red("error:") + ` ${e}`);
+    return EXIT.GATE;
+  }
+  console.log(c.bold("Context meter") + c.gray(declared ? ` (${BUDGETS_REL})` : " (no budgets declared — measuring the defaults, not gating)"));
+  let failed = false;
+  for (const r of rows) {
+    const verdict = r.error ? c.red("ERROR") : r.over ? c.red("OVER ") : c.green("ok   ");
+    const ceiling = r.max === null ? "" : ` / ${r.max}`;
+    console.log(`  ${verdict} ${r.name.padEnd(22)} ${String(r.tokens).padStart(7)}${ceiling} tokens`);
+    if (r.error) console.log(c.gray(`        ${r.error}`));
+    if (r.detail.length > 1) for (const d of r.detail) console.log(c.gray(`        ${d.label}: ${d.tokens}`));
+    if (declared && (r.error || r.over)) failed = true;
+  }
+  if (!declared) console.log(c.gray(`hint: declare ceilings in ${BUDGETS_REL} to make this a gate`));
+  return failed ? EXIT.GATE : EXIT.OK;
+}

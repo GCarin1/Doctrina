@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js`, `packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.25.0
+**Version:** 0.26.0
 
 ## Purpose
 
@@ -292,6 +292,7 @@ keep the checks and the read path.
 - The system shall not record a forced transition that wrote nothing, so the ledger never claims an event that did not occur.
 - The system shall not mark the stored intake converted while `doctrina validate` reports an error; it shall list the errors, name `doctrina validate --fix` for index drift, exit with the gate class and write nothing, and shall convert anyway only under `--force`, because converting makes the specs the source of truth and an error says they are not yet well-formed.
 - The system shall not resolve a change reference given to `change apply|archive|check|tick|abandon`, `close`, `analyze` or `work --resume` that is not a single folder name under `.doctrina/changes/` — one containing a path separator, `.`, `..`, or the archive's own folder name — and shall refuse it with the usage class before touching the filesystem, while still resolving an existing change whose id predates the `NNNN-slug` grammar.
+- If an ADDED delta is written with CRLF line endings, the system shall not write its headers, its template comment or the `<!-- delta body below -->` marker into the target spec; only the body after the `---` separator becomes the spec, whatever the line endings.
 
 ## Acceptance criteria
 
@@ -339,6 +340,7 @@ The authoring commands are v0 spec-compliant when:
 40. [verified] Over a tree whose hand-edited spec drifted the index, `intake --converted` exits 1 naming the errors and the fix and leaves the intake pending; with `--force` it converts — verified by `packages/doctrina-cli/test/o-status-do-intake-tem-dono.test.js`.
 41. [verified] A scaffolded tasks.md carries no closing steps, `change tick` numbers the tasks and then the Verification claims, and the counter leaves a legacy `## Closing steps` list out while the grammar still sees its boxes — verified by `packages/doctrina-cli/test/one-box-count.test.js`.
 42. [verified] Every command that takes a change reference refuses `../../victim` and `archive` with exit 2, leaving an outside directory, the ledger and the index untouched, and a legacy id such as `Add_Login` still resolves — verified by `packages/doctrina-cli/test/um-id-de-change-e-um-nome.test.js`.
+43. [verified] An ADDED delta with LF and one with CRLF line endings each write a spec that opens on the body's own title and carries neither the delta's Operation header, its template comment nor the body marker — verified by `packages/doctrina-cli/test/um-delta-crlf-aplica-so-o-corpo.test.js`.
 
 ## Out of scope for this spec
 

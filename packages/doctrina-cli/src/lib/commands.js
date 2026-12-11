@@ -18,7 +18,7 @@ export const COMMAND_NAMES = [
   // read / orient
   "prime", "context", "show", "search", "status", "next", "why", "handoff",
   // gates
-  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "close", "doctor",
+  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "eval", "close", "doctor",
   // maintenance
   "templates", "hooks", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
 ];
@@ -76,6 +76,7 @@ export const OPERATIONS = [
   ["trace", "Report intent provenance: product intent → specs (--strict gates)"],
   ["review", "Conformance review of your changes vs specs/ADRs/contracts"],
   ["verify", "Run project-declared typecheck/test/build checks (the real gate)"],
+  ["eval", "Score behavioural eval suites against their floor (.doctrina/evals)"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],
@@ -142,6 +143,7 @@ export const COMMAND_META = {
   trace:        { moment: "Gate",       when: "checking that product intent still maps to capabilities", purpose: "intent provenance across the tree" },
   review:       { moment: "Gate",       when: "before handing work back, to self-review it", purpose: "conformance of your changes vs specs/ADRs/contracts" },
   verify:       { moment: "Gate",       when: "the real build gate must run", purpose: "the project's declared typecheck/test/build checks" },
+  eval:         { moment: "Gate",       when: "an AGENTS.md rule, playbook or classifier changed and behaviour must still hold", purpose: "score behavioural eval suites against their floor" },
   close:        { moment: "Gate",       when: "a change is implemented and ready to finish", purpose: "the whole closing sequence in one attested pass" },
   doctor:       { moment: "Gate",       when: "something looks wrong and you do not know which gate to ask", purpose: "aggregate diagnostic with per-finding remedies" },
 
@@ -170,10 +172,12 @@ export const MOMENTS = ["Bootstrap", "Orient", "Change", "Gate", "Maintain"];
 // replacement.
 export function surfaceHelp() {
   // A name longer than the column puts its text on the next line, aligned,
-  // so the summaries stay one scannable column at 80 characters.
-  const line = (op, text) => op.length < 20
-    ? `  ${op.padEnd(21)}${text}`
-    : `  ${op}\n  ${"".padEnd(21)}${text}`;
+  // so the summaries stay one scannable column. The column fits a command
+  // with three subcommands (`contract new|list|check`): every wrapped name
+  // is a line the help spends twice.
+  const line = (op, text) => op.length < 24
+    ? `  ${op.padEnd(25)}${text}`
+    : `  ${op}\n  ${"".padEnd(25)}${text}`;
   const out = [
     "Start here:",
     line("doctrina init", "set up this repository (asks for a one-line description)"),

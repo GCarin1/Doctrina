@@ -17,6 +17,32 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `doctrina eval [<suite>...]` scores behavioural eval suites in
+  `.doctrina/evals/` against a floor. `triage` suites are deterministic and
+  run the CLI's own lane classifier; `agent` suites pipe each request to an
+  agent command and grade the answer against a rubric the agent never sees.
+  The score is broken down by case type (`positive`, `limit`, `attack`).
+- `doctrina context --meter` holds what every session reads under ceilings
+  declared in `.doctrina/budgets.json`, and exits 1 when one is crossed.
+- `doctrina metrics --session <transcript.jsonl>` audits one agent session:
+  tool calls, files re-read, files written and tokens. Metadata only.
+- This repository runs a 64-case triage suite and its context budgets in
+  `verify` and CI.
+
+### Fixed
+
+- `change apply` wrote a CRLF ADDED delta whole — its Operation header and
+  the template's comment became the new spec. Only the body after the
+  `---` separator is written now, on any line ending, and the template's
+  `<!-- delta body below -->` marker no longer leaks into the spec.
+
+### Changed
+
+- `doctrina --help` widens its name column so a command with three
+  subcommands fits on one line.
+
 ## [0.17.0] — 2026-09-24
 
 ### Upgrading from 0.16

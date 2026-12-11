@@ -1569,6 +1569,51 @@ cita como prova — veja [`doctrina coverage`](#doctrina-coverage).
 | `--signoff "<nome>=<nota>"` | Registra o sign-off de hoje para uma checagem manual e sai. |
 | `--force` | Com `--init`, sobrescreve uma config existente. |
 
+## `doctrina eval [<suite>...]`
+
+Pontua suítes de avaliação de comportamento contra o seu piso. Os testes do
+CLI provam que o CLI funciona; uma suíte prova que as regras que um agente
+segue ainda o levam à decisão certa — a promessa que um framework para
+agentes de fato faz.
+
+```
+doctrina eval
+doctrina eval triage --verbose
+doctrina eval behaviour --agent "meu-agente --non-interactive"
+```
+
+Uma suíte é `.doctrina/evals/<nome>.json`:
+
+```
+{ "kind": "triage", "min": 0.9,
+  "cases": [ { "id": "p01", "type": "positive",
+               "prompt": "Adicionar --json ao status", "expect": "product" } ] }
+```
+
+- Suítes **`triage`** são determinísticas: o próprio classificador de lane
+  do CLI responde a cada pedido, então a suíte roda sem modelo e sem rede e
+  pertence ao `verify`.
+- Suítes **`agent`** passam o `prompt` de cada caso (e o `context`
+  opcional) a um comando de agente pelo stdin e corrigem o stdout contra as
+  expressões regulares de `rubric.must` / `rubric.must_not`. A rubrica
+  nunca entra no prompt — o agente não tem como otimizar para o corretor.
+
+`type` é livre (`positive`, `limit`, `attack`, ...); o relatório quebra a
+nota por ele, então uma suíte que passa no total enquanto falha em todo
+caso de ataque diz isso. Um `eval` sem argumentos roda todas as suítes e
+pula uma suíte de agente sem comando, para que a metade determinística
+possa barrar o CI.
+
+| Flag | Função |
+|------|--------|
+| `--min <razão>` | Piso entre 0 e 1 para esta execução, sobrepondo o `min` de cada suíte (padrão `0.95`). |
+| `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente; sobrepõe o `"agent"` da suíte. |
+| `--verbose` | Lista todos os casos, não só as falhas. |
+
+Sai com 0 quando toda suíte atinge o piso, 1 quando uma não atinge ou não
+pode ser pontuada, 2 para invocação inválida ou suíte desconhecida, 3
+quando uma suíte de agente é nomeada sem comando de agente.
+
 ## `doctrina contract new <name>` / `list` / `check`
 
 É dono da superfície de integração/runtime que spec de capability
@@ -1966,12 +2011,14 @@ do git.
 
 ```
 doctrina metrics [--since <dias|data>] [--save]
+doctrina metrics --session <transcricao.jsonl>
 ```
 
 | Flag | Default | Função |
 |------|---------|--------|
 | `--since <n\|data>` | `90` | Janela: contagem de dias, data de calendário (`2026-01-01`) ou `"<n> <unit>s ago"` (`"3 months ago"`). Qualquer outra coisa sai com `2`: o git lê qualquer texto como data (`abc` vira agora), então um erro de digitação mediria a janela errada. |
 | `--save` | off | Escreve `.doctrina/metrics/YYYY-MM-DD.json` e imprime os deltas contra o snapshot anterior mais recente. |
+| `--session <arquivo.jsonl>` | — | Audita a transcrição de uma sessão de agente em vez do git: chamadas de ferramenta por nome, arquivos lidos mais de uma vez, arquivos escritos e total de tokens. Lê só metadados — nunca o texto de um prompt, de uma resposta ou dos argumentos de um comando. Valor ou arquivo ausente sai com `2`. |
 
 Reporta contagem de commits, reverts e taxa, share de `fix`
 (Conventional Commits), arquivos com maior churn e a taxa de
@@ -1992,6 +2039,7 @@ leitura documentada.
 ```
 doctrina context billing
 doctrina context billing --concat
+doctrina context --meter
 ```
 
 O pacote é: `AGENTS.md` → `.doctrina/product.md` → a spec da
@@ -2027,6 +2075,7 @@ pack; veja [`doctrina decision scope`](#doctrina-decision-scope-number).
 | `--concat` | Imprime o conteúdo dos arquivos com separadores em vez da lista — pronto para entregar a um agente. O veredito de budget vai para stderr, mantendo o stdout puro. Artefatos degradados saem como título + resumo + um ponteiro para o texto completo. |
 | `--budget <n>` | Teto de tokens desta chamada, sobrepondo o `config.context_budget` do projeto. |
 | `--diff <ref>` | Restringe os artefatos estáveis (AGENTS.md, product.md, specs, ADRs) aos alterados desde o ref do git; changes abertas entram sempre. A leitura de retomada de sessão. |
+| `--meter` | Mede os cenários declarados em `.doctrina/budgets.json` — cada um uma lista de `files` ou um `command` do doctrina, com um `max` em tokens estimados — e sai com 1 quando um passa do teto ou não pode ser medido. Sem o arquivo, mede o `prime` e o `AGENTS.md` e nunca barra. |
 
 Sem capability e sem `--for` não há sobre o que recuperar, então o
 pack degrada para um índice de orientação: cada capability por

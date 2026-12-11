@@ -36,6 +36,14 @@
     {
       "name": "docs-shape",
       "run": "node scripts/check-docs.js"
+    },
+    {
+      "name": "eval",
+      "run": "node packages/doctrina-cli/src/index.js eval"
+    },
+    {
+      "name": "context-meter",
+      "run": "node packages/doctrina-cli/src/index.js context --meter"
     }
   ]
 }

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEPRECATED, OPERATIONS, REMOVED } from "../src/lib/commands.js";
@@ -45,6 +46,14 @@ test("the npm README's command summary names every live operation", () => {
   assert.deepEqual(missing, []);
 });
 
+// What git ignores is not part of the project: a local reference checkout
+// under an ignored folder carries its own AGENTS.md and is nobody's rule.
+const ignored = (() => {
+  const r = spawnSync("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory"],
+    { cwd: repo, encoding: "utf8" });
+  return new Set(r.status === 0 ? r.stdout.split(/\r?\n/).filter(Boolean).map((p) => p.replace(/\/$/, "")) : []);
+})();
+
 // Every file under `rel` (recursively) whose name passes `keep`.
 function filesUnder(rel, keep) {
   const root = path.join(repo, rel);
@@ -53,6 +62,7 @@ function filesUnder(rel, keep) {
   for (const name of readdirSync(root)) {
     if (name === "node_modules" || name === ".git") continue;
     const child = `${rel}/${name}`;
+    if (ignored.has(child.replace(/^\.\//, ""))) continue;
     if (statSync(path.join(repo, child)).isDirectory()) out.push(...filesUnder(child, keep));
     else if (keep(name)) out.push(child);
   }

@@ -154,3 +154,12 @@ jobs:
       # operating system and the Node version cannot change its answer.
       - name: Docs shape and accuracy (the eighth declared check)
         run: node scripts/check-docs.js
+
+      # Behaviour, not only code: the triage suite holds the classifier to a
+      # floor, and the meter holds what every session reads under a ceiling.
+      # Both are deterministic — no model, no network.
+      - name: Behavioural eval suites (doctrina eval)
+        run: node packages/doctrina-cli/src/index.js eval
+
+      - name: Context budgets (doctrina context --meter)
+        run: node packages/doctrina-cli/src/index.js context --meter

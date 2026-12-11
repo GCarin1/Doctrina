@@ -1523,6 +1523,49 @@ cites as its proof — see [`doctrina coverage`](#doctrina-coverage).
 | `--signoff "<name>=<note>"` | Record today's sign-off for a manual check, then exit. |
 | `--force` | With `--init`, overwrite an existing config. |
 
+## `doctrina eval [<suite>...]`
+
+Score behavioural eval suites against their floor. The CLI's tests prove
+the CLI works; a suite proves that the rules an agent follows still lead
+to the right call — the claim a framework for agents actually makes.
+
+```
+doctrina eval
+doctrina eval triage --verbose
+doctrina eval behaviour --agent "my-agent --non-interactive"
+```
+
+A suite is `.doctrina/evals/<name>.json`:
+
+```
+{ "kind": "triage", "min": 0.9,
+  "cases": [ { "id": "p01", "type": "positive",
+               "prompt": "Add a --json flag to status", "expect": "product" } ] }
+```
+
+- **`triage`** suites are deterministic: the CLI's own lane classifier
+  answers each request, so the suite runs with no model and no network and
+  belongs in `verify`.
+- **`agent`** suites pipe each case's `prompt` (and optional `context`) to
+  an agent command on stdin and grade its stdout against
+  `rubric.must` / `rubric.must_not` regular expressions. The rubric is
+  never part of the prompt — the agent cannot optimise for the grader.
+
+`type` is free-form (`positive`, `limit`, `attack`, ...); the report breaks
+the score down by it, so a suite that passes overall while failing every
+attack case says so. A bare `eval` runs every suite and skips an agent
+suite that has no command, so the deterministic half can gate CI.
+
+| Flag | Purpose |
+|------|---------|
+| `--min <ratio>` | Floor between 0 and 1 for this run, overriding each suite's `min` (default `0.95`). |
+| `--agent "<command>"` | Command that runs the agent non-interactively, for agent suites; overrides the suite's `"agent"`. |
+| `--verbose` | List every case, not only the failures. |
+
+Exits 0 when every suite meets its floor, 1 when one does not or cannot be
+scored, 2 for a bad invocation or an unknown suite, 3 when an agent suite
+is named with no agent command.
+
 ## `doctrina contract new <name>` / `list` / `check`
 
 Own the integration/runtime surface no single capability spec owns: the
@@ -1911,12 +1954,14 @@ compute a diff, but names the condition rather than leaking git plumbing.
 
 ```
 doctrina metrics [--since <days|date>] [--save]
+doctrina metrics --session <transcript.jsonl>
 ```
 
 | Flag | Default | Purpose |
 |------|---------|---------|
 | `--since <n\|date>` | `90` | Window: a day count, a calendar date (`2026-01-01`) or `"<n> <unit>s ago"` (`"3 months ago"`). Anything else exits `2`: git reads any text as a date (`abc` as now), so a typo would measure the wrong window. |
 | `--save` | off | Write `.doctrina/metrics/YYYY-MM-DD.json` and print deltas against the most recent prior snapshot. |
+| `--session <file.jsonl>` | — | Audit one agent session transcript instead of git: tool calls by name, files read more than once, files written, and token totals. Reads metadata only — never the text of a prompt, an answer or a command's arguments. A missing value or file exits `2`. |
 
 Reports commit count, revert count and rate, Conventional-Commit
 `fix` share, top-churn files, and a 21-day re-edit rate — the share
@@ -1936,6 +1981,7 @@ order.
 ```
 doctrina context billing
 doctrina context billing --concat
+doctrina context --meter
 ```
 
 The pack is: `AGENTS.md` → `.doctrina/product.md` → the capability
@@ -1970,6 +2016,7 @@ pack; see [`doctrina decision scope`](#doctrina-decision-scope-number).
 | `--concat` | Print the file contents with path separators instead of the list — ready to hand to an agent. The budget verdict goes to stderr, keeping stdout pure. Degraded artifacts print as title + summary + a pointer to the full text. |
 | `--budget <n>` | Token ceiling for this call, overriding the project's `config.context_budget`. |
 | `--diff <ref>` | Scope the stable artifacts (AGENTS.md, product.md, specs, ADRs) to those changed since the git ref; open changes are always included. The resume-session read. |
+| `--meter` | Measure the scenarios declared in `.doctrina/budgets.json` — each a list of `files` or a doctrina `command`, with a `max` in estimated tokens — and exit 1 when one is over or cannot be measured. With no file it measures `prime` and `AGENTS.md` and never gates. |
 
 With no capability and no `--for` there is nothing to retrieve on,
 so the pack degrades to an orientation index: every capability by

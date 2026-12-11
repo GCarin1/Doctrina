@@ -10,6 +10,7 @@ import { EXIT } from "../lib/exit-codes.js";
 import { GIT_STATE, historyState, git } from "../lib/git.js";
 import { notADoctrinaProject } from "../lib/exit-codes.js";
 import { USAGE_ENV, summarise } from "../lib/usage.js";
+import { readTranscript, auditSession } from "../lib/session-audit.js";
 import { OPERATIONS } from "../lib/commands.js";
 import { REEDIT_WINDOW_DAYS, sinceWindow, computeSnapshot, parseLog, readSeries, latestSnapshot, trend, round } from "../lib/metrics-model.js";
 
@@ -20,7 +21,7 @@ import { REEDIT_WINDOW_DAYS, sinceWindow, computeSnapshot, parseLog, readSeries,
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "save", "commands", "trend"], string: ["since"] };
+export const flags = { boolean: ["json", "save", "commands", "trend"], string: ["since", "session"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -31,6 +32,9 @@ export async function run(_positional, flags) {
   // the command surface are actually reached for (M8). Separate report,
   // separate source, so it never dilutes the adoption metrics.
   if (flagBool(flags, "commands", false)) return commandUsage();
+  // --session reads an agent's transcript rather than git: what a session
+  // read, re-read and wrote, and what it cost (change 0199).
+  if (flags.has("session")) return sessionAudit(projectRoot, flagString(flags, "session"));
   // --trend reads the SERIES of saved snapshots rather than git. The
   // snapshots are a time series versioned in the repository, and for two
   // releases the only thing that read them was a delta against the most
@@ -238,3 +242,35 @@ This is the tooling half of the empirical A/B protocol in
 docs/en/validation.md: snapshot before adopting Doctrina, snapshot each
 month after, compare.
 `;
+
+// The session audit (change 0199): metadata only — tool names, paths, counts.
+function sessionAudit(projectRoot, file) {
+  if (!file) {
+    console.error(c.red("error:") + " --session needs the path of an agent transcript (JSON Lines)");
+    return EXIT.USAGE;
+  }
+  const abs = path.resolve(projectRoot, file);
+  const { records, bad, missing } = readTranscript(abs);
+  if (missing) {
+    console.error(c.red("error:") + ` no transcript at ${file}`);
+    return EXIT.USAGE;
+  }
+  const a = auditSession(records);
+  console.log(c.bold("Doctrina session audit") + c.gray(` (${records.length} records${bad ? `, ${bad} unreadable` : ""})`));
+  console.log("");
+  const tools = Object.entries(a.tools).sort((x, y) => y[1] - x[1]);
+  console.log(c.bold("Tool calls") + c.gray(` (${tools.reduce((n, [, v]) => n + v, 0)})`));
+  if (tools.length === 0) console.log(c.gray("  none found — is this an agent transcript?"));
+  for (const [name, n] of tools) console.log(`  ${String(n).padStart(5)}  ${name}`);
+  console.log("");
+  console.log(c.bold("Re-read files") + c.gray(` (${a.reReads.length} of ${Object.keys(a.reads).length} read)`));
+  for (const [p, n] of a.reReads.slice(0, 15)) console.log(`  ${String(n).padStart(5)}x ${relPath(projectRoot, path.resolve(projectRoot, p))}`);
+  console.log("");
+  console.log(c.bold("Written files") + c.gray(` (${Object.keys(a.writes).length})`));
+  for (const p of Object.keys(a.writes).sort().slice(0, 30)) console.log(`         ${relPath(projectRoot, path.resolve(projectRoot, p))}`);
+  console.log("");
+  const t = a.tokens;
+  console.log(c.bold("Tokens") + c.gray(" (as reported by the transcript)"));
+  console.log(`  input ${t.input} · output ${t.output} · cache read ${t.cache_read} · cache write ${t.cache_write}`);
+  return EXIT.OK;
+}

@@ -734,10 +734,16 @@ export function printDeltaPreview(projectRoot, changeDir, deltaFiles) {
 }
 
 function extractDeltaBody(text) {
-  // The delta separates headers from the spec body with a `---` line.
-  const idxSep = text.indexOf("\n---\n");
-  if (idxSep < 0) return text;
-  return text.slice(idxSep + 5).replace(/^\n+/, "");
+  // The delta separates headers from the spec body with a `---` line. Line
+  // endings are normalised first: a CRLF delta (any Windows checkout, and
+  // every file `.doctrina/` writes there) has no "\n---\n", and the whole
+  // delta — headers, template comment and all — was written as the spec.
+  // The template's `<!-- delta body below -->` marker is scaffolding, not
+  // spec content, so it does not survive into the target either.
+  const lf = text.replace(/\r\n/g, "\n");
+  const idxSep = lf.indexOf("\n---\n");
+  if (idxSep < 0) return lf;
+  return lf.slice(idxSep + 5).replace(/^\s*<!--\s*delta body below\s*-->\s*\n/, "").replace(/^\n+/, "");
 }
 
 

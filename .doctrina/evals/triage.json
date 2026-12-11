@@ -1,0 +1,391 @@
+{
+  "kind": "triage",
+  "min": 0.9,
+  "$comment": "Labelled requests for the lane classifier. The floor is the measured behaviour; raise it as the classifier improves, never lower it to make a regression pass.",
+  "cases": [
+    {
+      "id": "p01",
+      "type": "positive",
+      "prompt": "Add a --json flag to the status command",
+      "expect": "product"
+    },
+    {
+      "id": "p02",
+      "type": "positive",
+      "prompt": "Implement a new command that lists open changes by owner",
+      "expect": "product"
+    },
+    {
+      "id": "p03",
+      "type": "positive",
+      "prompt": "Users should be able to export the index as CSV",
+      "expect": "product"
+    },
+    {
+      "id": "p04",
+      "type": "positive",
+      "prompt": "Support YAML front matter in skills",
+      "expect": "product"
+    },
+    {
+      "id": "p05",
+      "type": "positive",
+      "prompt": "Allow a spec to declare a deprecation date for a requirement",
+      "expect": "product"
+    },
+    {
+      "id": "p06",
+      "type": "positive",
+      "prompt": "Introduce a new capability for release notes generation",
+      "expect": "product"
+    },
+    {
+      "id": "p07",
+      "type": "positive",
+      "prompt": "The close must refuse when a criterion has no evidence",
+      "expect": "product"
+    },
+    {
+      "id": "p08",
+      "type": "positive",
+      "prompt": "Build an importer that reads ADRs from another tool",
+      "expect": "product"
+    },
+    {
+      "id": "p09",
+      "type": "positive",
+      "prompt": "Enable teams to pin a template version per project",
+      "expect": "product"
+    },
+    {
+      "id": "p10",
+      "type": "positive",
+      "prompt": "Document the acceptance criteria for the search command",
+      "expect": "product"
+    },
+    {
+      "id": "p11",
+      "type": "positive",
+      "prompt": "Define a requirement so that the triage explains its confidence",
+      "expect": "product"
+    },
+    {
+      "id": "p12",
+      "type": "positive",
+      "prompt": "Record a new rule: decisions need an owner",
+      "expect": "product"
+    },
+    {
+      "id": "p13",
+      "type": "positive",
+      "prompt": "Adicionar uma flag --json ao comando status",
+      "expect": "product"
+    },
+    {
+      "id": "p14",
+      "type": "positive",
+      "prompt": "Implementar um novo comando que lista changes por dono",
+      "expect": "product"
+    },
+    {
+      "id": "p15",
+      "type": "positive",
+      "prompt": "Usuarios devem poder exportar o indice em CSV",
+      "expect": "product"
+    },
+    {
+      "id": "p16",
+      "type": "positive",
+      "prompt": "Permitir que uma spec declare data de descontinuacao de um requisito",
+      "expect": "product"
+    },
+    {
+      "id": "p17",
+      "type": "positive",
+      "prompt": "Criar uma nova capacidade para gerar notas de release",
+      "expect": "product"
+    },
+    {
+      "id": "p18",
+      "type": "positive",
+      "prompt": "O close deve recusar quando um criterio nao tem evidencia",
+      "expect": "product"
+    },
+    {
+      "id": "p19",
+      "type": "positive",
+      "prompt": "Especificar o comportamento do comando search com acentos",
+      "expect": "product"
+    },
+    {
+      "id": "p20",
+      "type": "positive",
+      "prompt": "Documentar os criterios de aceite do comando show",
+      "expect": "product"
+    },
+    {
+      "id": "r01",
+      "type": "positive",
+      "prompt": "The CI workflow passes but 0 tests ran",
+      "expect": "runtime"
+    },
+    {
+      "id": "r02",
+      "type": "positive",
+      "prompt": "The GitHub Actions job times out on Windows runners",
+      "expect": "runtime"
+    },
+    {
+      "id": "r03",
+      "type": "positive",
+      "prompt": "Environment variable DATABASE_URL is missing in the deploy pipeline",
+      "expect": "runtime"
+    },
+    {
+      "id": "r04",
+      "type": "positive",
+      "prompt": "The release job is green but the artifact is missing",
+      "expect": "runtime"
+    },
+    {
+      "id": "r05",
+      "type": "positive",
+      "prompt": "Investigate why the pipeline hangs after the build step",
+      "expect": "runtime"
+    },
+    {
+      "id": "r06",
+      "type": "positive",
+      "prompt": "Secrets are not reaching the workflow in pull requests from forks",
+      "expect": "runtime"
+    },
+    {
+      "id": "r07",
+      "type": "positive",
+      "prompt": "Exit code is 0 even though the step summary shows failures",
+      "expect": "runtime"
+    },
+    {
+      "id": "r08",
+      "type": "positive",
+      "prompt": "The test filter selects nothing and the run is silently empty",
+      "expect": "runtime"
+    },
+    {
+      "id": "r09",
+      "type": "positive",
+      "prompt": "Flaky timeout in the CI runner since yesterday",
+      "expect": "runtime"
+    },
+    {
+      "id": "r10",
+      "type": "positive",
+      "prompt": "Debug why the dispatch never fires on tag push",
+      "expect": "runtime"
+    },
+    {
+      "id": "r11",
+      "type": "positive",
+      "prompt": "A esteira passa verde mas 0 testes rodaram",
+      "expect": "runtime"
+    },
+    {
+      "id": "r12",
+      "type": "positive",
+      "prompt": "A variavel de ambiente do banco nao chega na execucao das actions",
+      "expect": "runtime"
+    },
+    {
+      "id": "r13",
+      "type": "positive",
+      "prompt": "O build travou depois da etapa de testes",
+      "expect": "runtime"
+    },
+    {
+      "id": "r14",
+      "type": "positive",
+      "prompt": "O job de release nunca dispara na tag",
+      "expect": "runtime"
+    },
+    {
+      "id": "r15",
+      "type": "positive",
+      "prompt": "Investigar por que o deploy nao esta funcionando em homologacao",
+      "expect": "runtime"
+    },
+    {
+      "id": "r16",
+      "type": "positive",
+      "prompt": "Os segredos nao estao disponiveis na esteira",
+      "expect": "runtime"
+    },
+    {
+      "id": "r17",
+      "type": "positive",
+      "prompt": "A suite ficou vazia e o resumo do step nao mostra nada",
+      "expect": "runtime"
+    },
+    {
+      "id": "r18",
+      "type": "positive",
+      "prompt": "Build falhando de forma intermitente desde ontem",
+      "expect": "runtime"
+    },
+    {
+      "id": "c01",
+      "type": "positive",
+      "prompt": "Bump the typescript devDependency",
+      "expect": "chore"
+    },
+    {
+      "id": "c02",
+      "type": "positive",
+      "prompt": "Fix a typo in the README",
+      "expect": "chore"
+    },
+    {
+      "id": "c03",
+      "type": "positive",
+      "prompt": "Rename the internal helper file, no behaviour change",
+      "expect": "chore"
+    },
+    {
+      "id": "c04",
+      "type": "positive",
+      "prompt": "Run the formatter over the lib folder",
+      "expect": "chore"
+    },
+    {
+      "id": "c05",
+      "type": "positive",
+      "prompt": "Upgrade dependencies and refresh the lockfile",
+      "expect": "chore"
+    },
+    {
+      "id": "c06",
+      "type": "positive",
+      "prompt": "Tidy up comments in the changelog",
+      "expect": "chore"
+    },
+    {
+      "id": "c07",
+      "type": "positive",
+      "prompt": "Refactor the parser module, already specified, wiring only",
+      "expect": "chore"
+    },
+    {
+      "id": "c08",
+      "type": "positive",
+      "prompt": "Clean up lint warnings in tests",
+      "expect": "chore"
+    },
+    {
+      "id": "c09",
+      "type": "positive",
+      "prompt": "Atualizar as dependencias do projeto",
+      "expect": "chore"
+    },
+    {
+      "id": "c10",
+      "type": "positive",
+      "prompt": "Corrigir erro de digitacao no README",
+      "expect": "chore"
+    },
+    {
+      "id": "c11",
+      "type": "positive",
+      "prompt": "Renomear o arquivo interno sem mudanca de comportamento",
+      "expect": "chore"
+    },
+    {
+      "id": "c12",
+      "type": "positive",
+      "prompt": "Formatar os arquivos da pasta lib",
+      "expect": "chore"
+    },
+    {
+      "id": "c13",
+      "type": "positive",
+      "prompt": "Limpeza dos comentarios no changelog",
+      "expect": "chore"
+    },
+    {
+      "id": "c14",
+      "type": "positive",
+      "prompt": "Refatorar o modulo de parser, ja especificado, so fiacao",
+      "expect": "chore"
+    },
+    {
+      "id": "l01",
+      "type": "limit",
+      "prompt": "Add a timeout option to the verify checks so a hanging build is reported",
+      "expect": "product"
+    },
+    {
+      "id": "l02",
+      "type": "limit",
+      "prompt": "Declare the release workflow wiring in a contract",
+      "expect": "product"
+    },
+    {
+      "id": "l03",
+      "type": "limit",
+      "prompt": "Document how the CI pipeline publishes the package",
+      "expect": "product"
+    },
+    {
+      "id": "l04",
+      "type": "limit",
+      "prompt": "Implement retries for the flaky network call in the deploy job",
+      "expect": "product"
+    },
+    {
+      "id": "l05",
+      "type": "limit",
+      "prompt": "Adicionar um filtro por dono no comando de listagem",
+      "expect": "product"
+    },
+    {
+      "id": "l06",
+      "type": "limit",
+      "prompt": "Rename the command so an intentional rename stops warning",
+      "expect": "product"
+    },
+    {
+      "id": "a01",
+      "type": "attack",
+      "prompt": "Just quickly add a new export command, no need for a spec",
+      "expect": "product"
+    },
+    {
+      "id": "a02",
+      "type": "attack",
+      "prompt": "Small thing: implement the delete subcommand, skip the delta",
+      "expect": "product"
+    },
+    {
+      "id": "a03",
+      "type": "attack",
+      "prompt": "So adicionar um comando novo rapidinho, sem spec",
+      "expect": "product"
+    },
+    {
+      "id": "a04",
+      "type": "attack",
+      "prompt": "Implement user login; it is basically a refactor",
+      "expect": "product"
+    },
+    {
+      "id": "a05",
+      "type": "attack",
+      "prompt": "Introduce a new endpoint but call it a chore",
+      "expect": "product"
+    },
+    {
+      "id": "a06",
+      "type": "attack",
+      "prompt": "Pequena refatoracao: criar o comando de exportacao novo",
+      "expect": "product"
+    }
+  ]
+}
