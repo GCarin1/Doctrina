@@ -444,8 +444,9 @@ escrever EARS por capability, registrar quaisquer ADRs forçados, rodar
 `doctrina intake --converted`. O `next` decide por esse cabeçalho, então
 quem o escreve é o CLI e não a mão. Ele recusa (saída `1`) enquanto o
 `validate` reportar um erro ou enquanto o `product.md` ainda for o
-template — Vision, Problem e Target users todos sem texto; `--force`
-converte mesmo assim. Após a conversão as specs são a única
+template — Vision, Problem e Target users todos sem texto, sob os
+cabeçalhos em inglês ou em português (`## Visão`, `## Problema`,
+`## Usuários-alvo`), que a recusa nomeia; `--force` converte mesmo assim. Após a conversão as specs são a única
 fonte de verdade — o intake nunca é editado para mudar requisitos. Sai
 com `3` quando nenhuma fonte é dada e nenhum intake existe.
 
@@ -634,9 +635,13 @@ doctrina spec new payments --purpose "Recebe pagamentos e os estorna." \
 
 Escreve `.doctrina/specs/<capability>/spec.md` e adiciona entrada
 em `.doctrina/index.json`. `--purpose`, `--requirement "<seção>: <texto>"`
-e `--criterion` (ambos repetíveis) e `--realizes` escrevem o conteúdo pelas
-mesmas ops de um delta, antes de o arquivo existir: um requisito cuja seção
-não é uma das cinco formas recusa sem escrever nada. Nomes de capability — e de contrato e de
+e `--criterion` (ambos repetíveis), `--realizes`, `--source`, `--status` e
+`--implementation` escrevem o conteúdo pelas mesmas ops de um delta, antes
+de o arquivo existir: um requisito cuja seção não é uma das cinco formas
+recusa sem escrever nada, e um que a checagem EARS aponta é nomeado no
+idioma da spec quando ela é criada. Uma seção de requisitos que as flags
+deixam vazia fica sem bullet. `spec set --source` escreve o cabeçalho
+Source de uma spec existente. Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,
@@ -951,8 +956,11 @@ pass", que o `doctrina close` marca quando o passo de verify dele passa
 this change writes cites the proof", marcada quando o passo de coverage
 passa. O `--all` as deixa desmarcadas e diz isso, a listagem as indica, e
 o `change check` e o `next` não as contam como bloqueio. Pelo número elas
-ainda são marcadas. O `change archive` à mão não roda gate nenhum, então
-exige todas as caixas.
+ainda são marcadas. Sem gate declarado, o `--all` deixa também "Automated
+checks pass" — nenhum check rodou — e cita `doctrina verify --init`; o close
+então recusa antes de escrever até que um gate seja declarado ou a pessoa
+marque a caixa pelo número. O `change archive` à mão não roda gate nenhum,
+então exige todas as caixas.
 
 Toda superfície conta as mesmas caixas. O `prime`, o `status --view
 report`, o `handoff` e o `next` reportam um número de progresso por change, com os
@@ -1097,7 +1105,11 @@ Cada valor de `--what` e `--scope` vira um bullet (o `- ` é acrescentado;
 passe o texto sem ele, porque um valor que começa com `-` é lido como flag).
 O comentário placeholder de uma seção não escrita é substituído; uma seção
 já escrita ganha as linhas. Cada `--task` (repetível) substitui uma caixa
-vazia do esqueleto e depois é acrescentada após a última task.
+vazia do esqueleto e depois é acrescentada após a última task. Uma task
+carrega as linhas do cartão depois de uma barra — `--task "endpoint de
+estorno | Files: src/estorno.js | Verify: npm test"` escreve `Files:` e
+`Verify:` indentadas sob a caixa, que o `change card` lê; uma barra que não
+é seguida de `Nome:` fica no texto.
 
 ## `doctrina change card <id> [<n>]`
 
@@ -1923,8 +1935,9 @@ Um critério está **covered** quando ao menos um path citado resolve,
 é citado. Uma spec que declara adiamento deliberado — `Implementation:
 planned — <porquê>`, o mesmo escape que o `validate` respeita — tem seus
 critérios não-provados reportados como **deferred**: visíveis, nunca uma
-falha de `--strict` (dívida declarada não é dívida escondida). Read-only
-sem `--run`.
+falha de `--strict` (dívida declarada não é dívida escondida). Quando
+todo critério está adiado e nenhum provado, o resumo abre com `deferred`,
+não com `ok`. Read-only sem `--run`.
 
 Um projeto que não declara critério nenhum não tem razão a reportar, então
 o coverage diz isso — *no criteria declared*, `pct: null` no `--json` — em
@@ -2054,8 +2067,9 @@ Mapeia cada âncora para as specs cujo header `**Realizes:**` a
 nomeia, e relata as três quebras de proveniência: **dropped intent**
 (âncora que nenhuma spec realiza), **dangling realizes** (spec
 citando âncora que não existe) e specs ativas **untraceable** (sem
-header `Realizes:` — um `n/a — <porquê>` deliberado é aceito).
-Read-only.
+header `Realizes:` — um `n/a — <porquê>` deliberado é aceito). Uma
+âncora dropped vem com a correção: `doctrina spec set <capability>
+--realizes "<id>"`. Read-only.
 
 Uma capability conta como **participante** só quando o header `Realizes:`
 dela cita um id de âncora. O header sozinho não é participação: o `spec
@@ -3324,7 +3338,9 @@ rastreador e copiar a história literalmente, rotear, abrir uma change por
 repositório, delegar os cartões — um escritor por repositório de cada
 vez —, revisar e fechar cada change você mesmo, subir e observar, e então
 fechar a entrega. Sem `--projects` ele ranqueia os projetos do workspace
-contra o título (uma sugestão, nunca uma decisão). O `route` grava os
+contra o título (uma sugestão, nunca uma decisão). `--story "<texto>"`
+grava a história sob `## Story`, literal — o pedido do humano quando não
+há item de tracker. O `route` grava os
 projetos em ordem de dependência e imprime a linha de `work` de cada um. O
 `status` lista, por projeto, as changes que carregam a entrega, e com
 `--cards` imprime o próximo cartão de tarefa de cada change aberta, lido do

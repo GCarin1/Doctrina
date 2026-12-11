@@ -45,6 +45,8 @@ test("a batch close prints one skills section: the fresh lesson by name, the res
         // CRLF-tolerant: on Windows the scaffolded proposal is CRLF.
         .replace(/## Why\r?\n\r?\n[^\r\n]*\r?\n/, "## Why\n\nThe parser crashed on empty input.\n")
         .replace(/## What\r?\n\r?\n<!--[^]*?-->/, "## What\n\nGuard the empty case."));
+      // Change 0334: "Automated checks pass" needs a declared gate.
+      writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
       assert.equal(run(["change", "tick", id, "--all"]).status, 0);
     };
     chore("0001-fix-parser-crash");

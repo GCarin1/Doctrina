@@ -96,6 +96,8 @@ test("an action carries the command and its arguments, not a sentence to parse",
     // The whole point: re-issue from the fields, with no string parsing.
     // `change check` previews the close, so the proposal's Verification
     // boxes count too; with them ticked the change is ready to close.
+    // Change 0334: "Automated checks pass" needs a declared gate first.
+    writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     run(dir, ["change", "tick", "0001-x", "--all"]);
     const reissued = run(dir, [...a.command.split(" "), ...a.args]);
     assert.equal(reissued.status, 0, reissued.stderr || reissued.stdout);

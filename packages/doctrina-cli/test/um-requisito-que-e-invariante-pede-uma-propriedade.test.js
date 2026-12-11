@@ -111,7 +111,8 @@ test("coverage --properties names the requirements that read as invariants, and 
     // Told when the requirement is written, while its test does not exist yet.
     assert.match(written.out, /note: "ubiquitous: The system shall never issue a code that is already in us…" reads as uniqueness — /, "a long requirement is cut, never wrapped");
     assert.match(written.out, /note: "ubiquitous: The system shall return at most 100 links per page\." reads as bound — /);
-    assert.equal(written.out.match(/note: /g)?.length, 2, "the event with one answer draws no note");
+    // Property notes only (change 0339 added a note about the version bump).
+    assert.equal(written.out.match(/note: "[^\n]*reads as/g)?.length, 2, "the event with one answer draws no note");
     assert.equal(written.out.match(/--property "<what holds/g)?.length, 1, "the command is named once");
     const tasks = path.join(p.dir, ".doctrina", "changes", "0001-unique", "tasks.md");
     writeFileSync(tasks, readFileSync(tasks, "utf8").replace(/(- \[ \]\r?\n){3}/, "- [ ] Do it.\n"));

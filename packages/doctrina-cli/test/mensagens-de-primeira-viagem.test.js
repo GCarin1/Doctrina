@@ -49,10 +49,14 @@ test("intake --converted refuses over a product.md that is still the template", 
     run(["intake", "--text", "A loja vende livros pela internet para leitores no Brasil, com entrega em até 5 dias."]);
     const r = run(["intake", "--converted"]);
     assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stderr, /product\.md is still the template \(Vision, Problem and Target users are unwritten\)/);
+    // Change 0335: the refusal names the headings it reads, in both languages.
+    assert.match(r.stderr, /product\.md is still the template: none of ## Vision, ## Problem, ## Target users is written/);
+    assert.match(r.stderr, /in Portuguese: ## Visão, ## Problema, ## Usuários-alvo/);
     const product = path.join(dir, ".doctrina", "product.md");
-    writeFileSync(product, readFileSync(product, "utf8").replace(/## Vision\n/, "## Vision\n\nUma livraria online.\n"));
-    assert.equal(run(["intake", "--converted"]).status, 0);
+    const template = readFileSync(product, "utf8");
+    // Written in Portuguese, under Portuguese headings, it converts.
+    writeFileSync(product, template.replace(/## Vision\n/, "## Visão\n\nUma livraria online.\n"));
+    assert.equal(run(["intake", "--converted"]).status, 0, "a ## Visão section counts as the Vision");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -90,6 +94,10 @@ test("change tick names the Verification claims it ticked", () => {
     run(["init", "--non-interactive", "--project-name", "loja"]);
     run(["work", "a chore", "--chore", "--id", "0001-chore", "--quiet"]);
     writeFileSync(path.join(dir, ".doctrina", "changes", "0001-chore", "tasks.md"), "# Tasks\n\n- [ ] tidy\n");
+    // A claim no gate attests: --all ticks it and says so. (Change 0334:
+    // "Automated checks pass" is no longer one --all ticks without a gate.)
+    const proposal = path.join(dir, ".doctrina", "changes", "0001-chore", "proposal.md");
+    writeFileSync(proposal, readFileSync(proposal, "utf8").replace(/(## Verification[\s\S]*?)(\n- \[ \] Automated)/, "$1\n- [ ] The README renders on the hosting page.$2"));
     const r = run(["change", "tick", "0001-chore", "--all"]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /note: \d+ of them (?:is a Verification claim|are Verification claims) — each says something was proven/);

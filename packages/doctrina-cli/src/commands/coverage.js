@@ -225,7 +225,12 @@ export async function run(_positional, flags, { carry = /** @type {any} */ (null
   if (elsewhere.length > 0) extras.push(`${elsewhere.length} proven only where this machine cannot run (CI)`);
   const extraSummary = extras.length > 0 ? `, ${extras.join(", ")}` : "";
   if (clean) {
-    console.log(c.green("ok") + " " + summary + extraSummary);
+    // Nothing proven is not "ok" (change 0339, round 6): a QA reference with
+    // every criterion deferred printed "ok 0 of 12 … (0%)", and a run read
+    // it as a pass. It passes the gate — deferral is declared — and says so.
+    console.log((totalCovered === 0 && totalDeferred > 0
+      ? c.yellow("deferred") + " nothing proven yet, nothing gated — "
+      : c.green("ok") + " ") + summary + extraSummary);
     return 0;
   }
   console.log((strict ? c.red("fail") : c.yellow("gap")) + " " + summary + extraSummary);

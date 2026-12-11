@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,39 @@ test("spec new writes Purpose, requirements, criteria and Realizes from flags, a
     assert.match(bad.stderr, /unknown section "bogus" .* nothing written|nothing written[\s\S]*unknown section "bogus"/);
     assert.equal(existsSync(path.join(dir, ".doctrina", "specs", "x")), false);
     assert.equal(run(["spec", "new", "y", "--bug", "--purpose", "z"]).status, 2, "the bug shape takes no content flags");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Change 0336, round 6: four runs inserted **Source:** with sed, every spec
+// took a second command for its status, and fourteen Portuguese requirements
+// without "deve" surfaced at the next validate — in English.
+test("spec new writes Source, Status and Implementation, warns about an EARS shape in the spec's language, and spec set writes Source", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-0336-"));
+  try {
+    const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, [cliEntry, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: path.join(dir, ".home") } });
+    run(["init", "--non-interactive", "--project-name", "p"]);
+    mkdirSync(path.join(dir, "src"));
+    writeFileSync(path.join(dir, "src", "compra.js"), "// code\n");
+    const made = run(["spec", "new", "compra", "--purpose", "Compra.",
+      "--requirement", "ubiquitous: O cliente escolhe um plano, mensal ou anual.",
+      "--requirement", "event: Quando o pagamento é aprovado, o sistema deve ativar a assinatura.",
+      "--criterion", "[unverified] a assinatura fica ativa",
+      "--source", "src/compra.js", "--status", "active", "--implementation", "planned — o código vive no app", "--realizes", "n/a — referência"]);
+    assert.equal(made.status, 0, made.stdout + made.stderr);
+    assert.match(made.stdout, /filled {2}Purpose, 2 requirements, 1 criterion, Realizes, Source, Status, Implementation/);
+    assert.match(made.stdout, /! \.doctrina\/specs\/compra\/spec\.md:\d+ Ubiquitous: falta "deve" — a forma ubíqua é "O sistema deve \.\.\."/);
+    const spec = readFileSync(path.join(dir, ".doctrina", "specs", "compra", "spec.md"), "utf8");
+    assert.match(spec, /^\*\*Source:\*\* `src\/compra\.js`$/m);
+    assert.match(spec, /^\*\*Status:\*\* active$/m);
+    assert.match(spec, /^\*\*Implementation:\*\* planned — o código vive no app$/m);
+    assert.doesNotMatch(spec, /### State-driven\n\n-\n/, "a section the flags left empty keeps no bullet");
+    const v = run(["validate"]);
+    assert.doesNotMatch(v.stdout + v.stderr, /error:/, "the index records what the flags wrote");
+    const set = run(["spec", "set", "compra", "--source", "src/compra.js, src/{a,b}.js"]);
+    assert.equal(set.status, 0, set.stdout + set.stderr);
+    assert.match(readFileSync(path.join(dir, ".doctrina", "specs", "compra", "spec.md"), "utf8"), /^\*\*Source:\*\* `src\/compra\.js`, `src\/\{a,b\}\.js`$/m);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

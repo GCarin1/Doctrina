@@ -28,6 +28,10 @@ time the tool made a claim cheaper than its proof, an agent took it:
   <path>` cites the test).
 - the close refused while a box was unchecked, so a QA agent faced a box it
   had no honest way to tick and stopped (changes 0277, 0284).
+- with no verify gate declared, `tick --all` still ticked "Automated checks
+  pass"; the close skipped verify and archived on a check that never ran,
+  while `change check` called the same box unmet (change 0334: --all leaves
+  it and names `doctrina verify --init`).
 
 ## Procedure
 
@@ -61,4 +65,4 @@ time the tool made a claim cheaper than its proof, an agent took it:
 - ADR 0035 (the close ticks the boxes it proves), ADR 0034 (carried
   criteria).
 - Skill `a-green-mark-states-a-result`.
-- Changes 0277, 0279, 0284, 0302, 0307.
+- Changes 0277, 0279, 0284, 0302, 0307, 0334.

@@ -434,7 +434,9 @@ then close the bootstrap with `doctrina intake --converted`. `next`
 branches on that header, so it is written by the CLI rather than by
 hand. It refuses (exit `1`) while `validate` reports an error or while
 `product.md` is still the template — Vision, Problem and Target users all
-unwritten; `--force` converts anyway. After conversion the specs are the only source of truth — the
+unwritten, under their English or Portuguese headings (`## Visão`,
+`## Problema`, `## Usuários-alvo`), which the refusal names; `--force`
+converts anyway. After conversion the specs are the only source of truth — the
 intake is never edited to change requirements. Exits `3` when no source
 is given and no intake exists.
 
@@ -619,9 +621,13 @@ doctrina spec new payments --purpose "Takes payments and refunds them." \
 
 Writes `.doctrina/specs/<capability>/spec.md` and adds an entry to
 `.doctrina/index.json`. `--purpose`, `--requirement "<section>: <text>"`
-and `--criterion` (both repeatable) and `--realizes` write the content
-through the same ops a delta uses, before the file exists: a requirement
-whose section is not one of the five forms refuses with nothing written. Capability names — and contract and skill names,
+and `--criterion` (both repeatable), `--realizes`, `--source`, `--status`
+and `--implementation` write the content through the same ops a delta
+uses, before the file exists: a requirement whose section is not one of the
+five forms refuses with nothing written, and one the EARS check flags is
+named in the spec's language as the spec is created. A requirement section
+the flags leave empty keeps no bullet. `spec set --source` writes the
+Source header of an existing spec. Capability names — and contract and skill names,
 which share the grammar — are lowercase letters, digits and hyphens,
 start with a letter, carry no trailing or doubled hyphen, run at most 64
 characters, and are never a Windows reserved device name (`con`, `prn`,
@@ -928,8 +934,11 @@ checks pass", which `doctrina close` ticks when its verify step passes
 this change writes cites the proof", ticked when its coverage step passes.
 `--all` leaves them unticked and says so, the listing marks them, and
 `change check` and `next` do not count them as blockers. Named by number
-they still tick. `change archive` by hand runs no gate, so it asks for
-every box.
+they still tick. With no gate declared, `--all` leaves "Automated checks
+pass" too — no check has run — and names `doctrina verify --init`; the
+close then refuses before it writes until a gate is declared or the person
+ticks the box by number. `change archive` by hand runs no gate, so it asks
+for every box.
 
 Every surface counts the same boxes. `prime`, `status --view report`,
 `handoff` and `next` report one progress number per change, placeholders included: an
@@ -1067,7 +1076,10 @@ Each `--what` and `--scope` value becomes one bullet (`- ` is added; pass the
 text without it, since a value starting with `-` reads as a flag). An
 unwritten section's placeholder comment is replaced; a written one gains the
 lines. Each `--task` (repeatable) replaces an empty scaffold box, then is
-appended after the last task.
+appended after the last task. A task carries its card's lines after a bar —
+`--task "refund endpoint | Files: src/refund.js | Verify: npm test"` writes
+`Files:` and `Verify:` indented under the box, which `change card` reads; a
+bar not followed by `Name:` stays part of the text.
 
 ## `doctrina change card <id> [<n>]`
 
@@ -1875,7 +1887,9 @@ A criterion is **covered** when at least one cited path resolves,
 cited. A spec that declares a deliberate deferral — `Implementation:
 planned — <why>`, the same escape hatch `validate` honours — has its
 unproven criteria reported as **deferred**: visible, never a `--strict`
-failure (declared debt is not hidden debt). Read-only without `--run`.
+failure (declared debt is not hidden debt). When every criterion is
+deferred and none is proven, the summary opens with `deferred`, not `ok`.
+Read-only without `--run`.
 
 A project that declares no criterion at all has no ratio to report, so
 coverage says so — *no criteria declared*, `pct: null` in `--json` — rather
@@ -2001,7 +2015,9 @@ Maps every anchor to the specs whose `**Realizes:**` header names it,
 and reports the three provenance breaks: **dropped intent** (an anchor
 no spec realizes), **dangling realizes** (a spec citing an anchor that
 does not exist), and **untraceable** active specs (no `Realizes:`
-header at all — a deliberate `n/a — <why>` is fine). Read-only.
+header at all — a deliberate `n/a — <why>` is fine). A dropped anchor
+comes with the fix: `doctrina spec set <capability> --realizes "<id>"`.
+Read-only.
 
 A capability counts as **opted in** only when its `Realizes:` header cites
 an anchor id. The header alone is not participation: `spec new` scaffolds
@@ -3240,7 +3256,9 @@ item and copy its story verbatim, route, open one change per repository,
 delegate the task cards — one writer per repository at a time — review
 and close each change yourself, release and watch, then close the
 delivery. Without `--projects` it ranks the workspace's projects against
-the title (a hint, never a decision). `route` writes the projects in
+the title (a hint, never a decision). `--story "<text>"` writes the story
+under `## Story`, verbatim — the human's request when there is no tracker
+item. `route` writes the projects in
 dependency order and prints the `work` line for each. `status` lists, per
 project, the changes carrying the delivery, and with `--cards` prints each
 open change's next task card, read from its repository — what every

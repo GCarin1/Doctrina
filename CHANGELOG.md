@@ -17,6 +17,26 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-11
+
+### Added
+
+- `doctrina spec new` also takes `--source`, `--status` and `--implementation`, warns as it writes about a requirement the EARS check flags (in the spec's language), and leaves no empty bullet in a requirement section; `doctrina spec set --source` writes the Source header. The bootstrap and absorb playbooks name the flags.
+- `doctrina change fill --task "<task> | Files: … | Verify: …"` writes the task card's lines indented under the box.
+- `doctrina delivery new --story "<text>"` writes the story under `## Story` — the human's request when there is no tracker item; the delivery playbook says so, and the workspace AGENTS.md cycle names `delivery status <id> --cards`.
+
+### Changed
+
+- `doctrina coverage` opens its summary with `deferred`, not `ok`, when no criterion is proven and every one is deferred; `doctrina trace` names `spec set <cap> --realizes "<id>"` for a dropped anchor; `change delta` notes a delta that changes requirements without a version bump, and calls its property note advice.
+
+### Fixed
+
+- The EARS warnings read a spec's language from its requirements alone: the template's English comment and headings made Portuguese warnings come out in English.
+
+- `doctrina change tick --all` no longer ticks "Automated checks pass" while no verify gate is declared: no check has run. It leaves the box, names `doctrina verify --init`, and the close refuses before writing until a gate exists or the box is ticked by number (dogfood round 6).
+- `doctrina delivery close` names each uncommitted path whole; a path in a modified tracked file lost its first letter.
+- `doctrina intake --converted` reads a `product.md` written under Portuguese headings (`## Visão`, `## Problema`, `## Usuários-alvo`), and its refusal names the headings it reads.
+
 ## [0.26.0] — 2026-12-11
 
 ### Added

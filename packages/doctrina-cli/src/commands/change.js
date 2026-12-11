@@ -112,15 +112,29 @@ function changeFill(args, flags) {
   if (tasks.length > 0) {
     const tasksPath = path.join(changeDir, "tasks.md");
     const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
+    // A task may carry its card's lines after a bar (change 0337, round 6):
+    // "write the endpoint | Files: src/x.js | Verify: npm test". Both
+    // workspace runs wrote that, and got one long line. A bar not followed by
+    // a "Name:" stays part of the text.
+    const taskLines = (/** @type {string} */ t) => {
+      const parts = t.split(/\s*\|\s*(?=[A-Za-z][A-Za-z ]{0,20}:)/);
+      return [`- [ ] ${parts[0].trim()}`, ...parts.slice(1).map((d) => `  ${d.trim()}`)];
+    };
     const queue = [...tasks];
     for (let i = 0; i < lines.length && queue.length > 0; i++) {
-      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines[i] = `- [ ] ${queue.shift()}`;
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) {
+        const block = taskLines(/** @type {string} */ (queue.shift()));
+        lines.splice(i, 1, ...block);
+        i += block.length - 1;
+      }
     }
     if (queue.length > 0) {
       let last = -1;
       lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
-      const at = last >= 0 ? last + 1 : lines.length;
-      lines.splice(at, 0, ...queue.map((t) => `- [ ] ${t}`));
+      // After the last box and the card lines indented under it.
+      let at = last >= 0 ? last + 1 : lines.length;
+      while (last >= 0 && at < lines.length && /^\s+\S/.test(lines[at])) at++;
+      lines.splice(at, 0, ...queue.flatMap(taskLines));
     }
     // A scaffold box left empty is a placeholder the tasks given did not
     // need: `change tick` refuses it and the archive counts it (change 0318).
@@ -645,6 +659,12 @@ function changeDelta(args, flags) {
   console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
     c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
   for (const w of r.replaced ?? []) console.log(c.gray(`    ${w.verb} ${w.label} replaces: "${w.old.length > 90 ? w.old.slice(0, 87) + "…" : w.old}"`));
+  // A delta that rewrites the contract and leaves the version (change 0339,
+  // round 6): two changes added requirements and the spec stayed 0.1.0.
+  const block = r.block ?? [];
+  if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
+    console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
+  }
   for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
   // The moment the requirement is written is the moment its proof is
   // chosen (change 0254): one that claims something of every input is told
@@ -658,7 +678,7 @@ function changeDelta(args, flags) {
       console.log(c.yellow("note: ") + `"${req.length > 70 ? req.slice(0, 69) + "…" : req}" reads as ${shape.id === "invariant" ? "an invariant" : shape.id} — ${shape.property}.`);
     }
     if (noted > 0) {
-      console.log(c.gray("  An example test proves the cases somebody thought of. If a failure here would be a bug, write a property test and claim it: ") +
+      console.log(c.gray("  Advice only — the close does not ask for it. An example test proves the cases somebody thought of. If a failure here would be a bug, write a property test and claim it: ") +
         c.cyan(`doctrina change delta ${id} ${capability} --property "<what holds for every input> — verified by \`<the property test>\`"`));
     }
   }
@@ -715,6 +735,8 @@ function changeTick(args, flags) {
   const rawOrdinals = args.slice(1);
   const isPlaceholder = (box) => box.placeholder;
   const forClose = (/** @type {any} */ b) => !b.checked && b.file.section && attestingGate(projectRoot, b.text);
+  // The box no check can attest while no gate is declared (change 0334).
+  const noGateBox = (/** @type {any} */ b) => b.file.section && /^Automated checks pass\b/i.test(b.text) && !isFile(path.join(projectRoot, ".doctrina", "verify.json"));
   if (!all && rawOrdinals.length === 0 && open.every(forClose)) {
     const ns = open.map((b) => boxes.indexOf(b) + 1);
     console.log(c.green("ok") + ` no unchecked boxes left for you — box${ns.length === 1 ? "" : "es"} ${ns.join(", ")} ${ns.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${ns.length === 1 ? "it" : "each"} when its gate passes`);
@@ -730,7 +752,8 @@ function changeTick(args, flags) {
         : b.text;
       const state = b.checked ? c.green("[x]") : "[ ]";
       const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}` +
-        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "");
+        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "") +
+        (!b.checked && noGateBox(b) ? c.gray(" — no gate is declared yet: `doctrina verify --init`, and the close ticks it when verify passes") : "");
       console.log(b.checked ? c.gray(line) : line);
     }
     console.log("");
@@ -742,6 +765,8 @@ function changeTick(args, flags) {
   let picked;
   /** @type {number[]} */
   let leftToClose = [];
+  /** @type {number[]} */
+  let noGate = [];
   if (all) {
     picked = open.map((b) => boxes.indexOf(b) + 1);
     // The boxes the close proves are left for it (change 0307, ADR 0035):
@@ -749,6 +774,14 @@ function changeTick(args, flags) {
     // number they still tick — the person says the proof exists.
     leftToClose = picked.filter((n) => boxes[n - 1].file.section && attestingGate(projectRoot, boxes[n - 1].text));
     picked = picked.filter((n) => !leftToClose.includes(n));
+    // With no gate declared, "Automated checks pass" names a check that never
+    // ran (change 0334, round 6): --all ticked it, and the close then skipped
+    // verify and archived on that claim. It is left, with the way to declare
+    // the gate; named by number it still ticks — the person says so.
+    if (!isFile(path.join(projectRoot, ".doctrina", "verify.json"))) {
+      noGate = picked.filter((n) => boxes[n - 1].file.section && /^Automated checks pass\b/i.test(boxes[n - 1].text));
+      picked = picked.filter((n) => !noGate.includes(n));
+    }
   } else {
     picked = [];
     for (const raw of rawOrdinals) {
@@ -766,6 +799,7 @@ function changeTick(args, flags) {
   for (const n of already) console.log(c.gray(`note:  box ${n} is already ticked — left as is`));
   picked = picked.filter((n) => !boxes[n - 1].checked);
   const leftNote = () => {
+    for (const n of noGate) console.log(c.yellow("left: ") + `box ${n} "Automated checks pass" — no gate is declared, so no check has run: \`doctrina verify --init\` (in a repository with no code it checks the specs), then the close ticks it when verify passes`);
     if (leftToClose.length === 0) return;
     console.log(c.gray("note: ") + `box${leftToClose.length === 1 ? "" : "es"} ${leftToClose.join(", ")} ${leftToClose.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${leftToClose.length === 1 ? "it" : "each"} when ${[...new Set(leftToClose.map((n) => attestingGate(projectRoot, boxes[n - 1].text)))].join(" and ")} pass${leftToClose.length === 1 ? "es" : ""}`);
   };
@@ -1179,7 +1213,9 @@ Subcommands:
                          without editing markdown: an unwritten
                          section's placeholder is replaced, a written one
                          gains the lines; each --task (repeatable) replaces
-                         an empty scaffold box, then is appended.
+                         an empty scaffold box, then is appended; the card's
+                         lines follow a bar: --task "the endpoint | Files:
+                         src/x.js | Verify: npm test".
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),

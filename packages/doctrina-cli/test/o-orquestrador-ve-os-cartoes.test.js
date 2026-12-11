@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -57,6 +57,14 @@ test("delivery status --cards prints each open change's next card from the works
     assert.match(docs.stdout, /web[\s\S]*open changes none/);
     assert.doesNotMatch(run(ws, ["workspace", "list"]).stdout, /open changes/, "without --docs the list keeps its counts");
     assert.match(readdirSync(ws).join(","), /AGENTS\.md/);
+    // Change 0338: the cycle names --cards, and --story writes the story.
+    assert.match(readFileSync(path.join(ws, "AGENTS.md"), "utf8"), /`doctrina delivery status <id> --cards` shows, from\n {3}here, every repository's state and its executor's next card/);
+    const second = run(ws, ["delivery", "new", "frete grátis", "--projects", "api", "--story", "O frete é grátis acima de R$ 200."]);
+    assert.equal(second.status, 0, second.stdout + second.stderr);
+    assert.match(second.stdout, /\(## Story written\)/);
+    const dfile = readdirSync(path.join(ws, "deliveries")).find((d) => d.startsWith("0002-")) ?? "";
+    assert.match(readFileSync(path.join(ws, "deliveries", dfile, "delivery.md"), "utf8"), /## Story\n\n(?:<!--[\s\S]*?-->\n\n)?O frete é grátis acima de R\$ 200\.\n/);
+    assert.doesNotMatch(run(ws, ["delivery", "check", "0002"]).stdout, /## Story is empty/);
 
     // Change 0329: opened for a delivery, the change prints its steps in
     // short — the delivery playbook already gave the orchestration.

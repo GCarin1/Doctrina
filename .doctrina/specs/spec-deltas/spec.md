@@ -7,7 +7,7 @@
 **Depends on:** cli, authoring
 **Source:** `packages/doctrina-cli/src/lib/{change-ops,applied-deltas,spec-ops,delta-advice}.js`
 **Last updated:** 2026-12-10
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Purpose
 
@@ -60,6 +60,7 @@ that read and apply it.
 - When change delta is given --replace-requirement or --replace-criterion, the system shall write the matching replace op, rewriting that item in place and keeping its number.
 - When a delta writes a call (a code span shaped `name(…)`) that a line of the spec — prose, or a requirement or criterion the delta does not touch — cites by the same name with other arguments, `change delta`, `change check` and `apply` shall name that line and the call the delta writes, as advice that never refuses.
 - When `change delta` writes a replace-requirement or replace-criterion op, the system shall print the line it takes out, and shall warn — in `change delta`, `change check` and `apply` — when the new text shares almost no words with it.
+- When `change delta` writes ops that change a spec's requirements, criteria or sections and no `bump-version`, the system shall note, as advice, that the version is not bumped and name `--bump minor` and `--bump patch`; and its note on a requirement that reads as a property shall say it is advice the close does not ask for.
 
 ### Unwanted-behavior (must-not)
 
@@ -88,6 +89,7 @@ that read and apply it.
 15. [verified] append-section adds a bullet under a bullet and a paragraph under prose and drops the template placeholder; replace-section keeps the comment and reports the old body; both refuse a numbered section and an unknown heading, naming the spec's sections; `change delta --replace-section` prints the prose it takes out and the apply writes it — verified by `packages/doctrina-cli/test/ops-de-secao.test.js`
 16. [verified] extend-requirement adds before the closing period and a closing parenthetical, joins with the text's own punctuation, takes the continuation lines and names a missing number; `change delta --extend-requirement` echoes the line it extends and the apply writes it — verified by `packages/doctrina-cli/test/estender-um-requisito.test.js`
 17. [verified] A removal, and the renumbering of the criteria after it, reports no stale value: a split of this repository's own `authoring` spec printed 48 findings for criterion numbers before — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-deixa-para-tras.test.js`
+18. [verified] A delta replacing a requirement with no bump draws the version note, one with `--bump` does not, and the property note says it is advice — verified by `packages/doctrina-cli/test/mensagens-da-rodada-6.test.js`
 
 ## Out of scope for this spec
 

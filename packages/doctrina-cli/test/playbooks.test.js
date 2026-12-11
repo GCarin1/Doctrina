@@ -53,6 +53,11 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // merge", and they now have an op — the step names `replace-section`. The
 // work, pinned, thin and ANSI goldens were re-captured for those two lines.
 //
+// Change 0336 rewrote step 3 of the BOOTSTRAP playbook: it said to replace
+// the scaffold's placeholders by hand, and dogfood runs rewrote specs with
+// sed; it now names `spec new` with its content flags. The bootstrap golden
+// was re-captured for those lines.
+//
 // And change 0180 rewrote the CHORE playbook's closing steps: it told the
 // agent to `change apply`, `change archive` and `validate` by hand, skipping
 // the close — the definition of done — and with it review, the docs and

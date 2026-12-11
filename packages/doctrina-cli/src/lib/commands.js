@@ -587,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.27.0": [
+    "With no `.doctrina/verify.json`, `doctrina change tick <id> --all` leaves \"Automated checks pass\" unticked and the close refuses: declare the gate first (`doctrina verify --init`; with no code it checks the specs).",
+    "Write a spec whole by flag: `doctrina spec new <cap> --purpose … --requirement \"<section>: …\" --criterion … --source \"src/<area>/**\" --status active --implementation …`; `doctrina spec set <cap> --source …` adds the Source header. Never insert headers with sed.",
+    "Task cards by flag: `doctrina change fill <id> --task \"<task> | Files: … | Verify: …\"`; a delivery with no tracker item: `doctrina delivery new \"<title>\" --story \"<the request>\"`.",
+  ],
   "0.26.0": [
     "Orchestrating a delivery from the workspace root: `doctrina delivery status <id> --cards` prints each repository's next task card, and `doctrina workspace list --docs` names each project's specs, open changes and decisions (ADR 0041).",
     "`doctrina work --delivery` prints the short playbook; `doctrina work --resume <id>` prints the whole one.",

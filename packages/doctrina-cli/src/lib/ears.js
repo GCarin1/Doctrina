@@ -195,5 +195,9 @@ export function isEarsSpec(text) {
 /** The Requirements section alone: what the language is read from. */
 function requirementsOf(/** @type {string} */ text) {
   const m = /^##\s+Requirements \(EARS\)[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/im.exec(text);
-  return m ? m[1] : text;
+  // Without the template's comment (change 0336, round 6): its English
+  // forms outweighed fourteen Portuguese requirements, and the warnings
+  // that told the author to write "O sistema deve" came out in English.
+  // Nor its headings: "Unwanted-behavior (must-not)" counted as English.
+  return (m ? m[1] : text).replace(/<!--[\s\S]*?-->/g, "").replace(/^#{1,6}\s.*$/gm, "");
 }

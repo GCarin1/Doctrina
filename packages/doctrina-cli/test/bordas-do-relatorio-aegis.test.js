@@ -48,6 +48,13 @@ test("P4: change fill writes What, Scope and tasks; P3: an unsure lane records o
     const few = readFileSync(path.join(dir, ".doctrina", "changes", "0003-c", "tasks.md"), "utf8");
     assert.deepEqual(few.match(/^- \[ \].*$/gm), ["- [ ] only one"]);
     assert.equal(run(["change", "tick", "0003-c", "--all"]).status, 0, "tick finds no placeholder");
+    // Change 0337: the card's lines follow a bar; a bar with no "Name:" is text.
+    run(["work", "the export", "--chore", "--id", "0004-e", "--quiet"]);
+    run(["change", "fill", "0004-e", "--task", "write the endpoint | Files: src/x.js | Verify: npm test", "--task", "a or b | not a field"]);
+    run(["change", "fill", "0004-e", "--task", "third | Verify: npm run e2e"]);
+    const card = readFileSync(path.join(dir, ".doctrina", "changes", "0004-e", "tasks.md"), "utf8");
+    assert.match(card, /^- \[ \] write the endpoint\n {2}Files: src\/x\.js\n {2}Verify: npm test\n- \[ \] a or b \| not a field\n- \[ \] third\n {2}Verify: npm run e2e$/m);
+    assert.match(run(["change", "card", "0004-e"]).stdout, /Run the card's check: `npm test`/);
 
     run(["work", "add a widget to the page", "--id", "0002-w", "--quiet"]);
     const lane = readFileSync(path.join(dir, ".doctrina", "changes", "0002-w", "proposal.md"), "utf8").match(/^- \*\*Lane:\*\* (.*)$/m)?.[1] ?? "";

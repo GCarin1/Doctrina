@@ -3754,6 +3754,8 @@ test("change tick lists unchecked boxes with ordinals and ticks them (--all)", (
     assert.match(list.stdout, /1\./, "must list ordinals");
     assert.match(list.stdout, /tasks\.md/);
 
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     const one = runCli(["change", "tick", "0001-x", "1"], { cwd: tmp });
     assert.match(one.stdout, /ticked 1 box/);
     const all = runCli(["change", "tick", "0001-x", "--all"], { cwd: tmp });
@@ -3786,6 +3788,8 @@ test("change check reports ops errors and archive blockers before close, then ok
 
     // Fix the ops block, plan the tasks, tick everything: check goes green.
     writeFileSync(deltaPath, readFileSync(deltaPath, "utf8").replace("set-criterion 9: verified", "bump-version patch"));
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     planTasks(tmp, id);
     runCli(["change", "tick", id, "--all"], { cwd: tmp });
     const good = runCli(["change", "check", id], { cwd: tmp });
@@ -3807,6 +3811,8 @@ test("close accepts multiple ids and runs the ADR checkpoint advisory", () => {
     writeAdrBody(tmp);
     runCli(["decision", "accept", "0001"], { cwd: tmp });
 
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     const mkChange = (id, cap) => {
       runCli(["change", "new", id, "touch " + cap], { cwd: tmp });
       const deltaDir = path.join(tmp, ".doctrina", "changes", id, "specs", cap);
