@@ -37,3 +37,9 @@ deleted and the capability is recorded in the change archive only.
 ---
 
 <!-- delta body below -->
+
+```ops
+append-requirement event: When `doctrina workspace list --docs` runs, the system shall print, under each project, its specs with version and implementation state, its open changes and its decisions with their status, by name (ADR 0041).
+append-criterion [verified] `workspace list --docs` names a project's spec with its version and state, its open change with its title, and says none for a project with no open change, while plain `workspace list` keeps its counts — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
+bump-version minor
+```

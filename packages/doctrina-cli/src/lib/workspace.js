@@ -74,6 +74,40 @@ export function projectState(wsDir, project) {
   return { state: "ready", reason: `${count} spec${count === 1 ? "" : "s"}`, open: openChanges(root) };
 }
 
+/**
+ * What a project's `.doctrina/` holds, by name (change 0276, ADR 0041): its
+ * specs with version and implementation state, its open changes, and its
+ * decisions with their status. `workspace list` gave counts; an
+ * orchestrator looking for which repository owns a capability, or which
+ * decision binds it, opened each project's index by hand.
+ * @param {string} wsDir
+ * @param {any} project
+ * @returns {{ specs: { name: string, version: string, implementation: string }[], changes: { id: string, title: string | null }[], decisions: { id: string, title: string, status: string }[] } | null}
+ */
+export function projectDocs(wsDir, project) {
+  if (!isDir(project.path)) return null;
+  const doctrina = path.join(artifactRootOf(wsDir, project), ".doctrina");
+  if (!isDir(doctrina)) return null;
+  const specsDir = path.join(doctrina, "specs");
+  const specs = (isDir(specsDir) ? readdirSync(specsDir).sort() : [])
+    .filter((d) => isFile(path.join(specsDir, d, "spec.md")))
+    .map((name) => {
+      const text = read(path.join(specsDir, name, "spec.md"));
+      const header = (/** @type {string} */ h) => (text.match(new RegExp(`^\\*\\*${h}:\\*\\*\\s*(.*)$`, "m"))?.[1] ?? "").trim();
+      return { name, version: header("Version") || "?", implementation: header("Implementation").split(/\s+[—–-]\s+/)[0] || "?" };
+    });
+  const decisionsDir = path.join(doctrina, "decisions");
+  const decisions = (isDir(decisionsDir) ? readdirSync(decisionsDir).sort() : [])
+    .filter((f) => /^\d{4}-.+\.md$/.test(f))
+    .map((f) => {
+      const text = read(path.join(decisionsDir, f));
+      const title = text.match(/^#\s+ADR\s+\d{4}\s*[—-]\s*(.+)$/m)?.[1]?.trim() ?? f;
+      return { id: f.slice(0, 4), title, status: listHeader(text, "Status") ?? "?" };
+    });
+  const changes = openChanges(artifactRootOf(wsDir, project)).map((ch) => ({ id: ch.id, title: ch.title ?? null }));
+  return { specs, changes, decisions };
+}
+
 // ---------------------------------------------------------------------------
 // Links
 // ---------------------------------------------------------------------------

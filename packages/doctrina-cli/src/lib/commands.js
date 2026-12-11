@@ -587,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.26.0": [
+    "Orchestrating a delivery from the workspace root: `doctrina delivery status <id> --cards` prints each repository's next task card, and `doctrina workspace list --docs` names each project's specs, open changes and decisions (ADR 0041).",
+    "`doctrina work --delivery` prints the short playbook; `doctrina work --resume <id>` prints the whole one.",
+    "Fill a new spec by flag: `doctrina spec new <cap> --purpose \"…\" --requirement \"<section>: <text>\" --criterion \"[unverified] …\" --realizes \"…\"` — do not rewrite the scaffold with a script.",
+  ],
   "0.25.0": [
     "Give a verify check `\"capabilities\": [\"<cap>\"]` when it proves one part of the product (a database E2E suite): `doctrina close` runs it only for a change that touches those capabilities or what depends on them, and names the checks it left out (ADR 0040).",
     "`doctrina verify --only <cap>[,<cap>]` runs the close's cut by hand; a plain `doctrina verify` still runs every check, and a check with no \"capabilities\" runs for every change.",

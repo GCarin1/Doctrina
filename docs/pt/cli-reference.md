@@ -576,7 +576,7 @@ arquivo nenhum. O ranking do prompt esqueletiza; `--from-diff` e
 | `--id <id>` | Sobrescreve o id de change derivado. |
 | `--chore`, `--no-spec` | Abre um change de chore sem spec (infra/docs/build), com playbook que pula as etapas de delta. |
 | `--consolidate <cap>` | Abre uma change que consolida a spec de `<cap>`, com playbook próprio (abaixo). Não precisa de prompt. |
-| `--delivery <id>` | Esta change é a parte do repositório numa entrega do workspace (`doctrina delivery`): a proposal ganha `- **Delivery:** <id>`. Recusado antes de criar qualquer coisa quando a entrega não existe (saída `2`) ou não foi roteada para este repositório (saída `3`, citando `delivery route`). |
+| `--delivery <id>` | Esta change é a parte do repositório numa entrega do workspace (`doctrina delivery`): a proposal ganha `- **Delivery:** <id>`. Recusado antes de criar qualquer coisa quando a entrega não existe (saída `2`) ou não foi roteada para este repositório (saída `3`, citando `delivery route`). O playbook que imprime é o curto — os passos numa linha cada e `work --resume <id>` para o inteiro — já que o playbook da entrega deu a orquestração. |
 | `--design` | Também esboça o `design.md`, para um change com escolhas não triviais (opt-in, como em `change new --design`). |
 | `--force` | Sobrescreve uma pasta de change existente, e passa pela retenção de raia descrita abaixo. |
 
@@ -627,10 +627,16 @@ Cria uma nova spec de capability a partir do template.
 ```
 doctrina spec new billing
 doctrina spec new checkout-flow --bug
+doctrina spec new payments --purpose "Recebe pagamentos e os estorna." \
+  --requirement "event: Quando um estorno é pedido, o sistema deve anular o pagamento." \
+  --criterion "[unverified] um estorno anula o pagamento" --realizes "SC2"
 ```
 
 Escreve `.doctrina/specs/<capability>/spec.md` e adiciona entrada
-em `.doctrina/index.json`. Nomes de capability — e de contrato e de
+em `.doctrina/index.json`. `--purpose`, `--requirement "<seção>: <texto>"`
+e `--criterion` (ambos repetíveis) e `--realizes` escrevem o conteúdo pelas
+mesmas ops de um delta, antes de o arquivo existir: um requisito cuja seção
+não é uma das cinco formas recusa sem escrever nada. Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,
@@ -1117,8 +1123,9 @@ de parar e reportar quando a história ou a tarefa contradiz uma delas — e o
 que fazer ao
 terminar: rodar o comando `Verify:` do cartão (ou `doctrina
 verify`), marcar a caixa com a linha de `change tick` que ele imprime e
-reportar. Ele diz ao executor que abrir, fechar e mexer em `.doctrina/` é
-do planejador. Sai `0` com um aviso quando toda tarefa está marcada; `3`
+reportar com o teste que prova a tarefa. Ele diz ao executor que abrir,
+fechar e mexer em `.doctrina/` é do planejador, e que o planejador marca o
+critério `[verified]` com esse teste (`change delta --cite-criterion`). Sai `0` com um aviso quando toda tarefa está marcada; `3`
 para um número de tarefa que não existe ou um placeholder do scaffold.
 
 ## `doctrina decision new "<title>"`
@@ -3175,6 +3182,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "API REST"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
+doctrina workspace list --docs     # specs, changes abertas e decisões de cada projeto
 doctrina workspace attach front-core --path ~/src/front-core   # depois de um clone novo
 doctrina workspace detach front-core
 ```
@@ -3305,6 +3313,7 @@ doctrina delivery route 1 front-core,back-end      # dependências primeiro: bac
 cd ../back-end && doctrina work "Tela de login com bloqueio" --delivery 0001-tela-de-login-com-bloqueio
 doctrina change card <change-id>                   # entrega a próxima tarefa a um executor
 doctrina delivery status 1
+doctrina delivery status 1 --cards                 # e o próximo cartão de cada repositório
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3317,12 +3326,17 @@ vez —, revisar e fechar cada change você mesmo, subir e observar, e então
 fechar a entrega. Sem `--projects` ele ranqueia os projetos do workspace
 contra o título (uma sugestão, nunca uma decisão). O `route` grava os
 projetos em ordem de dependência e imprime a linha de `work` de cada um. O
-`status` lista, por projeto, as changes que carregam a entrega; o `check`
+`status` lista, por projeto, as changes que carregam a entrega, e com
+`--cards` imprime o próximo cartão de tarefa de cada change aberta, lido do
+repositório dela — o que cada executor faz em seguida, da raiz do workspace
+(ADR 0041); o `check`
 sai `1` enquanto um projeto roteado não tem change para ela ou tem uma
 ainda aberta, e enquanto falta o registro da própria entrega — um
 `## Story` vazio, uma caixa de `## Release` desmarcada, ou um
 `## Observability` que não registra nada observado depois da subida; o
-`close` roda o check e então grava `Status: closed` e a data `Closed`. O
+`close` roda o check e então grava `Status: closed` e a data `Closed`, e
+nomeia os caminhos não commitados de cada repositório — o workspace
+versiona o contexto, nunca o código. O
 `list` mostra a idade de cada entrega — o lead time depois de fechada — e
 a mediana das fechadas. O `<id>` é o nome da pasta ou o número dela.
 

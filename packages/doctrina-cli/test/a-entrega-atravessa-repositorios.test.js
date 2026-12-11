@@ -123,8 +123,11 @@ test("the delivery closes only when every routed project's change is archived", 
     assert.match(record.stdout, /## Observability is empty/);
     writeRecord(path.join(s.ws, "deliveries", DELIVERY, "delivery.md"));
     assert.equal(s.run(s.ws, ["delivery", "check", "1"]).status, 0);
+    // Change 0330: the note names the uncommitted paths, not a count.
+    writeFileSync(path.join(s.root, "back-end", "login.js"), "// the code nobody committed\n");
     const close = s.run(s.ws, ["delivery", "close", "1"]);
     assert.equal(close.status, 0, close.stdout);
+    assert.match(close.stdout, /note: back-end has \d+ uncommitted paths? at .*back-end: .*login\.js.* — commit the code there \(cd .*back-end && git status\)/);
     assert.match(close.stdout, /Tell the human: delivery 0001-tela-de-login is closed/);
     const file = readFileSync(path.join(s.ws, "deliveries", DELIVERY, "delivery.md"), "utf8");
     assert.match(file, /- \*\*Status:\*\* closed/);

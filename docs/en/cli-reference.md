@@ -562,7 +562,7 @@ prompt ranking scaffolds; `--from-diff` and `--chore` do not.
 | `--id <id>` | Override the derived change id. |
 | `--chore`, `--no-spec` | Open a spec-less chore change (infra/docs/build) whose playbook skips the spec-delta steps. |
 | `--consolidate <cap>` | Open a change that consolidates `<cap>`'s spec, with its own playbook (below). No prompt needed. |
-| `--delivery <id>` | This change is the repository's part of a workspace delivery (`doctrina delivery`): the proposal gets `- **Delivery:** <id>`. Refused before anything is scaffolded when the delivery does not exist (exit `2`) or was not routed to this repository (exit `3`, naming `delivery route`). |
+| `--delivery <id>` | This change is the repository's part of a workspace delivery (`doctrina delivery`): the proposal gets `- **Delivery:** <id>`. Refused before anything is scaffolded when the delivery does not exist (exit `2`) or was not routed to this repository (exit `3`, naming `delivery route`). The playbook it prints is the short one — the steps in one line each and `work --resume <id>` for the whole — since the delivery playbook already gave the orchestration. |
 | `--design` | Also scaffold `design.md`, for a change with non-trivial choices (opt-in, as with `change new --design`). |
 | `--force` | Overwrite an existing change folder, and proceed past the lane hold below. |
 
@@ -612,10 +612,16 @@ Create a new capability spec from the spec template.
 ```
 doctrina spec new billing
 doctrina spec new checkout-flow --bug
+doctrina spec new payments --purpose "Takes payments and refunds them." \
+  --requirement "event: When a refund is asked, the system shall void the payment." \
+  --criterion "[unverified] a refund voids the payment" --realizes "SC2"
 ```
 
 Writes `.doctrina/specs/<capability>/spec.md` and adds an entry to
-`.doctrina/index.json`. Capability names — and contract and skill names,
+`.doctrina/index.json`. `--purpose`, `--requirement "<section>: <text>"`
+and `--criterion` (both repeatable) and `--realizes` write the content
+through the same ops a delta uses, before the file exists: a requirement
+whose section is not one of the five forms refuses with nothing written. Capability names — and contract and skill names,
 which share the grammar — are lowercase letters, digits and hyphens,
 start with a letter, carry no trailing or doubled hyphen, run at most 64
 characters, and are never a Windows reserved device name (`con`, `prn`,
@@ -1085,8 +1091,10 @@ accepted decisions that bind those capabilities — the ones scoped to them
 and every global (unscoped) one, each with the opening of what it decides,
 and the instruction to stop and report when the story or the task
 contradicts one — and what to do when done: run the card's `Verify:` command (or `doctrina verify`), tick
-the box with the `change tick` line it prints, and report back. It tells
-the executor to leave opening, closing and `.doctrina/` to the planner.
+the box with the `change tick` line it prints, and report back with the
+test that proves the task. It tells the executor to leave opening, closing
+and `.doctrina/` to the planner, and that the planner marks the criterion
+`[verified]` with that test (`change delta --cite-criterion`).
 Exit `0` with a note when every task is ticked; `3` for a task number
 that does not exist or a scaffold placeholder.
 
@@ -3097,6 +3105,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "REST API"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
+doctrina workspace list --docs     # each project's specs, open changes and decisions
 doctrina workspace attach front-core --path ~/src/front-core   # after a fresh clone
 doctrina workspace detach front-core
 ```
@@ -3220,6 +3229,7 @@ doctrina delivery route 1 front-core,back-end      # dependencies first: back-en
 cd ../back-end && doctrina work "Login screen with lockout" --delivery 0001-login-screen-with-lockout
 doctrina change card <change-id>                   # hand the next task to an executor
 doctrina delivery status 1
+doctrina delivery status 1 --cards                 # and each repository's next task card
 doctrina delivery check 1 && doctrina delivery close 1
 ```
 
@@ -3232,12 +3242,15 @@ and close each change yourself, release and watch, then close the
 delivery. Without `--projects` it ranks the workspace's projects against
 the title (a hint, never a decision). `route` writes the projects in
 dependency order and prints the `work` line for each. `status` lists, per
-project, the changes carrying the delivery; `check` exits `1` while a
+project, the changes carrying the delivery, and with `--cards` prints each
+open change's next task card, read from its repository — what every
+executor does next, from the workspace root (ADR 0041); `check` exits `1` while a
 routed project has no change for it or one still open, and while the
 delivery's own record is missing — an empty `## Story`, an unticked
 `## Release` box, or an `## Observability` that records nothing watched
 after the release; `close` runs the check, then writes `Status: closed`
-and the `Closed` date. `list` shows each delivery's age — lead time once
+and the `Closed` date, and names each repository's uncommitted paths —
+the workspace versions the context, never the code. `list` shows each delivery's age — lead time once
 closed — and the median over the closed ones. `<id>` is the folder name
 or its number.
 
