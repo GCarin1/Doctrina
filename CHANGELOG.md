@@ -17,7 +17,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `doctrina spec new` also takes `--source`, `--status` and `--implementation`, warns as it writes about a requirement the EARS check flags (in the spec's language), and leaves no empty bullet in a requirement section; `doctrina spec set --source` writes the Source header. The bootstrap and absorb playbooks name the flags.
+
 ### Fixed
+
+- The EARS warnings read a spec's language from its requirements alone: the template's English comment and headings made Portuguese warnings come out in English.
 
 - `doctrina change tick --all` no longer ticks "Automated checks pass" while no verify gate is declared: no check has run. It leaves the box, names `doctrina verify --init`, and the close refuses before writing until a gate exists or the box is ticked by number (dogfood round 6).
 - `doctrina delivery close` names each uncommitted path whole; a path in a modified tracked file lost its first letter.

@@ -621,9 +621,13 @@ doctrina spec new payments --purpose "Takes payments and refunds them." \
 
 Writes `.doctrina/specs/<capability>/spec.md` and adds an entry to
 `.doctrina/index.json`. `--purpose`, `--requirement "<section>: <text>"`
-and `--criterion` (both repeatable) and `--realizes` write the content
-through the same ops a delta uses, before the file exists: a requirement
-whose section is not one of the five forms refuses with nothing written. Capability names — and contract and skill names,
+and `--criterion` (both repeatable), `--realizes`, `--source`, `--status`
+and `--implementation` write the content through the same ops a delta
+uses, before the file exists: a requirement whose section is not one of the
+five forms refuses with nothing written, and one the EARS check flags is
+named in the spec's language as the spec is created. A requirement section
+the flags leave empty keeps no bullet. `spec set --source` writes the
+Source header of an existing spec. Capability names — and contract and skill names,
 which share the grammar — are lowercase letters, digits and hyphens,
 start with a letter, carry no trailing or doubled hyphen, run at most 64
 characters, and are never a Windows reserved device name (`con`, `prn`,

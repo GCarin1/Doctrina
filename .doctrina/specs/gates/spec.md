@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`
 **Last updated:** 2026-09-11
-**Version:** 1.75.0
+**Version:** 1.75.1
 
 ## Purpose
 
@@ -378,6 +378,7 @@ The gate surface is spec-compliant when:
 106. [verified] A shared file is reported once and counted against no capability, a variable in deploy/.env.example counts, a contract declaring no runtime surface is not called unchecked, and could not is not flagged — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 107. [verified] A close stopped at verify after its apply leaves the spec, the proposal and the index byte for byte as before and names them as restored; a spec folder an ADDED delta created is removed and a spec a REMOVED delta took comes back; a change applied by hand still resumes — verified by `packages/doctrina-cli/test/o-close-desfaz-o-proprio-apply.test.js`, `packages/doctrina-cli/test/fluxo-do-delta-diz-o-proximo-passo.test.js`
 108. [verified] A close on the AI capability skips the database check and names it while the AI check and the undeclared one run; a close on the database runs its check and the API's, which depends on it, and names the rerun with --only; a plain verify runs every check; a capability with no spec is refused — verified by `packages/doctrina-cli/test/verify-do-close-roda-os-checks-das-capabilities.test.js`
+109. [verified] The EARS warnings of a Portuguese spec come out in Portuguese: the language is read from the requirements without the template's comment and headings — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 
 ## Out of scope for this spec
 

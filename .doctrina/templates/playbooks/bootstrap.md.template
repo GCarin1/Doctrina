@@ -15,11 +15,11 @@ Execute in order, in a single linear pass:
 
 3. Derive the capability list: kebab-case, one per area of behaviour
    (e.g. auth, billing, reports). For each capability:
-       [[c]]doctrina spec new <capability>[[/c]]
-   then replace the template placeholders in
-   .doctrina/specs/<capability>/spec.md with EARS requirements derived
-   from the intake (Ubiquitous / Event-driven / State-driven /
-   Unwanted-behavior / Optional). Keep the two axes honest — leave
+       [[c]]doctrina spec new <capability> --purpose "…" --requirement "<section>: …" --criterion "[unverified] …" --realizes "SC1"[[/c]]
+   (repeat --requirement and --criterion; section is ubiquitous, event,
+   state, unwanted or optional) — the EARS requirements derived from the
+   intake, written for you, a warning printed for any the check flags.
+   --realizes names the [SCn] anchors the spec delivers. Keep the two axes honest — leave
    Implementation: planned for what is not built yet; keep aspiration
    under ## Maturity → Future, not in EARS; write concrete Acceptance
    criteria, each [unverified] until a cited test proves it. A section

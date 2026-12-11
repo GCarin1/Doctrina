@@ -635,9 +635,13 @@ doctrina spec new payments --purpose "Recebe pagamentos e os estorna." \
 
 Escreve `.doctrina/specs/<capability>/spec.md` e adiciona entrada
 em `.doctrina/index.json`. `--purpose`, `--requirement "<seção>: <texto>"`
-e `--criterion` (ambos repetíveis) e `--realizes` escrevem o conteúdo pelas
-mesmas ops de um delta, antes de o arquivo existir: um requisito cuja seção
-não é uma das cinco formas recusa sem escrever nada. Nomes de capability — e de contrato e de
+e `--criterion` (ambos repetíveis), `--realizes`, `--source`, `--status` e
+`--implementation` escrevem o conteúdo pelas mesmas ops de um delta, antes
+de o arquivo existir: um requisito cuja seção não é uma das cinco formas
+recusa sem escrever nada, e um que a checagem EARS aponta é nomeado no
+idioma da spec quando ela é criada. Uma seção de requisitos que as flags
+deixam vazia fica sem bullet. `spec set --source` escreve o cabeçalho
+Source de uma spec existente. Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,

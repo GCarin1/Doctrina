@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.59.1
+**Version:** 0.60.0
 
 ## Purpose
 
@@ -262,7 +262,8 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick, and while no verify gate is declared it shall leave "Automated checks pass" unticked too, naming `doctrina verify --init`, since no check has run.
 - When `doctrina change fill <id>` runs with --what, --scope or --task, the system shall write them into the proposal's What and Scope boundaries and the tasks list, replacing an unwritten placeholder or empty box first.
 - When `doctrina work` opens a change with `--delivery`, the system shall print the short playbook — the change, its delta, the steps one line each naming `change delta`, `change fill`, `change card` and `close`, and `work --resume <id>` for the whole playbook — since the delivery playbook already gave the orchestration.
-- When `doctrina spec new <capability>` is given --purpose, --requirement "<section>: <text>", --criterion or --realizes, the system shall write them into the new spec through the delta ops before the file exists — the first criterion replacing the template's placeholder — and shall refuse with nothing written when one cannot be written, or when the bug shape is asked.
+- When `doctrina spec new <capability>` is given --purpose, --requirement "<section>: <text>", --criterion, --realizes, --source, --status or --implementation, the system shall write them into the new spec through the delta ops before the file exists — the first criterion replacing the template's placeholder, a requirement section left empty keeping no bullet, the index recording what was written — and shall name each requirement the EARS check flags, in the spec's language; it shall refuse with nothing written when one cannot be written, or when the bug shape is asked.
+- When `doctrina spec set <capability> --source "<paths>"` runs, the system shall write the Source header, each path or glob in backticks, creating it when the spec has none.
 
 ### Unwanted-behavior (must-not)
 
@@ -364,6 +365,7 @@ The authoring commands are v0 spec-compliant when:
 62. [verified] `spec new` with a purpose, two requirements, two criteria and Realizes writes each where the template puts it and validates; a requirement in an unknown section and content flags on the bug shape are refused with no spec written — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 63. [verified] With no verify.json, `tick --all` leaves "Automated checks pass", the listing and the note name `doctrina verify --init`, the close refuses before writing, and once a gate is declared the close ticks the box and closes — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
 64. [verified] A template product.md is refused with the headings named in both languages, and the same file with its Vision written under `## Visão` converts — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
+65. [verified] `spec new` writes Source, Status and Implementation, keeps no bullet in an empty requirement section, names a Portuguese requirement without "deve" in Portuguese and leaves validate with no error; `spec set --source` writes a brace glob whole — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 
 ## Out of scope for this spec
 
