@@ -211,3 +211,4 @@ One line per archived change, newest last. Appended by
 - 2026-09-27 — 0198-repository-url-bate-com-a-provenance — repository url bate com a provenance
 - 2026-12-11 — 0199-medicao-eval-orcamento-e-sessao — Behaviour is measured, not assumed (specs: authoring MODIFIED, evaluation ADDED)
 - 2026-12-11 — 0200-execucao-governada-modo-escopo — execução governada: modo e escopo aprovados por humano, tarefas com gate, dependências e escalonamento, pack por tarefa (specs: execution ADDED, gates MODIFIED)
+- 2026-12-11 — 0201-licoes-e-cadeia-de-autoridade — licoes e cadeia de autoridade (specs: authoring MODIFIED, insight MODIFIED, skills MODIFIED)

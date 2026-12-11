@@ -1,5 +1,6 @@
 // @ts-check
 import { c } from "./colors.js";
+import { AUTHORITY_CHAIN } from "./constitution-model.js";
 import { today } from "./dates.js";
 import { churnByCapability } from "./ledger.js";
 
@@ -287,6 +288,9 @@ export function rules(s) {
   } else {
     for (const g of s.nonGoals) out.push(`    ${c.gray("•")} ${g}`);
   }
+  out.push("");
+  out.push(c.bold("  Authority") + c.gray("  (highest first — when two disagree, fix the lower one)"));
+  AUTHORITY_CHAIN.forEach(([what, where], i) => out.push(`    ${i + 1}. ${what}  ${c.gray(where)}`));
   out.push("");
   out.push(c.gray(`  ${s.adrs.length} accepted decision${s.adrs.length === 1 ? "" : "s"} · ` +
     `${s.nonGoals.length} non-goal${s.nonGoals.length === 1 ? "" : "s"} · read-only`));

@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js`, `packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.26.0
+**Version:** 0.27.0
 
 ## Purpose
 
@@ -262,6 +262,7 @@ keep the checks and the read path.
 - When `doctrina intent add` is given a text that an existing anchor already states — compared with case, accents, spacing and trailing punctuation folded away, pinned id or not — the system shall refuse without writing, naming the anchor that states it, because the twin would stay dropped once a spec realizes the first and `trace --strict` would fail on a gap no spec can close.
 - When `doctrina spec set` refuses an operation, the system shall answer the usage class if any error lies in the invocation — a value outside the header's or the mark's domain, a malformed flag, a criterion the spec does not declare — and the gate class only when every error lies in the spec itself, because retrying an invocation error unchanged never succeeds.
 - When `doctrina work` runs with `--design`, the system shall also scaffold the change's `design.md`, identical to the one `doctrina change new --design` writes, and without the flag shall scaffold none, so a change that needs a design document never has to leave the recommended door for the manual one.
+- When `doctrina decision new "<title>" --light` runs, the system shall create the next numbered ADR with only Context, Decision and Consequences sections, registered in the index like any other ADR.
 
 ### Unwanted-behavior (must-not)
 
@@ -341,6 +342,7 @@ The authoring commands are v0 spec-compliant when:
 41. [verified] A scaffolded tasks.md carries no closing steps, `change tick` numbers the tasks and then the Verification claims, and the counter leaves a legacy `## Closing steps` list out while the grammar still sees its boxes — verified by `packages/doctrina-cli/test/one-box-count.test.js`.
 42. [verified] Every command that takes a change reference refuses `../../victim` and `archive` with exit 2, leaving an outside directory, the ledger and the index untouched, and a legacy id such as `Add_Login` still resolves — verified by `packages/doctrina-cli/test/um-id-de-change-e-um-nome.test.js`.
 43. [verified] An ADDED delta with LF and one with CRLF line endings each write a spec that opens on the body's own title and carries neither the delta's Operation header, its template comment nor the body marker — verified by `packages/doctrina-cli/test/um-delta-crlf-aplica-so-o-corpo.test.js`.
+44. [verified] A light decision is a numbered ADR with Context, Decision and Consequences and no alternatives section, and the tree still validates — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
 
 ## Out of scope for this spec
 

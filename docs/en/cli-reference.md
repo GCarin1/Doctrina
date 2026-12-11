@@ -646,6 +646,10 @@ doctrina decision new "Adopt event sourcing for ledger"
 Writes `.doctrina/decisions/NNNN-<slug>.md` and adds an entry to
 the index. New ADRs start with `Status: proposed`.
 
+| Flag | Purpose |
+|------|---------|
+| `--light` | A small decision: Context, Decision and Consequences only, no alternatives list. Still numbered, accepted and superseded like any ADR. |
+
 ## `doctrina decision supersede <number> "<new title>"`
 
 Create a new ADR that supersedes an existing one, and rewrite only
@@ -771,6 +775,36 @@ description into the index.
 | Flag | Purpose |
 |------|---------|
 | `--force` | Overwrite an existing skill file. |
+| `--lesson` | Scaffold a lesson instead: one rule learned from one failure, `kind: lesson` in the frontmatter, with `reinforced` and `last_reinforced` counters. |
+| `--domain <capability>` | With `--lesson` (required there): the capability whose tasks the lesson bites. |
+
+A lesson sits at the bottom of the authority chain (`doctrina prime
+--rules` prints it). `validate` refuses one with an `overrides:` line —
+supersede the ADR or change the spec instead — and warns when a domain
+holds more lessons than `lesson_cap` (default 7) in `.doctrina/config.json`.
+With `"lessons": true` there, a task's lessons join its pack
+(`context --task`) as anti-pattern capsules.
+
+## `doctrina skill reinforce <name>`
+
+Count one more time a lesson mattered: `reinforced` goes up by one and
+`last_reinforced` becomes today. Exits 2 for an unknown name or a skill
+that is not a lesson.
+
+```
+doctrina skill reinforce ci-has-no-jq
+```
+
+## `doctrina skill audit`
+
+What the lessons add up to, read-only: lessons reinforced three or more
+times (promote them into a spec requirement, an ADR or a skill), pairs in
+the same domain that say mostly the same thing (merge them), and lessons
+not reinforced in 90 days (retire them, or confirm they still hold).
+
+```
+doctrina skill audit
+```
 
 ## `doctrina skill list`
 
@@ -2387,6 +2421,20 @@ hub's surface block is refreshing what every agent reads. Step 1
 verifies each installed adapter still points at the hub, and names
 `adapter add <name> --force` for one that does not — a repair it lists
 rather than makes.
+
+## Configuration options
+
+`.doctrina/config.json` declares the project's choices; `doctor` prints each
+one with where its value came from, and `validate` reports a value of the
+wrong type and any key the CLI does not know.
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `language` | `null` | `"en"` or `"pt"` for `clarify`; `null` detects per file. |
+| `context_budget` | `15000` | Token ceiling of a context pack. |
+| `rules` | `[]` | Project rules: `{ "id", "forbid": "<regex>", "paths" }`, checked by `validate`. |
+| `lessons` | `false` | Load lessons into task packs (`context --task`). |
+| `lesson_cap` | `7` | Lessons one domain holds before `validate` warns. |
 
 ## Environment variables
 

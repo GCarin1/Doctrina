@@ -63,6 +63,8 @@ export const OPERATIONS = [
   ["skill list", "List skills with their descriptions"],
   ["skill sync", "Mirror skill frontmatter descriptions into index.json"],
   ["skill suggest", "Surface fix-shaped lessons worth a skill (--write scaffolds)"],
+  ["skill reinforce", "Count one more time a lesson mattered"],
+  ["skill audit", "Lessons to promote, merge or retire"],
   ["adapter list", "Inventory agent adapters: installed / available / native"],
   ["adapter add", "Install one agent adapter (additive; never touches AGENTS.md)"],
   ["adapter remove", "Delete the files an adapter installed"],

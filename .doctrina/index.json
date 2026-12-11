@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.26.0",
+        "version": "0.27.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -118,7 +118,7 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
@@ -145,7 +145,7 @@
         "id": "skills",
         "path": ".doctrina/specs/skills/spec.md",
         "status": "active",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "source": [
@@ -577,6 +577,15 @@
         "date": "2026-12-11",
         "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/governance.js`, `packages/doctrina-cli/test/a-execucao-e-governada.test.js`",
         "summary": "A change's mode and scope are fingerprinted, and a human approves the"
+      },
+      {
+        "id": "0031",
+        "path": ".doctrina/decisions/0031-the-authority-chain-decides-which-source-wins.md",
+        "title": "The authority chain decides which source wins",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/constitution-model.js`, `packages/doctrina-cli/src/lib/lessons.js`",
+        "summary": "The authority chain, highest first, is: accepted ADRs, capability specs,"
       }
     ],
     "changes": [],
@@ -3368,6 +3377,28 @@
           },
           {
             "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0201-licoes-e-cadeia-de-autoridade",
+        "title": "licoes e cadeia de autoridade",
+        "path": ".doctrina/changes/archive/2026-12-11-0201-licoes-e-cadeia-de-autoridade",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "skills",
             "operation": "MODIFIED"
           }
         ],

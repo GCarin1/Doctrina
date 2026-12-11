@@ -65,7 +65,7 @@ export function loadConfig(projectRoot) {
   // Keys the CLI does not know (change 0115). `{"context_budjet": 10}` was
   // silence at every door, and the author believed the budget was set.
   // Reported, never rejected: the effective values are unchanged.
-  const KNOWN_KEYS = new Set(["language", "context_budget", "rules", "$comment", "$schema"]);
+  const KNOWN_KEYS = new Set(["language", "context_budget", "rules", "$comment", "$schema", ...Object.keys(OPTION_DEFAULTS)]);
   const unknown = cfg && typeof cfg === "object" && !Array.isArray(cfg)
     ? Object.keys(cfg).filter((k) => !KNOWN_KEYS.has(k))
     : [];
@@ -149,6 +149,58 @@ export function configRows(projectRoot) {
     { option: "context_budget", value: `${cfg.context_budget} tokens`, source: cfg.sources.context_budget, configured: cfg.sources.context_budget !== SOURCES.default },
     { option: "rules", value: `${cfg.rules.length} rule${cfg.rules.length === 1 ? "" : "s"}`, source: cfg.sources.rules, configured: cfg.sources.rules !== SOURCES.default },
   ];
+}
+
+// Every key config.json may declare, in the order the docs list them.
+export const CONFIG_KEYS = Object.freeze(["language", "context_budget", "rules", "lessons", "lesson_cap", "guard", "workspaces", "voice"]);
+
+// The options added after the first three (changes 0201 onward). Each is
+// read on demand by the feature that owns it, validated here so a typo is
+// one finding in one place.
+//   lessons      — load lessons (skills with `kind: lesson`) into task packs
+//   lesson_cap   — the most lessons one domain may hold before `validate` warns
+//   guard        — { secrets, pii, paths, allow, zones }: extra patterns for `doctrina guard`
+//   workspaces   — { alias: "relative/or/absolute/path" } for `<alias>:/...` references
+//   voice        — "brief" | "guided": how much the CLI explains around a result
+export const OPTION_DEFAULTS = Object.freeze({
+  lessons: false,
+  lesson_cap: 7,
+  guard: null,
+  workspaces: {},
+  voice: "guided",
+});
+
+/**
+ * The later options, effective values plus the problems found.
+ * @param {string} projectRoot
+ * @returns {{ lessons: boolean, lesson_cap: number, guard: any, workspaces: Record<string,string>, voice: string, errors: string[] }}
+ */
+export function loadOptions(projectRoot) {
+  const errors = [];
+  const cfg = readJson(configPath(projectRoot), CONFIG_REL, []) ?? {};
+  const out = { ...OPTION_DEFAULTS, workspaces: {}, errors };
+  if ("lessons" in cfg) {
+    if (typeof cfg.lessons === "boolean") out.lessons = cfg.lessons;
+    else errors.push(`${CONFIG_REL}: lessons must be true or false`);
+  }
+  if ("lesson_cap" in cfg) {
+    if (isPositiveInt(cfg.lesson_cap)) out.lesson_cap = cfg.lesson_cap;
+    else errors.push(`${CONFIG_REL}: lesson_cap must be a positive integer`);
+  }
+  if ("guard" in cfg) {
+    if (cfg.guard && typeof cfg.guard === "object" && !Array.isArray(cfg.guard)) out.guard = cfg.guard;
+    else errors.push(`${CONFIG_REL}: guard must be an object`);
+  }
+  if ("workspaces" in cfg) {
+    const w = cfg.workspaces;
+    if (w && typeof w === "object" && !Array.isArray(w) && Object.values(w).every((v) => typeof v === "string")) out.workspaces = w;
+    else errors.push(`${CONFIG_REL}: workspaces must map an alias to a path string`);
+  }
+  if ("voice" in cfg) {
+    if (cfg.voice === "brief" || cfg.voice === "guided") out.voice = cfg.voice;
+    else errors.push(`${CONFIG_REL}: voice must be "brief" or "guided"`);
+  }
+  return out;
 }
 
 /** "pt-BR" → "pt", "en-GB" → "en", anything else → null. */

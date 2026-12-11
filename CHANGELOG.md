@@ -42,6 +42,16 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   task cycle or a `covers` naming no criterion.
 - `doctrina context --task <id>#<task>`: a per-task pack of capsules labelled
   normative, anti-pattern and illustrative, with a fingerprint.
+- Lessons: `doctrina skill new <name> --lesson --domain <capability>`,
+  `doctrina skill reinforce <name>` and `doctrina skill audit` (promote,
+  merge, stale). With `"lessons": true` in config, a task pack carries its
+  capability's lessons. `validate` refuses a lesson that overrides anything.
+- The authority chain in `doctrina prime --rules`: accepted ADRs, specs,
+  contracts, product intent, hub and config rules, skills and lessons, the
+  session.
+- `doctrina decision new "<title>" --light` for a small decision.
+- Config options `lessons` and `lesson_cap`; the unknown-key warning now
+  names every key the CLI reads.
 
 ### Fixed
 

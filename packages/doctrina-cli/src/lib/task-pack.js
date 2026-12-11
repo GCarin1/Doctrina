@@ -10,7 +10,8 @@
 //
 //   normative     — must hold: the task, the scope, covered criteria, the
 //                   capability's requirements.
-//   anti-pattern  — must not appear: the capability's must-not requirements.
+//   anti-pattern  — must not appear: the capability's must-not requirements
+//                   and, when the project opted in, its lessons.
 //   illustrative  — shows a shape, binds nothing: files the task names.
 //
 // The pack carries a fingerprint so a run can record exactly which context
@@ -23,6 +24,8 @@ import { isDir, isFile, read } from "./fs-ops.js";
 import { parseAcceptanceCriteria, parseRequirements } from "./criteria.js";
 import { parseScope, parseTasks } from "./governance.js";
 import { estimateTokens } from "./meter.js";
+import { loadOptions } from "./config.js";
+import { lessonsFor } from "./lessons.js";
 
 
 const ILLUSTRATIVE_LINES = 60;
@@ -83,6 +86,12 @@ export function buildTaskPack(projectRoot, ref) {
     const mustNot = reqs.filter((r) => /unwanted|must-not/i.test(r.section));
     if (must.length) add("normative", `${cap} requirements`, must.map((r) => r.text).join("\n"));
     if (mustNot.length) add("anti-pattern", `${cap} must-not`, mustNot.map((r) => r.text).join("\n"));
+  }
+
+  // Lessons bite the same capabilities, and only when the project opted in
+  // (change 0201): a lesson is a rule learned once, not yet promoted.
+  if (loadOptions(projectRoot).lessons) {
+    for (const l of lessonsFor(projectRoot, caps)) add("anti-pattern", `lesson ${l.name}`, l.rule);
   }
 
   for (const rel of [...new Set([...task.text.matchAll(/`([^`\s]+\.[A-Za-z0-9]+)`/g)].map((x) => x[1]))]) {

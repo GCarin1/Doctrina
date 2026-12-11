@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff}.js`
 **Last updated:** 2026-09-07
-**Version:** 0.12.0
+**Version:** 0.13.0
 
 ## Purpose
 
@@ -100,6 +100,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When `doctrina prime` runs without `--rules`, the system shall keep the primer a fixed-size read: the accepted ADRs by title and the number of non-goals, never their full text.
 - When resolving an `<cap>-RN` reference, the system shall number requirements over authored bullets only, skipping any bullet that lies inside an HTML comment.
 - When reading a declared section of `product.md`, the system shall count a paragraph as one item alongside a bullet, and shall never read the template's own instructional comment as a declared item.
+- When `doctrina prime --rules` runs, the system shall print the authority chain, highest first — accepted ADRs, capability specs, contracts, product intent, AGENTS.md and config rules, skills and lessons, the session — so a reader knows which source to fix when two disagree.
 
 ### State-driven
 
@@ -140,6 +141,7 @@ The read path is spec-compliant when:
 20. [verified] A CRLF copy of a project estimates the same pack as its LF original, and a budget set exactly at that estimate passes on both — verified by `packages/doctrina-cli/test/o-orcamento-nao-depende-do-fim-de-linha.test.js`.
 21. [verified] In a repository with history, `status --view report` prints what `report` printed, rates included, `status --view agent-changelog` prints what `report --agent-changelog` printed, and `report` still works while warning on stderr — verified by `packages/doctrina-cli/test/o-digest-tem-um-nome-so.test.js`.
 22. [verified] An archived chore keeps its lane in the index whether written by `change archive` or derived by `index rebuild` (the two entries are equal), and the report's Lanes section counts it instead of reporting it unknown — verified by `packages/doctrina-cli/test/a-lane-sobrevive-ao-arquivamento.test.js`.
+23. [verified] `prime --rules` prints the authority chain with accepted ADRs first, specs above skills and lessons, and the session last — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
 
 ## Out of scope for this spec
 

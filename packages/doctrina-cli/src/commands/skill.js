@@ -14,13 +14,14 @@ import { parseFrontmatter } from "../lib/doc-model.js";
 import { git, GIT_STATE } from "../lib/git.js";
 import { FIX_SHAPED, FIX_SHAPED_SUBJECT, fold, skillSlug } from "../lib/lexicon.js";
 import { artifactNameError } from "../lib/names.js";
+import { lessonReport, lessonScaffold, PROMOTE_AT, reinforce, STALE_DAYS } from "../lib/lessons.js";
 
-const SUBCOMMANDS = ["new", "list", "sync", "suggest"];
+const SUBCOMMANDS = ["new", "list", "sync", "suggest", "reinforce", "audit"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "force", "write"], string: ["since", "from-error"] };
+export const flags = { boolean: ["json", "force", "write", "lesson"], string: ["since", "from-error", "domain"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -35,6 +36,8 @@ export async function run(positional, flags) {
   if (sub === "new") return skillNew(positional.slice(1), flags);
   if (sub === "sync") return skillSync();
   if (sub === "suggest") return skillSuggest(positional.slice(1), flags);
+  if (sub === "reinforce") return skillReinforce(positional.slice(1));
+  if (sub === "audit") return skillReport();
   return skillList();
 }
 
@@ -454,8 +457,22 @@ function skillNew(args, flags) {
     return 1;
   }
 
-  const tpl = readTemplate(projectRoot, "skill.md.template");
-  const body = substitute(tpl.body, { SKILL_NAME: name });
+  // A lesson (change 0201) is a skill with `kind: lesson` and a domain: one
+  // rule learned from one failure, loaded with that capability's tasks.
+  const lesson = flagBool(flags, "lesson", false);
+  const domain = flagString(flags, "domain");
+  if (!lesson && domain !== undefined) {
+    console.error(c.red("error:") + " --domain belongs to --lesson (a lesson is attached to a capability)");
+    return 2;
+  }
+  if (lesson && (!domain || !/^[a-z0-9][a-z0-9-]*$/.test(domain))) {
+    console.error(c.red("error:") + " --lesson needs --domain <capability> — the capability whose tasks the lesson bites");
+    return 2;
+  }
+  const tpl = lesson
+    ? { body: lessonScaffold(name, /** @type {string} */ (domain), today()), source: "built-in" }
+    : readTemplate(projectRoot, "skill.md.template");
+  const body = lesson ? tpl.body : substitute(tpl.body, { SKILL_NAME: name });
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}` +
     (tpl.source === "project" ? c.gray(" (project template)") : ""));
@@ -476,6 +493,61 @@ function skillNew(args, flags) {
   console.log(c.green("indexed") + ` skill "${name}"`);
   console.log("");
   console.log(c.gray("hint: ") + "fill the description and when frontmatter fields, then run `doctrina index rebuild` to update index.json");
+  return 0;
+}
+
+// One more time the same lesson mattered (change 0201). The count is what
+// `skill audit` reads to propose a promotion.
+function skillReinforce(args) {
+  const name = args[0];
+  if (!name) {
+    console.error(c.red("error:") + " skill reinforce requires <name>");
+    return 2;
+  }
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const file = path.join(projectRoot, ".doctrina", "skills", `${name}.md`);
+  if (!isFile(file)) {
+    console.error(c.red("error:") + ` no skill "${name}" under .doctrina/skills/`);
+    return 2;
+  }
+  const text = read(file);
+  if ((parseFrontmatter(text, "kind") ?? "").toLowerCase() !== "lesson") {
+    console.error(c.red("error:") + ` "${name}" is a skill, not a lesson (kind: lesson) — only lessons are reinforced`);
+    return 2;
+  }
+  const next = reinforce(text, today());
+  if (next === null) {
+    console.error(c.red("error:") + ` ${relPath(projectRoot, file)} has no frontmatter`);
+    return 1;
+  }
+  write(file, next, { force: true });
+  const count = Number.parseInt(parseFrontmatter(next, "reinforced") ?? "0", 10);
+  console.log(c.green("reinforced") + ` ${name} — ${count} time${count === 1 ? "" : "s"}` +
+    (count >= PROMOTE_AT ? c.yellow(` (a promotion candidate — \`doctrina skill audit\`)`) : ""));
+  return 0;
+}
+
+// What the lessons add up to: promote, merge, retire.
+function skillReport() {
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const { lessons, promote, merge, stale } = lessonReport(projectRoot, today());
+  console.log(c.bold("Lessons") + c.gray(` (${lessons.length} in .doctrina/skills/)`));
+  if (lessons.length === 0) {
+    console.log(c.gray("  none yet — `doctrina skill new <name> --lesson --domain <capability>` records one"));
+    return 0;
+  }
+  console.log("");
+  console.log(c.bold("  Promote") + c.gray(` (reinforced ${PROMOTE_AT}+ times — make it a spec requirement, an ADR or a skill, then retire the lesson)`));
+  for (const l of promote) console.log(`    ${l.name}  ${c.gray(`${l.reinforced}× · ${l.domain ?? "no domain"}`)}  ${l.rule}`);
+  if (promote.length === 0) console.log(c.gray("    none"));
+  console.log(c.bold("  Merge") + c.gray(" (same domain, mostly the same words)"));
+  for (const m of merge) console.log(`    ${m.a} + ${m.b}  ${c.gray(`${m.domain} · ${Math.round(m.overlap * 100)}% overlap`)}`);
+  if (merge.length === 0) console.log(c.gray("    none"));
+  console.log(c.bold("  Stale") + c.gray(` (not reinforced in ${STALE_DAYS} days — still true?)`));
+  for (const l of stale) console.log(`    ${l.name}  ${c.gray(`last ${l.last}`)}`);
+  if (stale.length === 0) console.log(c.gray("    none"));
   return 0;
 }
 
@@ -580,6 +652,16 @@ knowledge loaded only when relevant.
 Subcommands:
   new <name>    Scaffold a new skill from the template and index
                 it. Name must match [a-z][a-z0-9-]*.
+                --lesson --domain <capability> scaffolds a LESSON instead:
+                one rule learned from one failure (kind: lesson), loaded
+                into that capability's task packs when config "lessons"
+                is true.
+  reinforce <name>
+                Count one more time a lesson mattered (reinforced: +1,
+                last_reinforced: today).
+  audit         Lessons to promote (reinforced 3+ times), to merge (same
+                domain, mostly the same words) and to retire (not
+                reinforced in 90 days). Read-only.
   list          Print one line per skill with name + description.
                 Read-only.
   sync          Copy each skill's frontmatter description into

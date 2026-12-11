@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/skill.js`
 **Last updated:** 2026-07-02
-**Version:** 0.7.0
+**Version:** 0.8.0
 
 ## Purpose
 
@@ -33,6 +33,7 @@ replacing it.
   under `artifacts.skills` as an array parallel to `specs`.
 - A skill's `when:` trigger shall name something a task can be matched against — a keyword, path, command, or error string — because context ranks skills by that trigger.
 - The system shall fold a generated skill slug — stripping diacritics and lowercasing — before reducing it to slug characters, so that an accented or capitalised source name survives as letters rather than as hyphens.
+- The system shall treat a skill whose frontmatter declares `kind: lesson` as a lesson attached to the capability its `domain:` names, counting its reinforcements in `reinforced:` and `last_reinforced:`.
 
 ### Event-driven
 
@@ -61,12 +62,16 @@ replacing it.
   does not match its filename slug.
 - When `doctrina validate` runs, the system shall emit a warning for any skill whose frontmatter `description:` differs from the description recorded in `.doctrina/index.json`, pointing at `doctrina index rebuild`.
 - When a skill is drafted from an error, the system shall fill its trigger from that error's own paths, identifiers and distinctive terms, and shall leave the procedure to the author.
+- When `doctrina skill new <name> --lesson --domain <capability>` runs, the system shall scaffold a lesson with `kind: lesson`, the domain, and a reinforcement count of zero, and shall refuse `--lesson` without `--domain` and `--domain` without `--lesson` with the usage class.
+- When `doctrina skill reinforce <name>` runs on a lesson, the system shall add one to `reinforced:` and set `last_reinforced:` to today, and shall refuse a name that is not a lesson with the usage class.
+- When `doctrina skill audit` runs, the system shall list the lessons reinforced three or more times as promotion candidates, pairs in one domain whose rules share at least half their terms as merge candidates, and lessons not reinforced in ninety days as stale, and write nothing.
 
 ### State-driven
 
 - While a skill is present on disk but absent from the index,
   the system shall emit the existing orphan-detection warning
   at validate time.
+- While `lessons` is true in `.doctrina/config.json`, the system shall add the lessons of a task's capabilities to its pack as anti-pattern capsules, and while it is false or absent it shall add none.
 
 ### Unwanted-behavior (must-not)
 
@@ -80,6 +85,7 @@ replacing it.
   the system does (semantic); skills describe how to perform a
   task well (procedural).
 - The system shall not treat a `when:` trigger still in the scaffold's `<...>` form as detectable, and `skill sync` shall say the skill is still the scaffold rather than report it up to date.
+- If a lesson declares `overrides:`, the system shall not accept it, and `validate` shall report an error naming the authority chain.
 
 ### Optional
 
@@ -111,6 +117,10 @@ A `.doctrina/skills/` directory is spec-compliant when:
 8. [verified] A scaffolded skill's `when:` is not a detectable trigger and `skill sync` names it as scaffold; once filled, sync indexes it — verified by `packages/doctrina-cli/test/a-scaffold-is-not-an-artifact.test.js`.
 9. [verified] A generated slug folds accents and capitals instead of deleting them, and matches the `[a-z][a-z0-9-]*` shape this spec requires of a skill filename — verified by `packages/doctrina-cli/test/o-acento-nao-e-ruido.test.js`.
 10. [verified] From the same tree, `skill sync` and `index rebuild` leave the same skill entries — an edited description mirrored, a written description kept over a reverted placeholder, a hand-written skill registered — and `skill sync` warns on stderr naming the rebuild — verified by `packages/doctrina-cli/test/o-rebuild-faz-o-que-o-sync-fazia.test.js`.
+11. [verified] A lesson needs both `--lesson` and `--domain`, and is scaffolded with its kind, domain and a zero count — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+12. [verified] Reinforcing a lesson three times makes it a promotion candidate, two lessons saying the same thing in one domain are a merge candidate, a lesson last reinforced long ago is stale, and reinforcing a plain skill or an unknown name exits 2 — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+13. [verified] A lesson with `overrides:` fails `validate`, a domain past `lesson_cap` warns, and a non-boolean `lessons` option is reported — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+14. [verified] A task pack carries a lesson of its capability only once `lessons` is true — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
 
 ## Out of scope for this spec
 

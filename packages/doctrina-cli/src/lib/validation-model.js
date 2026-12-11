@@ -32,8 +32,9 @@ import { declaredBudget, collectRuntimeFindings, filesMatching } from "./runtime
 import { derivedImplementations, implementationMismatch } from "./coverage-model.js";
 import { headerValueError, criterionMarkError } from "./spec-ops.js";
 import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
-import { loadConfig, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
+import { CONFIG_KEYS, loadConfig, loadOptions, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
 import { parseMode, parseScope, parseTasks, taskGraphErrors } from "./governance.js";
+import { lessonFindings } from "./lessons.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
 // documents at least this many real commands; below it, the file defers to
@@ -425,6 +426,15 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
       const lines = lineCount(f);
       if (lines > 30) errors.push(`${relPath(projectRoot, f)} is ${lines} lines (>30, adapter cap)`);
     }
+  }
+
+  // Lessons (change 0201): one that claims to override an ADR is an error —
+  // lessons sit at the bottom of the authority chain (ADR 0031); a domain
+  // past its cap, or a lesson with no domain, is a warning.
+  {
+    const lf = lessonFindings(projectRoot, { cap: loadOptions(projectRoot).lesson_cap });
+    errors.push(...lf.errors);
+    warnings.push(...lf.warnings);
   }
 
   // 7. Every open change has a proposal, and its delta files carry a
@@ -1069,7 +1079,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   for (const line of ruleFindings.errors) errors.push(line);
   for (const line of ruleFindings.warnings) warnings.push(line);
   for (const key of loadConfig(projectRoot).unknown) {
-    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are language, context_budget, rules (a typo here is a setting that never applied)`);
+    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are ${CONFIG_KEYS.join(", ")} (a typo here is a setting that never applied)`);
   }
 
   // 18. --runtime folds the RUNTIME gate into the structural one, so a
@@ -1165,7 +1175,7 @@ const RULES_MAX_HITS_PER_RULE = 10;
 
 function checkProjectRules(projectRoot) {
   const cfg = loadConfig(projectRoot);
-  const out = [...cfg.errors];
+  const out = [...cfg.errors, ...loadOptions(projectRoot).errors];
   const warn = [];
   const where = cfg.sources.rules === SOURCES.config ? CONFIG_REL : RULES_REL;
   const compiled = [];

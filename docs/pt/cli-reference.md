@@ -667,6 +667,10 @@ doctrina decision new "Adotar event sourcing no ledger"
 Escreve `.doctrina/decisions/NNNN-<slug>.md` e adiciona entrada
 no index. Novos ADRs começam com `Status: proposed`.
 
+| Flag | Função |
+|------|--------|
+| `--light` | Uma decisão pequena: só Context, Decision e Consequences, sem lista de alternativas. Ainda numerado, aceito e substituído como qualquer ADR. |
+
 ## `doctrina decision supersede <número> "<novo título>"`
 
 Cria um novo ADR que substitui um existente, e reescreve somente
@@ -791,6 +795,36 @@ no index.
 | Flag | Função |
 |------|--------|
 | `--force` | Sobrescreve uma skill existente. |
+| `--lesson` | Cria uma lição em vez disso: uma regra aprendida com uma falha, `kind: lesson` no frontmatter, com os contadores `reinforced` e `last_reinforced`. |
+| `--domain <capability>` | Com `--lesson` (obrigatório ali): a capability cujas tarefas a lição afeta. |
+
+Uma lição fica na base da cadeia de autoridade (o `doctrina prime --rules`
+a imprime). O `validate` recusa uma com linha `overrides:` — substitua o
+ADR ou mude a spec — e avisa quando um domínio passa de `lesson_cap`
+lições (padrão 7) no `.doctrina/config.json`. Com `"lessons": true` ali, as
+lições de uma tarefa entram no seu pack (`context --task`) como cápsulas
+anti-pattern.
+
+## `doctrina skill reinforce <nome>`
+
+Conta mais uma vez em que uma lição importou: `reinforced` sobe um e
+`last_reinforced` vira hoje. Sai com 2 para um nome desconhecido ou uma
+skill que não é lição.
+
+```
+doctrina skill reinforce ci-sem-jq
+```
+
+## `doctrina skill audit`
+
+O que as lições somam, só leitura: lições reforçadas três vezes ou mais
+(promova para um requisito de spec, um ADR ou uma skill), pares do mesmo
+domínio que dizem quase a mesma coisa (junte-os) e lições sem reforço há
+90 dias (aposente-as, ou confirme que ainda valem).
+
+```
+doctrina skill audit
+```
 
 ## `doctrina skill list`
 
@@ -2453,6 +2487,20 @@ então atualizar o bloco do hub É atualizar o que todo agente lê. O
 passo 1 verifica que cada adapter instalado ainda aponta para o hub e
 nomeia `adapter add <nome> --force` para o que não aponta — um reparo que
 ele lista, sem fazer.
+
+## Opções de configuração
+
+O `.doctrina/config.json` declara as escolhas do projeto; o `doctor` mostra
+cada uma com a origem do seu valor, e o `validate` aponta um valor de tipo
+errado e qualquer chave que o CLI não conhece.
+
+| Chave | Padrão | Significado |
+|-------|--------|-------------|
+| `language` | `null` | `"en"` ou `"pt"` para o `clarify`; `null` detecta por arquivo. |
+| `context_budget` | `15000` | Teto de tokens de um pack de contexto. |
+| `rules` | `[]` | Regras do projeto: `{ "id", "forbid": "<regex>", "paths" }`, checadas pelo `validate`. |
+| `lessons` | `false` | Carrega lições nos packs de tarefa (`context --task`). |
+| `lesson_cap` | `7` | Lições que um domínio comporta antes do `validate` avisar. |
 
 ## Variáveis de ambiente
 
