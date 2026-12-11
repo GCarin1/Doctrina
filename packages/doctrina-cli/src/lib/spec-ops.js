@@ -441,6 +441,22 @@ export function appendHeader(text, name, value) {
     const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[,;.]\s*$/, "")}, ${fresh.join(", ")}`);
     return { text: next, summary: `append ${name}: ${fresh.join(", ")}` };
   }
+  // A state header (Status, Implementation) holds one state and a note
+  // (change 0342, dogfood round 7: "partial" + a clause became "partial;
+  // …", which validate refuses after the close archived): the clause joins
+  // the note — after " — " when there is none yet — and a value that is
+  // itself a state is a set-header, not an append.
+  const stateHeader = headerValueError(name, "x") !== null && !/^\s*-/.test(m[1] ?? "");
+  if (stateHeader) {
+    if (headerValueError(name, value) === null) {
+      return { error: `append-header adds to the note of ${name}, and "${value}" is a new state — set it instead: --op "set-header ${name}: ${value}"`, cause: "argument" };
+    }
+    const bare = current.replace(/[;.]\s*$/, "");
+    const joined = /\s[—-]\s/.test(bare) ? `${bare}; ${value}` : `${bare} — ${value}`;
+    const domain = headerValueError(name, joined);
+    if (domain) return { error: `append-header: ${domain}`, cause: "argument" };
+    return { text: text.replace(re, (_m, prefix) => `${prefix} ${joined}`), summary: `append ${name}: ${value}` };
+  }
   const next = text.replace(re, (_m, prefix) => `${prefix} ${current.replace(/[;.]\s*$/, "")}; ${value}`);
   return { text: next, summary: `append ${name}: ${value}` };
 }
@@ -593,8 +609,20 @@ export function citeCriterion(text, n, paths) {
   // A criterion that already says "verified by" gains the new paths after
   // its own, never a second "— verified by" (round-5 dogfood).
   const whole = loc.lines.slice(item.lineIndex, end + 1).join("\n");
-  const fresh = paths.filter((p) => !whole.includes(`\`${p}\``));
-  if (fresh.length === 0) return { text: loc.lines.join("\n"), summary: `criterion ${n} already cites ${paths.join(", ")}` };
+  // A path the criterion already names without backticks is quoted where it
+  // stands, not cited a second time (change 0343: "verified by
+  // test/a.test.js, `test/a.test.js`").
+  const bareRe = (/** @type {string} */ p) => new RegExp(`(^|[\\s(,])${escapeRe(p)}(?=$|[\\s),.;])`);
+  const quoted = paths.filter((p) => !whole.includes(`\`${p}\``) && bareRe(p).test(whole));
+  for (const p of quoted) {
+    for (let i = item.lineIndex; i <= end; i++) {
+      if (bareRe(p).test(loc.lines[i])) { loc.lines[i] = loc.lines[i].replace(bareRe(p), (_m, pre) => `${pre}\`${p}\``); break; }
+    }
+  }
+  const fresh = paths.filter((p) => !whole.includes(`\`${p}\``) && !quoted.includes(p));
+  if (fresh.length === 0) {
+    return { text: loc.lines.join("\n"), summary: quoted.length > 0 ? `criterion ${n} cites ${quoted.join(", ")} (quoted where it stood)` : `criterion ${n} already cites ${paths.join(", ")}` };
+  }
   const list = fresh.map((p) => `\`${p}\``).join(", ");
   loc.lines[end] = /\bverified by\b/i.test(whole)
     ? `${loc.lines[end].replace(/[\s.]+$/, "")}, ${list}`
@@ -769,7 +797,13 @@ export function appendRequirement(text, section, value) {
     // Empty section: insert after the heading (skipping one blank line if present).
     let at = sec.headingIndex + 1;
     while (at < sec.endIndex && loc.lines[at].trim() === "") at += 1;
-    loc.lines.splice(at, 0, `- ${value}`);
+    // The blank line the next heading had is now above the bullet: give it
+    // one back (dogfood round 7: "- …" ran into "### Optional").
+    const next = loc.lines[at] ?? "";
+    const insert = [`- ${value}`];
+    if (at === sec.headingIndex + 1) insert.unshift("");
+    if (next.trim() !== "") insert.push("");
+    loc.lines.splice(at, 0, ...insert);
   }
   return { text: loc.lines.join("\n"), summary: `append-requirement ${section}: ${value.slice(0, 60)}` };
 }

@@ -5,7 +5,8 @@
 // to do it (audit finding F7). Creating the folder is an OPERATION over the
 // tree, not a rendering of the `change` command, so both entry points perform
 // it from here.
-import { newEarsFindings, staleProse, suspiciousSwaps } from "./delta-advice.js";
+import { earsPositions, newEarsFindings, staleProse, suspiciousSwaps } from "./delta-advice.js";
+import { parseAcceptanceCriteria, isVerified } from "./criteria.js";
 import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
@@ -163,8 +164,8 @@ export function reindexChange(projectRoot, id, date = today()) {
  * @param {string[]} lines     op lines, one operation each
  * @returns {{ code: number, error?: string, hint?: string, details?: string[],
  *             deltaRel?: string, created?: boolean, block?: string[],
- *             advice?: { ears: { message: string, text: string, line: number }[], stale: { line: number, section: string, token: string, text: string }[], swaps?: { verb: string, label: string, old: string, now: string }[] },
- *             replaced?: { verb: string, label: string, old: string, now: string }[] }}
+ *             advice?: { ears: { message: string, text: string, line: number, section?: string, n?: number }[], stale: { line: number, section: string, token: string, text: string }[], swaps?: { verb: string, label: string, old: string, now: string }[], proofs?: { n: number, path: string | null }[] },
+ *             replaced?: { verb: string, label: string, old: string, now: string }[], numbers?: string[] }}
  */
 export function addDeltaOps(projectRoot, id, capability, lines) {
   if (lines.length === 0) {
@@ -212,7 +213,35 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
   // What each replace op added here takes out, said every time (change
   // 0311): the number names the target, the old text confirms it.
   const replaced = applyOps(current, lines.map((l) => parseOp(l))).replaced;
-  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice, replaced };
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice, replaced, numbers: newNumbers(capability, dry.text, lines) };
+}
+
+/**
+ * The number each requirement and criterion this call appends will have
+ * once the delta lands (change 0342, dogfood round 7: an orchestrator
+ * guessed "carrinho-R2" for a card, and the new unwanted one was R3).
+ * @param {string} capability
+ * @param {string} merged the spec as the whole block leaves it
+ * @param {string[]} lines the op lines this call added
+ * @returns {string[]}
+ */
+function newNumbers(capability, merged, lines) {
+  const out = [];
+  const where = earsPositions(merged);
+  const text = merged.split(/\r?\n/);
+  const criteria = parseAcceptanceCriteria(merged);
+  for (const l of lines) {
+    const op = /** @type {{ verb: string, section?: string, value?: string }} */ (parseOp(l));
+    const value = (op.value ?? "").trim();
+    if (op.verb === "append-requirement") {
+      const at = [...where.entries()].filter(([ln]) => text[ln - 1].replace(/^-\s+/, "").trim() === value).pop();
+      if (at) out.push(`${capability}-R${at[1].r} · ${at[1].section ?? op.section} ${at[1].n}: ${value.slice(0, 60)}${value.length > 60 ? "…" : ""}`);
+    } else if (op.verb === "append-criterion") {
+      const row = criteria.filter((r) => r.body.trim() === value).pop();
+      if (row) out.push(`${capability}-C${row.n} · criterion ${row.n}: ${value.slice(0, 60)}${value.length > 60 ? "…" : ""}`);
+    }
+  }
+  return out;
 }
 
 /**
@@ -292,19 +321,47 @@ export function addAffectedSpec(projectRoot, id, capability) {
 export function deltaAdvice(projectRoot, before, after, replaced = /** @type {{ verb: string, label: string, old: string, now: string }[]} */ ([])) {
   let language = null;
   try { language = loadConfig(projectRoot).language; } catch { /* default */ }
-  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after), swaps: suspiciousSwaps(replaced) };
+  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after), swaps: suspiciousSwaps(replaced), proofs: unprovenClaims(projectRoot, before, after) };
+}
+
+/**
+ * The [verified] criteria a delta writes whose proof the close's coverage
+ * will not find (change 0342, dogfood round 7): a path written without
+ * backticks is no citation, and a cited file not on disk yet is a proof
+ * still to write. Said when the delta is written, not at the close.
+ * @param {string} projectRoot
+ * @param {string} before
+ * @param {string} after
+ * @returns {{ n: number, path: string | null }[]}
+ */
+export function unprovenClaims(projectRoot, before, after) {
+  const had = new Set(parseAcceptanceCriteria(before).map((r) => r.body.trim()));
+  const out = [];
+  for (const row of parseAcceptanceCriteria(after)) {
+    if (had.has(row.body.trim()) || !isVerified(row)) continue;
+    if (row.proofPaths.length === 0) { out.push({ n: row.n, path: null }); continue; }
+    const missing = row.proofPaths.find((p) => !exists(path.join(projectRoot, p.replace(/(::|#|:\d).*$/, ""))));
+    if (missing && row.proofPaths.every((p) => !exists(path.join(projectRoot, p.replace(/(::|#|:\d).*$/, ""))))) out.push({ n: row.n, path: missing });
+  }
+  return out;
 }
 
 /**
  * The advice as the lines a command prints.
- * @param {{ ears: { message: string, text: string }[], stale: { line: number, section: string, token: string, now?: string }[], swaps?: { verb: string, label: string, old: string, now: string }[] }} advice
+ * @param {{ ears: { message: string, text: string, section?: string, n?: number }[], stale: { line: number, section: string, token: string, now?: string }[], swaps?: { verb: string, label: string, old: string, now: string }[], proofs?: { n: number, path: string | null }[] }} advice
  * @param {string} specRel
  */
 export function adviceLines(advice, specRel) {
   const out = [];
   const clip = (/** @type {string} */ t) => (t.length > 70 ? t.slice(0, 67) + "…" : t);
   for (const w of advice.swaps ?? []) out.push(`${specRel}: ${w.verb} ${w.label} takes out "${clip(w.old)}" and writes "${clip(w.now)}" — they share almost no words; check that ${w.label} is the line you mean`);
-  for (const f of advice.ears) out.push(`${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}" (the validate of the close warns about it)`);
+  // Named as the delta writes it (change 0342): the line is the delta's,
+  // and the fix is the op that rewrites it, not an edit of the spec.
+  for (const f of advice.ears) {
+    const at = f.section ? `${f.section} ${f.n}` : "a requirement";
+    const fix = f.section ? ` — rewrite it in the delta: \`change delta --replace-requirement "${at}: <text>"\`` : "";
+    out.push(`the delta writes ${at} into ${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}"${fix} (the validate of the close warns about it)`);
+  }
   for (const p of advice.stale) {
     // The fix that fits where the line sits (change 0319): a requirement or
     // criterion has a replace op of its own, a prose section has
@@ -318,6 +375,11 @@ export function adviceLines(advice, specRel) {
     out.push(p.now
       ? `${specRel}:${p.line} ${where} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`
       : `${specRel}:${p.line} ${where} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`);
+  }
+  for (const p of advice.proofs ?? []) {
+    out.push(p.path === null
+      ? `${specRel}: criterion ${p.n} is [verified] and cites no path in backticks — coverage counts only a path written in backticks, and the close refuses without one; rewrite it with \`change delta --replace-criterion "${p.n}: <text> — verified by <path in backticks>"\``
+      : `${specRel}: criterion ${p.n} cites \`${p.path}\`, which is not on disk yet — write it before the close, whose coverage reads it`);
   }
   // Said once, after them: advice, never a gate (round-5 dogfood — an agent
   // could not tell whether the close would stop on it).

@@ -587,6 +587,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.27.1": [
+    "`doctrina change check <id>` now asks what the close asks before its apply (coverage, docs, changelog): trust its `ready to close`, and fix each `✗ [close]` line it prints.",
+    "Cite a proof as a path in backticks, as in verified by `test/x.test.js`, or coverage does not read it; `change delta` names a [verified] criterion without one, and `spec set --criterion <n>:verified:<path>` quotes it.",
+    "`change delta` prints the id each appended line gets (`new auth-R3 · event 2`, `new auth-C4`): cite those in task cards. `--append-header \"Implementation: <clause>\"` adds to the note; a new state is `--op \"set-header Implementation: <state> — …\"`.",
+  ],
   "0.27.0": [
     "With no `.doctrina/verify.json`, `doctrina change tick <id> --all` leaves \"Automated checks pass\" unticked and the close refuses: declare the gate first (`doctrina verify --init`; with no code it checks the specs).",
     "Write a spec whole by flag: `doctrina spec new <cap> --purpose … --requirement \"<section>: …\" --criterion … --source \"src/<area>/**\" --status active --implementation …`; `doctrina spec set <cap> --source …` adds the Source header. Never insert headers with sed.",

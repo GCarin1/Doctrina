@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.27.0",
+  "framework_version": "0.27.1",
   "last_updated": "2026-12-11",
   "artifacts": {
     "product": {
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.61.0",
+        "version": "0.62.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.12.0",
+        "version": "0.12.1",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.76.0",
+        "version": "1.77.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -127,7 +127,8 @@
           "scripts/dogfood/**",
           "action.yml",
           "packages/doctrina-cli/src/lib/apply-undo.js",
-          "packages/doctrina-cli/src/lib/verify-scope.js"
+          "packages/doctrina-cli/src/lib/verify-scope.js",
+          "packages/doctrina-cli/src/lib/close-preflight.js"
         ]
       },
       {
@@ -191,7 +192,7 @@
         "id": "spec-deltas",
         "path": ".doctrina/specs/spec-deltas/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -218,7 +219,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.35.0",
+        "version": "0.36.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -5796,6 +5797,80 @@
         "status": "applied",
         "applied": "2026-12-11",
         "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0341-check-asks-what-close-asks",
+        "title": "change check asks what the close asks",
+        "path": ".doctrina/changes/archive/2026-12-11-0341-check-asks-what-close-asks",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0342-delta-says-what-the-close-will-say",
+        "title": "change delta says at the write what the close will say",
+        "path": ".doctrina/changes/archive/2026-12-11-0342-delta-says-what-the-close-will-say",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0343-spec-set-applies-every-criterion",
+        "title": "spec set applies every criterion before deriving Implementation",
+        "path": ".doctrina/changes/archive/2026-12-11-0343-spec-set-applies-every-criterion",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0344-messages-name-what-they-did",
+        "title": "messages name what they did and the command that fixes it",
+        "path": ".doctrina/changes/archive/2026-12-11-0344-messages-name-what-they-did",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (signals: comment)"
+      },
+      {
+        "id": "0345-release-0-27-1",
+        "title": "release 0.27.1",
+        "path": ".doctrina/changes/archive/2026-12-11-0345-release-0-27-1",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
         "lane": "product — opened as chore"
       }
     ],

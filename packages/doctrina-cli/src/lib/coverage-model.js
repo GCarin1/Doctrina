@@ -291,9 +291,9 @@ export function deriveImplementation(row) {
  *
  * @returns {Map<string, {derived: string, covered: number, total: number, deferred: boolean, unverified: number}>}
  */
-export function derivedImplementations(projectRoot, { only = /** @type {Set<string> | null} */ (null) } = {}) {
+export function derivedImplementations(projectRoot, { only = /** @type {Set<string> | null} */ (null), texts = /** @type {Map<string, string> | null} */ (null) } = {}) {
   const out = new Map();
-  for (const rep of collect(projectRoot, { only })) {
+  for (const rep of collect(projectRoot, { only, texts })) {
     const row = {
       total: rep.rows.length,
       covered: rep.rows.filter((r) => r.kind === "covered").length,

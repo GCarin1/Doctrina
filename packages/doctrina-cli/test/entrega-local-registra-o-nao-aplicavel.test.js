@@ -44,7 +44,7 @@ test("through the CLI: tick --na, the refusal of an empty reason, and the delive
     assert.equal(run(["delivery", "tick", id, "1", "--na", ""]).status, 2, "a reason is required");
     const t = run(["delivery", "tick", id, "1", "2", "--na", "local work: no pipeline"]);
     assert.equal(t.status, 0, t.stderr);
-    assert.match(t.stdout, /ticked 2 Release boxes in 0001-cupom-de-desconto as not applicable — n\/a: local work: no pipeline/);
+    assert.match(t.stdout, /ticked Release boxes 1, 2 in 0001-cupom-de-desconto as not applicable — n\/a: local work: no pipeline/);
     const file = path.join(ws, "deliveries", id, "delivery.md");
     assert.match(readFileSync(file, "utf8"), /pipeline ran green — n\/a: local work: no pipeline/);
   } finally {

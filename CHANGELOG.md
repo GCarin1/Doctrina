@@ -17,6 +17,24 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.27.1] — 2026-12-11
+
+### Fixed
+
+- `doctrina change check` asks what the close asks before its apply — coverage of the specs as the deltas leave them, the docs and changelog gates — and fails naming each refusal, so it no longer says "ready to close" over a criterion whose proof is cited without backticks (change 0341).
+- A close stopped by a step after its archive names the archived path and the step to rerun; it no longer says `doctrina close <id>` resumes, which answered "not found" (change 0341).
+- `change delta --append-header "Implementation: <clause>"` joins the clause to the header's note (after " — " when there is none) and refuses a value that is itself a state, naming `set-header`; it no longer writes "partial; …", which the close's validate refused after the archive (change 0342).
+- The EARS advice of `change delta` names the requirement as the delta writes it ("unwanted 1") and the `--replace-requirement` op that rewrites it; `change delta --help` shows each section's shape, in English and Portuguese (change 0342).
+- `change delta` names a `[verified]` criterion it writes that cites no path in backticks, or cites a file not on disk yet — the close's coverage would refuse both (change 0342).
+- `change delta` prints the number each line it appends will have once the delta lands — `new carrinho-R3 · unwanted 1`, `new carrinho-C2` — the ids `show` and a task card read (change 0342).
+- An `append-requirement` into an empty EARS section keeps the blank line before the next heading (change 0342).
+- `doctrina spec set` applies every `--criterion` it is given, in order — it applied only the last — and derives `--implementation auto` from the criteria as the call leaves them, so "planned — no acceptance criterion is proven yet" no longer prints above the criterion it just verified (change 0343).
+- `spec set --criterion <n>:verified:<path>` quotes a path the criterion already names without backticks instead of citing it twice, refuses a bare "verified by <path>" as no proof, and names an Implementation header a moved criterion left behind with `--implementation auto` (change 0343).
+- `doctrina delivery tick` names the boxes it ticked ("ticked Release box 2"), not a count that read as the box number (change 0344).
+- `doctrina coverage` quotes the spec's own deferral header ("Implementation: planned — the app lives elsewhere") instead of the template's `<why>` (change 0344).
+- `change check` names `doctrina change fill <id> --what` for an unwritten What and `--task` for scaffold tasks (change 0344).
+- The bootstrap playbook and `spec new --help` show each EARS section's shape in English and Portuguese, and the playbook's `spec new` line carries `--status active` (change 0344).
+
 ## [0.27.0] — 2026-12-11
 
 ### Added

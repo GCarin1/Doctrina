@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`
+**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`
 **Last updated:** 2026-09-11
-**Version:** 1.76.0
+**Version:** 1.77.1
 
 ## Purpose
 
@@ -209,7 +209,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - When `verify --init` seeds a test-shaped check and the code inventory found no test file, the system shall say that the check will fail as running no test and show the `expect` block that declares an honest run.
 - When the docs gate of `close` refuses on a command signal, the system shall name the file and line of the change's authored text that names each command, never the scaffold's own Verification box.
 - When `doctrina close` runs a verify or coverage step that passes, the system shall tick the proposal's Verification box that gate proves — "Automated checks pass" only while `.doctrina/verify.json` declares a gate — and the close preflight, `change check` and `next` shall not count such a box as a blocker; `change archive` by hand shall still require every box (ADR 0035).
-- When `doctrina close <id>` runs on a change not yet applied, the system shall, before writing anything, ask the coverage of the specs as the change's deltas will leave them and the docs and changelog gates, and refuse with nothing written when either would stop the close (ADR 0037); and when a step from the apply up to the archive stops the close, the system shall restore every file the apply wrote to its state before the close and name the restored files (ADR 0039).
+- When `doctrina close <id>` runs on a change not yet applied, the system shall, before writing anything, ask the coverage of the specs as the change's deltas will leave them and the docs and changelog gates, and refuse with nothing written when either would stop the close (ADR 0037); and when a step from the apply up to the archive stops the close, the system shall restore every file the apply wrote to its state before the close and name the restored files, and `doctrina change check <id>` shall ask the same pre-apply questions through the same function and fail naming each refusal, so it never reports a change ready that the close refuses; when a step after the archive stops the close, the system shall name the archived path and the step to rerun, not a second close (ADR 0039).
 - When a verify check declares "on" for platforms other than this one, `doctrina verify` shall list it as not run here instead of running it, and when a check declares "needs" an environment variable that is unset, `doctrina verify` shall fail that check (ADR 0038).
 - When `doctrina review --change` reads a changed file that three or more specs' Source claim, the system shall report it once as shared wiring and count it against no capability.
 - When `doctrina close <id>` runs verify, the system shall pass it the capabilities the change's deltas touch and those whose Depends on names one of them, and verify shall skip a check whose declared `capabilities` are all outside that set, naming it as not this change's; a check with no declared capabilities, a change with no delta and a plain `doctrina verify` shall run every check, and a declared capability with no spec shall be refused (ADR 0040).
@@ -381,6 +381,7 @@ The gate surface is spec-compliant when:
 108. [verified] A close on the AI capability skips the database check and names it while the AI check and the undeclared one run; a close on the database runs its check and the API's, which depends on it, and names the rerun with --only; a plain verify runs every check; a capability with no spec is refused — verified by `packages/doctrina-cli/test/verify-do-close-roda-os-checks-das-capabilities.test.js`
 109. [verified] The EARS warnings of a Portuguese spec come out in Portuguese: the language is read from the requirements without the template's comment and headings — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 110. [verified] Coverage over a spec whose only criterion is deferred opens with deferred and not ok, and trace names the realizes command for a dropped anchor — verified by `packages/doctrina-cli/test/mensagens-da-rodada-6.test.js`
+111. [verified] change check fails naming the coverage refusal the close then makes for a proof cited without backticks, and a close stopped at validate after its archive names the archive path and `doctrina validate`, never a second close — verified by `packages/doctrina-cli/test/o-check-pergunta-o-que-o-close-pergunta.test.js`
 
 ## Out of scope for this spec
 

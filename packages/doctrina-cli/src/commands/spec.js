@@ -15,7 +15,7 @@ import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
-import { derivedImplementations } from "../lib/coverage-model.js";
+import { derivedImplementations, implementationMismatch } from "../lib/coverage-model.js";
 import { artifactNameError } from "../lib/names.js";
 
 const SUBCOMMANDS = ["new", "list", "set"];
@@ -195,7 +195,9 @@ function specSet(args, flags) {
   const status = flagString(flags, "status");
   const bump = flagString(flags, "bump");
   const versionExplicit = flagString(flags, "version");
-  const criterion = flagString(flags, "criterion");
+  // Every --criterion, in order (change 0343: only the last was applied).
+  const criteria = flagAll(flags, "criterion");
+  const criterion = criteria.length > 0 ? criteria : undefined;
   // The Realizes header through the CLI (change 0287): agents edited it by
   // hand — and met the index drift error right after.
   const realizes = flagString(flags, "realizes");
@@ -217,8 +219,8 @@ function specSet(args, flags) {
     if (res.error) errors.push({ msg: res.error, argument: res.cause === "argument" });
     else { text = res.text; applied.push(res.summary); }
   };
-  // Order: headers, then version, then criterion — independent edits, all or
-  // none (a failed op leaves the spec untouched, like `change apply`).
+  // Order: headers, criteria, Implementation, version — independent edits,
+  // all or none (a failed op leaves the spec untouched, like `change apply`).
   if (status !== undefined) apply(setHeader(text, "Status", status));
   if (realizes !== undefined) {
     if (String(realizes).trim() === "") refused(`--realizes needs anchors ("SC1, SC2") or "n/a — <why>"`);
@@ -230,6 +232,33 @@ function specSet(args, flags) {
     if (String(source).trim() === "") refused(`--source needs the paths or globs of the code ("src/billing/**, test/billing.test.js")`);
     else apply(setHeader(text, "Source", sourceValue(String(source)), { create: true }));
   }
+  // Criteria before Implementation (change 0343): `--implementation auto`
+  // derives from the criteria as this call leaves them, and the summary
+  // reads in the order the edits were made.
+  for (const one of criteria) {
+    const m = String(one).match(/^(\d+)\s*:\s*([^:]+?)\s*(?::\s*(.+))?$/);
+    if (!m) refused(`--criterion needs "<n>:<mark>" (got "${one}")`);
+    else {
+      const n = Number(m[1]);
+      const mark = m[2].replace(/^\[|\]$/g, "").trim().toLowerCase();
+      const paths = (m[3] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+      // [verified] with nothing behind it is the self-certification every
+      // gate here refuses (change 0302): an agent flipped a mark to get a
+      // close through, and coverage then failed it anyway.
+      const row = parseAcceptanceCriteria(text).find((r) => r.n === n);
+      // Only a path in backticks is a citation coverage reads (change 0343):
+      // "verified by test/a.test.js" passed here and failed the coverage.
+      const cited = row ? row.proofPaths.length > 0 : false;
+      if (mark === "verified" && row && !cited && paths.length === 0) {
+        const bare = row && /\bverified by\b/i.test(row.body) ? " — its \"verified by\" names no path in backticks, which coverage does not read" : "";
+        refused(`criterion #${n} cites no proof${bare}, and [verified] says a test proves it — name the test: --criterion "${n}:verified:<path to the test>" (it quotes the path in backticks, or appends "— verified by \`<path>\`")`);
+      } else {
+        apply(setCriterionMark(text, n, m[2].trim()));
+        if (paths.length > 0) apply(citeCriterion(text, n, paths));
+      }
+    }
+  }
+
   if (impl !== undefined) {
     // `--implementation auto` reads the value off the coverage arithmetic
     // instead of the author's memory (audit finding F10): coverage already
@@ -238,7 +267,7 @@ function specSet(args, flags) {
     // criteria has nothing to derive from, so `auto` refuses rather than
     // guessing — the spec is left untouched, like any other failed op.
     if (String(impl).trim().toLowerCase() === "auto") {
-      const derivedValue = derivedImplementations(projectRoot, { only: new Set([capability]) })
+      const derivedValue = derivedImplementations(projectRoot, { only: new Set([capability]), texts: new Map([[capability, text]]) })
         .get(capability)?.derived;
       if (!derivedValue) {
         errors.push({ msg: `--implementation auto needs acceptance criteria to derive from; ${capability} declares none`, argument: false });
@@ -263,27 +292,6 @@ function specSet(args, flags) {
     if (!/^\d+\.\d+\.\d+$/.test(versionExplicit)) refused(`--version needs semver X.Y.Z (got "${versionExplicit}")`);
     else apply(setHeader(text, "Version", versionExplicit));
   }
-  if (criterion !== undefined) {
-    const m = String(criterion).match(/^(\d+)\s*:\s*([^:]+?)\s*(?::\s*(.+))?$/);
-    if (!m) refused(`--criterion needs "<n>:<mark>" (got "${criterion}")`);
-    else {
-      const n = Number(m[1]);
-      const mark = m[2].replace(/^\[|\]$/g, "").trim().toLowerCase();
-      const paths = (m[3] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
-      // [verified] with nothing behind it is the self-certification every
-      // gate here refuses (change 0302): an agent flipped a mark to get a
-      // close through, and coverage then failed it anyway.
-      const row = parseAcceptanceCriteria(text).find((r) => r.n === n);
-      const cited = row ? row.proofPaths.length > 0 || /\bverified by\b/i.test(row.body) : false;
-      if (mark === "verified" && row && !cited && paths.length === 0) {
-        refused(`criterion #${n} cites no proof, and [verified] says a test proves it — name the test: --criterion "${n}:verified:<path to the test>" (it appends "— verified by \`<path>\`")`);
-      } else {
-        apply(setCriterionMark(text, n, m[2].trim()));
-        if (paths.length > 0) apply(citeCriterion(text, n, paths));
-      }
-    }
-  }
-
   if (errors.length > 0) {
     console.error(c.red("error:") + ` ${errors.length} operation error${errors.length === 1 ? "" : "s"} — spec left untouched:`);
     for (const e of errors) console.error(`  - ${e.msg}`);
@@ -311,6 +319,13 @@ function specSet(args, flags) {
   // identical in output and the ambiguity was a field-review papercut.
   const specVersion = specHeader(text, "Version") ?? "—";
   console.log(c.green("indexed") + ` spec "${capability}" synced (spec version ${specVersion})`);
+  // A criterion moved and the header did not (change 0343, dogfood round
+  // 7): say what coverage now supports, and the command that writes it.
+  if (criterion !== undefined && impl === undefined) {
+    const d = derivedImplementations(projectRoot, { only: new Set([capability]) }).get(capability);
+    const gap = d ? implementationMismatch(specHeader(text, "Implementation"), d.derived) : null;
+    if (gap) console.log(c.gray("hint: ") + `Implementation says "${gap.written ?? "—"}", and coverage now supports "${gap.derived}" — \`doctrina spec set ${capability} --implementation auto\``);
+  }
   return 0;
 }
 
@@ -345,7 +360,10 @@ Options:
   --requirement "<section>: <text>"
                          With \`new\` (repeatable): add an EARS requirement;
                          section is ubiquitous, event, state, unwanted or
-                         optional.
+                         optional, each in its shape: "event: When <trigger>,
+                         the system shall …", "unwanted: The system shall
+                         not …" (pt: "Quando …, o sistema deve …", "O
+                         sistema não deve …").
   --criterion "<text>"   With \`new\` (repeatable): add an acceptance criterion
                          ("[unverified] <signal>" until a test proves it).
                          With \`set\` it is "<n>:<mark>[:<path>]" instead.

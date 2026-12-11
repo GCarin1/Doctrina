@@ -23,6 +23,7 @@ import { renumberChange } from "../lib/change-numbers.js";
 import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
+import { afterApplyRefusals } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { scanText } from "../lib/clarify-scan.js";
 
@@ -583,6 +584,14 @@ async function changeCheck(id, { verbose = false } = {}) {
     for (const b of archiveGate.blockers) console.log(c.red("✗ ") + `[${b.gate}] ${b.message}`);
     console.log(c.gray("    check them off as they land, or in bulk: ") + c.cyan(`doctrina change tick ${id} --all`));
   }
+  // What the close asks before it applies (change 0341): the same function,
+  // so "ready to close" never meets a close that refuses at coverage.
+  const applied = (listHeader(isFile(path.join(changeDir, "proposal.md")) ? read(path.join(changeDir, "proposal.md")) : "", "Status") ?? "").toLowerCase() === "applied";
+  if (!applied) {
+    const refusals = afterApplyRefusals(projectRoot, changeDir);
+    if (refusals.length > 0) failures += 1;
+    for (const r of refusals) console.log(r.startsWith("  ") ? `    ${r.trim()}` : c.red("✗ ") + `[close] ${r}`);
+  }
 
   // Advisory (never gates): accepted ADRs citing the touched capabilities.
   const caps = [...new Set(deltaFiles.map((p) => parseCapabilityFromDelta(read(p), p)).filter(Boolean))].sort();
@@ -658,6 +667,7 @@ function changeDelta(args, flags) {
   }
   console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
     c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
+  for (const n of r.numbers ?? []) console.log(c.gray(`    new ${n}`));
   for (const w of r.replaced ?? []) console.log(c.gray(`    ${w.verb} ${w.label} replaces: "${w.old.length > 90 ? w.old.slice(0, 87) + "…" : w.old}"`));
   // A delta that rewrites the contract and leaves the version (change 0339,
   // round 6): two changes added requirements and the spec stayed 0.1.0.
@@ -1187,7 +1197,10 @@ Subcommands:
                          the spec first: nothing is written unless the whole
                          block applies. --requirement, --criterion and --op
                          repeat, one op each, in order; a second --bump
-                         replaces the first. --property writes a criterion
+                         replaces the first. Each EARS section has its
+                         shape: "event: When <trigger>, the system shall
+                         …", "unwanted: The system shall not …" (pt: "Quando
+                         …, o sistema deve …", "O sistema não deve …"). --property writes a criterion
                          marked [property]: a claim about every input, which
                          coverage counts only when the test it cites is
                          property-based (\`doctrina coverage --properties\`
@@ -1198,8 +1211,10 @@ Subcommands:
                          --cite-criterion "<n>: <path>" marks criterion n
                          [verified] and appends its proof without retyping
                          it; --append-header "<Name>: <text>" adds to a
-                         header (Implementation, Source) instead of
-                         rewriting it, and creates it when absent.
+                         header instead of rewriting it, and creates it
+                         when absent: a Source path joins the list, a
+                         clause joins Implementation's note (a new state
+                         is --op "set-header Implementation: <state> — …").
                          --extend-requirement "<section> <n>: <text>" adds
                          to the end of a requirement (a route to a list)
                          without retyping it.
