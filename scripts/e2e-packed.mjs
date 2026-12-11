@@ -251,6 +251,9 @@ writeFileSync(proposalPath, readFileSync(proposalPath, "utf8")
   .replace(/^(##[ \t]+What[ \t]*)$/m, "$1\n\nA refunds endpoint and its spec delta."));
 const planned = doctrina(["analyze", changeId], proj);
 assert(planned.status === 0, "analyze passes once the proposal states why and what", planned.out);
+// "Automated checks pass" is the close's to tick once a gate is declared
+// (change 0334): with none, --all leaves it and the close refuses.
+writeFileSync(path.join(proj, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "fixture", run: "node -e \"\"" }] }, null, 2) + "\n");
 assert(doctrina(["change", "tick", changeId, "--all"], proj).status === 0, "change tick --all");
 
 const check = doctrina(["change", "check", changeId], proj);
