@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-11
+
 ### Added
 
 - `doctrina delivery status <id> --cards` prints each open change's next task card, read from its repository: the orchestrator sees what every executor does next from the workspace root (ADR 0041). The workspace's AGENTS.md and the delivery playbook point at it.
