@@ -45,6 +45,9 @@ test("delivery status --cards prints each open change's next card from the works
     assert.match(withCards.stdout, /# Task card — 0001-export, task 1 of 2/);
     assert.match(withCards.stdout, /write the export endpoint/);
     assert.match(withCards.stdout, /doctrina change tick 0001-export 1/);
+    // Change 0331: the card says who marks the criterion it proves.
+    assert.match(withCards.stdout, /and the test that proves this task/);
+    assert.match(withCards.stdout, /marked \[verified\] by the planner, citing the test you report: `doctrina change delta 0001-export <capability> --cite-criterion "<n>: <test>"`/);
     assert.doesNotMatch(withCards.stdout, /web · /, "a repository with no change has no card");
 
     const docs = run(ws, ["workspace", "list", "--docs"]);

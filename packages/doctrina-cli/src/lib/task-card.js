@@ -242,7 +242,11 @@ export function cardLines(card, projectRoot) {
     ? `1. Run the card's check: \`${card.fields.verify}\` — it must pass.`
     : "1. Run the project's check: `doctrina verify` — it must pass.");
   L.push(`2. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\`.`);
-  L.push("3. Report back: the files you changed, the commands you ran and what they printed.");
+  L.push("3. Report back: the files you changed, the commands you ran and what they printed, and the test that proves this task.");
+  // Who marks the criterion (change 0331): the card said "do not edit
+  // .doctrina/" while the criterion it implements turned [verified] — the
+  // executor could not tell whose step that was.
+  L.push(`The criterion this task proves is marked [verified] by the planner, citing the test you report: \`doctrina change delta ${card.change} <capability> --cite-criterion "<n>: <test>"\`.`);
   L.push("Stay inside this card: do not open, close or archive a change, and do not edit `.doctrina/` — the planner does.");
   return L;
 }

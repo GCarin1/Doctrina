@@ -1085,8 +1085,10 @@ accepted decisions that bind those capabilities — the ones scoped to them
 and every global (unscoped) one, each with the opening of what it decides,
 and the instruction to stop and report when the story or the task
 contradicts one — and what to do when done: run the card's `Verify:` command (or `doctrina verify`), tick
-the box with the `change tick` line it prints, and report back. It tells
-the executor to leave opening, closing and `.doctrina/` to the planner.
+the box with the `change tick` line it prints, and report back with the
+test that proves the task. It tells the executor to leave opening, closing
+and `.doctrina/` to the planner, and that the planner marks the criterion
+`[verified]` with that test (`change delta --cite-criterion`).
 Exit `0` with a note when every task is ticked; `3` for a task number
 that does not exist or a scaffold placeholder.
 

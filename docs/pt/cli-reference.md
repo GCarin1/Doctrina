@@ -1117,8 +1117,9 @@ de parar e reportar quando a história ou a tarefa contradiz uma delas — e o
 que fazer ao
 terminar: rodar o comando `Verify:` do cartão (ou `doctrina
 verify`), marcar a caixa com a linha de `change tick` que ele imprime e
-reportar. Ele diz ao executor que abrir, fechar e mexer em `.doctrina/` é
-do planejador. Sai `0` com um aviso quando toda tarefa está marcada; `3`
+reportar com o teste que prova a tarefa. Ele diz ao executor que abrir,
+fechar e mexer em `.doctrina/` é do planejador, e que o planejador marca o
+critério `[verified]` com esse teste (`change delta --cite-criterion`). Sai `0` com um aviso quando toda tarefa está marcada; `3`
 para um número de tarefa que não existe ou um placeholder do scaffold.
 
 ## `doctrina decision new "<title>"`

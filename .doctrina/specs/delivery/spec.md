@@ -7,7 +7,7 @@
 **Source:** `packages/doctrina-cli/src/lib/delivery.js`, `packages/doctrina-cli/src/commands/delivery.js`, `packages/doctrina-cli/src/lib/task-card.js`
 **Depends on:** workspace
 **Last updated:** 2026-11-03
-**Version:** 0.11.0
+**Version:** 0.11.1
 
 ## Purpose
 
@@ -27,6 +27,7 @@ those changes can be handed to an executor as a self-contained card.
 - The system shall read a delivery's `## Release` boxes through one reader, the document model's checklist, so every box `delivery check` holds open — whatever its bullet marker — is one `delivery tick` lists and ticks, and a box inside a comment is neither.
 - The system shall slice a task card's spec by the task's words, the change's title and the text of the requirements its delta adds or replaces, and shall carry no HTML comment of the spec.
 - The system shall name on a task card every accepted decision scoped to a capability the change touches and every accepted global decision, each with the opening of its Decision, at most eight with the rest counted, and tell the executor to stop and report a contradiction.
+- A task card shall ask the executor to report the test that proves the task, and shall say that the planner marks the criterion the task proves as [verified], citing that test with `change delta --cite-criterion`, while the executor leaves `.doctrina/` to the planner.
 
 ### Event-driven
 
@@ -78,6 +79,7 @@ A delivery is spec-compliant when:
 15. [verified] A Release box ticked with --na carries 'n/a: <reason>', is written once, and no longer blocks the check; an empty reason exits 2; the blocker names the --na form; a delivery with no --ref takes the human's request as the story — verified by `packages/doctrina-cli/test/entrega-local-registra-o-nao-aplicavel.test.js`.
 16. [verified] From the workspace root, `delivery status --cards` prints the next card of the open change in one repository — its task and its tick command — and none for a repository with no change, while plain `delivery status` prints no card — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 17. [verified] A delivery closed while a routed repository holds an uncommitted file names that file and `git status` in that repository — verified by `packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js`
+18. [verified] The card printed by `delivery status --cards` asks for the test that proves the task and names the planner's `change delta --cite-criterion` line — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 
 ## Out of scope for this spec
 

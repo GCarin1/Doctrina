@@ -341,3 +341,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0276-workspace-evolution — The orchestrator reads every repository from the workspace root (specs: delivery MODIFIED, workspace MODIFIED)
 - 2026-12-11 — 0329-work-delivery-prints-a-short-playbook — work --delivery prints a short playbook (specs: authoring MODIFIED)
 - 2026-12-11 — 0330-delivery-close-names-the-uncommitted-paths — delivery close names the uncommitted paths (specs: delivery MODIFIED)
+- 2026-12-11 — 0331-the-card-says-who-marks-the-criterion — The card says who marks the criterion (specs: delivery MODIFIED)

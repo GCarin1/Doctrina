@@ -76,7 +76,7 @@
         "id": "delivery",
         "path": ".doctrina/specs/delivery/spec.md",
         "status": "active",
-        "version": "0.11.0",
+        "version": "0.11.1",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "depends_on": [
@@ -5650,6 +5650,20 @@
         "id": "0330-delivery-close-names-the-uncommitted-paths",
         "title": "delivery close names the uncommitted paths",
         "path": ".doctrina/changes/archive/2026-12-11-0330-delivery-close-names-the-uncommitted-paths",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0331-the-card-says-who-marks-the-criterion",
+        "title": "The card says who marks the criterion",
+        "path": ".doctrina/changes/archive/2026-12-11-0331-the-card-says-who-marks-the-criterion",
         "status": "applied",
         "applied": "2026-12-11",
         "specs_affected": [
