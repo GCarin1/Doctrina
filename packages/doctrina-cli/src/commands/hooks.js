@@ -7,7 +7,8 @@ import { locateTemplatesDir, substitute } from "../lib/templates.js";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-import { flagBool } from "../lib/args.js";
+import { flagBool, flagString } from "../lib/args.js";
+import { installAgentHook } from "../lib/agent-hooks.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { EXIT } from "../lib/exit-codes.js";
@@ -17,7 +18,7 @@ const SUBCOMMANDS = ["install"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "force"], string: [] };
+export const flags = { boolean: ["json", "force"], string: ["agent"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -32,6 +33,26 @@ export async function run(positional, flags) {
 
   const force = flagBool(flags, "force", false);
   const projectRoot = process.cwd();
+
+  // --agent (change 0203): the agent's PreToolUse hook that runs
+  // `doctrina guard hook`, merged into the agent's own settings file.
+  const agent = flagString(flags, "agent");
+  if (agent !== undefined) {
+    if (!exists(path.join(projectRoot, ".doctrina"))) {
+      console.error(c.red("error:") + " not a Doctrina project (no .doctrina/ in cwd)");
+      return EXIT.PRECONDITION;
+    }
+    const result = installAgentHook(projectRoot, agent);
+    if (result.error) {
+      console.error(c.red("error:") + ` ${result.error}`);
+      return EXIT.USAGE;
+    }
+    console.log((result.changed ? c.green("installed") : c.gray("kept     ")) + ` ${result.file}` + (result.changed ? "" : c.gray(" (the guard hook is already there)")));
+    console.log(`Before each tool call the agent runs ${c.cyan(result.command)}:`);
+    console.log(c.gray("  protected zones, writes outside a governed scope, secrets in an edit, and"));
+    console.log(c.gray("  `doctrina change approve|unblock|waive` are refused. `doctrina` must be on the PATH."));
+    return EXIT.OK;
+  }
 
   if (!exists(path.join(projectRoot, ".git"))) {
     // A PRECONDITION, not a gate: nothing was measured and found wanting,
@@ -71,6 +92,7 @@ export async function run(positional, flags) {
 
 export const help = `
 Usage: doctrina hooks install [--force]
+       doctrina hooks install --agent claude|cursor
 
 Install the Doctrina pre-commit hook into .git/hooks/pre-commit.
 The hook runs \`doctrina validate --fix\`: it regenerates index.json
@@ -80,6 +102,13 @@ and still blocks the commit on errors a rebuild cannot heal. Edit the
 installed hook freely; to gate without auto-repair, swap the line for a
 bare \`doctrina validate\`.
 
+With --agent, install the agent's guard hook instead: a PreToolUse entry
+in .claude/settings.json (claude) or a beforeShellExecution and
+beforeReadFile entry in .cursor/hooks.json (cursor) that runs
+\`doctrina guard hook --agent <name>\`. The file is merged, never replaced,
+and running it twice changes nothing.
+
 Options:
   --force    Overwrite an existing pre-commit hook
+  --agent    claude or cursor: install the agent guard hook instead
 `;

@@ -163,3 +163,6 @@ jobs:
 
       - name: Context budgets (doctrina context --meter)
         run: node packages/doctrina-cli/src/index.js context --meter
+
+      - name: Secret guard (doctrina guard scan)
+        run: node packages/doctrina-cli/src/index.js guard scan

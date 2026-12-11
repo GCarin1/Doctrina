@@ -63,6 +63,14 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A `verify` check may declare `"timeout"` in seconds: past it the process
   tree is killed and the check reported HANG. `doctrina verify --line`
   prints one line per check.
+- `doctrina guard scan|check|hook`: secrets are errors,
+  e-mail addresses and home paths are warnings, excerpts are masked, and
+  config `guard` adds patterns, allow globs and protected zones. The hook
+  answers an agent's tool call before it runs: protected zones, writes and
+  commands outside a governed scope, edits carrying a secret, and
+  `change approve|unblock|waive` are denied.
+- `doctrina hooks install --agent claude|cursor` merges the guard hook into
+  `.claude/settings.json` or `.cursor/hooks.json`.
 
 ### Fixed
 

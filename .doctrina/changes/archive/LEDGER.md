@@ -213,3 +213,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0200-execucao-governada-modo-escopo — execução governada: modo e escopo aprovados por humano, tarefas com gate, dependências e escalonamento, pack por tarefa (specs: execution ADDED, gates MODIFIED)
 - 2026-12-11 — 0201-licoes-e-cadeia-de-autoridade — licoes e cadeia de autoridade (specs: authoring MODIFIED, insight MODIFIED, skills MODIFIED)
 - 2026-12-11 — 0202-o-adversario-barra-o-fechamento — o adversario barra o fechamento (specs: execution MODIFIED, gates MODIFIED, skills MODIFIED)
+- 2026-12-11 — 0203-o-guarda-nega-antes-da-ferramenta — o guarda nega antes da ferramenta (specs: guard ADDED)

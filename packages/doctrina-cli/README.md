@@ -28,7 +28,8 @@ Orient      prime · next · status · context · show · search · why · hando
 Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|abandon|next|approve|unblock|waive
             contract new|list|check · decision new|accept|land|supersede|list|scope
             skill new|list|suggest|reinforce|audit · intent add|list
-Gate        clarify · validate · coverage · trace · review · verify · eval · close · doctor
+Gate        clarify · validate · coverage · trace · review · verify · eval · guard scan|check|hook
+            close · doctor
 Maintain    upgrade · index rebuild · hooks install · watch · metrics · completion · ci · templates list
 ```
 

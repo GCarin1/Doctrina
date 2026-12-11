@@ -45,6 +45,10 @@
     {
       "name": "context-meter",
       "run": "node packages/doctrina-cli/src/index.js context --meter"
+    },
+    {
+      "name": "guard",
+      "run": "node packages/doctrina-cli/src/index.js guard scan"
     }
   ]
 }

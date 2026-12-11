@@ -1182,7 +1182,21 @@ Instala o pre-commit hook do Doctrina em
 
 ```
 doctrina hooks install [--force]
+doctrina hooks install --agent claude|cursor
 ```
+
+Com `--agent`, o comando instala o hook de guarda do agente em vez disso
+(ADR 0033): uma entrada `PreToolUse` em `.claude/settings.json`, ou
+entradas `beforeShellExecution` e `beforeReadFile` em `.cursor/hooks.json`,
+cada uma rodando `doctrina guard hook --agent <nome>`. O arquivo é
+mesclado, nunca substituído; uma segunda instalação não muda nada; um
+arquivo de settings que não é JSON é recusado (sai com 2). Precisa de
+`.doctrina/`, não de um repositório git, e de `doctrina` no PATH.
+
+| Flag | Função |
+|------|--------|
+| `--force` | Sobrescreve um pre-commit hook existente. |
+| `--agent <claude\|cursor>` | Instala o hook de guarda do agente em vez do pre-commit hook. |
 
 O hook fixa a CLI que o instalou — `.git/hooks/` é local ao clone, então
 ele nomeia o entrypoint dessa CLI por caminho absoluto e lê `DOCTRINA=` do
@@ -1715,6 +1729,66 @@ como `HANG`, que reprova o gate como uma falha: um runner esperando uma
 porta ou um prompt não segura mais o gate aberto. Um timeout que não seja
 um número acima de zero é recusado ao ler a config (sai com 2).
 | `--force` | Com `--init`, sobrescreve uma config existente. |
+
+## `doctrina guard scan [<caminho>...]`
+
+Varre arquivos atrás de segredos e dados pessoais (ADR 0033). Sem caminho,
+lê todo arquivo rastreado e não ignorado (fora do git, percorre a pasta);
+arquivos acima de 1 MiB e binários são pulados.
+
+```
+doctrina guard scan
+doctrina guard scan src/ config/app.yml
+doctrina guard scan --text "notas da versão 2.4"
+git log -1 --format=%B | doctrina guard scan --stdin
+```
+
+Um **segredo** — bloco de chave privada, chave de acesso de nuvem, token de
+chat ou de hospedagem de código, JWT, senha ou API key atribuída a um
+literal — é erro e sai com 1. Um **endereço de e-mail** ou um **caminho de
+home com nome de usuário** é aviso. Cada achado mostra arquivo, linha, id
+do padrão e um trecho mascarado, para o relatório nunca repetir o valor.
+Padrões que o projeto acrescenta em `guard` na config contam do mesmo
+jeito; um padrão que não é expressão regular válida é erro de uso (sai com 2).
+
+`--text` e `--stdin` varrem um texto em vez de arquivos, com os mesmos
+achados e códigos de saída — a checagem para rodar numa mensagem, no corpo
+de um commit ou numa página antes de sair da máquina.
+
+| Flag | Função |
+|------|--------|
+| `--strict` | Avisos também reprovam (sai com 1). |
+| `--text "<texto>"` | Varre este texto em vez de arquivos. |
+| `--stdin` | Varre a entrada padrão em vez de arquivos. |
+
+## `doctrina guard check <caminho>`
+
+Se um agente pode ler o caminho, ou com `--write` escrevê-lo. Sai com 1
+dentro de uma zona protegida (`guard.zones` na config), ou numa escrita fora
+do escopo de uma change aberta com Mode `plan` ou `bounded`; senão sai com 0.
+
+| Flag | Função |
+|------|--------|
+| `--write` | Pergunta sobre uma escrita em vez de uma leitura. |
+
+## `doctrina guard hook`
+
+Responde à chamada de ferramenta de um agente antes de ela rodar. O agente
+manda a chamada como JSON na entrada padrão; o guard responde no formato
+daquele agente e sai com 0, ou sai com 2 num payload que não consegue ler,
+o que o agente trata como bloqueio — falha fechado. Instalado por
+`doctrina hooks install --agent claude|cursor`.
+
+Nega: ler ou escrever numa zona protegida, ou um comando que cite uma;
+uma escrita fora do escopo de uma change `plan` ou `bounded`; numa change
+`bounded` com `commands:`, um comando que não está na lista nem é só
+leitura (`doctrina`, `git status|diff|log|show|blame`, `ls`, `cat`,
+`grep`, ...); uma edição ou um comando carregando um segredo; e `doctrina
+change approve|unblock|waive`, que só um humano roda.
+
+| Flag | Função |
+|------|--------|
+| `--agent <nome>` | `claude` (padrão) ou `cursor`: o formato do payload e da resposta. |
 
 ## `doctrina eval [<suite>...]`
 
@@ -2544,6 +2618,7 @@ errado e qualquer chave que o CLI não conhece.
 | `rules` | `[]` | Regras do projeto: `{ "id", "forbid": "<regex>", "paths" }`, checadas pelo `validate`. |
 | `lessons` | `false` | Carrega lições nos packs de tarefa (`context --task`). |
 | `lesson_cap` | `7` | Lições que um domínio comporta antes do `validate` avisar. |
+| `guard` | `null` | Acréscimos ao `doctrina guard`: `secrets`, `pii`, `paths` (expressões regulares), `allow` (globs nunca varridos), `zones` (globs protegidos). |
 
 ## Variáveis de ambiente
 

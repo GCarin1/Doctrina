@@ -59,6 +59,7 @@ const INVOCATION = {
   review: ["review"],
   verify: ["verify", "--list"],
   eval: ["eval"],
+  guard: ["guard", "scan", "--text", "nothing here"],
   close: ["close", "--help"],
   doctor: ["doctor"],
   templates: ["templates", "list"],

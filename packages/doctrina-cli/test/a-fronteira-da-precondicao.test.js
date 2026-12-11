@@ -52,7 +52,7 @@ const SUBCOMMAND = {
   index: ["rebuild", "--check"], hooks: ["install"], work: ["uma coisa"],
   show: ["cap"], why: ["cap"], search: ["termo"], close: ["0001-x"], triage: ["x"],
   ci: ["--emit", "github"], completion: ["bash"],
-  analyze: ["0001-x"], clarify: ["--all"], coverage: [], trace: [],
+  analyze: ["0001-x"], clarify: ["--all"], coverage: [], trace: [], guard: ["scan"],
 };
 
 test("outside a project, every command answers the precondition class", () => {

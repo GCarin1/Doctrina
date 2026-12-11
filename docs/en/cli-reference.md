@@ -1153,7 +1153,21 @@ Install the Doctrina pre-commit hook into `.git/hooks/pre-commit`.
 
 ```
 doctrina hooks install [--force]
+doctrina hooks install --agent claude|cursor
 ```
+
+With `--agent`, the command installs the agent's guard hook instead
+(ADR 0033): a `PreToolUse` entry in `.claude/settings.json`, or
+`beforeShellExecution` and `beforeReadFile` entries in
+`.cursor/hooks.json`, each running `doctrina guard hook --agent <name>`.
+The file is merged, never replaced; a second install changes nothing; a
+settings file that is not JSON is refused (exit 2). It needs `.doctrina/`,
+not a git repository, and `doctrina` on the PATH.
+
+| Flag | Purpose |
+|------|---------|
+| `--force` | Overwrite an existing pre-commit hook. |
+| `--agent <claude\|cursor>` | Install the agent guard hook instead of the pre-commit hook. |
 
 The hook pins the CLI that installed it — `.git/hooks/` is local to the
 clone, so it names that CLI's entrypoint by absolute path and reads
@@ -1665,6 +1679,65 @@ failure: a runner waiting on a port or a prompt no longer holds the gate
 open. A timeout that is not a number above zero is refused at config time
 (exit 2).
 | `--force` | With `--init`, overwrite an existing config. |
+
+## `doctrina guard scan [<path>...]`
+
+Scan files for secrets and personal data (ADR 0033). With no path, every
+tracked and unignored file is read (a walk of the folder outside git);
+files over 1 MiB and binary files are skipped.
+
+```
+doctrina guard scan
+doctrina guard scan src/ config/app.yml
+doctrina guard scan --text "release notes for 2.4"
+git log -1 --format=%B | doctrina guard scan --stdin
+```
+
+A **secret** — a private key block, a cloud access key, a chat or code-host
+token, a JWT, a password or API key assigned a literal — is an error and
+exits 1. An **e-mail address** or a **home path with a user name in it** is
+a warning. Each finding prints its file, line, pattern id and a masked
+excerpt, so the report never repeats the value. Patterns a project adds in
+config `guard` count the same way; a pattern that is not a valid regular
+expression is a usage error (exit 2).
+
+`--text` and `--stdin` scan a text instead of files, with the same findings
+and exit codes — the check to run on a message, a commit body or a page
+before it leaves the machine.
+
+| Flag | Purpose |
+|------|---------|
+| `--strict` | Warnings fail too (exit 1). |
+| `--text "<text>"` | Scan this text instead of files. |
+| `--stdin` | Scan stdin instead of files. |
+
+## `doctrina guard check <path>`
+
+Whether an agent may read the path, or with `--write` write it. Exit 1
+inside a protected zone (config `guard.zones`), or for a write outside the
+scope of an open change whose Mode is `plan` or `bounded`; exit 0 otherwise.
+
+| Flag | Purpose |
+|------|---------|
+| `--write` | Ask about a write instead of a read. |
+
+## `doctrina guard hook`
+
+Answer an agent's pre-tool-use call. The agent pipes the call as JSON on
+stdin; the guard answers in that agent's format and exits 0, or exits 2 on
+a payload it cannot read, which the agent treats as a block — it fails
+closed. Installed by `doctrina hooks install --agent claude|cursor`.
+
+It denies: reading or writing a protected zone, or a command naming one; a
+write outside the scope of a `plan` or `bounded` change; in a `bounded`
+change with `commands:`, a command that is neither listed there nor
+read-only (`doctrina`, `git status|diff|log|show|blame`, `ls`, `cat`,
+`grep`, ...); an edit or a command carrying a secret; and `doctrina change
+approve|unblock|waive`, which only a human runs.
+
+| Flag | Purpose |
+|------|---------|
+| `--agent <name>` | `claude` (default) or `cursor`: the payload and answer format. |
 
 ## `doctrina eval [<suite>...]`
 
@@ -2476,6 +2549,7 @@ wrong type and any key the CLI does not know.
 | `rules` | `[]` | Project rules: `{ "id", "forbid": "<regex>", "paths" }`, checked by `validate`. |
 | `lessons` | `false` | Load lessons into task packs (`context --task`). |
 | `lesson_cap` | `7` | Lessons one domain holds before `validate` warns. |
+| `guard` | `null` | `doctrina guard` additions: `secrets`, `pii`, `paths` (regex strings), `allow` (globs never scanned), `zones` (protected globs). |
 
 ## Environment variables
 

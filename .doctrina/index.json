@@ -115,6 +115,18 @@
         ]
       },
       {
+        "id": "guard",
+        "path": ".doctrina/specs/guard/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-11",
+        "implementation": "implemented",
+        "source": [
+          "packages/doctrina-cli/src/commands/guard.js",
+          "packages/doctrina-cli/src/lib/{guard,agent-hooks}.js"
+        ]
+      },
+      {
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
@@ -596,6 +608,15 @@
         "date": "2026-12-11",
         "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/adversary.js`, `packages/doctrina-cli/src/lib/gates.js`",
         "summary": "`doctrina review --adversary <id>` checks a change against a fixed list"
+      },
+      {
+        "id": "0033",
+        "path": ".doctrina/decisions/0033-the-guard-answers-before-the-tool-runs.md",
+        "title": "The guard answers before the tool runs",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/guard.js`, `packages/doctrina-cli/src/lib/agent-hooks.js`",
+        "summary": "`doctrina guard hook` answers an agent's pre-tool-use call before it"
       }
     ],
     "changes": [],
@@ -3432,6 +3453,20 @@
           {
             "capability": "skills",
             "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0203-o-guarda-nega-antes-da-ferramenta",
+        "title": "o guarda nega antes da ferramenta",
+        "path": ".doctrina/changes/archive/2026-12-11-0203-o-guarda-nega-antes-da-ferramenta",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "guard",
+            "operation": "ADDED"
           }
         ],
         "lane": "product"
