@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.27.0",
+  "framework_version": "0.27.1",
   "last_updated": "2026-12-11",
   "artifacts": {
     "product": {
@@ -114,7 +114,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.77.0",
+        "version": "1.77.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -127,7 +127,8 @@
           "scripts/dogfood/**",
           "action.yml",
           "packages/doctrina-cli/src/lib/apply-undo.js",
-          "packages/doctrina-cli/src/lib/verify-scope.js"
+          "packages/doctrina-cli/src/lib/verify-scope.js",
+          "packages/doctrina-cli/src/lib/close-preflight.js"
         ]
       },
       {
@@ -5857,6 +5858,20 @@
           }
         ],
         "lane": "chore (signals: comment)"
+      },
+      {
+        "id": "0345-release-0-27-1",
+        "title": "release 0.27.1",
+        "path": ".doctrina/changes/archive/2026-12-11-0345-release-0-27-1",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product — opened as chore"
       }
     ],
     "skills": [

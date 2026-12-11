@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.27.1] — 2026-12-11
+
 ### Fixed
 
 - `doctrina change check` asks what the close asks before its apply — coverage of the specs as the deltas leave them, the docs and changelog gates — and fails naming each refusal, so it no longer says "ready to close" over a criterion whose proof is cited without backticks (change 0341).
