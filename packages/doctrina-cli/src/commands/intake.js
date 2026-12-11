@@ -22,6 +22,14 @@ export { warnIfThinIntake, writeIntakeFile, printBootstrapPlaybook } from "../li
 import { collectValidation } from "../lib/validation-model.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 
+// The product.md sections the bootstrap must have written, each with the
+// headings it may carry in English or Portuguese (change 0335).
+const PRODUCT_CORE = [
+  ["Vision", "Visão", "Visao"],
+  ["Problem", "Problema"],
+  ["Target users", "Usuários-alvo", "Usuarios-alvo", "Público-alvo", "Publico-alvo"],
+];
+
 // `intake` is the first half of the no-ceremony path (ADR 0005): store the
 // user's FULL project description verbatim, then print the bootstrap
 // playbook the host agent executes to convert it into product.md content
@@ -64,10 +72,15 @@ export async function run(positional, flags) {
       // absorb converted over the empty template (change 0302).
       const productPath = path.join(projectRoot, ".doctrina", "product.md");
       if (isFile(productPath)) {
-        const empty = unwrittenSections(read(productPath), ["Vision", "Problem", "Target users"], { template: path.join("doctrina", "product.md.template") });
-        if (empty.length === 3) {
-          console.error(c.red("error:") + " the bootstrap is not done — .doctrina/product.md is still the template (Vision, Problem and Target users are unwritten)");
-          console.error(c.gray("hint: ") + "write what the intake or the code shows — what is not known goes under ## Open questions — then rerun; `--force` converts anyway");
+        // A product.md written in Portuguese names its sections in Portuguese
+        // (change 0335, dogfood round 6): "## Visão" read as no Vision at
+        // all, and the refusal never said which headings it reads.
+        const text = read(productPath);
+        const opts = { template: path.join("doctrina", "product.md.template") };
+        const empty = PRODUCT_CORE.filter((aliases) => aliases.every((name) => unwrittenSections(text, [name], opts).length === 1));
+        if (empty.length === PRODUCT_CORE.length) {
+          console.error(c.red("error:") + " the bootstrap is not done — .doctrina/product.md is still the template: none of ## Vision, ## Problem, ## Target users is written");
+          console.error(c.gray("hint: ") + "write what the intake or the code shows under those headings (in Portuguese: ## Visão, ## Problema, ## Usuários-alvo) — what is not known goes under ## Open questions — then rerun; `--force` converts anyway");
           return EXIT.GATE;
         }
       }

@@ -21,6 +21,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `doctrina change tick --all` no longer ticks "Automated checks pass" while no verify gate is declared: no check has run. It leaves the box, names `doctrina verify --init`, and the close refuses before writing until a gate exists or the box is ticked by number (dogfood round 6).
 - `doctrina delivery close` names each uncommitted path whole; a path in a modified tracked file lost its first letter.
+- `doctrina intake --converted` reads a `product.md` written under Portuguese headings (`## Visão`, `## Problema`, `## Usuários-alvo`), and its refusal names the headings it reads.
 
 ## [0.26.0] — 2026-12-11
 

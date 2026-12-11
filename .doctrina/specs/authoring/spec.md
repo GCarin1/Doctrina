@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.59.0
+**Version:** 0.59.1
 
 ## Purpose
 
@@ -292,7 +292,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - If a declared script is long-running, interactive or npm's `no test specified` placeholder, or a unit has test files and declares no runner for them, then the code inventory shall not offer it to `verify --init`, and shall list it with the reason instead.
 - The system shall not seed into `verify --init` a package script that keeps running — `--watchAll`, `-w`, `nodemon`, and `ng test`, `react-scripts test` or `karma start` without `--watch=false`, `--no-watch`, `--single-run` or `CI=true` — and shall seed one those flags make return.
 - The system shall not write, in a code inventory, that documentation exists beyond a root README the repository does not have.
-- If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten, then the system shall not convert the intake, unless `--force` is given.
+- If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten — under their English headings or their Portuguese ones (Visão, Problema, Usuários-alvo) — then the system shall not convert the intake, unless `--force` is given, and shall name the headings it reads.
 - If `spec set --criterion <n>:verified` names a criterion that cites no proof, then the system shall not set the mark; `<n>:verified:<path,...>` shall set it and append "— verified by" with those paths.
 - If an open or archived change shares only a two-term title, or only a capability's name — counted as one term whether written whole, hyphenated or by its parts — with a new request, then `doctrina work` shall not hold the request as a duplicate.
 
@@ -363,6 +363,7 @@ The authoring commands are v0 spec-compliant when:
 61. [verified] `work --delivery` prints fewer than twenty lines naming change delta for the scaffolded capability, the full playbook's resume command and the sentence for the human, and `work --resume` still prints the whole playbook — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 62. [verified] `spec new` with a purpose, two requirements, two criteria and Realizes writes each where the template puts it and validates; a requirement in an unknown section and content flags on the bug shape are refused with no spec written — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 63. [verified] With no verify.json, `tick --all` leaves "Automated checks pass", the listing and the note name `doctrina verify --init`, the close refuses before writing, and once a gate is declared the close ticks the box and closes — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
+64. [verified] A template product.md is refused with the headings named in both languages, and the same file with its Vision written under `## Visão` converts — verified by `packages/doctrina-cli/test/mensagens-de-primeira-viagem.test.js`
 
 ## Out of scope for this spec
 

@@ -49,10 +49,14 @@ test("intake --converted refuses over a product.md that is still the template", 
     run(["intake", "--text", "A loja vende livros pela internet para leitores no Brasil, com entrega em até 5 dias."]);
     const r = run(["intake", "--converted"]);
     assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stderr, /product\.md is still the template \(Vision, Problem and Target users are unwritten\)/);
+    // Change 0335: the refusal names the headings it reads, in both languages.
+    assert.match(r.stderr, /product\.md is still the template: none of ## Vision, ## Problem, ## Target users is written/);
+    assert.match(r.stderr, /in Portuguese: ## Visão, ## Problema, ## Usuários-alvo/);
     const product = path.join(dir, ".doctrina", "product.md");
-    writeFileSync(product, readFileSync(product, "utf8").replace(/## Vision\n/, "## Vision\n\nUma livraria online.\n"));
-    assert.equal(run(["intake", "--converted"]).status, 0);
+    const template = readFileSync(product, "utf8");
+    // Written in Portuguese, under Portuguese headings, it converts.
+    writeFileSync(product, template.replace(/## Vision\n/, "## Visão\n\nUma livraria online.\n"));
+    assert.equal(run(["intake", "--converted"]).status, 0, "a ## Visão section counts as the Vision");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

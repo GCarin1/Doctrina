@@ -444,8 +444,9 @@ escrever EARS por capability, registrar quaisquer ADRs forçados, rodar
 `doctrina intake --converted`. O `next` decide por esse cabeçalho, então
 quem o escreve é o CLI e não a mão. Ele recusa (saída `1`) enquanto o
 `validate` reportar um erro ou enquanto o `product.md` ainda for o
-template — Vision, Problem e Target users todos sem texto; `--force`
-converte mesmo assim. Após a conversão as specs são a única
+template — Vision, Problem e Target users todos sem texto, sob os
+cabeçalhos em inglês ou em português (`## Visão`, `## Problema`,
+`## Usuários-alvo`), que a recusa nomeia; `--force` converte mesmo assim. Após a conversão as specs são a única
 fonte de verdade — o intake nunca é editado para mudar requisitos. Sai
 com `3` quando nenhuma fonte é dada e nenhum intake existe.
 

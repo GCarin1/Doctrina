@@ -434,7 +434,9 @@ then close the bootstrap with `doctrina intake --converted`. `next`
 branches on that header, so it is written by the CLI rather than by
 hand. It refuses (exit `1`) while `validate` reports an error or while
 `product.md` is still the template — Vision, Problem and Target users all
-unwritten; `--force` converts anyway. After conversion the specs are the only source of truth — the
+unwritten, under their English or Portuguese headings (`## Visão`,
+`## Problema`, `## Usuários-alvo`), which the refusal names; `--force`
+converts anyway. After conversion the specs are the only source of truth — the
 intake is never edited to change requirements. Exits `3` when no source
 is given and no intake exists.
 
