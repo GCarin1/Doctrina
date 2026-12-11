@@ -57,6 +57,8 @@ test("close ends with the archive path, for the human", () => {
     writeFileSync(proposal, readFileSync(proposal, "utf8")
       .replace(/## Why\r?\n\r?\n[^\r\n]*\r?\n/, "## Why\n\nThe matrix ran twice.\n")
       .replace(/## What\r?\n\r?\n<!--[^]*?-->/, "## What\n\nOne matrix."));
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     assert.equal(run(["change", "tick", "0001-tidy", "--all"]).status, 0);
     const out = run(["close", "0001-tidy"]);
     assert.equal(out.status, 0, out.stdout + out.stderr);

@@ -715,6 +715,8 @@ function changeTick(args, flags) {
   const rawOrdinals = args.slice(1);
   const isPlaceholder = (box) => box.placeholder;
   const forClose = (/** @type {any} */ b) => !b.checked && b.file.section && attestingGate(projectRoot, b.text);
+  // The box no check can attest while no gate is declared (change 0334).
+  const noGateBox = (/** @type {any} */ b) => b.file.section && /^Automated checks pass\b/i.test(b.text) && !isFile(path.join(projectRoot, ".doctrina", "verify.json"));
   if (!all && rawOrdinals.length === 0 && open.every(forClose)) {
     const ns = open.map((b) => boxes.indexOf(b) + 1);
     console.log(c.green("ok") + ` no unchecked boxes left for you — box${ns.length === 1 ? "" : "es"} ${ns.join(", ")} ${ns.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${ns.length === 1 ? "it" : "each"} when its gate passes`);
@@ -730,7 +732,8 @@ function changeTick(args, flags) {
         : b.text;
       const state = b.checked ? c.green("[x]") : "[ ]";
       const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}` +
-        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "");
+        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "") +
+        (!b.checked && noGateBox(b) ? c.gray(" — no gate is declared yet: `doctrina verify --init`, and the close ticks it when verify passes") : "");
       console.log(b.checked ? c.gray(line) : line);
     }
     console.log("");
@@ -742,6 +745,8 @@ function changeTick(args, flags) {
   let picked;
   /** @type {number[]} */
   let leftToClose = [];
+  /** @type {number[]} */
+  let noGate = [];
   if (all) {
     picked = open.map((b) => boxes.indexOf(b) + 1);
     // The boxes the close proves are left for it (change 0307, ADR 0035):
@@ -749,6 +754,14 @@ function changeTick(args, flags) {
     // number they still tick — the person says the proof exists.
     leftToClose = picked.filter((n) => boxes[n - 1].file.section && attestingGate(projectRoot, boxes[n - 1].text));
     picked = picked.filter((n) => !leftToClose.includes(n));
+    // With no gate declared, "Automated checks pass" names a check that never
+    // ran (change 0334, round 6): --all ticked it, and the close then skipped
+    // verify and archived on that claim. It is left, with the way to declare
+    // the gate; named by number it still ticks — the person says so.
+    if (!isFile(path.join(projectRoot, ".doctrina", "verify.json"))) {
+      noGate = picked.filter((n) => boxes[n - 1].file.section && /^Automated checks pass\b/i.test(boxes[n - 1].text));
+      picked = picked.filter((n) => !noGate.includes(n));
+    }
   } else {
     picked = [];
     for (const raw of rawOrdinals) {
@@ -766,6 +779,7 @@ function changeTick(args, flags) {
   for (const n of already) console.log(c.gray(`note:  box ${n} is already ticked — left as is`));
   picked = picked.filter((n) => !boxes[n - 1].checked);
   const leftNote = () => {
+    for (const n of noGate) console.log(c.yellow("left: ") + `box ${n} "Automated checks pass" — no gate is declared, so no check has run: \`doctrina verify --init\` (in a repository with no code it checks the specs), then the close ticks it when verify passes`);
     if (leftToClose.length === 0) return;
     console.log(c.gray("note: ") + `box${leftToClose.length === 1 ? "" : "es"} ${leftToClose.join(", ")} ${leftToClose.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${leftToClose.length === 1 ? "it" : "each"} when ${[...new Set(leftToClose.map((n) => attestingGate(projectRoot, boxes[n - 1].text)))].join(" and ")} pass${leftToClose.length === 1 ? "es" : ""}`);
   };

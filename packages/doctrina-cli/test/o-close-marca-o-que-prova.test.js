@@ -50,3 +50,30 @@ test("tick --all leaves the gate-proven boxes for the close; check says so; a ha
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Change 0334, dogfood round 6: with no verify.json, `tick --all` ticked
+// "Automated checks pass", the close skipped verify and archived on that
+// claim, while `change check` had called the same box unmet.
+test("with no gate declared, tick --all leaves 'Automated checks pass' and names verify --init; the close then refuses before writing", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-0334-"));
+  try {
+    const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, [cliEntry, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: path.join(dir, ".home") } });
+    run(["init", "--non-interactive", "--project-name", "p"]);
+    run(["work", "tidy the readme", "--chore", "--id", "0001-c", "--quiet"]);
+    run(["change", "fill", "0001-c", "--what", "tidy", "--task", "tidy it"]);
+    const all = run(["change", "tick", "0001-c", "--all"]);
+    assert.equal(all.status, 0, all.stdout + all.stderr);
+    assert.match(all.stdout, /left: box 2 "Automated checks pass" — no gate is declared, so no check has run: `doctrina verify --init`/);
+    assert.match(run(["change", "tick", "0001-c"]).stdout, /2\. \[ \] Automated checks pass.*no gate is declared yet: `doctrina verify --init`/);
+    const close = run(["close", "0001-c"]);
+    assert.equal(close.status, 1, close.stdout + close.stderr);
+    assert.match(close.stderr, /close stopped before applying anything[\s\S]*"Automated checks pass" needs a declared gate: `doctrina verify --init`/);
+    // Declared, the box is the close's to tick: the close passes.
+    assert.equal(run(["verify", "--init"]).status, 0);
+    const done = run(["close", "0001-c"]);
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.match(done.stdout, /ticked "Automated checks pass/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

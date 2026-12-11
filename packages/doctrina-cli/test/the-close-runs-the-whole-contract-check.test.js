@@ -97,6 +97,8 @@ test("contract check, the close and doctor fail the same contract for the same r
     .replace("<!-- The shape of the change: artifacts created or modified, specs affected. -->", "Tidy the workflow.")
     .replace("<!-- Anything adjacent that this change deliberately does NOT touch. -->", "No spec changes.");
   writeFileSync(path.join(changeDir, "proposal.md"), proposal);
+  // Change 0334: "Automated checks pass" needs a declared gate.
+  writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
   assert.equal(run(dir, ["change", "tick", "0001-chore", "--all"]).status, 0);
 
   const close = run(dir, ["close", "0001-chore"]);

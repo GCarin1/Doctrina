@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.58.0
+**Version:** 0.59.0
 
 ## Purpose
 
@@ -259,7 +259,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `intake --from-code` finds no conventional root, the system shall name the top-level folders holding code in its summary line instead of counting zero candidate areas.
 - When `change tick` ticks a box of the proposal's Verification section, the system shall say that each is a claim that something was proven and that the close runs the checks again.
 - When `doctrina work` prints its playbook, the system shall open it with a short summary of the steps — read the context, write the delta with `change delta`, replace the placeholder tasks and the What, implement, close — say that the close applies the delta, and offer `change delta` before the hand-written delta format.
-- When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick.
+- When `change tick --all` runs, the system shall leave unticked the Verification boxes a close gate proves, and name them as left for `doctrina close`; ticked by number they shall tick, and while no verify gate is declared it shall leave "Automated checks pass" unticked too, naming `doctrina verify --init`, since no check has run.
 - When `doctrina change fill <id>` runs with --what, --scope or --task, the system shall write them into the proposal's What and Scope boundaries and the tasks list, replacing an unwritten placeholder or empty box first.
 - When `doctrina work` opens a change with `--delivery`, the system shall print the short playbook — the change, its delta, the steps one line each naming `change delta`, `change fill`, `change card` and `close`, and `work --resume <id>` for the whole playbook — since the delivery playbook already gave the orchestration.
 - When `doctrina spec new <capability>` is given --purpose, --requirement "<section>: <text>", --criterion or --realizes, the system shall write them into the new spec through the delta ops before the file exists — the first criterion replacing the template's placeholder — and shall refuse with nothing written when one cannot be written, or when the bug shape is asked.
@@ -362,6 +362,7 @@ The authoring commands are v0 spec-compliant when:
 60. [verified] A request that names a hyphenated capability both whole and by its parts is not held as a duplicate of a change on that capability, while one that repeats the change beyond its name still is — verified by `packages/doctrina-cli/test/o-work-nao-repete-trabalho-feito.test.js`
 61. [verified] `work --delivery` prints fewer than twenty lines naming change delta for the scaffolded capability, the full playbook's resume command and the sentence for the human, and `work --resume` still prints the whole playbook — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 62. [verified] `spec new` with a purpose, two requirements, two criteria and Realizes writes each where the template puts it and validates; a requirement in an unknown section and content flags on the bug shape are refused with no spec written — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
+63. [verified] With no verify.json, `tick --all` leaves "Automated checks pass", the listing and the note name `doctrina verify --init`, the close refuses before writing, and once a gate is declared the close ticks the box and closes — verified by `packages/doctrina-cli/test/o-close-marca-o-que-prova.test.js`
 
 ## Out of scope for this spec
 

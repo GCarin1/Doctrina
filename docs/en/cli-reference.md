@@ -928,8 +928,11 @@ checks pass", which `doctrina close` ticks when its verify step passes
 this change writes cites the proof", ticked when its coverage step passes.
 `--all` leaves them unticked and says so, the listing marks them, and
 `change check` and `next` do not count them as blockers. Named by number
-they still tick. `change archive` by hand runs no gate, so it asks for
-every box.
+they still tick. With no gate declared, `--all` leaves "Automated checks
+pass" too — no check has run — and names `doctrina verify --init`; the
+close then refuses before it writes until a gate is declared or the person
+ticks the box by number. `change archive` by hand runs no gate, so it asks
+for every box.
 
 Every surface counts the same boxes. `prime`, `status --view report`,
 `handoff` and `next` report one progress number per change, placeholders included: an

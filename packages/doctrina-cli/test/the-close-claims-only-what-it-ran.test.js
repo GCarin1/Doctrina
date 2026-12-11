@@ -49,7 +49,12 @@ function planned(dir, id, extra = []) {
     .replace("<!-- List unresolved decisions. Empty if none. -->", "- Nenhuma."));
   const t = path.join(dir, ".doctrina", "changes", id, "tasks.md");
   writeFileSync(t, readFileSync(t, "utf8").replace(/(?:^- \[ \][ \t]*\r?\n)+/m, "- [ ] Fazer.\n"));
-  assert.equal(run(dir, ["change", "tick", id, "--all"]).status, 0);
+  const all = run(dir, ["change", "tick", id, "--all"]);
+  assert.equal(all.status, 0);
+  // Change 0334: with no gate, --all leaves "Automated checks pass"; this
+  // fixture closes without one, so the person ticks it by number.
+  const left = all.stdout.match(/left: box (\d+) "Automated checks pass"/)?.[1];
+  if (left) assert.equal(run(dir, ["change", "tick", id, left]).status, 0);
 }
 
 const closingLine = (out) => out.split("\n").find((l) => /✓ change .* closed/.test(l)) ?? "";

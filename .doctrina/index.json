@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.58.0",
+        "version": "0.59.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -5696,6 +5696,20 @@
         "applied": "2026-12-11",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0334-tick-all-claims-no-check-that-never-ran",
+        "title": "tick --all claims no check that never ran",
+        "path": ".doctrina/changes/archive/2026-12-11-0334-tick-all-claims-no-check-that-never-ran",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (signals: never ran) — opened anyway (--force)"
       }
     ],
     "skills": [

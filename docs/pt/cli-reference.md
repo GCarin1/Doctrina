@@ -951,8 +951,11 @@ pass", que o `doctrina close` marca quando o passo de verify dele passa
 this change writes cites the proof", marcada quando o passo de coverage
 passa. O `--all` as deixa desmarcadas e diz isso, a listagem as indica, e
 o `change check` e o `next` não as contam como bloqueio. Pelo número elas
-ainda são marcadas. O `change archive` à mão não roda gate nenhum, então
-exige todas as caixas.
+ainda são marcadas. Sem gate declarado, o `--all` deixa também "Automated
+checks pass" — nenhum check rodou — e cita `doctrina verify --init`; o close
+então recusa antes de escrever até que um gate seja declarado ou a pessoa
+marque a caixa pelo número. O `change archive` à mão não roda gate nenhum,
+então exige todas as caixas.
 
 Toda superfície conta as mesmas caixas. O `prime`, o `status --view
 report`, o `handoff` e o `next` reportam um número de progresso por change, com os

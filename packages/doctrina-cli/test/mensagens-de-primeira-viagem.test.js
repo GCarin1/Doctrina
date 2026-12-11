@@ -90,6 +90,10 @@ test("change tick names the Verification claims it ticked", () => {
     run(["init", "--non-interactive", "--project-name", "loja"]);
     run(["work", "a chore", "--chore", "--id", "0001-chore", "--quiet"]);
     writeFileSync(path.join(dir, ".doctrina", "changes", "0001-chore", "tasks.md"), "# Tasks\n\n- [ ] tidy\n");
+    // A claim no gate attests: --all ticks it and says so. (Change 0334:
+    // "Automated checks pass" is no longer one --all ticks without a gate.)
+    const proposal = path.join(dir, ".doctrina", "changes", "0001-chore", "proposal.md");
+    writeFileSync(proposal, readFileSync(proposal, "utf8").replace(/(## Verification[\s\S]*?)(\n- \[ \] Automated)/, "$1\n- [ ] The README renders on the hosting page.$2"));
     const r = run(["change", "tick", "0001-chore", "--all"]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /note: \d+ of them (?:is a Verification claim|are Verification claims) — each says something was proven/);
