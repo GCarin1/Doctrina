@@ -9,19 +9,20 @@ import { today } from "../lib/dates.js";
 import { flagBool, flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
-import { notADoctrinaProject } from "../lib/exit-codes.js";
+import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { parseFrontmatter } from "../lib/doc-model.js";
 import { git, GIT_STATE } from "../lib/git.js";
 import { FIX_SHAPED, FIX_SHAPED_SUBJECT, fold, skillSlug } from "../lib/lexicon.js";
 import { artifactNameError } from "../lib/names.js";
 import { lessonReport, lessonScaffold, PROMOTE_AT, reinforce, STALE_DAYS } from "../lib/lessons.js";
+import { gateFrontmatter, parseSkillScore, scoreLine, skillEvalSuite, SKILL_AXES, SKILL_MIN_SCORE, SKILL_NATURES } from "../lib/skill-gate.js";
 
 const SUBCOMMANDS = ["new", "list", "sync", "suggest", "reinforce", "audit"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "force", "write", "lesson"], string: ["since", "from-error", "domain"] };
+export const flags = { boolean: ["json", "force", "write", "lesson"], string: ["since", "from-error", "domain", "nature", "score"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -469,13 +470,57 @@ function skillNew(args, flags) {
     console.error(c.red("error:") + " --lesson needs --domain <capability> — the capability whose tasks the lesson bites");
     return 2;
   }
+  // The Skill Gate (change 0202): six questions scored 0–2 decide whether
+  // the knowledge earns a skill; the nature shapes its eval suite.
+  const nature = flagString(flags, "nature");
+  const scoreRaw = flagString(flags, "score");
+  if (lesson && (nature !== undefined || scoreRaw !== undefined)) {
+    console.error(c.red("error:") + " --nature and --score gate a skill, not a lesson — a lesson is the cheap form and needs no gate");
+    return 2;
+  }
+  if (nature !== undefined && !SKILL_NATURES.includes(nature)) {
+    console.error(c.red("error:") + ` --nature must be one of ${SKILL_NATURES.join(", ")} (got "${nature}")`);
+    return 2;
+  }
+  let scores = [];
+  let forced = false;
+  if (scoreRaw !== undefined) {
+    const parsed = parseSkillScore(scoreRaw);
+    if (parsed.error) {
+      console.error(c.red("error:") + ` ${parsed.error}`);
+      return 2;
+    }
+    scores = parsed.scores;
+    if (parsed.total < SKILL_MIN_SCORE) {
+      if (!force) {
+        console.error(c.red("refused:") + ` ${name} scores ${scoreLine(scores)} — below the Skill Gate floor of ${SKILL_MIN_SCORE}`);
+        console.error(c.gray("hint: ") + "write it as a lesson (`skill new --lesson --domain <capability>`), a spec requirement, or not at all; --force writes it anyway and records that");
+        return EXIT.GATE;
+      }
+      forced = true;
+    }
+  }
   const tpl = lesson
     ? { body: lessonScaffold(name, /** @type {string} */ (domain), today()), source: "built-in" }
     : readTemplate(projectRoot, "skill.md.template");
-  const body = lesson ? tpl.body : substitute(tpl.body, { SKILL_NAME: name });
+  let body = lesson ? tpl.body : substitute(tpl.body, { SKILL_NAME: name });
+  const gateLines = gateFrontmatter(nature, scores, forced);
+  const eol = body.includes("\r\n") ? "\r\n" : "\n";
+  if (gateLines.length) body = body.replace(/^(name:[^\n]*\n)/m, (m) => m + gateLines.join(eol) + eol);
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}` +
-    (tpl.source === "project" ? c.gray(" (project template)") : ""));
+    (tpl.source === "project" ? c.gray(" (project template)") : "") +
+    (scores.length ? c.gray(` (gate ${scoreLine(scores)}${forced ? ", forced" : ""})`) : ""));
+  if (nature !== undefined) {
+    const suitePath = path.join(projectRoot, ".doctrina", "evals", `skill-${name}.json`);
+    if (exists(suitePath) && !force) {
+      console.log(c.gray("kept    ") + `${relPath(projectRoot, suitePath)} (exists)`);
+    } else {
+      mkdirp(path.dirname(suitePath));
+      write(suitePath, JSON.stringify(skillEvalSuite(name, nature), null, 2) + "\n", { force: true });
+      console.log(c.green("created") + ` ${relPath(projectRoot, suitePath)} ` + c.gray("(3 agent cases: fires, stays quiet, holds — rewrite the prompts and patterns)"));
+    }
+  }
 
   const date = today();
   const index = idx.load(projectRoot);
@@ -656,6 +701,12 @@ Subcommands:
                 one rule learned from one failure (kind: lesson), loaded
                 into that capability's task packs when config "lessons"
                 is true.
+                --score "f,s,k,r,v,c" runs the Skill Gate: six scores 0-2
+                (${SKILL_AXES.join(", ")});
+                below ${SKILL_MIN_SCORE} of 12 the skill is refused (exit 1) unless
+                --force. --nature ${SKILL_NATURES.join("|")} records the
+                nature and scaffolds .doctrina/evals/skill-<name>.json, a
+                3-case agent suite (fires, stays quiet, holds).
   reinforce <name>
                 Count one more time a lesson mattered (reinforced: +1,
                 last_reinforced: today).

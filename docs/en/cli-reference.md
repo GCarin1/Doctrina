@@ -635,6 +635,15 @@ reason is recorded in `state.json` and the task's failure count starts
 again. `--reason` is required (exit 2 without it); off a terminal
 `--confirm <id>` is too (exit 3 without it).
 
+## `doctrina change waive <id> <finding> --reason "<why>"`
+
+A human waives one finding of `doctrina review --adversary <id>` (ADR
+0032). The finding stays in the change's `findings.json`, marked waived
+with the reason and the date, and no longer blocks the close; a re-run of
+the review keeps the waiver while the same finding comes back. `--reason`
+is required, and an unknown finding id is refused (exit 2 for both); off a
+terminal `--confirm <id>` is required too (exit 3 without it).
+
 ## `doctrina decision new "<title>"`
 
 Create the next sequentially numbered ADR from the decision template.
@@ -777,6 +786,8 @@ description into the index.
 | `--force` | Overwrite an existing skill file. |
 | `--lesson` | Scaffold a lesson instead: one rule learned from one failure, `kind: lesson` in the frontmatter, with `reinforced` and `last_reinforced` counters. |
 | `--domain <capability>` | With `--lesson` (required there): the capability whose tasks the lesson bites. |
+| `--score "f,s,k,r,v,c"` | The Skill Gate: six scores from 0 to 2 — frequency, stability, knowledge gap, risk, verifiability, cost. Below 8 of 12 the skill is refused (exit 1) unless `--force`, which writes it and marks the score forced. The score goes into the frontmatter as `gate:`. |
+| `--nature <procedure\|knowledge\|guard\|tool>` | Record the skill's nature and scaffold `.doctrina/evals/skill-<name>.json`, an agent suite with three cases: the skill fires, it stays quiet, it holds under pressure. |
 
 A lesson sits at the bottom of the authority chain (`doctrina prime
 --rules` prints it). `validate` refuses one with an `overrides:` line —
@@ -1477,7 +1488,29 @@ against a git ref with `--diff <ref>`.
 doctrina review
 doctrina review --diff main
 doctrina review --strict
+doctrina review --adversary 0042-export
 ```
+
+| Flag | Purpose |
+|------|---------|
+| `--diff <ref>` | Review everything that differs from a git ref instead of the working tree. |
+| `--strict` | Exit 1 when any hard break exists (CI gate). |
+| `--adversary <change-id>` | Attack one open change's own artifacts instead (ADR 0032), see below. |
+
+### The adversarial review
+
+`--adversary <change-id>` asks of a change whether it survives someone
+trying to break it. MATERIAL findings: a criterion citing no evidence or
+a path that does not exist, a requirement the EARS checker rejects, an
+`Affects specs:` line that disagrees with the deltas, an open question, a
+Verification section with no box. Minor findings: a requirement with a
+vague word, a code or tests task covering no criterion in a change that
+maps coverage, a bounded scope that writes everything. Findings are
+recorded in the change's `findings.json`, each keyed by a fingerprint, and
+the command exits 1 while a material one is open. The governance gate
+reads the same file, so `change check` and `close` refuse the change until
+each material finding is fixed and the review re-run, or a human waives it
+with `doctrina change waive`. A change never reviewed carries no findings.
 
 **A `--diff` ref must resolve.** One that does not is a usage error (exit
 2), not an empty diff: it used to report "no changes" and exit 0 —
@@ -1622,7 +1655,15 @@ cites as its proof — see [`doctrina coverage`](#doctrina-coverage).
 | `--list` | Print the configured checks without running them. |
 | `--clean` | Lint package.json files for reproducibility footguns instead of running checks. |
 | `--strict` | Fail the gate when a manual check is still pending sign-off. |
+| `--line` | One line per check and one verdict, the checks' own output withheld; each line starts with `PASS`, `FAIL`, `HANG`, `NOT_VERIFIED` or `ERROR`. |
 | `--signoff "<name>=<note>"` | Record today's sign-off for a manual check, then exit. |
+
+A check may declare `"timeout": <seconds>`. Still running then, it is
+killed with its whole process tree (`taskkill /T` on Windows, the process
+group elsewhere) and reported as `HANG`, which fails the gate like a
+failure: a runner waiting on a port or a prompt no longer holds the gate
+open. A timeout that is not a number above zero is refused at config time
+(exit 2).
 | `--force` | With `--init`, overwrite an existing config. |
 
 ## `doctrina eval [<suite>...]`

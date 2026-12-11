@@ -7,6 +7,7 @@ import { today } from "./dates.js";
 import { collectAnalysis } from "./analysis.js";
 import { appendLedgerLine, forcedLine } from "./ledger.js";
 import { governanceBlockers } from "./governance.js";
+import { openMaterialFindings } from "./adversary.js";
 
 // The gate-to-transition map (audit item C6).
 //
@@ -95,7 +96,12 @@ export const GATES = {
     label: "governance",
     rerun: (id) => `doctrina change check ${id}`,
     blockers(projectRoot, changeDir) {
-      return governanceBlockers(projectRoot, changeDir);
+      const id = path.basename(changeDir);
+      // A material adversary finding nobody fixed or waived (change 0202).
+      // Only a recorded review counts: a change never attacked has none.
+      const open = openMaterialFindings(changeDir).map((f) =>
+        `adversary finding ${f.id} (${f.category}) is open: ${f.message} — fix it and re-run \`doctrina review --adversary ${id}\`, or a human runs \`doctrina change waive ${id} ${f.id} --reason "<why>"\``);
+      return [...governanceBlockers(projectRoot, changeDir), ...open];
     },
   },
 };

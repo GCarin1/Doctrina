@@ -23,12 +23,13 @@ import { changeNew } from "../lib/change-ops.js";
 import { spawnSync } from "node:child_process";
 import { setHeader } from "../lib/doc-model.js";
 import { ask } from "../lib/prompt.js";
+import { readFindings, waiveFinding } from "../lib/adversary.js";
 import {
   ESCALATE_AFTER, HUMAN_GATE_AFTER, liftHumanGate, parseApproval, parseMode, parseScope, parseTasks,
   readState, readyTasks, recordGateFailure, recordGatePass, scopeHash, taskGraphErrors,
 } from "../lib/governance.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "approve", "next", "unblock"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "approve", "next", "unblock", "waive"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
@@ -57,6 +58,8 @@ export async function run(positional, flags) {
       return changeNext(positional.slice(1));
     case "unblock":
       return await changeUnblock(positional.slice(1), flags);
+    case "waive":
+      return await changeWaive(positional.slice(1), flags);
     default:
       console.error(c.red("error:") + ` unknown change subcommand "${sub ?? ""}"`);
       const guess = suggest(sub, SUBCOMMANDS);
@@ -738,6 +741,8 @@ async function changeAbandon(args, flags) {
 // one it must be passed as `--confirm <id>`. An agent that runs these is
 // impersonating the operator; the guard hook (`doctrina guard hook`) refuses
 // the call before it reaches the CLI.
+const HUMAN_ACTS = { approved: "approving a scope", unblocked: "lifting a human gate", waived: "waiving an adversary finding" };
+
 async function humanConsent(id, flags, act) {
   const given = flagString(flags, "confirm");
   if (given !== undefined) {
@@ -746,7 +751,7 @@ async function humanConsent(id, flags, act) {
     return false;
   }
   if (!isInteractive()) {
-    console.error(c.red("error:") + ` ${act === "approved" ? "approving a scope" : "lifting a human gate"} is a human act — run it in a terminal, or pass --confirm ${id}`);
+    console.error(c.red("error:") + ` ${HUMAN_ACTS[act] ?? act} is a human act — run it in a terminal, or pass --confirm ${id}`);
     return null;
   }
   const typed = await ask(`Type the change id to confirm (${id}):`);
@@ -896,6 +901,43 @@ async function changeUnblock(args, flags) {
   return EXIT.OK;
 }
 
+// A human waives one adversary finding (change 0202): the finding stays in
+// findings.json, marked waived with the reason and the date, and stops
+// blocking the close. A re-run of the review keeps the waiver as long as the
+// same finding comes back — findings are keyed by fingerprint.
+async function changeWaive(args, flags) {
+  const [id, findingId] = args;
+  if (!id || !findingId) {
+    console.error(c.red("error:") + " change waive requires <id> <finding> (the finding id, e.g. A-1f2e3d4c)");
+    return EXIT.USAGE;
+  }
+  const reason = flagString(flags, "reason");
+  if (!reason || !reason.trim()) {
+    console.error(c.red("error:") + ` change waive needs --reason "<why the finding does not apply>"`);
+    return EXIT.USAGE;
+  }
+  const { changeDir, code } = openChange(id);
+  if (code !== null) return code;
+  const record = readFindings(changeDir);
+  const finding = record.findings.find((f) => f.id === findingId);
+  if (!finding) {
+    console.error(c.red("error:") + ` ${id} has no adversary finding "${findingId}"` + (record.recorded ? "" : " — no review was recorded"));
+    console.error(c.gray("hint: ") + `list them with \`doctrina review --adversary ${id}\``);
+    return EXIT.USAGE;
+  }
+  if (record.waived[findingId]) {
+    console.log(c.green("ok") + ` ${findingId} is already waived (${record.waived[findingId].date}: ${record.waived[findingId].reason})`);
+    return EXIT.OK;
+  }
+  console.log(c.bold(`${findingId} `) + `${finding.severity} ${finding.category} — ${finding.message}`);
+  const ok = await humanConsent(id, flags, "waived");
+  if (ok === null) return EXIT.PRECONDITION;
+  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
+  waiveFinding(changeDir, findingId, reason.trim(), today());
+  console.log(c.green("waived") + ` ${findingId} — it no longer blocks the close of ${id}`);
+  return EXIT.OK;
+}
+
 // The per-delta preview: what applying this delta would do to its target.
 // ADDED reports the body it would write, REMOVED the spec it would delete,
 // MODIFIED a line diff against the current spec.
@@ -999,6 +1041,10 @@ Subcommands:
                          for the id at a terminal; elsewhere --confirm <id>.
   unblock <id> --reason  A HUMAN lifts the stop the CLI sets after a task's
                          gate failed 3 times in a row (--confirm <id> off a terminal).
+  waive <id> <finding> --reason
+                         A HUMAN waives one finding of \`doctrina review
+                         --adversary <id>\`; it then stops blocking the close
+                         (--confirm <id> off a terminal).
 
 Governed execution: a proposal may declare "- **Mode:** plan|apply|bounded"
 and a "## Scope" of "- write: <globs>", "- commands: <cmds>",
@@ -1026,8 +1072,9 @@ Options:
   --chore, --no-spec     With new, open a spec-less chore change
   --design               With new, also scaffold design.md (opt-in)
   --reason "<text>"      With abandon, the reason recorded in the ledger; with
-                         unblock, why the work may continue
-  --confirm <id>         With approve or unblock off a terminal: the change id,
+                         unblock, why the work may continue; with waive, why
+                         the finding does not apply
+  --confirm <id>         With approve, unblock or waive off a terminal: the change id,
                          typed back as the human's consent
 `;
 

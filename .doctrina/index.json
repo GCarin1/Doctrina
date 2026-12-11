@@ -92,18 +92,18 @@
         "id": "execution",
         "path": ".doctrina/specs/execution/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-12-11",
         "implementation": "implemented",
         "source": [
-          "packages/doctrina-cli/src/lib/{governance,task-pack}.js"
+          "packages/doctrina-cli/src/lib/{governance,task-pack,adversary}.js"
         ]
       },
       {
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.43.0",
+        "version": "1.44.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -145,11 +145,12 @@
         "id": "skills",
         "path": ".doctrina/specs/skills/spec.md",
         "status": "active",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "source": [
-          "packages/doctrina-cli/src/commands/skill.js"
+          "packages/doctrina-cli/src/commands/skill.js",
+          "packages/doctrina-cli/src/lib/{lessons,skill-gate}.js"
         ]
       },
       {
@@ -586,6 +587,15 @@
         "date": "2026-12-11",
         "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/constitution-model.js`, `packages/doctrina-cli/src/lib/lessons.js`",
         "summary": "The authority chain, highest first, is: accepted ADRs, capability specs,"
+      },
+      {
+        "id": "0032",
+        "path": ".doctrina/decisions/0032-material-adversary-findings-block-the-close.md",
+        "title": "Material adversary findings block the close",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/adversary.js`, `packages/doctrina-cli/src/lib/gates.js`",
+        "summary": "`doctrina review --adversary <id>` checks a change against a fixed list"
       }
     ],
     "changes": [],
@@ -3395,6 +3405,28 @@
           },
           {
             "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "skills",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0202-o-adversario-barra-o-fechamento",
+        "title": "o adversario barra o fechamento",
+        "path": ".doctrina/changes/archive/2026-12-11-0202-o-adversario-barra-o-fechamento",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "execution",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
             "operation": "MODIFIED"
           },
           {

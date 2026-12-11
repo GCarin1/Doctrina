@@ -40,7 +40,7 @@ const STARTER = {
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "clean", "force", "init", "list", "strict"], string: ["signoff"] };
+export const flags = { boolean: ["json", "clean", "force", "init", "line", "list", "strict"], string: ["signoff"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -114,6 +114,12 @@ export async function run(_positional, flags) {
       console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares an "expect" pattern that is not a valid regular expression: ${err.message}`);
       return EXIT.USAGE;
     }
+    // A timeout (change 0202) is seconds, positive. A typo here would leave
+    // a check that looks bounded and hangs the gate anyway.
+    if (ch.timeout !== undefined && !(typeof ch.timeout === "number" && ch.timeout > 0)) {
+      console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares "timeout": ${JSON.stringify(ch.timeout)} — it is a number of seconds above 0`);
+      return EXIT.USAGE;
+    }
   }
   if (checks.length === 0) {
     console.error(c.red("error:") + ` ${CONFIG_REL} declares zero checks — a verify gate with no checks proves nothing`);
@@ -182,17 +188,25 @@ export async function run(_positional, flags) {
   }
 
   const strict = flagBool(flags, "strict", false);
-  console.log(c.bold("doctrina verify") + c.gray(` — ${checks.length} check${checks.length === 1 ? "" : "s"} from ${CONFIG_REL}`));
+  // --line (change 0202): one line per check and one verdict, the child's
+  // output withheld — what a hook, a status bar or an agent's tool budget
+  // can afford to read. Each line starts with its class: PASS, FAIL, HANG,
+  // NOT_VERIFIED or ERROR.
+  const line = flagBool(flags, "line", false) && !wantsJson(flags);
+  const log = line ? () => {} : (/** @type {any[]} */ ...a) => console.log(...a);
+  const oneLine = (cls, name, detail) => { if (line) console.log(`${cls.padEnd(12)} ${name}${detail ? ` — ${detail}` : ""}`); };
+  log(c.bold("doctrina verify") + c.gray(` — ${checks.length} check${checks.length === 1 ? "" : "s"} from ${CONFIG_REL}`));
+  /** @type {Array<{ name: string, ok: boolean, kind: string, pending?: boolean, signoff?: string, hang?: boolean }>} */
   const results = [];
   for (const ch of checks) {
     const name = ch.name ?? "check";
-    console.log("");
+    log("");
 
     // Manual (qualitative) check: pass if signed off, else pending. Pending is
     // non-blocking by default (a report) and fails only under --strict, so CI
     // can require the human/eval sign-off without blocking local runs.
     if (ch.type === "manual") {
-      console.log(c.gray(`──── ${name}: `) + c.gray(`manual${ch.rubric ? " — " + ch.rubric : ""}`));
+      log(c.gray(`──── ${name}: `) + c.gray(`manual${ch.rubric ? " — " + ch.rubric : ""}`));
       // Four states, one rule: only a signature that still demonstrably
       // covers the code passes. The other three warn by default and fail
       // under --strict — which is what `pending` already did, so a manual
@@ -201,27 +215,29 @@ export async function run(_positional, flags) {
       const so = verdict.record;
       const resign = c.gray(` (doctrina verify --signoff "${name}=<note>")`);
       if (verdict.state === "fresh") {
-        console.log(c.green(`✓ ${name}`) + c.gray(` — signed off ${so.date}${so.note ? `: ${so.note}` : ""}`) +
+        log(c.green(`✓ ${name}`) + c.gray(` — signed off ${so.date}${so.note ? `: ${so.note}` : ""}`) +
           c.gray(` · still covers ${so.paths.join(", ")} at ${short(so.sha)}`));
         results.push({ name, ok: true, kind: "manual", signoff: "fresh" });
+        oneLine("PASS", name, `signed off ${so.date}`);
       } else if (verdict.state === "expired") {
-        console.log(c.yellow(`○ ${name} — sign-off expired`) +
+        log(c.yellow(`○ ${name} — sign-off expired`) +
           c.gray(` (signed ${so.date} at ${short(so.sha)}; changed since: ${verdict.changed.slice(0, 3).join(", ")}` +
             `${verdict.changed.length > 3 ? `, +${verdict.changed.length - 3} more` : ""})`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "expired" });
       } else if (verdict.state === "unverifiable") {
-        console.log(c.yellow(`○ ${name} — sign-off cannot be verified`) +
+        log(c.yellow(`○ ${name} — sign-off cannot be verified`) +
           c.gray(` (signed ${so.date}; ${verdict.why})`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "unverifiable" });
       } else {
-        console.log(c.yellow(`○ ${name} — pending sign-off`) + resign);
+        log(c.yellow(`○ ${name} — pending sign-off`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "pending" });
       }
+      if (!results[results.length - 1].ok) oneLine("NOT_VERIFIED", name, `manual check, sign-off ${results[results.length - 1].signoff}`);
       continue;
     }
 
     const where = ch.cwd ? c.gray(` [${ch.cwd}]`) : "";
-    console.log(c.gray(`──── ${name}: `) + ch.run + where);
+    log(c.gray(`──── ${name}: `) + ch.run + where);
     // Run through the shell so declared commands can use pipes, &&, env,
     // and platform builtins. stdio is inherited so the operator sees the
     // real output — verify shows the truth, it does not summarise it away.
@@ -240,15 +256,21 @@ export async function run(_positional, flags) {
     // `stdio: "inherit"` its bytes go straight to the file descriptors,
     // past the envelope's capture, so a failing check's diagnostics landed
     // on the real stderr while the JSON said `"stderr": []`.
-    const res = expectation || wantsJson(flags)
-      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot)
+    // A per-check "timeout" (seconds) or --line also runs it through the
+    // tee: a timeout needs the child handle to kill its whole tree, and
+    // --line needs the output withheld.
+    const cwd = ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot;
+    const started = Date.now();
+    const res = expectation || wantsJson(flags) || line || ch.timeout !== undefined
+      ? await runTee(ch.run, cwd, { echo: !line, timeoutMs: ch.timeout !== undefined ? ch.timeout * 1000 : undefined })
       : spawnSync(ch.run, {
         cwd: ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot,
         shell: true,
         stdio: "inherit",
       });
 
-    let ok = !res.error && res.status === 0;
+    const hung = Boolean(/** @type {any} */ (res).timedOut);
+    let ok = !hung && !res.error && res.status === 0;
     /** @type {string | null} */
     let expectationNote = null;
     if (ok && expectation) {
@@ -267,14 +289,21 @@ export async function run(_positional, flags) {
       }
     }
 
-    if (res.error) {
-      console.log(c.red(`✗ ${name}`) + c.gray(` — could not run: ${res.error.message}`));
+    const secs = `${((Date.now() - started) / 1000).toFixed(1)}s`;
+    if (hung) {
+      log(c.red(`✗ ${name}`) + c.gray(` — HANG: no exit after ${ch.timeout}s; the process tree was killed`));
+      oneLine("HANG", name, `killed after ${ch.timeout}s`);
+    } else if (res.error) {
+      log(c.red(`✗ ${name}`) + c.gray(` — could not run: ${res.error.message}`));
+      oneLine("ERROR", name, `could not run: ${res.error.message}`);
     } else if (expectationNote) {
-      console.log(c.red(`✗ ${name}`) + c.gray(` — exit 0, but ${expectationNote}`));
+      log(c.red(`✗ ${name}`) + c.gray(` — exit 0, but ${expectationNote}`));
+      oneLine("FAIL", name, `exit 0, but ${expectationNote}`);
     } else {
-      console.log(ok ? c.green(`✓ ${name}`) : c.red(`✗ ${name} (exit ${res.status})`));
+      log(ok ? c.green(`✓ ${name}`) : c.red(`✗ ${name} (exit ${res.status})`));
+      oneLine(ok ? "PASS" : "FAIL", name, ok ? secs : `exit ${res.status}, ${secs}`);
     }
-    results.push({ name, ok, kind: "command" });
+    results.push({ name, ok, kind: "command", ...(hung ? { hang: true } : {}) });
     // Fail fast is tempting, but running every check surfaces all breakage
     // in one pass — more useful for an agent fixing the gap.
   }
@@ -282,20 +311,25 @@ export async function run(_positional, flags) {
   const cmdFailed = results.filter((r) => r.kind === "command" && !r.ok);
   const pending = results.filter((r) => r.pending);
   const passed = results.filter((r) => r.ok).length;
-  console.log("");
+  log("");
   // The gate fails on any failed command check, or (only under --strict) any
   // manual check still awaiting sign-off. Pending manual checks are otherwise
   // a non-blocking report.
   const failGate = cmdFailed.length > 0 || (strict && pending.length > 0);
   const pendNote = pending.length > 0 ? c.gray(` (${pending.length} manual pending)`) : "";
   if (!failGate) {
-    console.log(c.green("ok") + ` ${passed}/${results.length} checks passed${pendNote}`);
+    if (line) console.log(`${"PASS".padEnd(12)} verify — ${passed}/${results.length}${pending.length ? `, ${pending.length} not verified` : ""}`);
+    else console.log(c.green("ok") + ` ${passed}/${results.length} checks passed${pendNote}`);
     return 0;
   }
   const reasons = [];
-  if (cmdFailed.length > 0) reasons.push(`failed: ${cmdFailed.map((r) => r.name).join(", ")}`);
+  const hungChecks = cmdFailed.filter((r) => r.hang);
+  const plainFailed = cmdFailed.filter((r) => !r.hang);
+  if (plainFailed.length > 0) reasons.push(`failed: ${plainFailed.map((r) => r.name).join(", ")}`);
+  if (hungChecks.length > 0) reasons.push(`hung: ${hungChecks.map((r) => r.name).join(", ")}`);
   if (strict && pending.length > 0) reasons.push(`pending sign-off: ${pending.map((r) => r.name).join(", ")}`);
-  console.log(c.red("fail") + ` ${passed}/${results.length} checks passed — ${reasons.join("; ")}`);
+  if (line) console.log(`${(hungChecks.length && !plainFailed.length ? "HANG" : "FAIL").padEnd(12)} verify — ${passed}/${results.length}; ${reasons.join("; ")}`);
+  else console.log(c.red("fail") + ` ${passed}/${results.length} checks passed — ${reasons.join("; ")}`);
   return 1;
 }
 
@@ -310,16 +344,33 @@ export async function run(_positional, flags) {
 // spanning them matches the same text the operator saw, and stderr is
 // echoed to stderr so redirection still behaves.
 //
-// @returns {Promise<{status: number|null, output: string, error?: Error}>}
-function runTee(command, cwd) {
+// `echo: false` withholds the output (--line); `timeoutMs` kills the whole
+// process tree when the check outlives it and reports `timedOut` — a hung
+// runner is a HANG, not a pass that never came back (change 0202). The
+// tree, not the shell: on Windows `taskkill /T`, elsewhere the process group
+// the child leads.
+//
+// @returns {Promise<{status: number|null, output: string, error?: Error, timedOut?: boolean}>}
+function runTee(command, cwd, { echo = true, timeoutMs = undefined } = {}) {
   return new Promise((resolve) => {
     let child;
+    const win = process.platform === "win32";
     try {
-      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"] });
+      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], detached: !win && timeoutMs !== undefined });
     } catch (err) {
       resolve({ status: null, output: "", error: /** @type {Error} */ (err) });
       return;
     }
+    let timedOut = false;
+    const timer = timeoutMs === undefined ? null : setTimeout(() => {
+      timedOut = true;
+      try {
+        if (win) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        else process.kill(-child.pid, "SIGKILL");
+      } catch {
+        try { child.kill("SIGKILL"); } catch { /* already gone */ }
+      }
+    }, timeoutMs);
 
     let output = "";
     const tee = (stream, sink) => {
@@ -327,16 +378,16 @@ function runTee(command, cwd) {
       stream.setEncoding("utf8");
       stream.on("data", (chunk) => {
         output += chunk;
-        sink.write(chunk);
+        if (echo) sink.write(chunk);
       });
     };
     tee(child.stdout, process.stdout);
     tee(child.stderr, process.stderr);
 
-    child.on("error", (err) => resolve({ status: null, output, error: err }));
+    child.on("error", (err) => { if (timer) clearTimeout(timer); resolve({ status: null, output, error: err }); });
     // "close" rather than "exit": it fires once the streams are drained, so
     // no trailing output is dropped from the match or the terminal.
-    child.on("close", (status) => resolve({ status, output }));
+    child.on("close", (status) => { if (timer) clearTimeout(timer); resolve({ status, output, ...(timedOut ? { timedOut } : {}) }); });
   });
 }
 
@@ -403,7 +454,7 @@ function renderReproducibility(projectRoot) {
 }
 
 export const help = `
-Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--signoff "<name>=<note>"] [--force]
+Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--line] [--signoff "<name>=<note>"] [--force]
 
 Run the project-declared build/verify checks from ${CONFIG_REL} in order,
 streaming their output, and exit non-zero if any check fails. This is the
@@ -442,6 +493,13 @@ still streams: its output is teed to the terminal as it arrives while a
 copy accumulates for the match. An "expect" pattern that is not a valid
 regular expression fails at config time, not silently.
 
+TIMEOUTS — a check may declare "timeout": <seconds>. A check still running
+then is killed with its whole process tree and reported as HANG, which
+fails the gate like a failure does: a runner waiting on a port or a prompt
+never holds the gate open.
+
+      { "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+
 Flags:
   --init     Scaffold a starter ${CONFIG_REL} (refuses to overwrite without --force)
   --list     Print the configured checks without running them
@@ -450,6 +508,9 @@ Flags:
              prepare/prepack; a Prisma dep with no generate on install) so
              "verify green" can't hide a clean checkout that won't build.
   --strict   Fail the gate when a manual check is still pending sign-off
+  --line     One line per check and one verdict, the checks' own output
+             withheld; each line starts with PASS, FAIL, HANG,
+             NOT_VERIFIED or ERROR
   --signoff "<name>=<note>"
              Record today's sign-off for a manual check, then exit
   --force    With --init, overwrite an existing config

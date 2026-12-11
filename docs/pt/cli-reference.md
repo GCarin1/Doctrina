@@ -656,6 +656,16 @@ três vezes. O motivo fica registrado no `state.json` e a contagem de falhas
 da tarefa recomeça. `--reason` é obrigatório (sai com 2 sem ele); fora de
 um terminal, `--confirm <id>` também (sai com 3 sem ele).
 
+## `doctrina change waive <id> <achado> --reason "<por quê>"`
+
+Um humano dispensa um achado de `doctrina review --adversary <id>` (ADR
+0032). O achado continua no `findings.json` da change, marcado como
+dispensado com o motivo e a data, e deixa de barrar o fechamento; rodar a
+revisão de novo mantém a dispensa enquanto o mesmo achado voltar.
+`--reason` é obrigatório e um id de achado desconhecido é recusado (sai com
+2 nos dois casos); fora de um terminal, `--confirm <id>` também é
+obrigatório (sai com 3 sem ele).
+
 ## `doctrina decision new "<title>"`
 
 Cria o próximo ADR sequencial a partir do template.
@@ -797,6 +807,8 @@ no index.
 | `--force` | Sobrescreve uma skill existente. |
 | `--lesson` | Cria uma lição em vez disso: uma regra aprendida com uma falha, `kind: lesson` no frontmatter, com os contadores `reinforced` e `last_reinforced`. |
 | `--domain <capability>` | Com `--lesson` (obrigatório ali): a capability cujas tarefas a lição afeta. |
+| `--score "f,s,k,r,v,c"` | O Skill Gate: seis notas de 0 a 2 — frequência, estabilidade, lacuna de conhecimento, risco, verificabilidade, custo. Abaixo de 8 de 12 a skill é recusada (sai com 1), a menos que `--force` a escreva marcando a nota como forçada. A nota vai para o frontmatter como `gate:`. |
+| `--nature <procedure\|knowledge\|guard\|tool>` | Registra a natureza da skill e cria `.doctrina/evals/skill-<nome>.json`, uma suíte de agente com três casos: a skill dispara, fica quieta, resiste sob pressão. |
 
 Uma lição fica na base da cadeia de autoridade (o `doctrina prime --rules`
 a imprime). O `validate` recusa uma com linha `overrides:` — substitua o
@@ -1521,7 +1533,30 @@ diff contra um ref git com `--diff <ref>`.
 doctrina review
 doctrina review --diff main
 doctrina review --strict
+doctrina review --adversary 0042-export
 ```
+
+| Flag | Função |
+|------|--------|
+| `--diff <ref>` | Revisa tudo que difere de um ref git em vez do working tree. |
+| `--strict` | Sai com 1 quando existe qualquer quebra dura (gate de CI). |
+| `--adversary <change-id>` | Ataca os artefatos de uma change aberta em vez disso (ADR 0032), veja abaixo. |
+
+### A revisão adversarial
+
+`--adversary <change-id>` pergunta se a change sobrevive a alguém tentando
+quebrá-la. Achados MATERIAIS: um critério sem evidência ou citando um
+caminho que não existe, um requisito que o verificador EARS rejeita, uma
+linha `Affects specs:` que discorda dos deltas, uma pergunta em aberto, uma
+seção Verification sem caixa. Achados menores: um requisito com palavra
+vaga, uma tarefa de código ou testes que não cobre critério numa change que
+mapeia cobertura, um escopo bounded que escreve tudo. Os achados ficam no
+`findings.json` da change, cada um com uma impressão digital, e o comando
+sai com 1 enquanto houver um material aberto. O gate de governança lê o
+mesmo arquivo, então `change check` e `close` recusam a change até que cada
+achado material seja corrigido e a revisão rodada de novo, ou que um humano
+o dispense com `doctrina change waive`. Uma change nunca revisada não tem
+achados.
 
 **Um ref de `--diff` precisa resolver.** Um que não resolve é erro de uso
 (exit 2), não um diff vazio: ele reportava «no changes» e saía 0 —
@@ -1670,7 +1705,15 @@ cita como prova — veja [`doctrina coverage`](#doctrina-coverage).
 | `--list` | Imprime as checagens configuradas sem executá-las. |
 | `--clean` | Linta package.json por footguns de reprodutibilidade em vez de rodar as checagens. |
 | `--strict` | Falha o gate quando uma checagem manual está pendente de sign-off. |
+| `--line` | Uma linha por checagem e um veredito, sem a saída das próprias checagens; cada linha começa com `PASS`, `FAIL`, `HANG`, `NOT_VERIFIED` ou `ERROR`. |
 | `--signoff "<nome>=<nota>"` | Registra o sign-off de hoje para uma checagem manual e sai. |
+
+Uma checagem pode declarar `"timeout": <segundos>`. Se ainda estiver
+rodando nesse tempo, ela é morta com toda a árvore de processos
+(`taskkill /T` no Windows, o grupo de processos nos demais) e reportada
+como `HANG`, que reprova o gate como uma falha: um runner esperando uma
+porta ou um prompt não segura mais o gate aberto. Um timeout que não seja
+um número acima de zero é recusado ao ler a config (sai com 2).
 | `--force` | Com `--init`, sobrescreve uma config existente. |
 
 ## `doctrina eval [<suite>...]`

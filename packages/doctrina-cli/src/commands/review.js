@@ -12,6 +12,8 @@ import { dependentsOf } from "../lib/scan.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { summarize as coverageSummary } from "../lib/coverage-model.js";
 import { summarize as traceSummary } from "../lib/trace-model.js";
+import { attack, recordFindings } from "../lib/adversary.js";
+import { today } from "../lib/dates.js";
 
 // Deterministic conformance review (review 2026-06-27 passive-user feature #3).
 // Given the working tree (or a diff against a ref), report STRUCTURAL breaks
@@ -37,7 +39,7 @@ const CHURN_NOTABLE = 3;
 // bury every other finding under a file listing.
 const ORPHAN_LIST_LIMIT = 5;
 
-export const flags = { boolean: ["json", "strict"], string: ["diff"] };
+export const flags = { boolean: ["json", "strict"], string: ["diff", "adversary"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -46,6 +48,8 @@ export async function run(_positional, flags) {
   }
   const strict = flagBool(flags, "strict", false);
   const against = flagString(flags, "diff"); // optional git ref to diff against
+  const adversary = flagString(flags, "adversary");
+  if (adversary !== undefined) return reviewAdversary(projectRoot, adversary);
 
   // A ref the git cannot resolve is a filter that matches nothing, and the
   // review used to read it as "nothing changed" — exit 0, `--strict`
@@ -220,6 +224,7 @@ function runContractCheck(projectRoot) {
 
 export const help = `
 Usage: doctrina review [--diff <ref>] [--strict]
+       doctrina review --adversary <change-id>
 
 Deterministic conformance review of your changes against the spec / ADR /
 contract tree. By default it reviews the working-tree changes (tracked +
@@ -234,4 +239,50 @@ fidelity (whether the code does what the spec says stays a human/LLM call).
 
 Read-only. Exits 0 as a report; with --strict, exits 1 when any hard break
 exists (CI gate). Notes (advisory) never fail the gate.
+
+--adversary <change-id> attacks one open change's own artifacts instead:
+a criterion with no evidence or a missing one, a requirement EARS rejects,
+Affects specs that disagrees with the deltas, an open question, a
+Verification section with no box (all MATERIAL); a vague requirement, a
+code task covering no criterion, a bounded scope that writes everything
+(minor). Findings are recorded in the change's findings.json; it exits 1
+while a material one is open, and the close refuses until each is fixed
+or a human waives it (\`doctrina change waive <id> <finding> --reason\`).
 `;
+
+// The adversarial review (change 0202): attack one open change's own
+// artifacts by fixed categories and record what was found in
+// `findings.json`. Exit 1 while a MATERIAL finding is neither fixed nor
+// waived — the same finding blocks the close through the governance gate.
+function reviewAdversary(projectRoot, id) {
+  if (!id || /[\\/]/.test(id)) {
+    console.error(c.red("error:") + " --adversary takes a change id (its folder name), not a path");
+    return EXIT.USAGE;
+  }
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir) || id === "archive") {
+    console.error(c.red("error:") + ` change "${id}" not found in .doctrina/changes/`);
+    return EXIT.USAGE;
+  }
+  const record = recordFindings(changeDir, attack(projectRoot, changeDir), today());
+  const open = record.findings.filter((f) => !record.waived[f.id]);
+  const material = open.filter((f) => f.severity === "material");
+  console.log(c.bold("Adversarial review") + c.gray(` — ${id}`));
+  console.log("");
+  if (record.findings.length === 0) {
+    console.log(c.green("ok") + " no finding — the change holds against every category");
+  }
+  for (const f of record.findings) {
+    const waiver = record.waived[f.id];
+    const tag = waiver ? c.gray("waived") : f.severity === "material" ? c.red("material") : c.yellow("minor");
+    console.log(`  ${f.id}  ${tag}  ${f.category}  ${c.gray(f.where)}`);
+    console.log(`      ${f.message}` + (waiver ? c.gray(` (waived ${waiver.date}: ${waiver.reason})`) : ""));
+  }
+  console.log("");
+  console.log(c.gray(`recorded in .doctrina/changes/${id}/findings.json — ${material.length} material open, ${open.length - material.length} minor open, ${record.findings.length - open.length} waived`));
+  if (material.length > 0) {
+    console.log(c.gray("next: ") + `fix each material finding and re-run \`doctrina review --adversary ${id}\`; a finding that is wrong is waived by a human (\`doctrina change waive ${id} <finding> --reason "<why>"\`)`);
+    return EXIT.GATE;
+  }
+  return EXIT.OK;
+}

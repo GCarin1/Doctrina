@@ -9,6 +9,7 @@
       "name": "test",
       "run": "node --test",
       "cwd": "packages/doctrina-cli",
+      "timeout": 1500,
       "expect": {
         "require_output_matches": "pass [1-9]"
       }

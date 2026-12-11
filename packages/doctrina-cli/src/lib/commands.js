@@ -50,6 +50,7 @@ export const OPERATIONS = [
   ["change next", "The next task whose dependencies are done, with its gate and tier"],
   ["change approve", "A human approves the change's declared scope (recorded by fingerprint)"],
   ["change unblock", "A human lifts the stop set after a task's gate failed repeatedly"],
+  ["change waive", "A human waives one adversary finding, with a reason"],
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
   ["contract check", "Verify port collisions, env drift, referenced specs"],

@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/lib/{governance,task-pack}.js`
+**Source:** `packages/doctrina-cli/src/lib/{governance,task-pack,adversary}.js`
 **Last updated:** 2026-12-11
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Purpose
 
@@ -36,12 +36,15 @@ agent the task's rules labelled by how to read them.
 - When `doctrina change next <id>` runs, the system shall print the first unticked task whose dependencies are all ticked, with its kind, tier, gate and covered criteria.
 - When `doctrina context --task <id>#<task>` runs, the system shall print the task's pack as capsules labelled `normative`, `anti-pattern` or `illustrative`, with a fingerprint, and write nothing.
 - When a change is archived, the system shall refuse it while the governance gate reports a blocker: a bounded scope never approved, a scope changed after approval, an expired scope, a changed file outside the scope or outside `.doctrina/` in plan mode, a human gate, or a task graph that cannot be ordered.
+- When `doctrina review --adversary <id>` runs, the system shall check the change's proposal, deltas and tasks for a criterion with no evidence or a cited path that does not exist, a requirement the EARS checker rejects, an `Affects specs:` line that disagrees with the deltas, an open question, and a Verification section with no box as material findings, and for a requirement with a vague word, a code or tests task that covers no criterion, and a bounded scope that writes everything as minor findings, record them in the change's `findings.json` keyed by fingerprint, and exit with the gate class while a material finding is open.
+- When `doctrina change waive <id> <finding> --reason "<why>"` runs, the system shall ask for the change id at a terminal or take it from `--confirm <id>`, record the waiver with its reason and date, keep it across later runs of the review while the same finding returns, and refuse a call without `--reason` or with an unknown finding with the usage class.
 
 ### Unwanted-behavior (must-not)
 
 - If approval or unblocking is requested off a terminal without `--confirm <id>`, the system shall not record it, and shall exit with the precondition class.
 - If a change is stopped for a human, the system shall not tick any of its tasks, even one whose gate now passes.
 - If a task graph has a cycle, a dependency no task declares, an unknown kind, or a `covers` reference to a criterion its spec does not have, the system shall not order it, and `validate` shall report it as an error.
+- The system shall not archive or close a change whose recorded adversary findings include a material finding that is neither fixed nor waived.
 
 ## Acceptance criteria
 
@@ -56,6 +59,9 @@ The execution capability is spec-compliant when:
 7. [verified] A change with no mode and no scope reports no governance blocker — verified by `packages/doctrina-cli/test/a-execucao-e-governada.test.js`.
 8. [verified] A failing gate leaves the task unticked, the second failure escalates, the third stops the change, a human unblocks it with a reason, and the next passing gate ticks it — verified by `packages/doctrina-cli/test/a-execucao-e-governada.test.js`.
 9. [verified] The task pack labels the task, its covered criterion, the must-not requirements and the files it names, keeps one fingerprint for the same task by id or ordinal, refuses a bad reference with exit 2, and writes nothing — verified by `packages/doctrina-cli/test/a-execucao-e-governada.test.js`.
+10. [verified] the adversary reports unproven criteria, EARS breaks, vague words, an Affects mismatch, open questions and an empty Verification section, with stable fingerprints — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
+11. [verified] `review --adversary` records findings, exits 1 on a material one, and `change check` reports it under the governance gate — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
+12. [verified] a waiver needs a reason and the id typed back, survives a re-run, and is dropped once its finding is gone — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
 
 ## Out of scope for this spec
 

@@ -52,6 +52,17 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `doctrina decision new "<title>" --light` for a small decision.
 - Config options `lessons` and `lesson_cap`; the unknown-key warning now
   names every key the CLI reads.
+- `doctrina review --adversary <id>` attacks a change's own artifacts:
+  criteria with no evidence, EARS breaks, an `Affects specs:` line that
+  disagrees with the deltas, open questions and an empty Verification
+  section are material; a material finding left open blocks the close.
+  `doctrina change waive <id> <finding> --reason` is the human's way out.
+- The Skill Gate: `doctrina skill new <name> --score "f,s,k,r,v,c"` refuses a
+  skill scoring below 8 of 12 unless `--force`; `--nature` scaffolds a
+  three-case agent eval suite beside it.
+- A `verify` check may declare `"timeout"` in seconds: past it the process
+  tree is killed and the check reported HANG. `doctrina verify --line`
+  prints one line per check.
 
 ### Fixed
 

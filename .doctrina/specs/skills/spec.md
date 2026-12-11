@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/skill.js`
+**Source:** `packages/doctrina-cli/src/commands/skill.js`, `packages/doctrina-cli/src/lib/{lessons,skill-gate}.js`
 **Last updated:** 2026-07-02
-**Version:** 0.8.0
+**Version:** 0.9.0
 
 ## Purpose
 
@@ -65,6 +65,8 @@ replacing it.
 - When `doctrina skill new <name> --lesson --domain <capability>` runs, the system shall scaffold a lesson with `kind: lesson`, the domain, and a reinforcement count of zero, and shall refuse `--lesson` without `--domain` and `--domain` without `--lesson` with the usage class.
 - When `doctrina skill reinforce <name>` runs on a lesson, the system shall add one to `reinforced:` and set `last_reinforced:` to today, and shall refuse a name that is not a lesson with the usage class.
 - When `doctrina skill audit` runs, the system shall list the lessons reinforced three or more times as promotion candidates, pairs in one domain whose rules share at least half their terms as merge candidates, and lessons not reinforced in ninety days as stale, and write nothing.
+- When `doctrina skill new <name> --score "f,s,k,r,v,c"` runs, the system shall read six scores from 0 to 2 for frequency, stability, knowledge gap, risk, verifiability and cost, refuse the skill with the gate class when their total is below 8 unless `--force` is given, and record the score in the skill's frontmatter, marked forced when it is below the floor.
+- When `doctrina skill new <name> --nature <procedure|knowledge|guard|tool>` runs, the system shall record the nature in the skill's frontmatter and scaffold `.doctrina/evals/skill-<name>.json`, an agent suite of three cases typed positive, negative and attack.
 
 ### State-driven
 
@@ -121,6 +123,7 @@ A `.doctrina/skills/` directory is spec-compliant when:
 12. [verified] Reinforcing a lesson three times makes it a promotion candidate, two lessons saying the same thing in one domain are a merge candidate, a lesson last reinforced long ago is stale, and reinforcing a plain skill or an unknown name exits 2 — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
 13. [verified] A lesson with `overrides:` fails `validate`, a domain past `lesson_cap` warns, and a non-boolean `lessons` option is reported — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
 14. [verified] A task pack carries a lesson of its capability only once `lessons` is true — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+15. [verified] the Skill Gate refuses a total below 8, writes a forced skill with `--force`, and `--nature` scaffolds a three-case suite that a bare `eval` accepts — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
 
 ## Out of scope for this spec
 

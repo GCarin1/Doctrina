@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,reproducibility,signoff,runtime,docs-impact}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `action.yml`
 **Last updated:** 2026-09-11
-**Version:** 1.43.0
+**Version:** 1.44.0
 
 ## Purpose
 
@@ -202,6 +202,7 @@ codes, zero-deps, no-network).
 - When the deprecated `doctrina analyze <id>` runs, the system shall behave as before and name `doctrina change check` on stderr, because `change check` prints the same structural checks as its first section and then answers whether the close would pass — so it also exits with the gate class while a Verification box is open, where `analyze` did not; `change apply` keeps refusing what `analyze` refused.
 - When a change has its tasks done and a delta to merge, `doctrina next` shall recommend `doctrina change check <id>` followed by `doctrina close <id>`, and when the close stops on its structural step it shall name `doctrina change check <id>` as the rerun instead of the deprecated `analyze`.
 - When `doctrina close` is run again on a change its earlier run already applied, the system shall ask the integrity questions instead of the pre-apply structure questions, and shall skip the apply, so the resumed close continues from the step that stopped it.
+- When a `verify` check declares `"timeout": <seconds>` and is still running at that time, the system shall kill the check's process tree, report the check as HANG, and fail the gate, and shall refuse a timeout that is not a number above zero with the usage class.
 
 ### State-driven
 
@@ -248,6 +249,7 @@ codes, zero-deps, no-network).
 ### Optional
 
 - Where a wiring row declares its source as `<origin>:<source>`, the system may treat an export reading that source as intended and report no name mismatch, while still reporting an origin mismatch as an error.
+- Where `doctrina verify --line` is given, the system may withhold the checks' own output and print one line per check and one verdict line, each starting with PASS, FAIL, HANG, NOT_VERIFIED or ERROR.
 
 ## Acceptance criteria
 
@@ -346,6 +348,7 @@ The gate surface is spec-compliant when:
 85. [verified] Over a hollow change `analyze` and the first section of `change check` print the same check lines with the same verdict; over a structurally sound change with open Verification boxes `analyze` exits 0 and `change check` exits 1 naming the verification blocker while `change apply` still refuses a hollow proposal; `analyze` warns naming `change check`, and `close` and `next` point to `change check` — verified by `packages/doctrina-cli/test/o-change-check-cobre-o-analyze.test.js`.
 86. [verified] The archive transition names the integrity, verification and governance gates, each present in the gate map — verified by `packages/doctrina-cli/test/gate-parity.test.js`.
 87. [verified] A close resumed on an applied change with an ADDED delta passes the structure step and does not report the delta's target as real content — verified by `packages/doctrina-cli/test/um-delta-crlf-aplica-so-o-corpo.test.js`.
+88. [verified] a check past its timeout is killed and reported HANG within the run, `--line` prints one classed line per check and withholds their output, and a malformed timeout exits 2 — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
 
 ## Out of scope for this spec
 
