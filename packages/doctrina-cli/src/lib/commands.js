@@ -20,7 +20,7 @@ export const COMMAND_NAMES = [
   // gates
   "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "eval", "guard", "close", "doctor",
   // maintenance
-  "templates", "hooks", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
+  "templates", "hooks", "mcp", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
 ];
 
 // The full operation surface — every `doctrina <command> [<subcommand>]` a
@@ -53,7 +53,8 @@ export const OPERATIONS = [
   ["change waive", "A human waives one adversary finding, with a reason"],
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
-  ["contract check", "Verify port collisions, env drift, referenced specs"],
+  ["contract check", "Verify port collisions, env drift, referenced specs, pinned files"],
+  ["contract pin", "Record the sha256 of the files a contract was written against"],
   ["decision new", "Create the next sequentially numbered ADR"],
   ["decision accept", "Flip a proposed ADR to accepted"],
   ["decision land", "Record that an accepted ADR is now implemented (non-mutating)"],
@@ -95,6 +96,7 @@ export const OPERATIONS = [
   ["templates check", "Compare the project against the recommended template shape"],
   ["templates update", "Additive fixer for check findings (preview; --write applies)"],
   ["hooks install", "Install the pre-commit hook, or an agent guard hook (--agent)"],
+  ["mcp", "Serve the tree to an agent as read-only MCP tools (stdio)"],
   ["index rebuild", "Regenerate index.json from the artifacts on disk"],
   ["next", "Print the recommended next workflow actions"],
   ["watch", "Re-run validate --fix + next on every change (--once for one pass)"],
@@ -160,6 +162,7 @@ export const COMMAND_META = {
   templates:    { moment: "Maintain",   when: "customising a scaffold, to see which template file wins", purpose: "where each shipped template resolves from" },
   upgrade:      { moment: "Maintain",   when: "you just updated the doctrina-cli package", purpose: "bring this project up to the installed CLI" },
   index:        { moment: "Maintain",   when: "the index drifted from the tree", purpose: "regenerate index.json from the artifacts on disk" },
+  mcp:          { moment: "Maintain",   when: "connecting an agent that speaks MCP, once per agent", purpose: "read-only MCP tools over stdio" },
   hooks:        { moment: "Maintain",   when: "setting up a repo so drift cannot be committed", purpose: "install the pre-commit gate" },
   watch:        { moment: "Maintain",   when: "you want the tree re-synced on every save", purpose: "re-run validate --fix and next continuously" },
   metrics:      { moment: "Maintain",   when: "reporting adoption over a period", purpose: "local git-derived adoption metrics" },

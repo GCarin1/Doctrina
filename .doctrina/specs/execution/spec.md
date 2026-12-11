@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/{governance,task-pack,adversary}.js`
 **Last updated:** 2026-12-11
-**Version:** 0.2.0
+**Version:** 0.3.0
 
 ## Purpose
 
@@ -46,6 +46,10 @@ agent the task's rules labelled by how to read them.
 - If a task graph has a cycle, a dependency no task declares, an unknown kind, or a `covers` reference to a criterion its spec does not have, the system shall not order it, and `validate` shall report it as an error.
 - The system shall not archive or close a change whose recorded adversary findings include a material finding that is neither fixed nor waived.
 
+### Optional
+
+- Where `.doctrina/models.json` maps a task's tier to a model, the system may print that model in `doctrina change next`.
+
 ## Acceptance criteria
 
 The execution capability is spec-compliant when:
@@ -62,6 +66,7 @@ The execution capability is spec-compliant when:
 10. [verified] the adversary reports unproven criteria, EARS breaks, vague words, an Affects mismatch, open questions and an empty Verification section, with stable fingerprints — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
 11. [verified] `review --adversary` records findings, exits 1 on a material one, and `change check` reports it under the governance gate — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
 12. [verified] a waiver needs a reason and the id typed back, survives a re-run, and is dropped once its finding is gone — verified by `packages/doctrina-cli/test/o-adversario-barra-o-fechamento.test.js`.
+13. [verified] `change next` prints the model the task's tier maps to — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
 
 ## Out of scope for this spec
 

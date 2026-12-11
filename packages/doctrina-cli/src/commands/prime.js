@@ -5,7 +5,8 @@ import { exists } from "../lib/fs-ops.js";
 import { flagBool } from "../lib/args.js";
 import { notADoctrinaProject } from "../lib/exit-codes.js";
 import { collectSnapshot } from "../lib/snapshot.js";
-import { renderView } from "../lib/views.js";
+import { renderView, tour } from "../lib/views.js";
+import { loadOptions } from "../lib/config.js";
 
 // Session primer: the ~40-line read that orients an agent at the start of a
 // session — where things stand, what the standing rules are, what work is
@@ -22,7 +23,7 @@ import { renderView } from "../lib/views.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "rules"], string: [] };
+export const flags = { boolean: ["json", "rules", "tour"], string: [] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -32,13 +33,19 @@ export async function run(_positional, flags) {
   // --rules: the standing rules in full, which is what the removed
   // `constitution` printed (changes 0049, 0175). The primer names the ADRs and counts the non-goals; this
   // prints both lists, from the same collection, so the two cannot disagree.
+  if (flagBool(flags, "tour", false)) {
+    for (const line of tour(collectSnapshot(projectRoot))) console.log(line);
+    return 0;
+  }
   const view = flagBool(flags, "rules", false) ? "rules" : "prime";
-  for (const line of renderView(view, collectSnapshot(projectRoot))) console.log(line);
+  // config "voice": "brief" trims the primer to its facts (change 0204).
+  const { voice } = loadOptions(projectRoot);
+  for (const line of renderView(view, collectSnapshot(projectRoot), { voice })) console.log(line);
   return 0;
 }
 
 export const help = `
-Usage: doctrina prime
+Usage: doctrina prime [--rules | --tour]
 
 Print the session primer: gate digest, standing rules (accepted ADR
 titles + non-goal count), open work with task progress, and the top
@@ -51,6 +58,12 @@ collection of the tree, so they cannot disagree.
   --rules   Print the standing rules in full instead of the primer: every
             accepted ADR and every declared non-goal — what the removed
             \`doctrina constitution\` printed, from the same collection.
+  --tour    A first session's walk: where the artifacts live, every live
+            command grouped by moment with when to reach for it, and the
+            one step this tree needs next.
+
+With "voice": "brief" in .doctrina/config.json the primer drops the ADR
+list and the deeper-read pointer and shows three next actions, not five.
 
 Read-only; always exits 0. Deeper reads: \`doctrina context\`,
 \`doctrina why <cap>\`, \`doctrina show <ref>\`.

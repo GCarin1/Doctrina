@@ -24,6 +24,7 @@ import { spawnSync } from "node:child_process";
 import { setHeader } from "../lib/doc-model.js";
 import { ask } from "../lib/prompt.js";
 import { readFindings, waiveFinding } from "../lib/adversary.js";
+import { loadModels } from "../lib/models.js";
 import {
   ESCALATE_AFTER, HUMAN_GATE_AFTER, liftHumanGate, parseApproval, parseMode, parseScope, parseTasks,
   readState, readyTasks, recordGateFailure, recordGatePass, scopeHash, taskGraphErrors,
@@ -858,7 +859,10 @@ function changeNext(args) {
   const key = t.id ?? `#${t.ordinal}`;
   console.log(c.bold(`Next in ${id}: `) + `${t.ordinal}. ${t.text}`);
   const facts = [
-    ["kind", t.attrs.kind], ["tier", t.attrs.tier], ["gate", t.attrs.gate],
+    ["kind", t.attrs.kind], ["tier", t.attrs.tier],
+    // The model the project maps this tier to (change 0204), when it does.
+    ["model", t.attrs.tier ? (loadModels(process.cwd()).tiers[t.attrs.tier] ?? null) : null],
+    ["gate", t.attrs.gate],
     ["covers", t.attrs.covers.join(", ") || null], ["after", t.attrs.depends.join(", ") || null],
   ].filter(([, v]) => v);
   for (const [k, v] of facts) console.log(`  ${c.gray(k.padEnd(7))}${v}`);
@@ -1034,7 +1038,8 @@ Subcommands:
   abandon <id>           Delete an open change folder and its index entry, and
                          record the abandonment in the ledger ([--reason "..."]).
   next <id>              The next task whose dependencies are done: its kind,
-                         tier, gate and covered criteria, and the escalation
+                         tier (and the model .doctrina/models.json maps it
+                         to), gate and covered criteria, and the escalation
                          advice when its gate keeps failing.
   approve <id>           A HUMAN approves the proposal's ## Scope: the scope's
                          fingerprint is recorded as "Scope approved:". Asks

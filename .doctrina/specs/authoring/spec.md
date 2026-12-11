@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli
-**Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js`, `packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names}.js`
+**Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js`, `packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names,pins}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.27.0
+**Version:** 0.28.0
 
 ## Purpose
 
@@ -263,6 +263,7 @@ keep the checks and the read path.
 - When `doctrina spec set` refuses an operation, the system shall answer the usage class if any error lies in the invocation — a value outside the header's or the mark's domain, a malformed flag, a criterion the spec does not declare — and the gate class only when every error lies in the spec itself, because retrying an invocation error unchanged never succeeds.
 - When `doctrina work` runs with `--design`, the system shall also scaffold the change's `design.md`, identical to the one `doctrina change new --design` writes, and without the flag shall scaffold none, so a change that needs a design document never has to leave the recommended door for the manual one.
 - When `doctrina decision new "<title>" --light` runs, the system shall create the next numbered ADR with only Context, Decision and Consequences sections, registered in the index like any other ADR.
+- When `doctrina contract pin <name> <file>...` runs, the system shall write each file's sha256 and today's date into the contract's `## Pins` section, replacing an earlier pin of the same file, and shall refuse an unknown contract or a path that is not a file with the usage class.
 
 ### Unwanted-behavior (must-not)
 
@@ -294,6 +295,7 @@ keep the checks and the read path.
 - The system shall not mark the stored intake converted while `doctrina validate` reports an error; it shall list the errors, name `doctrina validate --fix` for index drift, exit with the gate class and write nothing, and shall convert anyway only under `--force`, because converting makes the specs the source of truth and an error says they are not yet well-formed.
 - The system shall not resolve a change reference given to `change apply|archive|check|tick|abandon`, `close`, `analyze` or `work --resume` that is not a single folder name under `.doctrina/changes/` — one containing a path separator, `.`, `..`, or the archive's own folder name — and shall refuse it with the usage class before touching the filesystem, while still resolving an existing change whose id predates the `NNNN-slug` grammar.
 - If an ADDED delta is written with CRLF line endings, the system shall not write its headers, its template comment or the `<!-- delta body below -->` marker into the target spec; only the body after the `---` separator becomes the spec, whatever the line endings.
+- The system shall not pass a contract's structural check while a pinned file's sha256 differs from its pin or the file is gone, unless the file sits in a workspace that is not on this machine, which is reported as a warning.
 
 ## Acceptance criteria
 
@@ -343,6 +345,7 @@ The authoring commands are v0 spec-compliant when:
 42. [verified] Every command that takes a change reference refuses `../../victim` and `archive` with exit 2, leaving an outside directory, the ledger and the index untouched, and a legacy id such as `Add_Login` still resolves — verified by `packages/doctrina-cli/test/um-id-de-change-e-um-nome.test.js`.
 43. [verified] An ADDED delta with LF and one with CRLF line endings each write a spec that opens on the body's own title and carries neither the delta's Operation header, its template comment nor the body marker — verified by `packages/doctrina-cli/test/um-delta-crlf-aplica-so-o-corpo.test.js`.
 44. [verified] A light decision is a numbered ADR with Context, Decision and Consequences and no alternatives section, and the tree still validates — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+45. [verified] `contract pin` records and replaces a pin, and `contract check` fails once the pinned file changes and passes after a re-pin — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
 
 ## Out of scope for this spec
 

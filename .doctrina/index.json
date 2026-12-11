@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.27.0",
+        "version": "0.28.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -23,7 +23,7 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names}.js"
+          "packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names,pins}.js"
         ]
       },
       {
@@ -92,7 +92,7 @@
         "id": "execution",
         "path": ".doctrina/specs/execution/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "last_updated": "2026-12-11",
         "implementation": "implemented",
         "source": [
@@ -130,12 +130,12 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.13.0",
+        "version": "0.14.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
-          "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why}.js",
-          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff}.js"
+          "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,mcp}.js",
+          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,mcp}.js"
         ]
       },
       {
@@ -194,7 +194,7 @@
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.15.1",
+        "version": "0.16.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -203,7 +203,7 @@
           "SC3"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/{doc-model,validation-model}.js"
+          "packages/doctrina-cli/src/lib/{doc-model,validation-model,workspaces,models}.js"
         ]
       }
     ],
@@ -617,6 +617,15 @@
         "date": "2026-12-11",
         "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/guard.js`, `packages/doctrina-cli/src/lib/agent-hooks.js`",
         "summary": "`doctrina guard hook` answers an agent's pre-tool-use call before it"
+      },
+      {
+        "id": "0034",
+        "path": ".doctrina/decisions/0034-agents-read-the-tree-through-read-only-tools.md",
+        "title": "Agents read the tree through read-only tools",
+        "status": "accepted",
+        "date": "2026-12-11",
+        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/mcp.js`, `packages/doctrina-cli/src/lib/pins.js`, `packages/doctrina-cli/src/lib/workspaces.js`",
+        "summary": "`doctrina mcp` serves the tree over stdio as read-only tools; each tool"
       }
     ],
     "changes": [],
@@ -3467,6 +3476,32 @@
           {
             "capability": "guard",
             "operation": "ADDED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0204-a-arvore-se-le-por-ferramentas",
+        "title": "a arvore se le por ferramentas",
+        "path": ".doctrina/changes/archive/2026-12-11-0204-a-arvore-se-le-por-ferramentas",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "execution",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
           }
         ],
         "lane": "product"

@@ -35,6 +35,8 @@ import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
 import { CONFIG_KEYS, loadConfig, loadOptions, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
 import { parseMode, parseScope, parseTasks, taskGraphErrors } from "./governance.js";
 import { lessonFindings } from "./lessons.js";
+import { workspaceFindings } from "./workspaces.js";
+import { modelFindings } from "./models.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
 // documents at least this many real commands; below it, the file defers to
@@ -435,6 +437,16 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
     const lf = lessonFindings(projectRoot, { cap: loadOptions(projectRoot).lesson_cap });
     errors.push(...lf.errors);
     warnings.push(...lf.warnings);
+  }
+
+  // 6c. Workspace references (change 0204): every `alias:/path` citing a
+  //     declared workspace resolves; a workspace absent here is a warning.
+  //     And `.doctrina/models.json`, when present, is well-formed.
+  {
+    const wf = workspaceFindings(projectRoot);
+    errors.push(...wf.errors);
+    warnings.push(...wf.warnings);
+    errors.push(...modelFindings(projectRoot));
   }
 
   // 7. Every open change has a proposal, and its delta files carry a

@@ -63,6 +63,10 @@ test("the adversary finds unproven criteria, EARS breaks, vague words and a disa
     assert.equal(cats.filter((c) => c === "unproven-criterion").length, 2, "a missing path and a missing citation both count");
     assert.equal(found.find((f) => f.category === "vague-requirement")?.severity, "minor");
     assert.equal(found.find((f) => f.category === "ears-shape")?.severity, "material");
+    // A path BEFORE "verified by" describes the scenario, not the proof.
+    delta(dir, "core", ["append-criterion [verified] a loose `fixtures/legacy.md` draws a warning — verified by `AGENTS.md`"]);
+    assert.ok(!attack(dir, changeDir(dir)).some((f) => f.where.includes("/core/") && f.category === "unproven-criterion"));
+    rmSync(path.join(changeDir(dir), "specs", "core"), { recursive: true, force: true });
     // Fingerprints are stable: the same artifacts give the same ids.
     assert.deepEqual(attack(dir, changeDir(dir)).map((f) => f.id), found.map((f) => f.id));
   } finally {

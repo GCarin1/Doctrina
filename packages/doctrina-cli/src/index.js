@@ -50,6 +50,7 @@ import * as triage from "./commands/triage.js";
 import * as ci from "./commands/ci.js";
 import * as evalCmd from "./commands/eval.js";
 import * as guard from "./commands/guard.js";
+import * as mcp from "./commands/mcp.js";
 
 const COMMANDS = {
   init, spec, change, decision, validate, hooks, analyze, clarify,
@@ -57,18 +58,14 @@ const COMMANDS = {
   intake, work, coverage, verify, contract, trace,
   status, close, review, watch, why,
   prime, handoff, show, doctor, report, completion,
-  intent, upgrade, adapter, triage, ci, eval: evalCmd, guard,
+  intent, upgrade, adapter, triage, ci, eval: evalCmd, guard, mcp,
 };
 
 const TOP_HELP = `
 Usage: doctrina <command> [options]      (\`doctrina <command> --help\` for its flags)
+Global: --help/-h · --version/-v · --debug (a stack trace on an unexpected error)
 
 ${surfaceHelp()}
-
-Global flags:
-  --help, -h           Show this message (or per-command help if after a command)
-  --version, -v        Print the version
-  --debug              On an unexpected error, also print the stack trace
 
 Exit codes (a contract — an agent reads these to decide what to do next):
 ${exitCodeHelp()}

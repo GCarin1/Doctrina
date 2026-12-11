@@ -214,3 +214,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0201-licoes-e-cadeia-de-autoridade — licoes e cadeia de autoridade (specs: authoring MODIFIED, insight MODIFIED, skills MODIFIED)
 - 2026-12-11 — 0202-o-adversario-barra-o-fechamento — o adversario barra o fechamento (specs: execution MODIFIED, gates MODIFIED, skills MODIFIED)
 - 2026-12-11 — 0203-o-guarda-nega-antes-da-ferramenta — o guarda nega antes da ferramenta (specs: guard ADDED)
+- 2026-12-11 — 0204-a-arvore-se-le-por-ferramentas — a arvore se le por ferramentas (specs: authoring MODIFIED, execution MODIFIED, insight MODIFIED, validation MODIFIED)

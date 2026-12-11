@@ -26,6 +26,7 @@ import { getHeader, getSection, parseChecklist, parseOperation } from "./doc-mod
 import { exists, isDir, isFile, read } from "./fs-ops.js";
 import { checkEars } from "./ears.js";
 import { vagueTerms } from "./clarity.js";
+import { evidenceClause } from "./coverage-model.js";
 import { parseMode, parseScope, parseTasks } from "./governance.js";
 
 const FINDINGS_FILE = "findings.json";
@@ -56,7 +57,10 @@ export function attack(projectRoot, changeDir) {
     const where = rel(deltaPath);
     const { criteria, requirements } = deltaContent(text, parseOperation(text));
     for (const crit of criteria) {
-      const cites = [...crit.matchAll(/`([^`\s]+\.[A-Za-z0-9]+)`/g)].map((m) => m[1]);
+      // Only the paths after "verified by" are evidence; the ones before
+      // describe the scenario — the rule coverage applies (change 0106).
+      const clause = evidenceClause(crit) ?? crit;
+      const cites = [...clause.matchAll(/`([^`\s]+\.[A-Za-z0-9]+)`/g)].map((m) => m[1]);
       if (cites.length === 0) {
         add("unproven-criterion", where, `criterion cites no evidence: "${clip(crit)}"`);
       } else {

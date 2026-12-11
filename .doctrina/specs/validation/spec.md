@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** SC1, SC2, SC3
-**Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model}.js`
+**Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model,workspaces,models}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.15.1
+**Version:** 0.16.0
 
 ## Purpose
 
@@ -74,6 +74,8 @@ treatment cohorts using the same definition in each cohort.
 - When a spec declares a `### Pipeline` block, the system shall report as an error any step that requires an artifact which no earlier step produces, and any step numbering that does not read in execution order.
 - When a skill's `when:` frontmatter names no concrete keyword, path, command or error string, the system shall warn that nothing can match the trigger.
 - When a capability spec carries an acceptance criterion still in the scaffold's placeholder form, the system shall report it, saying that its cited proof resolves nowhere.
+- When `doctrina validate` runs and config `workspaces` declares aliases, the system shall report as an error each `alias:/path` reference in a living document whose file does not exist in that workspace, and as a warning each workspace whose folder is not on this machine.
+- When `doctrina validate` runs and `.doctrina/models.json` exists, the system shall report as an error a file that is not JSON or whose `tiers` is not a map of non-empty strings.
 
 ### State-driven
 
@@ -190,6 +192,8 @@ The validation capability is delivered when:
 28. [verified] A spec, and an index.json, saved with a byte-order mark are read exactly as the same files without one — verified by `packages/doctrina-cli/test/a-byte-order-mark-is-not-content.test.js`.
 29. [verified] Marking every always-read artifact in a tree changes no gate's verdict, and a mark in the middle of a file is left alone — verified by `packages/doctrina-cli/test/a-byte-order-mark-is-not-content.test.js`.
 30. [verified] A header inside a comment is collected by neither reader and written over by neither writer, and a real header beside a commented example is the one both return — verified by `packages/doctrina-cli/test/doc-model.test.js`.
+31. [verified] an unresolved workspace reference fails validate, an absent workspace warns, and only declared aliases are read — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
+32. [verified] a malformed `models.json` fails validate — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
 
 ## Out of scope for this spec
 

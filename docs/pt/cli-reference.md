@@ -590,7 +590,16 @@ a quem perguntar, então ele recusa (saída `2`) em vez de prosseguir.
 
 A próxima tarefa a fazer: a primeira tarefa não marcada do `tasks.md` cujas
 dependências estão todas marcadas, com seu tipo, tier, gate e critérios
-cobertos.
+cobertos. Quando `.doctrina/models.json` associa o tier da tarefa a um
+modelo, esse modelo também é impresso (ADR 0034):
+
+```
+{ "tiers": { "t1": "<modelo para design>", "t2": "<modelo para código de rotina>", "t3": "<modelo para edições mecânicas>" } }
+```
+
+O arquivo é opcional e consultivo: o Doctrina não nomeia nem chama modelo
+algum. O `validate` reprova um arquivo que não é JSON ou cujo `tiers` não
+é um mapa de strings não vazias.
 
 ```
 doctrina change next 0042-export
@@ -1887,6 +1896,49 @@ sozinhos não distinguem "verificado" de "nunca declarado".
 
 Sai 1 em erros, 0 só com warnings.
 
+## `doctrina contract pin <nome> <arquivo>...`
+
+Registra o sha256 de cada arquivo contra o qual um contrato foi escrito — a
+descrição de API que um cliente chama, o schema de evento que um consumidor
+lê — na seção `## Pins` do contrato (ADR 0034):
+
+```
+doctrina contract pin system api:/openapi.yaml
+```
+
+```
+## Pins
+
+- `api:/openapi.yaml` sha256:3f9a…c21e (2026-12-11)
+```
+
+O caminho é relativo ao projeto ou uma referência de workspace (veja
+`workspaces` nas opções de configuração). Fixar o arquivo de novo substitui
+a linha. A partir daí `contract check`, o passo de runtime do close e o
+`doctor` reprovam o contrato quando um arquivo fixado mudou (CT04) ou
+sumiu (CT05): revise o que mudou, ajuste o contrato e fixe de novo. Um pin
+num workspace que não está nesta máquina é aviso, não checado. Um contrato
+ou arquivo que não existe é erro de uso (sai com 2).
+
+## `doctrina mcp`
+
+Serve a árvore do projeto a um agente pelo Model Context Protocol, em stdio
+(ADR 0034). Toda ferramenta é só leitura e roda o comando correspondente no
+projeto, então a ferramenta responde exatamente o que o comando responde:
+`doctrina_prime`, `doctrina_context`, `doctrina_show`, `doctrina_search`,
+`doctrina_status`, `doctrina_next`, `doctrina_why`, `doctrina_validate`,
+`doctrina_change_check`, `doctrina_change_next`, `doctrina_guard_check`,
+`doctrina_guard_scan_text`.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Nada que escreve é exposto, nem os atos humanos. Um argumento vai como
+valor, nunca como flag: um que começa com `-` é recusado. Um resultado cujo
+comando saiu com 2 ou mais é marcado como erro; a saída 1 é a resposta de
+um gate e volta como texto. Fora de um projeto sai com 3.
+
 ## `doctrina index rebuild`
 
 Regenera `.doctrina/index.json` a partir dos artefatos em disco.
@@ -2354,6 +2406,7 @@ para rodar toda sessão. Read-only; sempre sai 0.
 
 | Flag | Função |
 |------|--------|
+| `--tour` | Um passeio de primeira sessão em vez do primer: onde ficam os artefatos, cada comando vivo agrupado por momento com quando usá-lo, e o passo de que esta árvore precisa agora. |
 | `--rules` | Imprime as regras vigentes por INTEIRO em vez do primer: cada ADR aceito e cada non-goal declarado. O análogo do `constitution.md` do Spec Kit, derivado em vez de escrito: para mudar um princípio, substitua a ADR; para mudar um non-goal, edite o `product.md`. (Até a 0.17.0 isto também era um comando próprio, já removido.) |
 
 O primer tem tamanho fixo de propósito — ele é lido no início de toda
@@ -2619,6 +2672,8 @@ errado e qualquer chave que o CLI não conhece.
 | `lessons` | `false` | Carrega lições nos packs de tarefa (`context --task`). |
 | `lesson_cap` | `7` | Lições que um domínio comporta antes do `validate` avisar. |
 | `guard` | `null` | Acréscimos ao `doctrina guard`: `secrets`, `pii`, `paths` (expressões regulares), `allow` (globs nunca varridos), `zones` (globs protegidos). |
+| `workspaces` | `{}` | Repositórios vizinhos por apelido, `{ "normas": "../normas-do-time" }`. Os artefatos citam `normas:/caminho/arquivo.md`; o `validate` reprova uma citação que não resolve e avisa quando o workspace não está nesta máquina. O `contract pin` aceita as mesmas referências. |
+| `voice` | `"guided"` | `"brief"` enxuga o `prime` aos fatos: sem lista de ADRs, sem o ponteiro de leitura funda, três próximas ações. |
 
 ## Variáveis de ambiente
 

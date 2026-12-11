@@ -2,6 +2,7 @@
 import path from "node:path";
 import { getSection } from "./doc-model.js";
 import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
+import { checkPins } from "./pins.js";
 
 // The RUNTIME surface: the half of the truth that never lived in Markdown.
 //
@@ -825,6 +826,9 @@ export function checkStructure(projectRoot, text) {
       file: specRel,
     });
   }
+
+  // CT04/CT05. Pinned files (change 0204) still hash to what was pinned.
+  out.push(...checkPins(projectRoot, text));
   return out;
 }
 

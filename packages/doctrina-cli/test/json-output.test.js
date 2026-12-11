@@ -60,6 +60,7 @@ const INVOCATION = {
   verify: ["verify", "--list"],
   eval: ["eval"],
   guard: ["guard", "scan", "--text", "nothing here"],
+  mcp: ["mcp", "--help"],
   close: ["close", "--help"],
   doctor: ["doctor"],
   templates: ["templates", "list"],

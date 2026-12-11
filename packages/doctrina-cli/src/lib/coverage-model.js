@@ -296,7 +296,7 @@ function classifyOrchestration(criterion, n, projectRoot) {
 // gets.
 const EVIDENCE_MARKER = /\b(?:verified|proven|evidenced|demonstrated)\s+by\b|\bverificad[oa]\s+por\b/i;
 
-function evidenceClause(criterion) {
+export function evidenceClause(criterion) {
   const m = EVIDENCE_MARKER.exec(criterion);
   return m ? criterion.slice(m.index) : null;
 }

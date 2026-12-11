@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff}.js`
+**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,mcp}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,mcp}.js`
 **Last updated:** 2026-09-07
-**Version:** 0.13.0
+**Version:** 0.14.0
 
 ## Purpose
 
@@ -101,11 +101,14 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When resolving an `<cap>-RN` reference, the system shall number requirements over authored bullets only, skipping any bullet that lies inside an HTML comment.
 - When reading a declared section of `product.md`, the system shall count a paragraph as one item alongside a bullet, and shall never read the template's own instructional comment as a declared item.
 - When `doctrina prime --rules` runs, the system shall print the authority chain, highest first — accepted ADRs, capability specs, contracts, product intent, AGENTS.md and config rules, skills and lessons, the session — so a reader knows which source to fix when two disagree.
+- When `doctrina mcp` runs in a project, the system shall answer Model Context Protocol requests on stdio, list read-only tools for the primer, context, show, search, status, next, why, validate, change check, change next, guard check and text scan, and run each call as the matching CLI command in the project.
+- When `doctrina prime --tour` runs, the system shall print where the artifacts live, every live command grouped by moment with when to reach for it, and the one next step the tree needs.
 
 ### State-driven
 
 - While a pack exceeds its budget, the system shall reduce accepted ADRs to title plus summary, and unnamed capability specs to title plus purpose, least relevant first, before omitting any artifact.
 - While a change is open but not in focus, the system shall carry it in the context pack as a single degradable entry stating its status, its rationale, its task progress and the capabilities its deltas target.
+- While config `voice` is `brief`, the system shall print the primer without the ADR list and the deeper-read pointer and with three next actions.
 
 ### Unwanted-behavior (must-not)
 
@@ -114,6 +117,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - The system shall not render a change's identifier as part of its title in any read-only view; the id and the title are separate fields and are printed as such.
 - The system shall not tell an author to create a section that already exists.
 - If a view cannot read git history, the system shall not name a cause that does not hold, and shall report the one condition the git door actually found — git absent, no repository, or a repository with no commits.
+- The system shall not expose through `doctrina mcp` a tool that writes to the tree or runs a human act, and shall not pass a tool argument that starts with "-".
 
 ## Acceptance criteria
 
@@ -142,6 +146,8 @@ The read path is spec-compliant when:
 21. [verified] In a repository with history, `status --view report` prints what `report` printed, rates included, `status --view agent-changelog` prints what `report --agent-changelog` printed, and `report` still works while warning on stderr — verified by `packages/doctrina-cli/test/o-digest-tem-um-nome-so.test.js`.
 22. [verified] An archived chore keeps its lane in the index whether written by `change archive` or derived by `index rebuild` (the two entries are equal), and the report's Lanes section counts it instead of reporting it unknown — verified by `packages/doctrina-cli/test/a-lane-sobrevive-ao-arquivamento.test.js`.
 23. [verified] `prime --rules` prints the authority chain with accepted ADRs first, specs above skills and lessons, and the session last — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
+24. [verified] the MCP server initializes, lists read-only tools, runs a call, answers an unknown method with an error, and refuses an argument that starts with "-" — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
+25. [verified] `voice: brief` trims the primer and `prime --tour` lists every moment and no deprecated name — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
 
 ## Out of scope for this spec
 

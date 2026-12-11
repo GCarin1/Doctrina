@@ -71,9 +71,23 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `change approve|unblock|waive` are denied.
 - `doctrina hooks install --agent claude|cursor` merges the guard hook into
   `.claude/settings.json` or `.cursor/hooks.json`.
+- `doctrina mcp` serves the tree to an agent over the Model Context Protocol
+  on stdio: twelve read-only tools, each running the matching command.
+- Config `workspaces` names sibling repositories by alias; `validate` fails
+  an `alias:/path` citation that does not resolve.
+- `doctrina contract pin <name> <file>...` records a file's sha256 in the
+  contract's `## Pins`; `contract check`, the close and `doctor` fail the
+  contract once a pinned file changes.
+- `.doctrina/models.json` maps task tiers to models; `doctrina change next`
+  prints the model for the next task.
+- Config `voice: "brief"` trims `doctrina prime`; `doctrina prime --tour`
+  walks a first session through every live command.
 
 ### Fixed
 
+- `doctrina review --adversary` read every backticked file name in a
+  criterion as evidence; it now reads only what follows "verified by", as
+  `coverage` does.
 - `change apply` wrote a CRLF ADDED delta whole — its Operation header and
   the template's comment became the new spec. Only the body after the
   `---` separator is written now, on any line ending, and the template's
@@ -88,6 +102,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `doctrina --help` widens its name column so a command with three
   subcommands fits on one line.
+- The top-level help states the global flags on one line under the usage.
 
 ## [0.17.0] — 2026-09-24
 

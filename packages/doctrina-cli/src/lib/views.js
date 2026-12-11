@@ -1,6 +1,7 @@
 // @ts-check
 import { c } from "./colors.js";
 import { AUTHORITY_CHAIN } from "./constitution-model.js";
+import { COMMAND_META, DEPRECATED, MOMENTS } from "./commands.js";
 import { today } from "./dates.js";
 import { churnByCapability } from "./ledger.js";
 
@@ -67,7 +68,7 @@ export function coverageLabel(cov) {
 export function renderView(name, snapshot, options = {}) {
   switch (name) {
     case "dashboard": return dashboard(snapshot);
-    case "prime": return prime(snapshot);
+    case "prime": return prime(snapshot, options);
     case "handoff": return handoff(snapshot);
     case "report": return report(snapshot, options);
     case "rules": return rules(snapshot);
@@ -149,7 +150,10 @@ export function dashboard(s) {
 
 // ------------------------------------------------------------------- prime
 
-export function prime(s) {
+export function prime(s, { voice = "guided" } = {}) {
+  // voice "brief" (config, change 0204): the same facts with less around
+  // them — no ADR list, three next actions, no pointer to deeper reads.
+  const brief = voice === "brief";
   const out = [];
   out.push(c.bold("Doctrina prime") + c.gray(` — ${s.project}  (framework ${s.stamp ?? "—"} / CLI ${s.cli})`));
   out.push("");
@@ -171,7 +175,7 @@ export function prime(s) {
 
   out.push("");
   out.push(c.bold("Rules") + c.gray(`  (${s.adrs.length} accepted ADRs — \`doctrina prime --rules\` for detail)`));
-  for (const a of s.adrs) out.push(`  ${c.cyan(a.id)}  ${a.title}`);
+  if (!brief) for (const a of s.adrs) out.push(`  ${c.cyan(a.id)}  ${a.title}`);
   if (s.nonGoals.length > 0) {
     out.push(c.gray(`  + ${s.nonGoals.length} non-goal${s.nonGoals.length === 1 ? "" : "s"} declared in product.md`));
   }
@@ -192,12 +196,45 @@ export function prime(s) {
   if (s.actions.length === 0) {
     out.push(c.gray("  nothing pending — pick up new work"));
   } else {
-    s.actions.slice(0, 5).forEach((a, i) => out.push(`  ${i + 1}. ${a.text}`));
-    if (s.actions.length > 5) out.push(c.gray(`  … ${s.actions.length - 5} more — \`doctrina next\``));
+    const shown = brief ? 3 : 5;
+    s.actions.slice(0, shown).forEach((a, i) => out.push(`  ${i + 1}. ${a.text}`));
+    if (s.actions.length > shown) out.push(c.gray(`  … ${s.actions.length - shown} more — \`doctrina next\``));
   }
 
+  if (brief) return out;
   out.push("");
   out.push(c.gray("Read deeper: `doctrina context [<cap>] --concat` · `doctrina why <cap>` · `doctrina show <ref>`"));
+  return out;
+}
+
+// -------------------------------------------------------------------- tour
+//
+// `prime --tour` (change 0204): a first session's walk through the
+// framework — what lives where, the five moments with the commands of each
+// and when to reach for them, and the one step this tree needs next. Built
+// from the command catalog, so it cannot describe a command that is gone.
+export function tour(s) {
+  const out = [];
+  out.push(c.bold("Doctrina — a tour") + c.gray(` of ${s.project}`));
+  out.push("");
+  out.push("Specs in .doctrina/specs/ are the current truth; a change in .doctrina/changes/");
+  out.push("proposes a delta to them; an ADR in .doctrina/decisions/ records a choice not to");
+  out.push("relitigate. Your agent runs the commands; you approve what it proposes.");
+  for (const moment of MOMENTS) {
+    out.push("");
+    out.push(c.bold(moment));
+    for (const [cmd, meta] of Object.entries(COMMAND_META)) {
+      if (meta.moment !== moment || DEPRECATED[cmd]) continue;
+      out.push(`  ${c.cyan(`doctrina ${cmd}`.padEnd(20))} ${meta.when}`);
+    }
+  }
+  out.push("");
+  const first = s.specs.total === 0
+    ? "no capability spec yet — `doctrina intake --text \"<what you are building>\"`"
+    : s.openChanges.length > 0
+      ? `an open change — \`doctrina change next ${s.openChanges[0].id}\``
+      : "the specs are written — `doctrina work \"<what you want next>\"`";
+  out.push(c.bold("Start here: ") + first);
   return out;
 }
 

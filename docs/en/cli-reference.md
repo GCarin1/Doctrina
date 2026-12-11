@@ -571,6 +571,16 @@ is nobody to ask, so it refuses (exit `2`) rather than proceeding.
 
 The next task to work on: the first unticked task in `tasks.md` whose
 dependencies are all ticked, with its kind, tier, gate and covered criteria.
+When `.doctrina/models.json` maps the task's tier to a model, that model is
+printed too (ADR 0034):
+
+```
+{ "tiers": { "t1": "<model for design work>", "t2": "<model for routine code>", "t3": "<model for mechanical edits>" } }
+```
+
+The file is optional and advisory: Doctrina names no model and calls none.
+`validate` fails a file that is not JSON or whose `tiers` is not a map of
+non-empty strings.
 
 ```
 doctrina change next 0042-export
@@ -1832,6 +1842,49 @@ line.
 
 Exits 1 on errors, 0 on warnings only.
 
+## `doctrina contract pin <name> <file>...`
+
+Record the sha256 of each file a contract was written against — the API
+description a client calls, the event schema a consumer reads — in the
+contract's `## Pins` section (ADR 0034):
+
+```
+doctrina contract pin system api:/openapi.yaml
+```
+
+```
+## Pins
+
+- `api:/openapi.yaml` sha256:3f9a…c21e (2026-12-11)
+```
+
+A path is project-relative or a workspace reference (see `workspaces` in
+the configuration options). Pinning a file again replaces its line. From
+then on `contract check`, the close's runtime step and `doctor` fail the
+contract when a pinned file changed (CT04) or is gone (CT05): review what
+changed, adapt the contract, and pin again. A pin into a workspace that is
+not on this machine is a warning, not checked. A contract or a file that
+does not exist is a usage error (exit 2).
+
+## `doctrina mcp`
+
+Serve this project's tree to an agent over the Model Context Protocol, on
+stdio (ADR 0034). Every tool is read-only and runs the matching command in
+the project, so a tool answers exactly what the command answers:
+`doctrina_prime`, `doctrina_context`, `doctrina_show`, `doctrina_search`,
+`doctrina_status`, `doctrina_next`, `doctrina_why`, `doctrina_validate`,
+`doctrina_change_check`, `doctrina_change_next`, `doctrina_guard_check`,
+`doctrina_guard_scan_text`.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Nothing that writes is exposed, and none of the human acts. An argument is
+passed as a value, never as a flag: one that starts with `-` is refused. A
+result whose command exited 2 or above is marked as an error; exit 1 is a
+gate's answer and is returned as text. Outside a project it exits 3.
+
 ## `doctrina index rebuild`
 
 Regenerate `.doctrina/index.json` from the artifacts on disk.
@@ -2288,6 +2341,7 @@ cheap enough to run every session. Read-only; always exits 0.
 
 | Flag | Purpose |
 |------|---------|
+| `--tour` | A first session's walk instead of the primer: where the artifacts live, every live command grouped by moment with when to reach for it, and the one step this tree needs next. |
 | `--rules` | Print the standing rules in FULL instead of the primer: every accepted ADR and every declared non-goal. The Spec Kit `constitution.md` analogue, derived rather than authored: to change a principle, supersede the ADR; to change a non-goal, edit `product.md`. (Until 0.17.0 this was also a command of its own, since removed.) |
 
 The primer keeps a fixed size on purpose — it is read at the start of
@@ -2550,6 +2604,8 @@ wrong type and any key the CLI does not know.
 | `lessons` | `false` | Load lessons into task packs (`context --task`). |
 | `lesson_cap` | `7` | Lessons one domain holds before `validate` warns. |
 | `guard` | `null` | `doctrina guard` additions: `secrets`, `pii`, `paths` (regex strings), `allow` (globs never scanned), `zones` (protected globs). |
+| `workspaces` | `{}` | Sibling repositories by alias, `{ "norms": "../team-norms" }`. Artifacts cite `norms:/path/file.md`; `validate` fails a citation that does not resolve and warns when the workspace is not on this machine. `contract pin` accepts the same references. |
+| `voice` | `"guided"` | `"brief"` trims `prime` to its facts: no ADR list, no deeper-read pointer, three next actions. |
 
 ## Environment variables
 
