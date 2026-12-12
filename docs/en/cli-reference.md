@@ -3050,6 +3050,17 @@ the worst per-id result. Preview what close would refuse with
 |------|---------|
 | `--force` | Pass through to `change archive` (archive even if verification is incomplete), and close past a failed docs gate — both record the gap. |
 
+
+**The dossier** (change 0369). A close that archives writes `dossier.md`
+and `dossier.json` beside the archived change, gathered from what the
+change already recorded: the requirements it changed, each proven
+criterion with its test, how each task was proven (the command and its
+runs, a declaration, or someone's word), the scope and each exception with
+its reason, the approval of a high-risk plan, the stops lifted and why,
+and the cost — or "not measured". The Markdown is for the pull request,
+the JSON for an audit; `doctrina delivery status` names each archived
+change's dossier.
+
 ## `doctrina why <capability>`
 
 Explain a capability's provenance chain (ADR 0012).

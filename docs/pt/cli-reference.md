@@ -3124,6 +3124,17 @@ Vários ids fecham em sequência, cada um independente; o código de saída
 |------|--------|
 | `--force` | Repassa ao `change archive` (arquiva mesmo com verificação incompleta) e fecha por cima de um gate de docs reprovado — ambos registram o gap. |
 
+
+**O dossiê** (change 0369). Um close que arquiva grava `dossier.md` e
+`dossier.json` ao lado da change arquivada, reunidos a partir do que a
+change já registrou: as requirements que ela mudou, cada critério provado
+com o seu teste, como cada tarefa foi provada (o comando e as execuções,
+uma declaração, ou a palavra de alguém), o escopo e cada exceção com o
+motivo, a aprovação de um plano de risco alto, as paradas desbloqueadas e
+por quê, e o custo — ou "não medido". O Markdown é para o pull request, o
+JSON para uma auditoria; o `doctrina delivery status` nomeia o dossiê de
+cada change arquivada.
+
 ## `doctrina why <capability>`
 
 Explica a proveniência nas duas direções (ADR 0012).

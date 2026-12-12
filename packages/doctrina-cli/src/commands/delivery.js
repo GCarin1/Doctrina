@@ -1,5 +1,7 @@
 // @ts-check
 import process from "node:process";
+import path from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 import { git, GIT_STATE } from "../lib/git.js";
 import { eolOf, read, relPath, withEol, write } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
@@ -238,6 +240,15 @@ function deliveryStatus(wsDir, ws, id, json = false, cards = false) {
       // workspace root there is no .doctrina/ to read it from.
       if (!ch.archived && ch.placeholders > 0) console.log(c.gray(`              tasks not written yet (placeholders): ${cdThen(row.path, `doctrina work --resume ${ch.id}`)}`));
       else if (!ch.archived && ch.tasksDone < ch.tasksTotal) console.log(c.gray(`              next card: ${cdThen(row.path, `doctrina change card ${ch.id}`)}`));
+      // The dossier of an archived change (change 0369), gathered here for
+      // the delivery's reviewer.
+      if (ch.archived && row.path) {
+        const project = ws.projects.find((x) => x.name === row.project);
+        const root = project ? artifactRootOf(wsDir, project) : null;
+        const archiveDir = root ? path.join(root, ".doctrina", "changes", "archive") : null;
+        const folder = archiveDir && existsSync(archiveDir) ? readdirSync(archiveDir).find((n) => n.endsWith(`-${ch.id}`) && existsSync(path.join(archiveDir, n, "dossier.md"))) : null;
+        if (folder) console.log(c.gray(`              dossier: ${path.join(row.path, ".doctrina", "changes", "archive", folder, "dossier.md")}`));
+      }
     }
   }
   const others = otherWriters(wsDir, ws, d);

@@ -1,0 +1,63 @@
+{
+  "change": "0369-delivery-dossier",
+  "title": "The close writes a dossier: what changed, who authorised it and how it is known to work",
+  "lane": "product",
+  "why": "A reviewer asks what changed, who authorised it and how it is known to work, and had to rebuild the answer from the conversation with the agent. By the time a change closes, every part of the answer is already recorded; it only has to be put in one place.",
+  "requirements": [
+    {
+      "capability": "receipts",
+      "requirement": "When `doctrina close` archives a change, the system shall write dossier.md and dossier.json beside the archived change, gathered from what it recorded — the requirements its deltas add, each proven criterion and its cited test, how each task was proven, the scope with each exception and its reason, the approval, each stop lifted and its reason, and the cost or not measured — and `doctrina delivery status` shall name each archived change's dossier."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "receipts",
+      "criterion": "A closed change's archive holds dossier.md with its why, requirement, proven criterion and test, task and command, scope and cost not measured, and dossier.json with the proof; a change with an approval, a lifted stop, a scope exception and a manual declaration names each in its dossier",
+      "proof": "packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "The dossier, written by the close",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "delivery status names the dossiers",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/dossier.js",
+      "packages/doctrina-cli/src/commands/close.js",
+      "packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js",
+      "packages/doctrina-cli/src/commands/delivery.js",
+      "docs/**",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

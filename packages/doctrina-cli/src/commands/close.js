@@ -15,6 +15,7 @@ import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
 import { scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal } from "../lib/risk-approval.js";
 import { recordFailure } from "../lib/failure-log.js";
+import { writeDossier } from "../lib/dossier.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -642,6 +643,14 @@ async function closeOne(projectRoot, id, flags) {
   // moves the change out of every default read, and a field review found
   // the person asking for "the doctrina work" of work already archived.
   const archived = archivedPathOf(projectRoot, id);
+  // The dossier (change 0369): what changed, who authorised it, how it is
+  // known to work — gathered from what the change already recorded.
+  if (archived) {
+    try {
+      writeDossier(projectRoot, path.join(projectRoot, archived), id);
+      console.log(c.green("dossier ") + `${archived}dossier.md` + c.gray(" — for the pull request (dossier.json beside it)"));
+    } catch { /* a dossier that cannot be written never undoes a close */ }
+  }
   if (archived) {
     console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}` +
       (receipts.manual.length > 0 ? `; task${receipts.manual.length === 1 ? "" : "s"} ${receipts.manual.join(", ")} ${receipts.manual.length === 1 ? "was" : "were"} declared by hand (Verify: manual), not run` : "") +
