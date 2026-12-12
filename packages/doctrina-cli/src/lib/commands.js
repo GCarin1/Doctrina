@@ -22,11 +22,11 @@ export const COMMAND_NAMES = [
   // read / orient
   "prime", "context", "show", "search", "status", "next", "why", "handoff",
   // gates
-  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "close", "doctor",
+  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "guard", "eval", "close", "doctor",
   // orchestrate
   "workspace", "delivery",
   // maintenance
-  "templates", "hooks", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
+  "templates", "hooks", "mcp", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
 ];
 
 // The full operation surface — every `doctrina <command> [<subcommand>]` a
@@ -62,6 +62,7 @@ export const OPERATIONS = [
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
   ["contract check", "Verify port collisions, env drift, referenced specs"],
+  ["contract pin", "Pin the sha256 of a file a contract depends on; check fails once it changes"],
   ["decision new", "Create the next sequentially numbered ADR"],
   ["decision accept", "Flip a proposed ADR to accepted"],
   ["decision land", "Record that an accepted ADR is now implemented (non-mutating)"],
@@ -88,6 +89,11 @@ export const OPERATIONS = [
   ["trace", "Report intent provenance: product intent → specs (--strict gates)"],
   ["review", "Conformance review of your changes vs specs/ADRs/contracts"],
   ["verify", "Run project-declared typecheck/test/build checks (the real gate)"],
+  ["mcp", "Serve the tree to an agent as read-only MCP tools (stdio)"],
+  ["eval", "Score behavioural eval suites against their floor (.doctrina/evals)"],
+  ["guard scan", "Scan the files a commit would carry, or a text, for secrets and personal data"],
+  ["guard check", "Whether a path is a protected zone (credentials)"],
+  ["guard hook", "Agent pre-tool-use hook: deny protected zones and edits that carry a secret"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],
@@ -172,6 +178,9 @@ export const COMMAND_META = {
   trace:        { moment: "Gate",       when: "checking that product intent still maps to capabilities", purpose: "intent provenance across the tree" },
   review:       { moment: "Gate",       when: "before handing work back, to self-review it", purpose: "conformance of your changes vs specs/ADRs/contracts" },
   verify:       { moment: "Gate",       when: "the real build gate must run", purpose: "the project's declared typecheck/test/build checks" },
+  mcp:          { moment: "Maintain",   when: "wiring an agent that speaks MCP to read the tree through typed tools", purpose: "serve the tree as read-only MCP tools on stdio" },
+  eval:         { moment: "Maintain",   when: "an AGENTS.md rule, a playbook or the lane classifier changed and behaviour must still hold", purpose: "score behavioural eval suites against their floor" },
+  guard:        { moment: "Gate",       when: "before a commit or a publish, and on every agent tool call through the hook", purpose: "secrets, personal data and protected zones" },
   close:        { moment: "Gate",       when: "a change is implemented and ready to finish", purpose: "the whole closing sequence in one attested pass" },
   doctor:       { moment: "Gate",       when: "something looks wrong and you do not know which gate to ask", purpose: "aggregate diagnostic with per-finding remedies" },
 

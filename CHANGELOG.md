@@ -17,6 +17,16 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A `doctrina verify` check may declare `"timeout"` (seconds): past it the check's whole process tree is killed and the check is reported as `HANG`, naming the fix, and the next check runs. `verify --init` writes `"timeout": 300` on every check it seeds — a test that leaves a server open no longer holds `verify` and the close open for good. Reimplemented on 0.28 from the study branch `estudo/comparativo-orquestracao` (change 0348).
+- `doctrina guard scan|check|hook` (ADR 0042): `scan` reports secrets — a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a credential in a URL, a password or key assigned under any name — in the files a commit would carry, never showing a character of one; `hook` refuses an agent's read, write or command on a protected zone (`.env`, key files, `~/.ssh`, `~/.aws` by default) and an edit that carries a secret. The claude and cursor adapters install the hook, and `verify --init` seeds the scan as the `secrets` check. Reimplemented from the study branch with the gaps its stress run found closed (change 0349).
+- `doctrina mcp`: a Model Context Protocol server on stdio with eleven read-only tools (prime, context, show, search, status, next, why, validate, change check, guard check, guard scan of a text), each running the matching command; every tool is marked `readOnlyHint` so a client can call it without a prompt, and an argument can never become a flag. Register it with `claude mcp add doctrina -- doctrina mcp`. Reimplemented from the study branch (change 0350).
+- `doctrina contract pin <name> <file>...` records the sha256 of a file a contract depends on — another team's API description, an event schema — under `## Pins`; `contract check`, the close's runtime step and `doctor` then fail when it changes (CT04) or disappears (CT05). A sibling repository is a path relative to the project. Reimplemented from the study branch (change 0351).
+- `doctrina eval` scores behavioural eval suites in `.doctrina/evals/` against a floor, by case type: a `triage` suite checks the lane classifier with no model; an `agent` suite grades an agent's answer against a rubric the agent never sees. This repository's 64-case triage suite (58/64 today, floor 90%) runs in `verify`. Reimplemented from the study branch (change 0352).
+- `change check` and `close` refuse, before the apply, a proposal whose `Affects specs:` names a capability the change has no delta for (or omits one a delta changes), naming the fix; open questions in a proposal are listed by `change check` and repeated in the close's sentence for the human, never a blocker — a gate that refused them taught an agent to delete the question. From the study branch's adversary review (change 0353).
+- `doctrina decision new "<title>" --light`: an ADR with Context, Decision and Consequences only, for a small decision (change 0353).
+
 ## [0.28.0] — 2026-12-11
 
 ### Added

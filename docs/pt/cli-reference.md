@@ -917,8 +917,12 @@ Três passes mais um advisory:
    e, numa change ainda não aplicada, o que o `close` pergunta antes do
    apply, pela mesma função: o coverage das specs como os deltas as
    deixam (um critério cuja prova não é um caminho entre crases), o gate
-   de docs e o gate de changelog. Cada recusa é uma linha `✗ [close]`,
-   então o `ready to close` nunca encontra um close que recusa.
+   de docs, o gate de changelog e se o `Affects specs:` do proposal bate
+   com os deltas (uma capability nomeada sem delta, ou um delta para uma
+   não nomeada). Cada recusa é uma linha `✗ [close]`, então o `ready to
+   close` nunca encontra um close que recusa. Cada pergunta em aberto que
+   o proposal ainda lista é uma linha `?` — nunca uma recusa: quem pediu a
+   change decide, e o close a repete na frase para o humano.
 
 Advisory (nunca bloqueia): os ADRs aceitos cujo texto cita as
 capabilities tocadas — se a change altera o que um ADR decidiu, registre
@@ -1167,7 +1171,10 @@ doctrina decision new "Adotar event sourcing no ledger"
 ```
 
 Escreve `.doctrina/decisions/NNNN-<slug>.md` e adiciona entrada
-no index. Novos ADRs começam com `Status: proposed`.
+no index. Novos ADRs começam com `Status: proposed`. Com `--light` o ADR
+tem três seções — Context, Decision, Consequences — a partir do
+`decision-light.md.template`: uma decisão pequena demais para alternativas
+ainda é registrada, numerada e imutável depois de aceita.
 
 ## `doctrina decision supersede <número> "<novo título>"`
 
@@ -2176,6 +2183,112 @@ acidental — qualquer coisa sob `docs/`, que casa com a capability `docs`
 porque o diretório tem esse nome — o calava para todos os outros arquivos da
 change.
 
+## `doctrina mcp`
+
+Um servidor Model Context Protocol em stdio, para que um agente que fala
+MCP leia a árvore por ferramentas tipadas em vez de compor linhas de shell.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Onze ferramentas, cada uma rodando o comando correspondente no projeto e
+devolvendo o texto com o código de saída: `doctrina_prime`,
+`doctrina_context` (`capability`, `for`), `doctrina_show` (`ref`),
+`doctrina_search` (`term`), `doctrina_status`, `doctrina_next`,
+`doctrina_why` (`capability`), `doctrina_validate`,
+`doctrina_change_check` (`id`), `doctrina_guard_check` (`path`, `write`)
+e `doctrina_guard_scan_text` (`text`). Toda ferramenta é somente leitura e
+é marcada assim (`readOnlyHint`, `destructiveHint: false`), o que um
+cliente lê para chamá-la sem pedir aprovação; nada que escreve é exposto —
+as mudanças continuam passando pelos comandos que o AGENTS.md nomeia, onde
+o hook do guard as vê. Um argumento é passado como valor, nunca como flag:
+um que começa com `-` é recusado, e uma ferramenta ou argumento
+desconhecido é um resultado de erro. A saída 1 é a resposta de um gate,
+não uma chamada que falhou; só as classes de uso, pré-condição ou ambiente
+marcam o resultado como erro. Fora de um projeto, responde com a classe de
+pré-condição.
+
+## `doctrina eval`
+
+Pontua as suítes de avaliação de comportamento do projeto
+(`.doctrina/evals/<suite>.json`) e reprova quando a taxa de acerto de uma
+suíte fica abaixo do piso. Os testes do CLI provam o CLI; uma suíte mede a
+decisão que um agente toma a partir do que o CLI ensina.
+
+```
+doctrina eval                 # todas as suítes
+doctrina eval triage --verbose
+```
+
+Uma suíte `triage` é determinística: cada caso é um pedido e a faixa a que
+ele pertence (`product`, `runtime` ou `chore`), o próprio classificador do
+CLI responde, e a suíte não precisa de modelo — este repositório roda a sua
+suíte de 64 casos no `verify`. Uma suíte `agent` envia o pedido de cada caso
+(e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
+ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
+expressões regulares `must` e `must_not` que o agente nunca vê. O relatório
+separa a nota por `type` de caso (positive, limit, attack…), então uma suíte
+que passa no total e erra todo caso de ataque diz isso. Uma suíte com um caso
+malformado não é pontuada. Saída 0 em ou acima de todo piso; 1 abaixo de
+um; 2 uma invocação ruim; 3 uma suíte de agente sem comando.
+
+| Flag | Propósito |
+|------|-----------|
+| `--min <razão>` | Substitui o piso de toda suíte (padrão: o `min` da suíte, senão 0.95). |
+| `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente. |
+| `--verbose` | Lista também os casos que passaram. |
+
+## `doctrina guard scan` / `check` / `hook`
+
+Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit
+levaria, num texto, para um caminho e para a próxima chamada de ferramenta
+de um agente.
+
+```
+doctrina guard scan                     # todo arquivo rastreado e não ignorado
+doctrina guard scan --text "$MENSAGEM"  # uma mensagem de commit, um corpo de PR
+doctrina guard check .env               # saída 1: uma zona protegida
+```
+
+O `scan` lê os arquivos que o git commitaria (rastreados e não ignorados —
+um `.env` ignorado pelo git não é algo que um commit leve) e reporta um
+**segredo** — uma chave privada, um token da AWS, GitHub, Slack ou Stripe,
+um JWT, uma credencial numa URL, uma senha ou chave atribuída no código sob
+qualquer nome (`awsSecretKey`, `db_password`) — como erro (saída 1), e um
+e-mail ou um caminho de home com nome de usuário como aviso (`--strict`
+reprova esses também). Um trecho mostra o prefixo público do formato do
+token e o tamanho, nunca um caractere do segredo. Um valor que é
+claramente um marcador (`AKIA0000…`, o `…EXAMPLE` de um fornecedor) não é
+achado. O `verify --init` semeia o `guard scan` como a checagem `secrets`.
+
+O `hook` lê o payload pré-ferramenta de um agente na entrada padrão e
+responde no formato dele (`--agent claude|cursor`): nega ler, escrever ou
+citar num comando uma zona protegida — inclusive `cat ./.env`, `grep …
+.e*` e `curl -d @.env` — e uma edição ou comando que carrega um segredo.
+Um payload que ele não consegue ler é permitido, nunca um erro. Os
+adaptadores claude e cursor o escrevem em `.claude/settings.json`
+(`PreToolUse`) e em `.cursor/hooks.json` (`beforeReadFile`,
+`beforeShellExecution`). Ele carrega só os módulos do próprio node:
+responde em cerca de 40 ms.
+
+Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
+`.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
+`.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,
+`~/.config/gcloud`, `~/.docker/config.json` e `~/.kube/config` fora dele.
+
+| Opção | Propósito |
+|-------|-----------|
+| `--strict` | `scan`: avisos também reprovam. |
+| `--text "<texto>"` / `--stdin` | `scan`: varre um texto em vez de arquivos. |
+| `--write` | `check`: pergunta sobre uma escrita em vez de uma leitura. |
+| `--agent claude\|cursor` | `hook`: o agente cujo payload chega (padrão `claude`). |
+
+Configuração, toda chave opcional — `.doctrina/config.json`:
+`"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
+"allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"] }`; um
+padrão que não compila é recusado (saída 2).
+
 ## `doctrina verify`
 
 Roda as checagens de build/verify declaradas pelo projeto — o gate real
@@ -2317,6 +2430,21 @@ config** com saída 2, nunca em silêncio.
 Uma guarda `expect` também é o que um critério de aceite `[orchestration]`
 cita como prova — veja [`doctrina coverage`](#doctrina-coverage).
 
+**Timeouts.** Uma checagem pode declarar `"timeout": <segundos>`. Uma
+checagem ainda rodando depois disso é morta com toda a árvore de processos
+(o grupo de processos; `taskkill /T` no Windows) e reportada como `HANG`,
+com o conserto — fechar o servidor, socket ou timer que o teste deixa
+aberto, ou subir o timeout se a checagem é só lenta —, e a próxima
+checagem roda; um travamento reprova o gate como uma falha. Um timeout que
+não é um número acima de 0 é recusado com saída 2 antes de qualquer
+checagem rodar. O `verify --init` escreve `"timeout": 300` em toda checagem
+que semeia: um teste que deixa um servidor aberto não segura mais o
+`verify` e o `close` para sempre.
+
+```
+{ "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+```
+
 | Flag | Função |
 |------|--------|
 | `--init` | Esqueletiza um `.doctrina/verify.json` inicial (recusa sobrescrever sem `--force`). |
@@ -2361,7 +2489,7 @@ quando o git não consegue responder, a checagem roda. O `close` nunca passa
 `--affected`, e uma execução `--affected` nunca é lembrada para o
 `--reuse`: uma execução parcial não é algo em que um close possa se apoiar.
 
-## `doctrina contract new <name>` / `list` / `check`
+## `doctrina contract new <name>` / `list` / `check` / `pin`
 
 É dono da superfície de integração/runtime que spec de capability
 nenhuma possui: o mapa de portas, o contrato de ambiente e as
@@ -2386,6 +2514,12 @@ checável.
   do `.env.example` é warning.
 - **Specs referenciados** — todo `specs/<capability>` referenciado
   precisa existir (erro caso contrário).
+- **Pins** — todo arquivo fixado em `## Pins` ainda tem o sha256 com que
+  foi fixado: um que mudou é CT04 e um que sumiu é CT05, ambos erros. O
+  `contract pin <name> <arquivo>...` os registra — um caminho relativo ao
+  projeto, então a descrição de API de um repositório vizinho é
+  `../api/openapi.yaml` — e fixar de novo substitui a linha depois que a
+  nova versão foi revisada.
 
 **Runtime** — a declaração cobrada da implementação. O Doctrina não
 aprende nenhum sistema de CI, test runner ou linguagem: cada check abaixo

@@ -10,7 +10,8 @@ import { today } from "../lib/dates.js";
 import { flagBool } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
-import { notADoctrinaProject } from "../lib/exit-codes.js";
+import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
+import { hashFile, upsertPin } from "../lib/pins.js";
 import { wantsJson, emitJson } from "../lib/json-out.js";
 import {
   parseRuntimeDeclaration, checkStructure, checkWiring, checkEmptySemantics,
@@ -26,7 +27,7 @@ import { artifactNameError } from "../lib/names.js";
 // turns the parts that are mechanically verifiable (port collisions, env
 // drift vs .env.example, referenced specs that must exist) into a gate.
 
-const SUBCOMMANDS = ["new", "list", "check"];
+const SUBCOMMANDS = ["new", "list", "check", "pin"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
@@ -44,6 +45,8 @@ export async function run(positional, flags) {
       return contractNew(positional.slice(1), flags);
     case "list":
       return contractList();
+    case "pin":
+      return contractPin(positional.slice(1));
     case "check":
       return contractCheck(positional.slice(1), flags);
     default:
@@ -94,6 +97,38 @@ function contractNew(args, flags) {
   console.log("Fill in the Ports / Environment / Interfaces tables, then run " + c.cyan("doctrina contract check") + ".");
   console.log(c.gray("Declaring Wiring and Selectors rows is what makes the RUNTIME half checkable — without them, check can only verify the prose."));
   return 0;
+}
+
+// Pin the files a contract was written against (change 0351): their sha256
+// goes into the contract's ## Pins section, and every structural check of
+// the contract fails once one of them changes.
+function contractPin(args) {
+  const [name, ...files] = args;
+  if (!name || files.length === 0) {
+    console.error(c.red("error:") + " contract pin requires <name> <file>... (a path relative to the project, e.g. ../api/openapi.yaml)");
+    return EXIT.USAGE;
+  }
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const file = path.join(projectRoot, ".doctrina", "contracts", `${name.replace(/\.md$/, "")}.md`);
+  if (!isFile(file)) {
+    console.error(c.red("error:") + ` contract "${name}" not found at ${relPath(projectRoot, file)} — \`doctrina contract list\` shows them`);
+    return EXIT.USAGE;
+  }
+  let text = read(file);
+  const date = today();
+  for (const f of files) {
+    const sha = hashFile(path.resolve(projectRoot, f));
+    if (sha === null) {
+      console.error(c.red("error:") + ` ${f} is not a file — nothing was pinned`);
+      return EXIT.USAGE;
+    }
+    text = upsertPin(text, f, sha, date);
+    console.log(c.green("pinned") + ` ${f} ` + c.gray(`sha256:${sha.slice(0, 12)}… in ${relPath(projectRoot, file)}`));
+  }
+  write(file, text, { force: true });
+  console.log(c.gray("`doctrina contract check` now fails when a pinned file changes; review it, then pin it again."));
+  return EXIT.OK;
 }
 
 function contractList() {
@@ -287,6 +322,12 @@ Subcommands:
   new <name>          Scaffold .doctrina/contracts/<name>.md and index it
                       (--force overwrites an existing contract)
   list                One line per contract: id, status, last updated
+  pin <name> <file>...
+                      Record each file's sha256 in the contract's ## Pins
+                      section (a path relative to the project — a sibling
+                      repository is ../<repo>/<file>). Re-pinning replaces
+                      the line; check then fails when a pinned file changes
+                      (CT04) or disappears (CT05).
   check [<name>]      Verify the mechanically checkable parts.
 
                       Structure: no two services share a port, every

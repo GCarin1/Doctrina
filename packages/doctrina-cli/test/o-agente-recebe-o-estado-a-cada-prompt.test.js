@@ -70,7 +70,7 @@ test("adapter add merges the hooks into the user's settings, and remove takes ba
     assert.match(run(["adapter", "add", "claude"]).stdout, /merged\s+\.claude\/settings\.json/);
     const merged = JSON.parse(readFileSync(settings, "utf8"));
     assert.deepEqual(merged.permissions, mine.permissions);
-    assert.deepEqual(Object.keys(merged.hooks).sort(), ["SessionStart", "Stop", "UserPromptSubmit"]);
+    assert.deepEqual(Object.keys(merged.hooks).sort(), ["PreToolUse", "SessionStart", "Stop", "UserPromptSubmit"], "PreToolUse is the secret guard (change 0349)");
     assert.match(JSON.stringify(merged.hooks.UserPromptSubmit), /doctrina prime --pulse/);
     assert.match(run(["adapter", "add", "claude"]).stdout, /already holds the doctrina entries/, "added once");
 

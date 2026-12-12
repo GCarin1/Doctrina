@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.28.0",
-  "last_updated": "2026-12-11",
+  "last_updated": "2026-12-12",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.62.0",
+        "version": "0.63.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -30,14 +30,16 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.67.0",
+        "version": "0.68.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/index.js",
           "packages/doctrina-cli/src/commands/next.js",
           "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js",
-          "tsconfig.json"
+          "tsconfig.json",
+          "packages/doctrina-cli/src/commands/mcp.js",
+          "packages/doctrina-cli/src/lib/mcp.js"
         ]
       },
       {
@@ -147,7 +149,7 @@
         "id": "runtime-surface",
         "path": ".doctrina/specs/runtime-surface/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -155,7 +157,25 @@
           "gates"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/runtime.js"
+          "packages/doctrina-cli/src/lib/runtime.js",
+          "packages/doctrina-cli/src/lib/pins.js"
+        ]
+      },
+      {
+        "id": "safeguards",
+        "path": ".doctrina/specs/safeguards/spec.md",
+        "status": "active",
+        "version": "0.2.0",
+        "last_updated": "2026-12-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "gates",
+          "scaffolding"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/commands/verify.js",
+          "packages/doctrina-cli/src/commands/guard.js",
+          "packages/doctrina-cli/src/lib/secret-guard.js"
         ]
       },
       {
@@ -192,7 +212,7 @@
         "id": "spec-deltas",
         "path": ".doctrina/specs/spec-deltas/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -232,7 +252,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -241,7 +261,9 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/triage.js",
-          "packages/doctrina-cli/src/lib/triage-model.js"
+          "packages/doctrina-cli/src/lib/triage-model.js",
+          "packages/doctrina-cli/src/lib/eval-model.js",
+          "packages/doctrina-cli/src/commands/eval.js"
         ]
       },
       {
@@ -776,6 +798,14 @@
           "delivery"
         ],
         "summary": "The root reads into the repositories; it never copies from them."
+      },
+      {
+        "id": "0042",
+        "path": ".doctrina/decisions/0042-the-secret-guard-is-installed-by-the-scaffold-and-answers-before-the-tool-runs.md",
+        "title": "the secret guard is installed by the scaffold and answers before the tool runs",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "The guard is part of the scaffold a project already runs, not an option"
       }
     ],
     "changes": [],
@@ -5895,6 +5925,94 @@
         "applied": "2026-12-11",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0348-verify-check-timeout",
+        "title": "a verify check that hangs is killed and reported",
+        "path": ".doctrina/changes/archive/2026-12-12-0348-verify-check-timeout",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (confident; signals: runner, timeout) — opened anyway (--force)"
+      },
+      {
+        "id": "0349-secret-guard",
+        "title": "the guard scans for secrets and refuses protected zones by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0349-secret-guard",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: secrets) — opened anyway (--force)"
+      },
+      {
+        "id": "0350-mcp-read-only-tools",
+        "title": "doctrina mcp serves the tree as read-only tools",
+        "path": ".doctrina/changes/archive/2026-12-12-0350-mcp-read-only-tools",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0351-contract-pin",
+        "title": "contract pin holds a contract to the file it was written against",
+        "path": ".doctrina/changes/archive/2026-12-12-0351-contract-pin",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "runtime-surface",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: pin)"
+      },
+      {
+        "id": "0352-behaviour-eval",
+        "title": "doctrina eval measures the classifier against a floor",
+        "path": ".doctrina/changes/archive/2026-12-12-0352-behaviour-eval",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (signals: move)"
+      },
+      {
+        "id": "0353-preflight-affects-and-questions",
+        "title": "the close asks whether Affects agrees with the deltas and names open questions to the human",
+        "path": ".doctrina/changes/archive/2026-12-12-0353-preflight-affects-and-questions",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

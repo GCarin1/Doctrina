@@ -7,9 +7,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli, authoring
-**Source:** `packages/doctrina-cli/src/commands/triage.js`, `packages/doctrina-cli/src/lib/triage-model.js`
+**Source:** `packages/doctrina-cli/src/commands/triage.js`, `packages/doctrina-cli/src/lib/triage-model.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/commands/eval.js`
 **Last updated:** 2026-11-12
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Purpose
 
@@ -42,6 +42,7 @@ whether there is an artifact to write.
 - When `doctrina work` receives a prompt whose words name a direct edit — a typo, a misspelling, whitespace, a stale comment, dead code, an unused import — and that carries no product or runtime signal, the system shall scaffold nothing, print the three tracks with the path of each, and exit 0.
 - When `doctrina work` is given `--force`, `--chore`, `--from-diff`, `--capability`, `--delivery` or `--id`, the system shall open the change without reading the prompt for the direct track.
 - When `doctrina triage "<prompt>"` reads a prompt as direct, the system shall print the direct track in place of the lane, and with `--json` report `track` as `direct`, `chore`, `change` or `diagnosis`.
+- When `doctrina eval` runs, the system shall score each suite in `.doctrina/evals/` against its floor — a triage suite through the CLI's own classifier with no model, an agent suite by piping each request to the named command and grading the answer against a rubric the agent never sees — report the score by case type and each failing case, refuse to score a malformed suite, and exit 1 when a suite is under its floor.
 
 ### Unwanted-behavior (must-not)
 
@@ -62,6 +63,7 @@ The triage is v0 spec-compliant when:
 8. [verified] `work` given a direct prompt exits 0, prints the three tracks with their paths and scaffolds nothing, while `--force`, `--chore`, `--id` and `--capability` open the change — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
 9. [verified] `triage` prints the direct track in place of the lane and `--json` carries `track` as direct, change or null — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
 10. [verified] `AGENTS.md`, its template, the Cursor rule, its template, the prompt pulse and `work --help` state the direct track — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
+11. [verified] a malformed suite is refused, an agent prompt carries no rubric, a triage suite under its floor fails naming the case and passes with --min lowered, and this repository's 64-case suite holds its floor — verified by `packages/doctrina-cli/test/o-comportamento-e-medido.test.js`
 
 ## Out of scope for this spec
 

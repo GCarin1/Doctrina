@@ -897,8 +897,12 @@ Three passes plus an advisory:
    yet applied, what `close` asks before its apply, through the same
    function: the coverage of the specs as the deltas leave them (a
    criterion whose proof is not a path in backticks), the docs gate and
-   the changelog gate. Each refusal is a `✗ [close]` line, so `ready to
-   close` never meets a close that refuses.
+   the changelog gate, and whether the proposal's `Affects specs:` agrees
+   with the deltas (a capability named with no delta, or a delta for one
+   not named). Each refusal is a `✗ [close]` line, so `ready to close`
+   never meets a close that refuses. Each open question the proposal still
+   lists is a `?` line — never a refusal: the person who asked decides it,
+   and the close repeats it in its sentence for the human.
 
 Advisory (never gates): the accepted ADRs whose text cites the change's
 touched capabilities — if the change alters what an ADR decided, amend
@@ -1136,7 +1140,10 @@ doctrina decision new "Adopt event sourcing for ledger"
 ```
 
 Writes `.doctrina/decisions/NNNN-<slug>.md` and adds an entry to
-the index. New ADRs start with `Status: proposed`.
+the index. New ADRs start with `Status: proposed`. With `--light` the ADR
+has three sections — Context, Decision, Consequences — from
+`decision-light.md.template`: a decision too small for alternatives is
+still recorded, numbered, and immutable once accepted.
 
 ## `doctrina decision supersede <number> "<new title>"`
 
@@ -2121,6 +2128,108 @@ anything under `docs/`, which matches the `docs` capability because the
 directory is named after it — silenced it for every other file in the
 change.
 
+## `doctrina mcp`
+
+A Model Context Protocol server on stdio, so an agent that speaks MCP reads
+the tree through typed tools instead of composing shell lines.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Eleven tools, each running the matching command in the project and
+returning its text with the exit code: `doctrina_prime`,
+`doctrina_context` (`capability`, `for`), `doctrina_show` (`ref`),
+`doctrina_search` (`term`), `doctrina_status`, `doctrina_next`,
+`doctrina_why` (`capability`), `doctrina_validate`,
+`doctrina_change_check` (`id`), `doctrina_guard_check` (`path`, `write`)
+and `doctrina_guard_scan_text` (`text`). Every tool is read-only and is
+marked so (`readOnlyHint`, `destructiveHint: false`), which a client reads
+to call it without an approval prompt; nothing that writes is exposed —
+changes still go through the commands AGENTS.md names, where the guard
+hook sees them. An argument is passed as a value, never as a flag: one
+starting with `-` is refused, and an unknown tool or argument is an error
+result. Exit 1 is a gate's answer, not a failed call; only a usage,
+precondition or environment class marks the result as an error. Outside a
+project it answers the precondition class.
+
+## `doctrina eval`
+
+Score the project's behavioural eval suites (`.doctrina/evals/<suite>.json`)
+and fail when a suite's pass ratio is under its floor. The CLI's tests prove
+the CLI; a suite measures the call an agent makes from what the CLI teaches.
+
+```
+doctrina eval                 # every suite
+doctrina eval triage --verbose
+```
+
+A `triage` suite is deterministic: each case is a request and the lane it
+belongs to (`product`, `runtime` or `chore`), the CLI's own classifier
+answers, and the suite needs no model — this repository runs its 64-case
+suite in `verify`. An `agent` suite pipes each case's request (and context)
+to a command the project names (`--agent "<command>"` or the suite's
+`"agent"`) and grades the answer against the case's rubric — `must` and
+`must_not` regular expressions the agent never sees. The report breaks the
+score down by case `type` (positive, limit, attack…), so a suite that passes
+overall while failing every attack case says so. A suite with a malformed
+case is not scored. Exit 0 at or above every floor; 1 under one; 2 a bad
+invocation; 3 an agent suite with no command.
+
+| Flag | Purpose |
+|------|---------|
+| `--min <ratio>` | Override every suite's floor (default: the suite's `min`, else 0.95). |
+| `--agent "<command>"` | Command that runs the agent non-interactively, for agent suites. |
+| `--verbose` | List passing cases too. |
+
+## `doctrina guard scan` / `check` / `hook`
+
+Secrets, personal data and protected zones — in the files a commit would
+carry, in a text, for a path, and for an agent's next tool call.
+
+```
+doctrina guard scan                     # every tracked and unignored file
+doctrina guard scan --text "$MESSAGE"   # a commit message, a PR body
+doctrina guard check .env               # exit 1: a protected zone
+```
+
+`scan` reads the files git would commit (tracked and unignored — a
+git-ignored `.env` is not something a commit carries) and reports a
+**secret** — a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a
+credential in a URL, a password or key assigned in code under any name
+(`awsSecretKey`, `db_password`) — as an error (exit 1), and an e-mail
+address or a home path with a user name as a warning (`--strict` fails on
+those too). An excerpt shows the public prefix of a token format and the
+length, never a character of the secret. A value that is plainly a
+placeholder (`AKIA0000…`, a vendor's `…EXAMPLE`) is not a finding.
+`verify --init` seeds `guard scan` as the `secrets` check.
+
+`hook` reads an agent's pre-tool-use payload on stdin and answers in its
+format (`--agent claude|cursor`): it denies reading, writing or naming in a
+command a protected zone — including `cat ./.env`, `grep … .e*` and
+`curl -d @.env` — and an edit or command that carries a secret. A payload
+it cannot read is allowed, never a crash. The claude and cursor adapters
+write it into `.claude/settings.json` (`PreToolUse`) and
+`.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). It loads
+node's own modules only: it answers in about 40 ms.
+
+Protected zones by default: `.env` and `.env.*` (not `.env.example` or
+`.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and
+`.netrc` in the repository, and `~/.ssh`, `~/.aws`, `~/.gnupg`,
+`~/.config/gcloud`, `~/.docker/config.json` and `~/.kube/config` outside it.
+
+| Option | Purpose |
+|--------|---------|
+| `--strict` | `scan`: warnings fail too. |
+| `--text "<text>"` / `--stdin` | `scan`: scan a text instead of files. |
+| `--write` | `check`: ask about a write instead of a read. |
+| `--agent claude\|cursor` | `hook`: the agent whose payload arrives (default `claude`). |
+
+Config, every key optional — `.doctrina/config.json`:
+`"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
+"allow": ["<glob never scanned>"], "zones": ["<protected glob>"] }`; a
+pattern that does not compile is refused (exit 2).
+
 ## `doctrina verify`
 
 Run the project-declared build/verify checks — the real "does the code
@@ -2260,6 +2369,20 @@ regular expression fails at **config time** with exit 2, never silently.
 An `expect` guard is also what an `[orchestration]` acceptance criterion
 cites as its proof — see [`doctrina coverage`](#doctrina-coverage).
 
+**Timeouts.** A check may declare `"timeout": <seconds>`. A check still
+running past it is killed with its whole process tree (the process group;
+`taskkill /T` on Windows) and reported as `HANG`, with the fix — close the
+server, socket or timer the test leaves open, or raise the timeout if the
+check is only slow — and the next check runs; a hang fails the gate like a
+failure. A timeout that is not a number above 0 is refused with exit 2
+before any check runs. `verify --init` writes `"timeout": 300` on every
+check it seeds: a test that leaves a server open no longer holds `verify`
+and `close` open for good.
+
+```
+{ "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+```
+
 | Flag | Purpose |
 |------|---------|
 | `--init` | Scaffold a starter `.doctrina/verify.json` (refuses to overwrite without `--force`). |
@@ -2303,7 +2426,7 @@ and always runs; when git cannot answer, the check runs. `close` never
 passes `--affected`, and an `--affected` run is never remembered for
 `--reuse`: a partial run is not something a close may stand on.
 
-## `doctrina contract new <name>` / `list` / `check`
+## `doctrina contract new <name>` / `list` / `check` / `pin`
 
 Own the integration/runtime surface no single capability spec owns: the
 port map, the environment contract, and API/WS/event interfaces.
@@ -2326,6 +2449,12 @@ parts.
   from `.env.example` is a warning.
 - **Referenced specs** — every `specs/<capability>` reference must exist
   (error otherwise).
+- **Pins** — every file pinned under `## Pins` still has the sha256 it was
+  pinned with: one that changed is CT04 and one that is gone is CT05, both
+  errors. `contract pin <name> <file>...` records them — a path relative to
+  the project, so the API description of a sibling repository is
+  `../api/openapi.yaml` — and pinning again replaces the line once the new
+  version was reviewed.
 
 **Runtime** — the declaration held to the implementation. Doctrina learns
 no CI system, test runner or language: every check below reads a glob,

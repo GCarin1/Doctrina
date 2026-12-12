@@ -1,0 +1,127 @@
+// @ts-check
+import path from "node:path";
+import process from "node:process";
+import { exists } from "../lib/fs-ops.js";
+import { c } from "../lib/colors.js";
+import { flagBool, flagGivenWithoutValue, flagString } from "../lib/args.js";
+import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
+import {
+  DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreTriageCase, runAgentCase, summariseResults,
+} from "../lib/eval-model.js";
+
+// `doctrina eval` — the behaviour of an agent following this project's rules,
+// measured against labelled cases with a floor (change 0352, from the study branch's 0199). The model of
+// the suites lives in lib/eval-model.js; this module renders.
+
+export const flags = { boolean: ["json", "verbose"], string: ["min", "agent"] };
+
+export async function run(positional, cmdFlags) {
+  const projectRoot = process.cwd();
+  if (!exists(path.join(projectRoot, ".doctrina"))) throw notADoctrinaProject();
+
+  for (const name of ["min", "agent"]) {
+    if (flagGivenWithoutValue(cmdFlags, name)) {
+      console.error(c.red("error:") + ` --${name} needs a value`);
+      return EXIT.USAGE;
+    }
+  }
+  const minRaw = flagString(cmdFlags, "min");
+  const minFlag = minRaw === undefined ? undefined : Number(minRaw);
+  if (minFlag !== undefined && !(minFlag >= 0 && minFlag <= 1)) {
+    console.error(c.red("error:") + ` --min expects a ratio between 0 and 1, got "${minRaw}"`);
+    return EXIT.USAGE;
+  }
+  const agentFlag = flagString(cmdFlags, "agent");
+  if (agentFlag !== undefined && !agentFlag.trim()) {
+    console.error(c.red("error:") + " --agent needs the command that runs the agent");
+    return EXIT.USAGE;
+  }
+  const verbose = flagBool(cmdFlags, "verbose", false);
+
+  const named = positional.filter(Boolean);
+  const available = listSuites(projectRoot);
+  if (named.length === 0 && available.length === 0) {
+    console.log(c.gray(`no eval suites in ${EVALS_REL}/ — add one (kind triage or agent) to measure behaviour`));
+    return EXIT.OK;
+  }
+  for (const n of named) {
+    if (!available.includes(n)) {
+      console.error(c.red("error:") + ` no suite "${n}" in ${EVALS_REL}/`);
+      if (available.length) console.error(c.gray("known: ") + available.join(", "));
+      return EXIT.USAGE;
+    }
+  }
+
+  let worst = /** @type {number} */ (EXIT.OK);
+  for (const name of named.length ? named : available) {
+    const { suite, errors } = loadSuite(projectRoot, name);
+    if (!suite || errors.length) {
+      console.error(c.red("error:") + ` suite "${name}" cannot be scored:`);
+      for (const e of errors) console.error(`  - ${e}`);
+      worst = Math.max(worst, EXIT.GATE);
+      continue;
+    }
+    const min = minFlag ?? suite.min ?? DEFAULT_MIN;
+    let results;
+    if (suite.kind === "triage") {
+      results = suite.cases.map(scoreTriageCase);
+    } else {
+      const command = agentFlag ?? suite.agent;
+      if (!command) {
+        // An agent suite needs a model. Run explicitly, missing one is a
+        // precondition; swept up by a bare `eval`, it is skipped and said so,
+        // so the deterministic suites can gate CI without a model.
+        if (named.includes(name)) {
+          console.error(c.red("error:") + ` suite "${name}" is an agent suite — pass --agent "<command>" or set "agent" in the suite`);
+          return EXIT.PRECONDITION;
+        }
+        console.log(`${c.yellow("skip")} ${name} (agent suite; no --agent command given)`);
+        continue;
+      }
+      results = suite.cases.map((cs) => runAgentCase(cs, command, { cwd: projectRoot }));
+    }
+    const s = summariseResults(results);
+    const ok = s.ratio >= min;
+    const pct = (r) => `${(r * 100).toFixed(1)}%`;
+    console.log(`${ok ? c.green("pass") : c.red("FAIL")} ${name} (${suite.kind}) ${s.pass}/${s.total} = ${pct(s.ratio)} (min ${pct(min)})`);
+    for (const [type, t] of Object.entries(s.byType)) {
+      console.log(c.gray(`       ${type}: ${t.pass}/${t.total}`));
+    }
+    for (const r of results) {
+      if (r.pass && !verbose) continue;
+      const why = r.got !== undefined ? `expected ${r.expected}, got ${r.got}` : r.detail;
+      console.log(`       ${r.pass ? c.green("✓") : c.red("✗")} ${r.id}${why ? c.gray(` — ${why}`) : ""}`);
+    }
+    if (!ok) worst = Math.max(worst, EXIT.GATE);
+  }
+  return worst;
+}
+
+export const help = `
+Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--verbose]
+
+Score the project's behavioural eval suites (.doctrina/evals/<suite>.json)
+and fail when a suite's pass ratio is under its floor.
+
+Two kinds of suite:
+  triage   deterministic: each case is a request and the lane it belongs to
+           (product, runtime or chore); the CLI's own classifier answers, so
+           the suite needs no model and can gate CI.
+  agent    each case's request (and context) is piped to an agent command on
+           stdin; the answer is graded against the case's rubric — "must" and
+           "must_not" regular expressions the agent never sees.
+
+With no suite named, every suite runs; an agent suite with no command is
+skipped and said so. The report breaks the score down by case "type"
+(positive, limit, negative, attack, ...).
+
+Options:
+  --min <ratio>        Override every suite's floor (default: the suite's
+                       "min", else 0.95)
+  --agent "<command>"  Command that runs the agent non-interactively, for
+                       agent suites (overrides the suite's "agent")
+  --verbose            List passing cases too
+
+Exit codes: 0 every suite at or above its floor · 1 a suite under its floor or
+unscorable · 2 bad invocation · 3 an agent suite run with no agent command.
+`;

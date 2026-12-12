@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.62.0
+**Version:** 0.63.0
 
 ## Purpose
 
@@ -258,6 +258,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `doctrina work` opens a change with `--delivery`, the system shall print the short playbook — the change, its delta, the steps one line each naming `change delta`, `change fill`, `change card` and `close`, and `work --resume <id>` for the whole playbook — since the delivery playbook already gave the orchestration.
 - When `doctrina spec new <capability>` is given --purpose, --requirement "<section>: <text>", --criterion, --realizes, --source, --status or --implementation, the system shall write them into the new spec through the delta ops before the file exists — the first criterion replacing the template's placeholder, a requirement section left empty keeping no bullet, the index recording what was written — and shall name each requirement the EARS check flags, in the spec's language; it shall refuse with nothing written when one cannot be written, or when the bug shape is asked.
 - When `doctrina spec set <capability> --source "<paths>"` runs, the system shall write the Source header, each path or glob in backticks, creating it when the spec has none.
+- When `doctrina decision new "<title>" --light` runs, the system shall write the next ADR from the `decision-light.md.template` template — Context, Decision and Consequences, with the same headers as any ADR.
 
 ### Unwanted-behavior (must-not)
 
@@ -362,6 +363,7 @@ The authoring commands are v0 spec-compliant when:
 65. [verified] `spec new` writes Source, Status and Implementation, keeps no bullet in an empty requirement section, names a Portuguese requirement without "deve" in Portuguese and leaves validate with no error; `spec set --source` writes a brace glob whole — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 66. [verified] `change fill --task` with `| Files: … | Verify: …` writes the card lines under the box, appends after the last box's lines, keeps a bar with no field in the text, and `change card` runs the Verify line — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 67. [verified] spec set applies two --criterion, derives auto after them, quotes a bare path once, refuses a bare "verified by" as no proof, and names a partial header a verified criterion left behind — verified by `packages/doctrina-cli/test/o-spec-set-aplica-cada-criterio.test.js`
+68. [verified] `decision new --light` writes an ADR whose only sections are Context, Decision and Consequences, and it validates — verified by `packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js`
 
 ## Out of scope for this spec
 

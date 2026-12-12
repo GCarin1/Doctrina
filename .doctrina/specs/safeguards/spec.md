@@ -1,0 +1,53 @@
+# Spec — Safeguards
+
+**Capability:** safeguards
+**Status:** active
+**Implementation:** implemented
+**Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
+**Depends on:** gates, scaffolding
+**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`
+**Last updated:** 2026-12-12
+**Version:** 0.2.0
+
+## Purpose
+
+Define what keeps an agent's session from hanging or leaking: the bound on
+a build check that never returns, and — added by later changes — the scan
+for secrets and personal data in what a commit would carry, and the hook
+that refuses an agent's tool call on a protected zone.
+
+Reimplemented on 0.28 from the study branch `estudo/comparativo-orquestracao`
+(its changes 0202 and 0203), which was cut from a stale `develop`. A stress
+run of that branch showed each protection opt-in and therefore unused, so
+here each one is written by the scaffold that a project already runs:
+`verify --init` and the claude and cursor adapters.
+
+## Requirements (EARS)
+
+### Ubiquitous
+
+- The system shall write the bound of every check `verify --init` seeds, so that a project gets a bounded gate without having to know the option exists.
+- The claude and cursor adapters shall install the guard hook in the agent's settings, and `verify --init` shall seed `guard scan` as the secrets check, so that a project has both without opting in.
+
+### Event-driven
+
+- When a verify check declares "timeout" in seconds and is still running past it, the system shall kill the check's whole process tree, report the check as HANG with the fix (close what the test leaves open, or raise the timeout) and run the next check, failing the gate; `verify --init` shall write "timeout": 300 on every check it seeds.
+- When `doctrina guard scan` runs, the system shall scan the files git would commit (tracked and unignored), or a text, and report a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a credential in a URL, or a password or key assigned in code under any name as an error (exit 1), and an e-mail address or a home path with a user name as a warning, showing the public prefix of a token format and the length, never a character of the secret, and not reporting a value that is plainly a placeholder.
+- When an agent's pre-tool-use hook calls `doctrina guard hook`, the system shall deny reading, writing or naming in a shell command a protected zone — by default .env and .env.* (not .env.example), key files, .npmrc, .netrc and ~/.ssh, ~/.aws, ~/.gnupg and the cloud CLIs' credentials, plus the project's guard.zones — and an edit or command carrying a secret, answering in the claude or cursor format, allowing a payload it cannot read, and loading node's own modules only.
+
+### State-driven
+
+### Unwanted-behavior (must-not)
+
+- If a check declares a timeout that is not a number of seconds above 0, then the system shall not run any check, and shall exit with the usage class naming the check.
+
+### Optional
+
+## Acceptance criteria
+
+1. [verified] A check whose child and grandchild never exit is killed after its timeout and reported HANG while the next check runs; a timeout of "5m" is refused with the usage class; `verify --init` writes timeout 300 on each seeded check — verified by `packages/doctrina-cli/test/um-check-que-trava-e-morto.test.js`.
+2. [verified] the scan finds an AWS key, an AWS secret under a prefixed name, a GitHub and a Stripe token and a password in a URL without showing a character of them, and skips placeholders; the hook denies .env by path, glob, @-file and cp, ~/.ssh and ~/.aws, and a written Stripe key, and allows .env.example and ordinary work; the claude adapter installs the hook and verify --init seeds the scan — verified by `packages/doctrina-cli/test/o-guarda-barra-segredo-e-zona.test.js`
+
+## Out of scope for this spec
+
+- The gates that judge a change's evidence and the drivers that sequence them — the `gates` spec.

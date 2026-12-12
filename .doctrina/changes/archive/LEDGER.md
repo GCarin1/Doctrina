@@ -358,3 +358,9 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0345-release-0-27-1 — release 0.27.1 (specs: gates MODIFIED)
 - 2026-12-11 — 0346-delivery-observe — delivery observe writes the Observability record (specs: delivery MODIFIED)
 - 2026-12-11 — 0347-release-0-28-0 — release 0.28.0
+- 2026-12-12 — 0348-verify-check-timeout — a verify check that hangs is killed and reported (specs: safeguards ADDED)
+- 2026-12-12 — 0349-secret-guard — the guard scans for secrets and refuses protected zones by default (specs: safeguards MODIFIED)
+- 2026-12-12 — 0350-mcp-read-only-tools — doctrina mcp serves the tree as read-only tools (specs: cli MODIFIED)
+- 2026-12-12 — 0351-contract-pin — contract pin holds a contract to the file it was written against (specs: runtime-surface MODIFIED)
+- 2026-12-12 — 0352-behaviour-eval — doctrina eval measures the classifier against a floor (specs: triage MODIFIED)
+- 2026-12-12 — 0353-preflight-affects-and-questions — the close asks whether Affects agrees with the deltas and names open questions to the human (specs: authoring MODIFIED, spec-deltas MODIFIED)
