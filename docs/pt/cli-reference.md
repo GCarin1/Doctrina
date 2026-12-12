@@ -3342,6 +3342,15 @@ não dentro do primer. Um non-goal pode ser um bullet ou um parágrafo,
 uma linha em branco separa um do outro, e o comentário de instrução do
 template nunca é lido como non-goal declarado.
 
+
+**Precedência** (change 0365, ADR 0045). O `prime --rules` também imprime
+a ordem que decide um conflito entre regras, da mais alta para a mais
+baixa: proteção de dados e segredos, decisões aceitas, as specs das
+capabilities, o escopo da change, skills, a preferência do próprio
+agente. Um pedido que contradiz uma decisão aceita para e propõe
+substituí-la; um conflito entre duas regras do mesmo nível também para.
+Todo cartão de tarefa carrega a ordem em uma linha.
+
 ## `doctrina show <ref>`
 
 Leitura pontual de um fragmento de artefato em vez do arquivo inteiro.

@@ -137,14 +137,15 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.27.0",
+        "version": "0.28.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
           "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js",
           "packages/doctrina-cli/src/lib/context-budget.js",
-          "packages/doctrina-cli/src/lib/cost-ledger.js"
+          "packages/doctrina-cli/src/lib/cost-ledger.js",
+          "packages/doctrina-cli/src/lib/precedence.js"
         ]
       },
       {
@@ -843,6 +844,14 @@
         "status": "accepted",
         "date": "2026-12-12",
         "summary": "Cost is read from local sources only — the console's agent result events,"
+      },
+      {
+        "id": "0045",
+        "path": ".doctrina/decisions/0045-when-rules-conflict-precedence-decides-secrets-and-data-decisions-specs-scope-skills-preference.md",
+        "title": "When rules conflict, precedence decides: secrets and data, decisions, specs, scope, skills, preference",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "When rules conflict, this order decides, highest first:"
       }
     ],
     "changes": [],
@@ -6204,6 +6213,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0365-precedence-order",
+        "title": "One precedence order, shown in prime --rules and on every card",
+        "path": ".doctrina/changes/archive/2026-12-12-0365-precedence-order",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

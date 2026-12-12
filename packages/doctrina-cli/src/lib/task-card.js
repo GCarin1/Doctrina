@@ -8,6 +8,7 @@ import { findWorkspace } from "./workspace.js";
 import { deliveryPath, resolveDeliveryId, sectionText } from "./delivery.js";
 import { sliceSpec, withoutComments } from "./context-slice.js";
 import { terms } from "./lexicon.js";
+import { precedenceLine } from "./precedence.js";
 
 // A TASK CARD (change 0222, ADR 0030): one task of a change, carrying what
 // an executor needs to do it ALONE — the task, the lines indented under it
@@ -304,6 +305,9 @@ export function cardLines(card, projectRoot) {
     if (card.decisions.more > 0) L.push(`- … and ${card.decisions.more} more accepted global decisions — \`doctrina prime --rules\``);
     L.push("", "Where the story or the task contradicts one of these, stop and report it: the decision stands until the planner supersedes it.");
   }
+  // What wins when rules disagree (change 0365, ADR 0045): one line, so the
+  // card stays inside its budget.
+  L.push("", `Precedence, highest first: ${precedenceLine()}. On a conflict between levels the higher wins; a request against an accepted decision, or two rules of one level in conflict, stops: report it.`);
   L.push("", "## When done", "");
   // The tick runs the card's Verify and ticks only on a pass (change 0355):
   // running it first by hand is a second run, not a step.

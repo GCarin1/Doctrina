@@ -375,3 +375,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0362-context-limits — The context budget fails: context --check measures four scenarios against declared limits (specs: insight MODIFIED)
 - 2026-12-12 — 0363-outcome-evals — Outcome eval suites judge an agent by what it left on disk, three runs per case by default (specs: triage MODIFIED)
 - 2026-12-12 — 0364-cost-per-criterion — metrics --cost: tokens per proven criterion, from local sources, off by default (specs: insight MODIFIED)
+- 2026-12-12 — 0365-precedence-order — One precedence order, shown in prime --rules and on every card (specs: insight MODIFIED)

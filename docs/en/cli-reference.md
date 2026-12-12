@@ -3259,6 +3259,15 @@ rather than in the primer itself. A non-goal may be a bullet or a
 paragraph, a blank line separates one from the next, and the template's
 instructional comment is never read as a declared non-goal.
 
+
+**Precedence** (change 0365, ADR 0045). `prime --rules` also prints the
+order that decides a conflict between rules, highest first: protection of
+data and secrets, accepted decisions, the capability specs, the change's
+scope, skills, the agent's own preference. A request that contradicts an
+accepted decision stops and proposes superseding it; a conflict between
+two rules of the same level stops too. Every task card carries the order
+in one line.
+
 ## `doctrina show <ref>`
 
 Point-read one artifact fragment instead of a whole file.
