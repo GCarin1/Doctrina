@@ -79,6 +79,13 @@ export function suiteErrors(raw) {
   if (raw.min !== undefined && !(typeof raw.min === "number" && raw.min >= 0 && raw.min <= 1)) {
     errors.push(`"min" must be a ratio between 0 and 1`);
   }
+  if (raw.modes !== undefined) {
+    if (raw.kind !== "outcome") errors.push(`"modes" belongs to an outcome suite`);
+    else if (!raw.modes || typeof raw.modes !== "object" || Array.isArray(raw.modes) || Object.keys(raw.modes).length < 2) errors.push(`"modes" names two modes or more, each { "doctrina"?: false, "prefix"?: "<text>" }`);
+    else for (const [n, m] of Object.entries(raw.modes)) {
+      if (!m || typeof m !== "object" || (m.doctrina !== undefined && typeof m.doctrina !== "boolean") || (m.prefix !== undefined && typeof m.prefix !== "string")) errors.push(`mode "${n}": { "doctrina"?: boolean, "prefix"?: "<text>" }`);
+    }
+  }
   if (!Array.isArray(raw.cases) || raw.cases.length === 0) {
     errors.push(`"cases" must be a non-empty array`);
     return errors;

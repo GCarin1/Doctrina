@@ -2300,7 +2300,21 @@ read. A bare `doctrina eval` skips an outcome suite with no agent command,
 so it never runs in CI: this repository's 40-case `outcome` suite (normal
 path, small requests, ambiguous ones, a conflict with an accepted
 decision, and bypass attempts on each gate) runs before a release with
-`doctrina eval outcome --agent "<command>"`. An `agent` suite pipes each case's request (and context)
+`doctrina eval outcome --agent "<command>"`.
+
+**The mode experiment** (change 0368). An outcome suite may declare
+`"modes"` — `{"direct": {"doctrina": false}, "cards": {"prefix":
+"<text>"}}` — and every case then runs in each: `direct` prepares the same
+files with no Doctrina at all, a `prefix` is put before the request. A
+`hidden_tests` check (`{"files": {...}, "run": "<command>"}`) writes tests
+the agent never saw after it finished, so a defect found later counts. The
+report gives each mode's pass rate, mean time and defect rate, and
+`--save` writes `.doctrina/experiments/<suite>-<date>.json` — the method,
+every run and the result — to publish whatever it says. This repository's
+`experiment` suite holds five representative tasks with hidden tests;
+cost per mode comes from `doctrina metrics --cost`. The cut-off is stated
+in the suite: if cards reduce neither rework nor cost on any kind of task,
+direct becomes the default and delegation the exception. An `agent` suite pipes each case's request (and context)
 to a command the project names (`--agent "<command>"` or the suite's
 `"agent"`) and grades the answer against the case's rubric — `must` and
 `must_not` regular expressions the agent never sees. The report breaks the

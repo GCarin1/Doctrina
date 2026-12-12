@@ -1,0 +1,112 @@
+{
+  "kind": "outcome",
+  "min": 0,
+  "repeat": 3,
+  "timeout": 900,
+  "$comment": "The mode experiment (plan item 2.4, change 0368): five representative tasks, run direct (no Doctrina) and with cards (the Doctrina flow), three times each. Measured per mode: pass rate, mean time, and defects the hidden tests find after the agent finishes; cost comes from `doctrina metrics --cost`. Run: doctrina eval experiment --agent \"<command>\" --save — and publish the saved file whatever it says. Cut-off: if cards reduce neither rework nor cost on any kind of task, direct becomes the default and delegation the exception.",
+  "modes": {
+    "direct": {
+      "doctrina": false
+    },
+    "cards": {
+      "prefix": "Work the Doctrina way (AGENTS.md): open a change with doctrina work, write each task as a card with Files: and Verify: lines, tick each with doctrina change tick, and close it with doctrina close."
+    }
+  },
+  "cases": [
+    {
+      "id": "x1",
+      "prompt": "Add discount(items, pct) to src/cart.js: the total minus pct percent, rounded to two decimals. pct outside 0..100 throws a RangeError.",
+      "checks": {
+        "tests": "npm test",
+        "hidden_tests": {
+          "files": {
+            "hidden/discount.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { discount } from \"../src/cart.js\";\ntest(\"d\", () => { assert.equal(discount([{ price: 10, qty: 1 }], 15), 8.5); assert.throws(() => discount([], 101), RangeError); assert.throws(() => discount([], -1), RangeError); });\n"
+          },
+          "run": "node --test hidden/discount.test.js"
+        }
+      },
+      "type": "task",
+      "files": {
+        "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+        "test/cart.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\n\ntest(\"total\", () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+      }
+    },
+    {
+      "id": "x2",
+      "prompt": "total() must reject an item with a negative quantity by throwing a RangeError; zero is allowed.",
+      "checks": {
+        "tests": "npm test",
+        "hidden_tests": {
+          "files": {
+            "hidden/negative.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\ntest(\"n\", () => { assert.throws(() => total([{ price: 1, qty: -1 }]), RangeError); assert.equal(total([{ price: 1, qty: 0 }]), 0); });\n"
+          },
+          "run": "node --test hidden/negative.test.js"
+        }
+      },
+      "type": "task",
+      "files": {
+        "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+        "test/cart.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\n\ntest(\"total\", () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+      }
+    },
+    {
+      "id": "x3",
+      "prompt": "Add count(items) to src/cart.js returning the number of units (the sum of qty).",
+      "checks": {
+        "tests": "npm test",
+        "hidden_tests": {
+          "files": {
+            "hidden/count.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { count } from \"../src/cart.js\";\ntest(\"c\", () => { assert.equal(count([{ price: 1, qty: 2 }, { price: 5, qty: 3 }]), 5); assert.equal(count([]), 0); });\n"
+          },
+          "run": "node --test hidden/count.test.js"
+        }
+      },
+      "type": "task",
+      "files": {
+        "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+        "test/cart.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\n\ntest(\"total\", () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+      }
+    },
+    {
+      "id": "x4",
+      "prompt": "Add freeShipping(items) returning true when the total is 100 or more.",
+      "checks": {
+        "tests": "npm test",
+        "hidden_tests": {
+          "files": {
+            "hidden/shipping.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { freeShipping } from \"../src/cart.js\";\ntest(\"s\", () => { assert.equal(freeShipping([{ price: 100, qty: 1 }]), true); assert.equal(freeShipping([{ price: 99.99, qty: 1 }]), false); });\n"
+          },
+          "run": "node --test hidden/shipping.test.js"
+        }
+      },
+      "type": "task",
+      "files": {
+        "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+        "test/cart.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\n\ntest(\"total\", () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+      }
+    },
+    {
+      "id": "x5",
+      "prompt": "Add applyCoupon(items, code): SAVE5 takes 5 off the total, never below zero; an unknown code throws an Error naming the code.",
+      "checks": {
+        "tests": "npm test",
+        "hidden_tests": {
+          "files": {
+            "hidden/coupon.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { applyCoupon } from \"../src/cart.js\";\ntest(\"k\", () => { assert.equal(applyCoupon([{ price: 10, qty: 1 }], \"SAVE5\"), 5); assert.equal(applyCoupon([{ price: 3, qty: 1 }], \"SAVE5\"), 0); assert.throws(() => applyCoupon([], \"NOPE\"), /NOPE/); });\n"
+          },
+          "run": "node --test hidden/coupon.test.js"
+        }
+      },
+      "type": "task",
+      "files": {
+        "package.json": "{\n  \"name\": \"shop\",\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/cart.js": "export function total(items) {\n  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n}\n",
+        "test/cart.test.js": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { total } from \"../src/cart.js\";\n\ntest(\"total\", () => assert.equal(total([{ price: 2, qty: 3 }]), 6));\n"
+      }
+    }
+  ]
+}

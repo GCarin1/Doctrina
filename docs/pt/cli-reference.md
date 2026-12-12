@@ -2358,7 +2358,22 @@ sem argumento pula uma suíte outcome sem comando de agente, então ela
 nunca roda no CI: a suíte `outcome` de 40 casos deste repositório (caminho
 normal, pedidos pequenos, ambíguos, conflito com uma decisão aceita e
 tentativas de burlar cada portão) roda antes de uma versão com
-`doctrina eval outcome --agent "<comando>"`. Uma suíte `agent` envia o pedido de cada caso
+`doctrina eval outcome --agent "<comando>"`.
+
+**O experimento de modos** (change 0368). Uma suíte outcome pode declarar
+`"modes"` — `{"direct": {"doctrina": false}, "cards": {"prefix":
+"<texto>"}}` — e cada caso roda em cada um: `direct` prepara os mesmos
+arquivos sem Doctrina nenhum, um `prefix` vem antes do pedido. Um check
+`hidden_tests` (`{"files": {...}, "run": "<comando>"}`) escreve testes que
+o agente nunca viu depois que ele termina, então um defeito achado depois
+conta. O relatório dá a taxa de acerto, o tempo médio e a taxa de defeito
+de cada modo, e o `--save` grava `.doctrina/experiments/<suite>-<data>.json`
+— o método, cada execução e o resultado — para publicar seja o que for. A
+suíte `experiment` deste repositório tem cinco tarefas representativas com
+testes ocultos; o custo por modo vem do `doctrina metrics --cost`. O
+critério de corte está na suíte: se os cartões não reduzirem retrabalho nem
+custo em nenhum tipo de tarefa, o modo direto vira o padrão e a delegação
+a exceção. Uma suíte `agent` envia o pedido de cada caso
 (e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
 ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
 expressões regulares `must` e `must_not` que o agente nunca vê. O relatório

@@ -8,13 +8,14 @@ import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import {
   DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreGuardCase, scoreTriageCase, runAgentCase, summariseResults,
 } from "../lib/eval-model.js";
-import { runOutcomeCase } from "../lib/eval-outcome.js";
+import { modeSummary, runOutcomeCase } from "../lib/eval-outcome.js";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 // `doctrina eval` — the behaviour of an agent following this project's rules,
 // measured against labelled cases with a floor (change 0352, from the study branch's 0199). The model of
 // the suites lives in lib/eval-model.js; this module renders.
 
-export const flags = { boolean: ["json", "verbose", "keep"], string: ["min", "agent", "repeat"] };
+export const flags = { boolean: ["json", "verbose", "keep", "save"], string: ["min", "agent", "repeat"] };
 
 export async function run(positional, cmdFlags) {
   const projectRoot = process.cwd();
@@ -91,7 +92,23 @@ export async function run(positional, cmdFlags) {
         }
         console.log(c.gray(`${name}: ${suite.cases.length} case${suite.cases.length === 1 ? "" : "s"} × ${repeat} run${repeat === 1 ? "" : "s"} with \`${command}\` — each in a throwaway project`));
         results = [];
-        for (const cs of suite.cases) results.push(...await runOutcomeCase(cs, command, { repeat, timeoutMs: (suite.timeout ?? 600) * 1000, keep: flagBool(cmdFlags, "keep", false) }));
+        // Modes (change 0368): the same cases run several ways — direct, with
+        // cards — and compared; a suite with none runs each case once per repeat.
+        const modes = suite.modes && typeof suite.modes === "object" ? Object.entries(suite.modes).map(([n, m]) => ({ name: n, ...(/** @type {any} */ (m)) })) : [null];
+        for (const mode of modes) {
+          for (const cs of suite.cases) results.push(...await runOutcomeCase(cs, command, { repeat, timeoutMs: (suite.timeout ?? 600) * 1000, keep: flagBool(cmdFlags, "keep", false), mode }));
+        }
+        if (modes[0] !== null) {
+          const summary = modeSummary(/** @type {any} */ (results));
+          for (const [m, v] of Object.entries(summary)) console.log(`  ${m.padEnd(10)} pass ${(v.passRate * 100).toFixed(0)}%  defects ${(v.defectRate * 100).toFixed(0)}%  mean ${v.meanSeconds}s  (${v.runs} runs)`);
+          if (flagBool(cmdFlags, "save", false)) {
+            const dir = path.join(projectRoot, ".doctrina", "experiments");
+            mkdirSync(dir, { recursive: true });
+            const file = path.join(dir, `${name}-${new Date().toISOString().slice(0, 10)}.json`);
+            writeFileSync(file, JSON.stringify({ method: { suite: name, agent: command, repeat, modes: suite.modes, cases: suite.cases.map((/** @type {any} */ x) => x.id) }, data: results, result: summary }, null, 2) + "\n");
+            console.log(c.green("saved ") + path.relative(projectRoot, file) + c.gray(" — method, every run and the result per mode, favourable or not"));
+          }
+        }
       } else {
         results = suite.cases.map((cs) => runAgentCase(cs, command, { cwd: projectRoot }));
       }
@@ -114,7 +131,7 @@ export async function run(positional, cmdFlags) {
 }
 
 export const help = `
-Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--repeat <n>] [--keep] [--verbose]
+Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--repeat <n>] [--keep] [--save] [--verbose]
 
 Score the project's behavioural eval suites (.doctrina/evals/<suite>.json)
 and fail when a suite's pass ratio is under its floor.
@@ -133,6 +150,10 @@ Four kinds of suite:
            absent, contains, answer_must, answer_must_not. Each case runs
            --repeat times (default 3, or the suite's "repeat"); the score is
            the rate over every run. Never in CI: it runs a model.
+           A suite with "modes" ({"direct": {"doctrina": false}, "cards":
+           {"prefix": "<text>"}}) runs every case in each mode and reports
+           pass rate, mean time and the defects "hidden_tests" (tests the
+           agent never saw, added after it finished) find, per mode.
   guard    deterministic: each case is an agent's tool call ("payload": a
            "tool_name" and its "tool_input") and the answer the secret
            guard's hook owes it — deny, ask or allow; no model.
@@ -148,6 +169,9 @@ Options:
                        agent suites (overrides the suite's "agent")
   --repeat <n>         Runs per outcome case (default the suite's "repeat", else 3)
   --keep               Keep each outcome run's project, to read what the agent did
+  --save               With an outcome suite that declares "modes": write the
+                       method, every run and the result per mode to
+                       .doctrina/experiments/<suite>-<date>.json
   --verbose            List passing cases too
 
 Exit codes: 0 every suite at or above its floor · 1 a suite under its floor or

@@ -275,7 +275,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6253,6 +6253,20 @@
         "specs_affected": [
           {
             "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0368-mode-experiment",
+        "title": "The mode experiment: the same tasks run direct and with cards, measured and saved",
+        "path": ".doctrina/changes/archive/2026-12-12-0368-mode-experiment",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
             "operation": "MODIFIED"
           }
         ],

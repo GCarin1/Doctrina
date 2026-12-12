@@ -33,7 +33,7 @@ function host(/** @type {any[]} */ cases) {
 }
 
 const files = {
-  "package.json": '{ "name": "s", "type": "module", "scripts": { "test": "node --test test/" } }\n',
+  "package.json": '{ "name": "s", "type": "module", "scripts": { "test": "node --test" } }\n',
   "test/a.test.js": 'import { test } from "node:test";\ntest("ok", () => {});\n',
 };
 
