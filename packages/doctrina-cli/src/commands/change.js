@@ -722,7 +722,9 @@ function changeDelta(args, flags) {
   // A delta that rewrites the contract and leaves the version (change 0339,
   // round 6): two changes added requirements and the spec stayed 0.1.0.
   const block = r.block ?? [];
-  if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
+  if (/** @type {any} */ (r).newCapability) {
+    console.log(c.gray(`a new capability: the close writes .doctrina/specs/${capability}/spec.md from this body, at version 0.1.0`));
+  } else if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
     console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
   }
   for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);

@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.65.0",
+        "version": "0.66.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -6404,6 +6404,20 @@
           }
         ],
         "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0378-new-capability-in-change",
+        "title": "A new capability is written inside its change",
+        "path": ".doctrina/changes/archive/2026-12-12-0378-new-capability-in-change",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, change)"
       }
     ],
     "skills": [

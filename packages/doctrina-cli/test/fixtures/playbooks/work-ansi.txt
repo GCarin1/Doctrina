@@ -16,8 +16,10 @@ Execute in order, in a single linear pass:
 1. Read the context pack and confirm (or correct) the capability:
        [36mdoctrina context billing --for "add a billing invoice export" --concat[39m
 
-2. If the capability has no spec yet:
-       [36mdoctrina spec new <capability>[39m
+2. If the capability has no spec yet, write it inside this change — the
+   same command as step 3 builds its ADDED delta, and the close writes it:
+       [36mdoctrina change delta 0001-billing-invoice-export <capability> --op "replace-section Purpose: ..." --requirement "..."[39m
+[90m   (Not `spec new`: it writes the spec now, outside the change.)[39m
 [90m   Trace it to product intent: tag the product.md success-criteria bullet[39m
 [90m   it serves with an anchor ("- [SC1] ...") and set the spec's[39m
 [90m   "**Realizes:** SC1" header (or "n/a — <why>"). `doctrina validate` warns[39m
@@ -41,8 +43,8 @@ Execute in order, in a single linear pass:
 [90m       <EARS body. Keep the two axes honest (Status vs Implementation),[39m
 [90m        keep aspiration under ## Maturity → Future; a criterion is[39m
 [90m        "1. [unverified] <signal>" until a test proves it — then cite it>[39m
-[90m   New capability? `spec new` then an ADDED delta with the FULL body — apply[39m
-[90m   replaces the untouched scaffold. Bookkeeping edits? MODIFIED with an ops[39m
+[90m   New capability? `change delta` on it builds the ADDED delta with the[39m
+[90m   full body. Bookkeeping edits? MODIFIED with an ops[39m
 [90m   block, applied mechanically (all ops or none):[39m
 [90m       ```ops[39m
 [90m       set-header Implementation: verified — `src/x.js`[39m

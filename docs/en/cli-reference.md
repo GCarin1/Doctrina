@@ -1204,6 +1204,15 @@ it took out. The two numbered sections refuse them: their items have ops.
 | A malformed op, nothing to add, an unknown change, or a capability with no spec (a new one is an ADDED delta) | `2` |
 | The delta is ADDED or REMOVED — ops apply only to MODIFIED | `3` |
 
+**A new capability is written inside its change** (change 0378). On a
+capability with no spec, `change delta` builds an `ADDED` delta: the spec
+template with the ops applied — `--op "replace-section Purpose: …"`,
+`--requirement`, `--criterion` (the first replaces the template's
+placeholder), `--op "set-header Realizes: …"` — and a later call edits the
+same body. The close writes the spec at version 0.1.0 (a `--bump` is
+ignored there). `spec new` with content still works, but it writes the spec
+now, outside the change; with a change open it says so.
+
 ## `doctrina change fill <id>`
 
 Write a change's What, Scope boundaries and tasks without editing markdown.

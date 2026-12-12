@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "ADDED body from ops, spec new note, playbook",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js packages/doctrina-cli/test/playbooks.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2478,
+      "fingerprint": "1ac8a3ddbffdaa613e7f20b307f46dbcaf7de41793d82e7045a1a06881ec6042",
+      "at": "2026-12-12T23:41:21.232Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 169,
+      "fingerprint": "1ac8a3ddbffdaa613e7f20b307f46dbcaf7de41793d82e7045a1a06881ec6042",
+      "at": "2026-12-12T23:41:21.413Z",
+      "runs": 1
+    }
+  }
+}

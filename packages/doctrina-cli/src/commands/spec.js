@@ -100,6 +100,15 @@ export async function run(positional, flags) {
     // requirement keeps no bullet (round 6).
     if (requirements.length > 0) body = dropEmptyRequirementBullets(body);
   }
+  // An open change and a spec written outside it (change 0378): the spec of
+  // a capability the change adds belongs in its ADDED delta, which the
+  // close writes; `spec new` with content wrote it now, and the delta the
+  // playbook asked for could no longer apply.
+  const changesDir = path.join(projectRoot, ".doctrina", "changes");
+  const open = isDir(changesDir) ? readdirSync(changesDir).filter((n) => n !== "archive" && !n.startsWith(".") && isDir(path.join(changesDir, n))) : [];
+  if (open.length > 0 && !bug) {
+    console.log(c.yellow("note: ") + `${open.length === 1 ? `change ${open[0]} is` : `${open.length} changes are`} open — if ${open.length === 1 ? "it adds" : "one of them adds"} this capability, write it inside the change instead: \`doctrina change delta ${open[0]} ${capability} --requirement … --criterion …\` builds the ADDED delta the close turns into this spec`);
+  }
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}${bug ? " (bug-spec shape)" : ""}` +
     (tpl.source === "project" ? c.gray(" (project template)") : ""));

@@ -1232,6 +1232,15 @@ os itens delas têm ops.
 | Op malformada, nada a acrescentar, change desconhecida, ou capability sem spec (uma nova é um delta ADDED) | `2` |
 | O delta é ADDED ou REMOVED — ops só se aplicam a MODIFIED | `3` |
 
+**Uma capability nova é escrita dentro da sua change** (change 0378). Numa
+capability sem spec, o `change delta` monta um delta `ADDED`: o template da
+spec com as ops aplicadas — `--op "replace-section Purpose: …"`,
+`--requirement`, `--criterion` (o primeiro substitui o placeholder do
+template), `--op "set-header Realizes: …"` — e uma chamada seguinte edita o
+mesmo corpo. O close escreve a spec na versão 0.1.0 (um `--bump` é ignorado
+ali). O `spec new` com conteúdo continua funcionando, mas escreve a spec
+agora, fora da change; com uma change aberta ele avisa.
+
 ## `doctrina change fill <id>`
 
 Escreve o What, o Scope boundaries e as tasks de uma change sem editar
