@@ -362,3 +362,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0349-secret-guard — the guard scans for secrets and refuses protected zones by default (specs: safeguards MODIFIED)
 - 2026-12-12 — 0350-mcp-read-only-tools — doctrina mcp serves the tree as read-only tools (specs: cli MODIFIED)
 - 2026-12-12 — 0351-contract-pin — contract pin holds a contract to the file it was written against (specs: runtime-surface MODIFIED)
+- 2026-12-12 — 0352-behaviour-eval — doctrina eval measures the classifier against a floor (specs: triage MODIFIED)

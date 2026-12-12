@@ -106,8 +106,8 @@ como um corpo de agentes age.
   comandos pelo hub, então o hub nunca fica atrás do CLI.
 - Um esqueleto `.doctrina/` com `product.md`, `specs/`, `changes/`, `decisions/`,
   `skills/`, `templates/` e `index.json`.
-- O CLI `doctrina` (Node.js, zero deps de runtime) com 43 comandos
-  e 86 operações cobrindo init, intake, workspace, delivery, work, prime, spec, change, decision, contract,
+- O CLI `doctrina` (Node.js, zero deps de runtime) com 44 comandos
+  e 87 operações cobrindo init, intake, workspace, delivery, work, prime, spec, change, decision, contract,
   skill, intent, clarify, context, show, search, validate, coverage,
   trace, review, verify, close, doctor, status, why, handoff,
   watch, templates, hooks, index, next, metrics, report, completion e

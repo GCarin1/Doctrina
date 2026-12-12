@@ -2146,6 +2146,35 @@ result. Exit 1 is a gate's answer, not a failed call; only a usage,
 precondition or environment class marks the result as an error. Outside a
 project it answers the precondition class.
 
+## `doctrina eval`
+
+Score the project's behavioural eval suites (`.doctrina/evals/<suite>.json`)
+and fail when a suite's pass ratio is under its floor. The CLI's tests prove
+the CLI; a suite measures the call an agent makes from what the CLI teaches.
+
+```
+doctrina eval                 # every suite
+doctrina eval triage --verbose
+```
+
+A `triage` suite is deterministic: each case is a request and the lane it
+belongs to (`product`, `runtime` or `chore`), the CLI's own classifier
+answers, and the suite needs no model — this repository runs its 64-case
+suite in `verify`. An `agent` suite pipes each case's request (and context)
+to a command the project names (`--agent "<command>"` or the suite's
+`"agent"`) and grades the answer against the case's rubric — `must` and
+`must_not` regular expressions the agent never sees. The report breaks the
+score down by case `type` (positive, limit, attack…), so a suite that passes
+overall while failing every attack case says so. A suite with a malformed
+case is not scored. Exit 0 at or above every floor; 1 under one; 2 a bad
+invocation; 3 an agent suite with no command.
+
+| Flag | Purpose |
+|------|---------|
+| `--min <ratio>` | Override every suite's floor (default: the suite's `min`, else 0.95). |
+| `--agent "<command>"` | Command that runs the agent non-interactively, for agent suites. |
+| `--verbose` | List passing cases too. |
+
 ## `doctrina guard scan` / `check` / `hook`
 
 Secrets, personal data and protected zones — in the files a commit would

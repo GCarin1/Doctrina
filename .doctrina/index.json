@@ -252,7 +252,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -261,7 +261,9 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/triage.js",
-          "packages/doctrina-cli/src/lib/triage-model.js"
+          "packages/doctrina-cli/src/lib/triage-model.js",
+          "packages/doctrina-cli/src/lib/eval-model.js",
+          "packages/doctrina-cli/src/commands/eval.js"
         ]
       },
       {
@@ -5979,6 +5981,20 @@
           }
         ],
         "lane": "chore (confident; signals: pin)"
+      },
+      {
+        "id": "0352-behaviour-eval",
+        "title": "doctrina eval measures the classifier against a floor",
+        "path": ".doctrina/changes/archive/2026-12-12-0352-behaviour-eval",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (signals: move)"
       }
     ],
     "skills": [

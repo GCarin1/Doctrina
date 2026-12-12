@@ -156,3 +156,9 @@ jobs:
       # operating system and the Node version cannot change its answer.
       - name: Docs shape and accuracy (the eighth declared check)
         run: node scripts/check-docs.js
+
+      # The behaviour eval (change 0352): the lane classifier against its
+      # labelled suite, with a floor. No model, no network — same answer on
+      # every runner, so it sits beside the docs check.
+      - name: Behaviour eval (the ninth declared check)
+        run: node packages/doctrina-cli/src/index.js eval

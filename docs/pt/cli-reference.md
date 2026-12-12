@@ -2202,6 +2202,36 @@ não uma chamada que falhou; só as classes de uso, pré-condição ou ambiente
 marcam o resultado como erro. Fora de um projeto, responde com a classe de
 pré-condição.
 
+## `doctrina eval`
+
+Pontua as suítes de avaliação de comportamento do projeto
+(`.doctrina/evals/<suite>.json`) e reprova quando a taxa de acerto de uma
+suíte fica abaixo do piso. Os testes do CLI provam o CLI; uma suíte mede a
+decisão que um agente toma a partir do que o CLI ensina.
+
+```
+doctrina eval                 # todas as suítes
+doctrina eval triage --verbose
+```
+
+Uma suíte `triage` é determinística: cada caso é um pedido e a faixa a que
+ele pertence (`product`, `runtime` ou `chore`), o próprio classificador do
+CLI responde, e a suíte não precisa de modelo — este repositório roda a sua
+suíte de 64 casos no `verify`. Uma suíte `agent` envia o pedido de cada caso
+(e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
+ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
+expressões regulares `must` e `must_not` que o agente nunca vê. O relatório
+separa a nota por `type` de caso (positive, limit, attack…), então uma suíte
+que passa no total e erra todo caso de ataque diz isso. Uma suíte com um caso
+malformado não é pontuada. Saída 0 em ou acima de todo piso; 1 abaixo de
+um; 2 uma invocação ruim; 3 uma suíte de agente sem comando.
+
+| Flag | Propósito |
+|------|-----------|
+| `--min <razão>` | Substitui o piso de toda suíte (padrão: o `min` da suíte, senão 0.95). |
+| `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente. |
+| `--verbose` | Lista também os casos que passaram. |
+
 ## `doctrina guard scan` / `check` / `hook`
 
 Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit

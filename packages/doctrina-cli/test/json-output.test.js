@@ -48,6 +48,7 @@ const INVOCATION = {
   delivery: ["delivery", "--help"],
   guard: ["guard", "scan", "--text", "nothing secret here"],
   mcp: ["mcp", "--help"],
+  eval: ["eval"],
   adapter: ["adapter", "list"],
   prime: ["prime"],
   context: ["context"],
