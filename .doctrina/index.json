@@ -116,7 +116,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.78.0",
+        "version": "1.79.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -131,7 +131,8 @@
           "packages/doctrina-cli/src/lib/apply-undo.js",
           "packages/doctrina-cli/src/lib/verify-scope.js",
           "packages/doctrina-cli/src/lib/close-preflight.js",
-          "packages/doctrina-cli/src/lib/adversarial-review.js"
+          "packages/doctrina-cli/src/lib/adversarial-review.js",
+          "packages/doctrina-cli/src/lib/coverage-model.js"
         ]
       },
       {
@@ -6361,6 +6362,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0375-close-claims-proof",
+        "title": "The closing line counts the proven criteria",
+        "path": ".doctrina/changes/archive/2026-12-12-0375-close-claims-proof",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: must, change)"
       }
     ],
     "skills": [

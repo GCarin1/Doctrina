@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`, `packages/doctrina-cli/src/lib/adversarial-review.js`
+**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`, `packages/doctrina-cli/src/lib/adversarial-review.js`, `packages/doctrina-cli/src/lib/coverage-model.js`
 **Last updated:** 2026-09-11
-**Version:** 1.78.0
+**Version:** 1.79.0
 
 ## Purpose
 
@@ -215,6 +215,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - When `doctrina close <id>` runs verify, the system shall pass it the capabilities the change's deltas touch and those whose Depends on names one of them, and verify shall skip a check whose declared `capabilities` are all outside that set, naming it as not this change's; a check with no declared capabilities, a change with no delta and a plain `doctrina verify` shall run every check, and a declared capability with no spec shall be refused (ADR 0040).
 - When `doctrina coverage` finds no criterion proven and every criterion deferred, the system shall open its summary with `deferred` rather than `ok`, and when `doctrina trace` reports a dropped anchor it shall name `doctrina spec set <capability> --realizes "<id>"`.
 - When a change folder holds findings.md, doctrina close shall run each finding's Repro command before the apply and shall stop with nothing written when one exits non-zero.
+- When doctrina close finishes a change that writes acceptance criteria, its closing line shall say how many of those criteria are proven and how many are deferred.
 
 ### State-driven
 
@@ -262,6 +263,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - If a covered criterion cites a file git ignores, then `doctrina coverage --strict` shall not count it as proven (ADR 0038).
 - If a sentence says `could not`, then `doctrina clarify` shall not flag `could` as a weasel word.
 - If a finding has no Repro command or names a category outside error-path, unproven-criterion, edge-case, contract-break and security, then the review shall report it as an opinion and shall not count it as a gate.
+- If the coverage the close ran passed with a criterion this change writes unproven, then the box the close ticks shall not read as coverage passed alone.
 
 ### Optional
 
@@ -388,6 +390,7 @@ The gate surface is spec-compliant when:
 112. close stops on a failing Repro and passes once it passes, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
 113. a high-risk change without findings.md is refused by change check, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
 114. a finding without a Repro is parsed as an opinion, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
+115. a close with every written criterion deferred says 0 of N proven, verified by `packages/doctrina-cli/test/o-fechamento-conta-a-prova.test.js`
 
 ## Out of scope for this spec
 

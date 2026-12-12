@@ -692,3 +692,30 @@ function looksLikePath(s) {
   if (s.startsWith("-")) return false;
   return true;
 }
+/**
+ * How many of the criteria a change writes are proven, after its specs are
+ * applied (change 0375). The close's last line used to say "verified" on a
+ * change whose every criterion was deferred: the word named a step that ran,
+ * and a reader took it for proof.
+ * @param {string} projectRoot
+ * @param {Map<string, { texts: Set<string>, numbers: Set<number> }>} carry
+ * @returns {{ written: number, proven: number, deferred: number }}
+ */
+export function proofTally(projectRoot, carry) {
+  const reports = collect(projectRoot, { only: new Set(carry.keys()) });
+  let written = 0;
+  let proven = 0;
+  let deferred = 0;
+  for (const rep of reports) {
+    const own = carry.get(rep.cap);
+    if (!own) continue;
+    const criteria = parseAcceptanceCriteria(read(rep.specPath)).map((r) => r.body);
+    rep.rows.forEach((/** @type {any} */ row, /** @type {number} */ i) => {
+      if (!own.numbers.has(i + 1) && !own.texts.has(criterionKey(criteria[i] ?? ""))) return;
+      written += 1;
+      if (row.kind === "covered") proven += 1;
+      else if (row.kind === "deferred") deferred += 1;
+    });
+  }
+  return { written, proven, deferred };
+}

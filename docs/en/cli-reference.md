@@ -2993,6 +2993,12 @@ reporting conformance — "every touched spec's Implementation header
 matches" over zero specs is vacuously true — and a step that did check
 says how much.
 
+*verified* names the verify step, never a proof (change 0375): the line
+also says how many criteria the change writes are proven — `0 of 3
+criteria this change writes are proven; 3 deferred` on a spec that declares
+its gap — and the box the close ticks after coverage says `coverage passed
+with 0 of 3 criteria proven` instead of `coverage passed`.
+
 **The runtime gate.** The RT01-RT05 checks `doctrina contract check`
 renders, run here as a step: a variable a contract declares under
 `vars`/`secrets` that the named workflow does not export, a consumer

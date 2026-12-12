@@ -3064,6 +3064,12 @@ Pela mesma razão, um passo sem o que checar diz isso em vez de reportar
 conformidade — «every touched spec's Implementation header matches» sobre
 zero specs é vacuamente verdadeiro — e um passo que checou diz quanto.
 
+*verified* nomeia o passo verify, nunca uma prova (change 0375): a linha
+também diz quantos critérios a change escreve estão provados — `0 of 3
+criteria this change writes are proven; 3 deferred` numa spec que declara a
+lacuna — e a caixa que o close marca depois do coverage diz `coverage passed
+with 0 of 3 criteria proven` em vez de `coverage passed`.
+
 **O gate de runtime.** Os checks RT01-RT05 que o `doctrina contract
 check` renderiza, rodando aqui como um passo: uma variável que o contrato
 declara sob `vars`/`secrets` e que o workflow nomeado não exporta, um

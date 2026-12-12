@@ -385,3 +385,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0372-adversarial-review — Adversarial review with reproduction (specs: gates MODIFIED)
 - 2026-12-12 — 0373-data-packs — Personal-data packs, data zones, profile and fixture (specs: safeguards MODIFIED)
 - 2026-12-12 — 0374-skill-paths-preset-version — Skills by path on the card; preset version and origin (specs: skills MODIFIED)
+- 2026-12-12 — 0375-close-claims-proof — The closing line counts the proven criteria (specs: gates MODIFIED)

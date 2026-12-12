@@ -8,7 +8,7 @@ import { c } from "../lib/colors.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { criteriaWritten, derivedImplementations, implementationMismatch, proofTally, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
@@ -280,6 +280,8 @@ async function closeOne(projectRoot, id, flags) {
   let coverageRerun = "doctrina coverage --strict";
   /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */
   let coverageCarry = null;
+  /** @type {{ written: number, proven: number, deferred: number } | null} */
+  let tally = null;
   if (touched.length > 0) {
     coverageFlags.set("only", touched.join(","));
     coverageRerun = `doctrina coverage --strict --only ${touched.join(",")}`;
@@ -309,7 +311,11 @@ async function closeOne(projectRoot, id, flags) {
   const attest = (/** @type {"verify" | "coverage"} */ gate, /** @type {number} */ code) => {
     if (code !== 0) return code;
     for (const text of tickAttested(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), gate)) {
-      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${gate} passed`);
+      // A coverage that passed with nothing proven says so (change 0375).
+      const what = gate === "coverage" && tally && tally.written > 0 && tally.proven < tally.written
+        ? `coverage passed with ${tally.proven} of ${tally.written} criteria proven${tally.deferred ? `, ${tally.deferred} deferred` : ""}`
+        : `${gate} passed`;
+      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${what}`);
     }
     return code;
   };
@@ -467,6 +473,8 @@ async function closeOne(projectRoot, id, flags) {
       run: async () => {
         const code = await coverage.run([], coverageFlags, { carry: coverageCarry, carryAll: touched.length === 0 });
         reportDependentCoverage(projectRoot, touched);
+        // What the closing line may say about proof (change 0375).
+        if (coverageCarry) tally = proofTally(projectRoot, coverageCarry);
         return attest("coverage", code);
       },
     },
@@ -659,7 +667,7 @@ async function closeOne(projectRoot, id, flags) {
   }
 
   console.log("");
-  console.log(c.green(`✓ change ${id} closed`) + c.gray(closingClaim(ran, skippedSteps)));
+  console.log(c.green(`✓ change ${id} closed`) + c.gray(closingClaim(ran, skippedSteps, tally)));
   // Where it went, and the sentence for the human (change 0214): the close
   // moves the change out of every default read, and a field review found
   // the person asking for "the doctrina work" of work already archived.
@@ -691,7 +699,17 @@ async function closeOne(projectRoot, id, flags) {
 // Each word names one step: `verify` -> verified, `archive` -> archived,
 // `validate` -> validated. A step that was skipped loses its word and is
 // named instead, so the line can never claim more than the run performed.
-function closingClaim(ran, skippedSteps) {
+function closingClaim(ran, skippedSteps, tally = /** @type {{ written: number, proven: number, deferred: number } | null} */ (null)) {
+  // "verified" names the verify step, never a proof (change 0375): the line
+  // also says how many criteria this change writes are proven.
+  const proof = tally && tally.written > 0
+    ? ` ${tally.proven} of ${tally.written} criteria this change writes ${tally.written === 1 ? "is" : "are"} proven` +
+      (tally.deferred > 0 ? `; ${tally.deferred} deferred (the spec declares the gap)` : "") + "."
+    : "";
+  return closingWords(ran, skippedSteps) + proof;
+}
+
+function closingWords(ran, skippedSteps) {
   const words = [
     ["verify", "verified"],
     ["archive", "archived"],
