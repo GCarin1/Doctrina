@@ -69,7 +69,7 @@ reporting.
   command-line tool, and `$DOCTRINA_HOME/agents.json`, where
   you may declare an agent of your own.
 - **Subprocesses are `git`, or commands the project declared.**
-  The CLI spawns exactly four kinds of process, and no others.
+  The CLI spawns exactly five kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
   to read: `cat-file`, `check-ignore`, `diff`, `for-each-ref`, `log`, `ls-files`,
   `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
@@ -79,7 +79,10 @@ reporting.
   repository's own index and working tree are never staged. The
   `checks[].run` commands of `.doctrina/verify.json`, run by
   `doctrina verify`. And that file's `evidence_runner`, run by
-  `doctrina coverage --run`. `doctrina hooks install` writes a
+  `doctrina coverage --run`. The `Verify:` command of a task card
+  in a change's `tasks.md`, run by `doctrina change tick` and again
+  by `doctrina close` (ADR 0043), printed before it runs and killed
+  past its bound. `doctrina hooks install` writes a
   hook and a merge driver that git later runs; both run this CLI.
   And, from the console only (`doctrina ui`): this CLI, once per
   command you type there; and, for a request you type there,
@@ -110,11 +113,17 @@ repository chose.** Read `.doctrina/verify.json` before running
 either command on code you did not write, exactly as you would
 read a `package.json` before `npm test`.
 
+A change's `tasks.md` is executable configuration in the same
+sense (ADR 0043): `doctrina change tick` runs the `Verify:` line
+of the card it ticks, and `doctrina close` runs it again when the
+receipt the tick left cannot be taken as it is. Read the cards of
+a change you did not write before ticking or closing it.
+
 Every other command — `validate`, `status`, `context`, the whole
 read and scaffold surface — reads and writes files and queries
-`git`. None of them executes a project-declared command, with one
-exception by composition: `doctrina close` runs `verify` as one of
-its steps.
+`git`. None of them executes a project-declared command, with two
+exceptions by composition: `doctrina close` runs `verify` as one of
+its steps, and the task cards' `Verify:` lines.
 
 A workspace's guard (`doctrina workspace guard`) decides MCP calls
 from the tools the workspace declares. It is a guardrail for an
@@ -137,7 +146,7 @@ for anything that must not be written to.
 - Information leakage in error messages (paths, file contents,
   user identifiers).
 - Any path by which a malicious template, spec, or change folder
-  causes the CLI to execute code. Only the three sources named
+  causes the CLI to execute code. Only the sources named
   above may reach a subprocess; a crafted artifact that gets a
   command run through any other command is a bug worth reporting.
 - A `verify.json` command escaping the checks it declares — a
@@ -147,8 +156,9 @@ for anything that must not be written to.
 The following are **not** security issues for Doctrina:
 
 - `doctrina verify` or `doctrina coverage --run` executing what
-  `.doctrina/verify.json` declares. That is what those commands
-  are for; see the trust boundary above.
+  `.doctrina/verify.json` declares, or `doctrina change tick` and
+  `doctrina close` executing a task card's `Verify:` line. That is
+  what those commands are for; see the trust boundary above.
 - The pre-commit hook running `doctrina validate` and blocking a
   commit. That is the documented behaviour.
 - Templates pointing to project-relative paths that the user can

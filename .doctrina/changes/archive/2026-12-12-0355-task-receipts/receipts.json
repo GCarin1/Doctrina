@@ -1,0 +1,37 @@
+{
+  "$comment": "Written by `doctrina change tick` and `doctrina close` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Receipts: read the Verify line, run it bounded, write and seal the receipt",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-pronto-tem-recibo.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 4869,
+      "fingerprint": "064388fd0c65bcf699659e26543c05960f574c46ebad0f5fb56fe338dbb710ac",
+      "at": "2026-12-12T12:27:53.039Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "tick runs the Verify and ticks on a pass; check previews; close re-checks before the apply",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-pronto-tem-recibo.test.js packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 5529,
+      "fingerprint": "064388fd0c65bcf699659e26543c05960f574c46ebad0f5fb56fe338dbb710ac",
+      "at": "2026-12-12T12:27:58.581Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "ADR 0043 and SECURITY.md name tasks.md as executable configuration",
+      "kind": "manual",
+      "seen": "read SECURITY.md: five kinds of process, tasks.md under the trust boundary",
+      "ok": true,
+      "at": "2026-12-12T12:24:42.399Z"
+    }
+  }
+}

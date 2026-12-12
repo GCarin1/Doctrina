@@ -949,10 +949,28 @@ doctrina change tick 0042-add-saml 1 3        # marca as caixas 1 e 3
 doctrina change tick 0042-add-saml --all      # marca tudo
 ```
 
-Marcar checkbox era o único passo sem comando nenhum — fechamento em
-lote significava sed/Python à mão. Marcar é uma *alegação* de conclusão;
-os gates honestos continuam sendo `verify`/`coverage`/`archive` — isto
-só remove a fricção mecânica.
+**Uma tarefa é marcada pela sua prova** (ADR 0043). Quando o cartão da
+tarefa declara `Verify: <comando>` (ou um comando entre crases nessa
+linha), o tick imprime o comando, roda-o na raiz do projeto e marca a
+caixa só quando ele sai com 0; uma falha imprime a saída, deixa a caixa
+aberta e sai com `1`, e o `--all` para nela, marcando as tarefas provadas
+antes e nomeando as que sobraram. Um Verify ainda rodando depois de 300
+segundos — ou do `Timeout: <segundos>` do cartão — tem a árvore de
+processos morta e é reportado como `HANG`. Cada execução deixa um recibo
+na pasta da change (`receipts.json`): o comando, a saída, a duração e a
+impressão digital do código em que rodou.
+
+`Verify: manual — <o que foi visto, e onde>` é uma declaração: o tick a
+registra como tal (um `Verify: manual` sozinho é recusado), e a frase do
+close para a pessoa a nomeia. Um cartão sem linha Verify é marcado pela
+palavra de quem marca, e o `change check` e o close dizem isso.
+
+O `doctrina close` lê os recibos antes de aplicar qualquer coisa, e roda
+de novo — cada comando distinto uma vez — toda tarefa marcada cujo recibo
+falta (marcada editando o `tasks.md`), falhou, nomeia outro comando, foi
+tirado em outro código ou foi editado à mão (o selo fica no diretório do
+git). Uma falha para o close sem nada escrito. O `change check` nomeia as
+tarefas que o close rodaria de novo, sem rodá-las.
 
 Uma caixa sem texto é um **placeholder do scaffold** (o change foi
 aberto mas nunca planejado): a listagem a marca como tal, e marcá-la é
@@ -1155,9 +1173,10 @@ casa), as decisões aceitas que vinculam essas capabilities — as com escopo ne
 toda global (sem escopo), cada uma com o começo do que decide, e a instrução
 de parar e reportar quando a história ou a tarefa contradiz uma delas — e o
 que fazer ao
-terminar: rodar o comando `Verify:` do cartão (ou `doctrina
-verify`), marcar a caixa com a linha de `change tick` que ele imprime e
-reportar com o teste que prova a tarefa. Ele diz ao executor que abrir,
+terminar: marcar a caixa com a linha de `change tick` que ele imprime,
+que roda o comando `Verify:` do cartão e só marca quando ele passa (sem
+linha Verify, rodar `doctrina verify` antes), e reportar com o teste que
+prova a tarefa. Ele diz ao executor que abrir,
 fechar e mexer em `.doctrina/` é do planejador, e que o planejador marca o
 critério `[verified]` com esse teste (`change delta --cite-criterion`). Sai `0` com um aviso quando toda tarefa está marcada; `3`
 para um número de tarefa que não existe ou um placeholder do scaffold.

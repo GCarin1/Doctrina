@@ -54,7 +54,7 @@ test("P4: change fill writes What, Scope and tasks; P3: an unsure lane records o
     run(["change", "fill", "0004-e", "--task", "third | Verify: npm run e2e"]);
     const card = readFileSync(path.join(dir, ".doctrina", "changes", "0004-e", "tasks.md"), "utf8");
     assert.match(card, /^- \[ \] write the endpoint\n {2}Files: src\/x\.js\n {2}Verify: npm test\n- \[ \] a or b \| not a field\n- \[ \] third\n {2}Verify: npm run e2e$/m);
-    assert.match(run(["change", "card", "0004-e"]).stdout, /Run the card's check: `npm test`/);
+    assert.match(run(["change", "card", "0004-e"]).stdout, /it runs the card's check \(`npm test`\) and ticks only when it passes/);
 
     run(["work", "add a widget to the page", "--id", "0002-w", "--quiet"]);
     const lane = readFileSync(path.join(dir, ".doctrina", "changes", "0002-w", "proposal.md"), "utf8").match(/^- \*\*Lane:\*\* (.*)$/m)?.[1] ?? "";

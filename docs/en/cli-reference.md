@@ -928,10 +928,28 @@ doctrina change tick 0042-add-saml 1 3        # tick boxes 1 and 3
 doctrina change tick 0042-add-saml --all      # tick everything
 ```
 
-Marking a checkbox was the one step with no command at all — batch
-closes meant sed/Python by hand. Ticking is a *claim* of completion;
-the honest gates are still `verify`/`coverage`/`archive` — this only
-removes the mechanical friction.
+**A task is ticked on its proof** (ADR 0043). When the task's card
+declares `Verify: <command>` (or a backticked command in that line), the
+tick prints the command, runs it in the project root and ticks the box
+only when it exits 0; a failure prints its output, leaves the box open and
+exits `1`, and `--all` stops at it, ticking the tasks proven before it and
+naming the ones left. A Verify still running after 300 seconds — or the
+card's `Timeout: <seconds>` — has its process tree killed and is reported
+as `HANG`. Each run leaves a receipt in the change folder
+(`receipts.json`): the command, the exit, the duration and the fingerprint
+of the code it ran on.
+
+`Verify: manual — <what was seen, and where>` is a declaration: the tick
+records it as one (a bare `Verify: manual` is refused), and the close's
+sentence for the human names it. A card with no Verify line ticks on the
+word of whoever ticks it, and `change check` and the close say so.
+
+`doctrina close` reads the receipts before it applies anything, and runs
+again — each distinct command once — every ticked task whose receipt is
+missing (ticked by editing `tasks.md`), failed, names another command, was
+taken on other code, or was edited by hand (its seal is kept in the git
+directory). A failure stops the close with nothing written. `change check`
+names the tasks the close would run again, without running them.
 
 A box with no text is a **scaffold placeholder** (the change was opened
 but never planned): the listing marks it, and ticking it is refused —
@@ -1123,9 +1141,10 @@ capability's spec cut to the task (whole when nothing in it matches), the
 accepted decisions that bind those capabilities — the ones scoped to them
 and every global (unscoped) one, each with the opening of what it decides,
 and the instruction to stop and report when the story or the task
-contradicts one — and what to do when done: run the card's `Verify:` command (or `doctrina verify`), tick
-the box with the `change tick` line it prints, and report back with the
-test that proves the task. It tells the executor to leave opening, closing
+contradicts one — and what to do when done: tick the box with the
+`change tick` line it prints, which runs the card's `Verify:` command and
+ticks only when it passes (with no Verify line, run `doctrina verify`
+first), and report back with the test that proves the task. It tells the executor to leave opening, closing
 and `.doctrina/` to the planner, and that the planner marks the criterion
 `[verified]` with that test (`change delta --cite-criterion`).
 Exit `0` with a note when every task is ticked; `3` for a task number

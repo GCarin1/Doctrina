@@ -11,6 +11,7 @@ import { collectRuntimeFindings } from "../lib/runtime.js";
 import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
+import { recheckReceipts } from "../lib/task-receipts.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -152,6 +153,30 @@ async function closeOne(projectRoot, id, flags) {
       return EXIT.GATE;
     }
   }
+  // The tasks' receipts (change 0355, ADR 0043), asked before anything is
+  // applied: a ticked task whose Verify never ran here, failed, changed, ran
+  // on other code or whose receipt was edited runs again; one failure stops
+  // the close with nothing written. --force records the gap instead.
+  const changeDirForReceipts = path.join(projectRoot, ".doctrina", "changes", id);
+  const receipts = await recheckReceipts(projectRoot, changeDirForReceipts, {
+    sink: process.stdout,
+    announce: (n, command, why) => console.log(c.cyan("run   ") + `task ${n}: ${command}` + c.gray(` — ${why}`)),
+  });
+  if (receipts.failed.length > 0 && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${receipts.failed.length === 1 ? "a ticked task's Verify fails" : `${receipts.failed.length} ticked tasks' Verify fail`}:`);
+    for (const f of receipts.failed) {
+      console.error(`  - task ${f.task}: ${f.command} — ` + (f.timedOut ? `HANG after ${f.timeout}s` : `exit ${f.exit ?? "(did not start)"}`));
+    }
+    console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina close ${id}\` again — nothing was written (\`doctrina change tick ${id}\` runs one task's Verify alone)`);
+    return EXIT.GATE;
+  }
+  if (receipts.rerun.length > 0) {
+    console.log(c.green("ok") + ` re-ran the Verify of ${receipts.rerun.length} task${receipts.rerun.length === 1 ? "" : "s"} — passed; receipts refreshed`);
+  }
+  if (receipts.unproven.length > 0) {
+    console.log(c.yellow("note: ") + `task${receipts.unproven.length === 1 ? "" : "s"} ${receipts.unproven.join(", ")} ${receipts.unproven.length === 1 ? "has" : "have"} no Verify line — ticked on someone's word, not on a run (give a card \`Verify: <command>\`, or \`Verify: manual — <what was seen>\`)`);
+  }
+
   // The gates that can stop the close AFTER the apply, asked before it
   // (change 0310, field report P1): the coverage of the specs as the delta
   // will leave them, computed in memory, and the docs and changelog gate,
@@ -576,6 +601,7 @@ async function closeOne(projectRoot, id, flags) {
   const archived = archivedPathOf(projectRoot, id);
   if (archived) {
     console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}` +
+      (receipts.manual.length > 0 ? `; task${receipts.manual.length === 1 ? "" : "s"} ${receipts.manual.join(", ")} ${receipts.manual.length === 1 ? "was" : "were"} declared by hand (Verify: manual), not run` : "") +
       (questions.length > 0 ? `; it leaves ${questions.length === 1 ? "an open question" : `${questions.length} open questions`} for you: ${questions.map((q) => `"${q}"`).join("; ")}` : ""));
   }
   console.log(c.gray("Next: ") + c.cyan("doctrina next"));

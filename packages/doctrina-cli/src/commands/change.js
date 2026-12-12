@@ -25,6 +25,7 @@ import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from ".
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
+import { TICK_TIMEOUT, codeFingerprint, runVerify, staleReason, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
 
 const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
@@ -592,6 +593,19 @@ async function changeCheck(id, { verbose = false } = {}) {
     if (refusals.length > 0) failures += 1;
     for (const r of refusals) console.log(r.startsWith("  ") ? `    ${r.trim()}` : c.red("✗ ") + `[close] ${r}`);
   }
+  // The receipts (change 0355): what the close will run again, said here
+  // without running it — a check stays a read.
+  const ticked = taskVerifies(changeDir).filter((t) => t.checked);
+  if (ticked.some((t) => t.verify.kind === "run")) {
+    const fp = codeFingerprint(projectRoot);
+    for (const t of ticked) {
+      const why = staleReason(projectRoot, t.receipt, t.verify, fp);
+      if (why) console.log(c.gray("· ") + `task ${t.ordinal}: the close runs its Verify again (${why}) — \`${t.verify.kind === "run" ? t.verify.command : ""}\``);
+    }
+  }
+  const unproven = ticked.filter((t) => t.verify.kind === "none").map((t) => t.ordinal);
+  if (unproven.length) console.log(c.yellow("! ") + `task${unproven.length === 1 ? "" : "s"} ${unproven.join(", ")} ticked with no Verify line — on someone's word, not a run`);
+
   // Said, never a blocker (change 0353): the person who asked decides them,
   // and the close repeats them in the sentence for the human.
   for (const q of openQuestions(changeDir)) console.log(c.yellow("? ") + `open question (the close names it to the human): ${q}`);
@@ -699,7 +713,7 @@ function changeDelta(args, flags) {
   return EXIT.OK;
 }
 
-function changeTick(args, flags) {
+async function changeTick(args, flags) {
   const id = args[0];
   if (!id) {
     console.error(c.red("error:") + " change tick requires <id> [ordinals... | --all]");
@@ -831,6 +845,62 @@ function changeTick(args, flags) {
     return 2;
   }
 
+  // A task is proven by its card's Verify line (change 0355, ADR 0043): the
+  // command runs first, shown before it does, and the box is ticked only
+  // when it exits 0. The first failure stops the run; the tasks proven
+  // before it are ticked. `Verify: manual — <what was seen>` is recorded as
+  // a declaration; a card with no Verify line is ticked on the word of
+  // whoever ticks it, and the close counts it as such.
+  const tasks = taskVerifies(changeDir);
+  const fingerprint = picked.some((n) => !boxes[n - 1].file.section && tasks[n - 1]?.verify.kind === "run") ? codeFingerprint(projectRoot) : null;
+  const proven = [];
+  let failed = false;
+  for (const n of picked) {
+    const box = boxes[n - 1];
+    const task = box.file.section ? null : tasks[n - 1];
+    if (!task) { proven.push(n); continue; }
+    const at = new Date().toISOString();
+    const v = task.verify;
+    if (v.kind === "manual") {
+      if (!v.seen) {
+        console.error(c.red("error:") + ` task ${n} says \`Verify: manual\` and not what was seen — write \`Verify: manual — <what you saw, and where>\` on its card; not ticked`);
+        failed = true;
+        break;
+      }
+      writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "manual", seen: v.seen, ok: true, at });
+      console.log(c.gray(`note:  task ${n} is a declaration, not a run (Verify: manual — ${v.seen.length > 70 ? v.seen.slice(0, 69) + "…" : v.seen})`));
+      proven.push(n);
+      continue;
+    }
+    if (v.kind === "none") {
+      writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "none", ok: true, at });
+      proven.push(n);
+      continue;
+    }
+    console.log(c.cyan("run   ") + `task ${n}: ${v.command}`);
+    const bound = v.timeout ?? TICK_TIMEOUT;
+    const r = await runVerify(v.command, projectRoot, { sink: process.stdout, timeoutMs: bound * 1000 });
+    const ok = r.exit === 0 && !r.timedOut;
+    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at });
+    if (ok) {
+      console.log(c.green("✓ ") + `task ${n} — its Verify passed in ${(r.durationMs / 1000).toFixed(1)}s; receipt recorded`);
+      proven.push(n);
+      continue;
+    }
+    console.error(c.red("✗ ") + `task ${n} — ` + (r.timedOut
+      ? `HANG: its Verify was still running after ${bound}s; its process tree was killed (a test that leaves a server, socket or timer open keeps it alive — close it, or raise \`Timeout: <seconds>\` on the card)`
+      : `its Verify exited ${r.exit ?? "without starting"}`) + `; not ticked`);
+    failed = true;
+    break;
+  }
+  if (failed) {
+    const rest = picked.slice(proven.length + 1);
+    if (rest.length) console.error(c.gray(`left:  box${rest.length === 1 ? "" : "es"} ${rest.join(", ")} — the run stops at the first failure`));
+    console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina change tick ${id} ${picked[proven.length]}\` again (it runs the Verify again)`);
+  }
+  picked = proven;
+  if (picked.length === 0) return failed ? EXIT.GATE : 0;
+
   // Group edits per file so each file is read/written once.
   const byPath = new Map();
   for (const n of picked) {
@@ -854,7 +924,7 @@ function changeTick(args, flags) {
   if (claims.length > 0) {
     console.log(c.yellow("note: ") + `${claims.length} of them ${claims.length === 1 ? "is a Verification claim" : "are Verification claims"} — each says something was proven: run what ${claims.length === 1 ? "it names" : "they name"} (\`doctrina verify\`, \`doctrina coverage\`) if you have not; \`doctrina close ${id}\` runs them again before it archives`);
   }
-  return 0;
+  return failed ? EXIT.GATE : 0;
 }
 
 function changeArchive(args, flags) {

@@ -146,6 +146,21 @@
         ]
       },
       {
+        "id": "receipts",
+        "path": ".doctrina/specs/receipts/spec.md",
+        "status": "active",
+        "version": "0.1.0",
+        "last_updated": "2026-12-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "authoring",
+          "gates"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/task-receipts.js"
+        ]
+      },
+      {
         "id": "runtime-surface",
         "path": ".doctrina/specs/runtime-surface/spec.md",
         "status": "active",
@@ -807,6 +822,14 @@
         "status": "accepted",
         "date": "2026-12-12",
         "summary": "The guard is part of the scaffold a project already runs, not an option"
+      },
+      {
+        "id": "0043",
+        "path": ".doctrina/decisions/0043-change-tick-runs-the-verify-command-a-task-card-declares.md",
+        "title": "change tick runs the Verify command a task card declares",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "`doctrina change tick` runs the `Verify:` command of each task card it is"
       }
     ],
     "changes": [],
@@ -6028,6 +6051,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0355-task-receipts",
+        "title": "change tick runs the card's Verify and records a receipt; the close re-checks the receipts",
+        "path": ".doctrina/changes/archive/2026-12-12-0355-task-receipts",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, change)"
       }
     ],
     "skills": [

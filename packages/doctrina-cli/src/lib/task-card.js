@@ -238,11 +238,15 @@ export function cardLines(card, projectRoot) {
     L.push("", "Where the story or the task contradicts one of these, stop and report it: the decision stands until the planner supersedes it.");
   }
   L.push("", "## When done", "");
-  L.push(card.fields.verify
-    ? `1. Run the card's check: \`${card.fields.verify}\` — it must pass.`
-    : "1. Run the project's check: `doctrina verify` — it must pass.");
-  L.push(`2. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\`.`);
-  L.push("3. Report back: the files you changed, the commands you ran and what they printed, and the test that proves this task.");
+  // The tick runs the card's Verify and ticks only on a pass (change 0355):
+  // running it first by hand is a second run, not a step.
+  const manual = /^manual\b/i.test(card.fields.verify ?? "");
+  L.push(card.fields.verify && !manual
+    ? `1. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\` — it runs the card's check (\`${card.fields.verify}\`) and ticks only when it passes; a failure prints the output and leaves the box open.`
+    : card.fields.verify
+      ? `1. Check what the card names by hand, then tick: \`doctrina change tick ${card.change} ${card.ordinal}\` — the receipt records it as a declaration, not a run.`
+      : `1. Run the project's check: \`doctrina verify\` — it must pass. Then tick: \`doctrina change tick ${card.change} ${card.ordinal}\` (with no Verify line on the card, the tick is your word, and the close says so).`);
+  L.push("2. Report back: the files you changed, the commands you ran and what they printed, and the test that proves this task.");
   // Who marks the criterion (change 0331): the card said "do not edit
   // .doctrina/" while the criterion it implements turned [verified] — the
   // executor could not tell whose step that was.
