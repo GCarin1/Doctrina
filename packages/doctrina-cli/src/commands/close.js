@@ -11,7 +11,7 @@ import { collectRuntimeFindings } from "../lib/runtime.js";
 import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
-import { recheckReceipts } from "../lib/task-receipts.js";
+import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -158,6 +158,14 @@ async function closeOne(projectRoot, id, flags) {
   // on other code or whose receipt was edited runs again; one failure stops
   // the close with nothing written. --force records the gap instead.
   const changeDirForReceipts = path.join(projectRoot, ".doctrina", "changes", id);
+  // A change stopped after STOP_AFTER failures of one Verify (change 0356)
+  // waits for a person's decision; the close does not run it a fourth time.
+  const stopped = stoppedTasks(changeDirForReceipts);
+  if (stopped.length > 0 && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${stopped.map((t) => `task ${t.task} failed its Verify ${t.failures} times in a row`).join("; ")}`);
+    console.error(c.gray("hint: ") + `a person decides: \`doctrina change unblock ${id} --reason "<decision>"\` in a terminal — nothing was written`);
+    return EXIT.GATE;
+  }
   const receipts = await recheckReceipts(projectRoot, changeDirForReceipts, {
     sink: process.stdout,
     announce: (n, command, why) => console.log(c.cyan("run   ") + `task ${n}: ${command}` + c.gray(` — ${why}`)),

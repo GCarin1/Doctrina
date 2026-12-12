@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Count failures in a row and record decisions in the receipts",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-terceira-falha-para-a-change.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2305,
+      "fingerprint": "37ea868957bb43324d4b46c5129529e0d4a6f094a6400237edc1ce483f51d6d4",
+      "at": "2026-12-12T12:39:52.987Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "tick, check and close stop; change unblock runs only in a terminal",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-terceira-falha-para-a-change.test.js packages/doctrina-cli/test/o-pronto-tem-recibo.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 4995,
+      "fingerprint": "37ea868957bb43324d4b46c5129529e0d4a6f094a6400237edc1ce483f51d6d4",
+      "at": "2026-12-12T12:39:55.302Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs, changelog and counts",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 226,
+      "fingerprint": "37ea868957bb43324d4b46c5129529e0d4a6f094a6400237edc1ce483f51d6d4",
+      "at": "2026-12-12T12:40:00.306Z"
+    }
+  }
+}

@@ -7,7 +7,7 @@
 **Depends on:** authoring, gates
 **Source:** `packages/doctrina-cli/src/lib/task-receipts.js`
 **Last updated:** 2026-12-12
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Purpose
 
@@ -29,6 +29,8 @@ close's other gates, to `gates`.
 - When `doctrina close` runs, the system shall, before applying anything, run again — each distinct command once — every ticked task whose Verify receipt is missing, failed, names another command, was taken on other code, or does not match its seal, refreshing the receipts; a failure shall stop the close with nothing written and name the task, the command and the exit.
 - When `doctrina change check` runs, the system shall name each ticked task the close would run again and why, without running it, and the ticked tasks with no Verify line.
 - When `doctrina close` closes a change with tasks declared `Verify: manual`, the system shall say in the sentence for the human which tasks were declared by hand and not run; and with ticked tasks that have no Verify line, it shall say they were ticked on someone's word.
+- When a task's Verify fails, the system shall count its failures in a row of the same command in the receipt, with the last attempts' exit and output tail; at the second it shall print both attempts and say to change the approach, and at the third it shall stop the change: `change tick` shall not run that Verify, and `change check` and `doctrina close` shall refuse naming `doctrina change unblock <id> --reason`. A pass, another command, or a recorded decision starts the count again.
+- When `doctrina change unblock <id> [n] --reason "<decision>"` runs in an interactive terminal on a stopped task, the system shall record the decision in receipts.json and start the count again; off a terminal it shall record nothing and exit with the precondition class, naming the person's command.
 
 ### State-driven
 
@@ -41,6 +43,7 @@ close's other gates, to `gates`.
 ## Acceptance criteria
 
 1. [verified] A Verify that exits 3 is not ticked and `--all` stops there naming the boxes left, a passing one and a declaration are ticked with receipts, a bare `manual` is refused, a never-ending Verify with `Timeout: 1` is reported HANG; the close re-runs a task ticked by hand and refuses before the apply when it fails, re-runs a receipt edited by hand and one taken on other code, leaves an unchanged one alone, and names the declared task to the human — verified by `packages/doctrina-cli/test/o-pronto-tem-recibo.test.js`
+2. [verified] Two failures print both attempts and the advice; the third stops the tick with no contradicting hint, a fourth tick runs nothing, check names the stop and the close refuses even a task ticked by hand; unblock with no terminal exits 3 recording nothing and without a reason exits 2; another command, a decision and a pass each start the count again; in a terminal (linux, through script) the decision is recorded and the next tick runs — verified by `packages/doctrina-cli/test/a-terceira-falha-para-a-change.test.js`
 
 ## Out of scope for this spec
 

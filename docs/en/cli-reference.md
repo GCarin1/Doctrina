@@ -982,6 +982,34 @@ named no-op; an argument that is not a number is refused by name. Any
 Markdown bullet (`-`, `*`, `+`) opens a box, for `tick` and for the
 archive gate alike.
 
+
+## `doctrina change unblock <id> [n] --reason "<decision>"`
+
+The same `Verify:` failing again and again is a cost that grows with no
+warning, and every try fills the context with what did not work. The
+receipts count a task's failures in a row (the same command): the second
+failure prints both attempts and says to change the approach; the third
+stops the change — `change tick` refuses to run that task's Verify, and
+`change check` and `doctrina close` refuse — until a person records a
+decision.
+
+```
+doctrina change unblock 0042-add-saml --reason "split the parser change out"
+doctrina change unblock 0042-add-saml 3 --reason "the card's Verify was wrong; fixed it"
+```
+
+The decision is kept in the change's `receipts.json` and the count starts
+again; a pass starts it again too. The command runs only in an
+interactive terminal: off one (an agent's shell, a pipe) it refuses with
+exit `3` and records nothing, so an agent stops and tells the person.
+That is a speed bump, not a signature — whoever runs it decides, and the
+reason is on the record.
+
+| Option | Purpose |
+|--------|---------|
+| `n` | Unblock only that task (default: every stopped task of the change). |
+| `--reason "<decision>"` | Required: what was decided — a new approach, a smaller task, a changed card. |
+
 ## `doctrina change abandon <id>`
 
 Discard an open change cleanly — the inverse of `change new`.

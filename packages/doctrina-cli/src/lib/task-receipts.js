@@ -69,8 +69,29 @@ export function codeFingerprint(projectRoot) {
 /**
  * @typedef {{ task: number, text: string, kind: "run" | "manual" | "none",
  *   command?: string, seen?: string, ok: boolean, exit?: number | null,
- *   timedOut?: boolean, durationMs?: number, fingerprint?: string | null, at: string }} Receipt
+ *   timedOut?: boolean, durationMs?: number, fingerprint?: string | null, at: string,
+ *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }> }} Receipt
  */
+
+/**
+ * The whole receipts file: the receipts by task ordinal, and the decisions
+ * a person recorded with `change unblock` (change 0356).
+ * @param {string} changeDir
+ * @returns {{ tasks: Record<string, Receipt>, unblocks: Array<{ task: number, reason: string, at: string, failures: number }> }}
+ */
+export function readReceiptsFile(changeDir) {
+  const file = path.join(changeDir, RECEIPTS_FILE);
+  if (!isFile(file)) return { tasks: {}, unblocks: [] };
+  try {
+    const data = JSON.parse(read(file));
+    return {
+      tasks: data && typeof data.tasks === "object" && data.tasks ? data.tasks : {},
+      unblocks: Array.isArray(data?.unblocks) ? data.unblocks : [],
+    };
+  } catch {
+    return { tasks: {}, unblocks: [] };
+  }
+}
 
 /**
  * The receipts of a change, by task ordinal.
@@ -78,14 +99,32 @@ export function codeFingerprint(projectRoot) {
  * @returns {Record<string, Receipt>}
  */
 export function readReceipts(changeDir) {
-  const file = path.join(changeDir, RECEIPTS_FILE);
-  if (!isFile(file)) return {};
-  try {
-    const data = JSON.parse(read(file));
-    return data && typeof data.tasks === "object" && data.tasks ? data.tasks : {};
-  } catch {
-    return {};
-  }
+  return readReceiptsFile(changeDir).tasks;
+}
+
+function saveReceiptsFile(changeDir, /** @type {ReturnType<typeof readReceiptsFile>} */ data) {
+  writeFileSync(path.join(changeDir, RECEIPTS_FILE), JSON.stringify({
+    $comment: "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+    tasks: data.tasks,
+    ...(data.unblocks.length ? { unblocks: data.unblocks } : {}),
+  }, null, 2) + "\n");
+}
+
+// THE STOP (change 0356). The same Verify failing again and again is a cost
+// that grows with no warning, and each try fills the context with what did
+// not work. The receipts count the failures in a row of one task's Verify
+// (the same command): the second says to change the approach, the third
+// stops the tick and the close until a person records a decision with
+// `change unblock`. A pass, or a decision, starts the count again.
+/** The failures in a row that stop a change. */
+export const STOP_AFTER = 3;
+const TAIL_CHARS = 300;
+
+/** The last lines of a run's output, short enough to keep in a receipt. */
+export function outputTail(/** @type {string} */ output) {
+  const lines = String(output ?? "").replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
+  const tail = lines.slice(-4).join(" | ");
+  return tail.length > TAIL_CHARS ? "…" + tail.slice(-TAIL_CHARS) : tail;
 }
 
 const digest = (/** @type {Receipt} */ r) => createHash("sha256").update(JSON.stringify(r)).digest("hex");
@@ -112,13 +151,23 @@ export function isSealed(projectRoot, receipt) {
  * @param {string} changeDir
  * @param {Receipt} receipt
  */
-export function writeReceipt(projectRoot, changeDir, receipt) {
-  const tasks = readReceipts(changeDir);
-  tasks[String(receipt.task)] = receipt;
-  writeFileSync(path.join(changeDir, RECEIPTS_FILE), JSON.stringify({
-    $comment: "Written by `doctrina change tick` and `doctrina close` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
-    tasks,
-  }, null, 2) + "\n");
+export function writeReceipt(projectRoot, changeDir, receipt, { output } = /** @type {{ output?: string }} */ ({})) {
+  const data = readReceiptsFile(changeDir);
+  const key = String(receipt.task);
+  const prev = data.tasks[key];
+  if (receipt.kind === "run" && !receipt.ok) {
+    // A decision recorded after the last failure starts the count again.
+    const decided = data.unblocks.some((u) => u.task === receipt.task && (!prev || u.at >= prev.at));
+    const inARow = prev && prev.kind === "run" && !prev.ok && prev.command === receipt.command && !decided;
+    const attempt = { at: receipt.at, exit: receipt.exit ?? null, timedOut: Boolean(receipt.timedOut), tail: outputTail(output ?? "") };
+    receipt = {
+      ...receipt,
+      failures: inARow ? (prev.failures ?? 1) + 1 : 1,
+      attempts: [...(inARow ? prev.attempts ?? [] : []), attempt].slice(-STOP_AFTER),
+    };
+  }
+  data.tasks[key] = receipt;
+  saveReceiptsFile(changeDir, data);
   const file = sealPath(projectRoot);
   if (!file) return;
   try {
@@ -211,7 +260,7 @@ export async function recheckReceipts(projectRoot, changeDir, { sink, announce }
   const tasks = taskVerifies(changeDir).filter((t) => t.checked);
   const needsRun = tasks.some((t) => t.verify.kind === "run");
   const fingerprint = needsRun ? codeFingerprint(projectRoot) : null;
-  /** @type {Map<string, { exit: number | null, timedOut: boolean, durationMs: number }>} */
+  /** @type {Map<string, { exit: number | null, timedOut: boolean, durationMs: number, output: string }>} */
   const ran = new Map();
   /** @type {Array<{ task: number, command: string, why: string, ok: boolean, exit: number | null, timedOut: boolean, timeout: number }>} */
   const rerun = [];
@@ -228,7 +277,7 @@ export async function recheckReceipts(projectRoot, changeDir, { sink, announce }
       ran.set(command, r);
     }
     const ok = r.exit === 0 && !r.timedOut;
-    writeReceipt(projectRoot, changeDir, { task: t.ordinal, text: t.text, kind: "run", command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at: new Date().toISOString() });
+    writeReceipt(projectRoot, changeDir, { task: t.ordinal, text: t.text, kind: "run", command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at: new Date().toISOString() }, { output: r.output });
     rerun.push({ task: t.ordinal, command, why, ok, exit: r.exit, timedOut: r.timedOut, timeout: t.verify.timeout ?? TICK_TIMEOUT });
   }
   return {
@@ -238,4 +287,39 @@ export async function recheckReceipts(projectRoot, changeDir, { sink, announce }
     manual: tasks.filter((t) => t.verify.kind === "manual").map((t) => t.ordinal),
     unproven: tasks.filter((t) => t.verify.kind === "none").map((t) => t.ordinal),
   };
+}
+
+/**
+ * The tasks a change is stopped on: a Verify that failed STOP_AFTER times
+ * in a row with no decision recorded since.
+ * @param {string} changeDir
+ * @returns {Array<{ task: number, text: string, command: string, failures: number, attempts: NonNullable<Receipt["attempts"]> }>}
+ */
+export function stoppedTasks(changeDir) {
+  const { tasks } = readReceiptsFile(changeDir);
+  return Object.values(tasks)
+    .filter((r) => r.kind === "run" && !r.ok && (r.failures ?? 0) >= STOP_AFTER)
+    .map((r) => ({ task: r.task, text: r.text, command: r.command ?? "", failures: r.failures ?? 0, attempts: r.attempts ?? [] }));
+}
+
+/**
+ * Record a person's decision on a stopped task, starting its count again.
+ * Refuses (null) when no task is stopped, or `task` names one that is not.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @param {{ reason: string, task?: number }} decision
+ * @returns {number[] | null}  the tasks the decision covers
+ */
+export function recordUnblock(projectRoot, changeDir, { reason, task }) {
+  const stopped = stoppedTasks(changeDir).filter((t) => task === undefined || t.task === task);
+  if (stopped.length === 0) return null;
+  const data = readReceiptsFile(changeDir);
+  const at = new Date().toISOString();
+  for (const t of stopped) {
+    data.unblocks.push({ task: t.task, reason, at, failures: t.failures });
+    const r = data.tasks[String(t.task)];
+    data.tasks[String(t.task)] = { ...r, failures: 0 };
+  }
+  saveReceiptsFile(changeDir, data);
+  return stopped.map((t) => t.task);
 }

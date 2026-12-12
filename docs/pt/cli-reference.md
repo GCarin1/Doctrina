@@ -1005,6 +1005,33 @@ caixa já marcada é um no-op nomeado; um argumento que não é número é
 recusado pelo nome. Qualquer bullet Markdown (`-`, `*`, `+`) abre uma
 caixa, para o `tick` e para o gate de archive igualmente.
 
+
+## `doctrina change unblock <id> [n] --reason "<decision>"`
+
+O mesmo `Verify:` falhando de novo e de novo é um custo que cresce sem
+aviso, e cada tentativa enche o contexto com o que não funcionou. Os
+recibos contam as falhas seguidas de uma tarefa (o mesmo comando): a
+segunda falha imprime as duas tentativas e manda mudar de abordagem; a
+terceira para a change — o `change tick` recusa rodar o Verify dessa
+tarefa, e o `change check` e o `doctrina close` recusam — até uma pessoa
+registrar uma decisão.
+
+```
+doctrina change unblock 0042-add-saml --reason "separar a mudança do parser"
+doctrina change unblock 0042-add-saml 3 --reason "o Verify do cartão estava errado; corrigido"
+```
+
+A decisão fica no `receipts.json` da change e a contagem recomeça; um
+acerto também a recomeça. O comando só roda num terminal interativo: fora
+de um (o shell de um agente, um pipe) ele recusa com saída `3` e não
+registra nada, então o agente para e avisa a pessoa. É um quebra-molas,
+não uma assinatura — quem roda decide, e o motivo fica registrado.
+
+| Opção | Para quê |
+|-------|----------|
+| `n` | Desbloqueia só essa tarefa (padrão: toda tarefa parada da change). |
+| `--reason "<decisão>"` | Obrigatório: o que foi decidido — outra abordagem, uma tarefa menor, um cartão corrigido. |
+
 ## `doctrina change abandon <id>`
 
 Descarta uma change aberta de forma limpa — o inverso do

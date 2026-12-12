@@ -149,7 +149,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6065,6 +6065,20 @@
           }
         ],
         "lane": "product (confident; signals: new capability, change)"
+      },
+      {
+        "id": "0356-retry-stop",
+        "title": "Three failures of the same Verify stop the change until a person unblocks it",
+        "path": ".doctrina/changes/archive/2026-12-12-0356-retry-stop",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

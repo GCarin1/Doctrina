@@ -25,10 +25,10 @@ import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from ".
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
-import { TICK_TIMEOUT, codeFingerprint, runVerify, staleReason, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
+import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
@@ -49,6 +49,8 @@ export async function run(positional, flags) {
         changeCheck(id, { verbose: flagBool(flags, "verbose", false) }));
     case "tick":
       return changeTick(positional.slice(1), flags);
+    case "unblock":
+      return changeUnblock(positional.slice(1), flags);
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
     case "renumber":
@@ -603,6 +605,10 @@ async function changeCheck(id, { verbose = false } = {}) {
       if (why) console.log(c.gray("· ") + `task ${t.ordinal}: the close runs its Verify again (${why}) — \`${t.verify.kind === "run" ? t.verify.command : ""}\``);
     }
   }
+  for (const t of stoppedTasks(changeDir)) {
+    failures += 1;
+    console.log(c.red("✗ ") + `[stopped] task ${t.task} failed its Verify ${t.failures} times in a row — a person runs \`doctrina change unblock ${id} --reason "<decision>"\``);
+  }
   const unproven = ticked.filter((t) => t.verify.kind === "none").map((t) => t.ordinal);
   if (unproven.length) console.log(c.yellow("! ") + `task${unproven.length === 1 ? "" : "s"} ${unproven.join(", ")} ticked with no Verify line — on someone's word, not a run`);
 
@@ -710,6 +716,49 @@ function changeDelta(args, flags) {
     }
   }
   console.log(c.gray("Preview the merge: ") + c.cyan(`doctrina change check ${id} --verbose`));
+  return EXIT.OK;
+}
+
+// `change unblock <id> [n] --reason "<decision>"` (change 0356): the stop
+// after STOP_AFTER failures of one Verify is lifted by a PERSON. An agent's
+// shell has no terminal, so the command refuses there — the same reason
+// `change abandon` asks before it deletes. Not a signature: a person who
+// runs it for the agent decides, and the reason is on the record.
+function changeUnblock(args, flags) {
+  const [id, rawTask] = args;
+  const reason = (flagString(flags, "reason") ?? "").trim();
+  if (!id || !reason) {
+    console.error(c.red("error:") + ` change unblock requires <id> and --reason "<the decision>"`);
+    console.error(c.gray("hint: ") + `doctrina change unblock <id> [task] --reason "a smaller task: split the parser change out"`);
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const task = rawTask === undefined ? undefined : Number(rawTask);
+  if (task !== undefined && !(Number.isInteger(task) && task > 0)) {
+    console.error(c.red("error:") + ` "${rawTask}" is not a task number`);
+    return EXIT.USAGE;
+  }
+  const stopped = stoppedTasks(changeDir).filter((t) => task === undefined || t.task === task);
+  if (stopped.length === 0) {
+    console.error(c.red("error:") + ` ${task === undefined ? `no task of ${id} is stopped` : `task ${task} of ${id} is not stopped`} — nothing to unblock`);
+    return EXIT.USAGE;
+  }
+  if (!isInteractive()) {
+    console.error(c.red("error:") + ` change unblock records a person's decision and runs only in an interactive terminal — nothing was recorded`);
+    console.error(c.gray("hint: ") + `an agent that hit this stops and tells the person: task${stopped.length === 1 ? "" : "s"} ${stopped.map((t) => t.task).join(", ")} of ${id} failed ${STOP_AFTER} times in a row; they run \`doctrina change unblock ${id} --reason "<decision>"\` themselves`);
+    return EXIT.PRECONDITION;
+  }
+  const covered = recordUnblock(projectRoot, changeDir, { reason, task }) ?? [];
+  console.log(c.green("unblocked ") + `task${covered.length === 1 ? "" : "s"} ${covered.join(", ")} of ${id} — "${reason}" recorded in receipts.json; the count starts again`);
+  console.log(c.gray("next: ") + `change the card or the approach as decided, then \`doctrina change tick ${id} ${covered[0]}\``);
   return EXIT.OK;
 }
 
@@ -855,6 +904,9 @@ async function changeTick(args, flags) {
   const fingerprint = picked.some((n) => !boxes[n - 1].file.section && tasks[n - 1]?.verify.kind === "run") ? codeFingerprint(projectRoot) : null;
   const proven = [];
   let failed = false;
+  // Set when the run ends on a stop: the "fix it and tick again" hint would
+  // contradict it.
+  let stoppedHere = false;
   for (const n of picked) {
     const box = boxes[n - 1];
     const task = box.file.section ? null : tasks[n - 1];
@@ -877,11 +929,21 @@ async function changeTick(args, flags) {
       proven.push(n);
       continue;
     }
+    // Stopped (change 0356): the same Verify failed STOP_AFTER times in a
+    // row. Running it a fourth time is not the agent's call.
+    const stopped = stoppedTasks(changeDir).find((t) => t.task === n && t.command === v.command);
+    if (stopped) {
+      console.error(c.red("stopped: ") + `task ${n} failed its Verify ${stopped.failures} times in a row — a person decides what happens next, nothing was run`);
+      console.error(c.gray("  the person runs, in a terminal: ") + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
+      failed = true;
+      stoppedHere = true;
+      break;
+    }
     console.log(c.cyan("run   ") + `task ${n}: ${v.command}`);
     const bound = v.timeout ?? TICK_TIMEOUT;
     const r = await runVerify(v.command, projectRoot, { sink: process.stdout, timeoutMs: bound * 1000 });
     const ok = r.exit === 0 && !r.timedOut;
-    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at });
+    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at }, { output: r.output });
     if (ok) {
       console.log(c.green("✓ ") + `task ${n} — its Verify passed in ${(r.durationMs / 1000).toFixed(1)}s; receipt recorded`);
       proven.push(n);
@@ -890,13 +952,26 @@ async function changeTick(args, flags) {
     console.error(c.red("✗ ") + `task ${n} — ` + (r.timedOut
       ? `HANG: its Verify was still running after ${bound}s; its process tree was killed (a test that leaves a server, socket or timer open keeps it alive — close it, or raise \`Timeout: <seconds>\` on the card)`
       : `its Verify exited ${r.exit ?? "without starting"}`) + `; not ticked`);
+    const after = readReceipts(changeDir)[String(n)];
+    const failures = after?.failures ?? 1;
+    if (failures >= 2) {
+      console.error(c.yellow(failures >= STOP_AFTER ? "stopped: " : "again: ") + `task ${n} failed the same Verify ${failures} times in a row:`);
+      for (const a of after?.attempts ?? []) console.error(c.gray(`  ${a.at.slice(11, 19)}  `) + (a.timedOut ? "HANG" : `exit ${a.exit}`) + (a.tail ? c.gray(` — ${a.tail}`) : ""));
+      if (failures >= STOP_AFTER) {
+        stoppedHere = true;
+        console.error(`  The change stops here: \`change tick\` and \`close\` refuse this task until a person records a decision, in a terminal:`);
+        console.error("  " + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
+      } else {
+        console.error(`  Change the approach before the next try — the same fix will fail the same way; a third failure stops the change until a person decides.`);
+      }
+    }
     failed = true;
     break;
   }
   if (failed) {
     const rest = picked.slice(proven.length + 1);
     if (rest.length) console.error(c.gray(`left:  box${rest.length === 1 ? "" : "es"} ${rest.join(", ")} — the run stops at the first failure`));
-    console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina change tick ${id} ${picked[proven.length]}\` again (it runs the Verify again)`);
+    if (!stoppedHere) console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina change tick ${id} ${picked[proven.length]}\` again (it runs the Verify again)`);
   }
   picked = proven;
   if (picked.length === 0) return failed ? EXIT.GATE : 0;
@@ -1251,7 +1326,15 @@ Subcommands:
                          --verbose also prints each delta as it would land.
   tick <id> [n... |--all]  List the unchecked boxes (tasks.md + proposal
                          ## Verification) with ordinals; tick the given ones,
-                         or every one with --all. No args = list only.
+                         or every one with --all. No args = list only. A
+                         task whose card says Verify: <command> is ticked
+                         only when that command passes (ADR 0043); the same
+                         Verify failing 3 times in a row stops the change.
+  unblock <id> [n] --reason "<decision>"
+                         A person's decision on a task stopped after 3
+                         failures of its Verify: recorded in receipts.json,
+                         and the count starts again. Runs only in an
+                         interactive terminal — an agent cannot unblock itself.
   abandon <id>           Delete an open change folder and its index entry, and
                          record the abandonment in the ledger ([--reason "..."]).
   renumber <id>          Give an open change the next free number: the folder
