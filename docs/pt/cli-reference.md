@@ -3163,6 +3163,27 @@ tendências entre snapshots, não valores absolutos.
 [validation.md](validation.md): snapshot antes de adotar o
 Doctrina, snapshot mensal depois, compare.
 
+
+**Custo por critério provado** (change 0364, ADR 0044). O `doctrina
+metrics --cost` mostra tokens por change, por tarefa aceita na primeira
+execução (pelos recibos) e por critério *provado* — os que os deltas da
+change escrevem ou citam como `[verified]` — agrupados por trilha. Duas
+fontes locais o alimentam: os eventos de resultado do agente que o
+console recebe, guardados quando o `.doctrina/config.json` define
+`"cost": "record"`, e um registro de sessão do agente que você nomeia com
+`--session <arquivo>` (as transcrições JSONL do Claude Code), cujos
+turnos são atribuídos à change que o último comando `doctrina` nomeou; o
+`--record` guarda os totais desse arquivo (registrar de novo os
+substitui). O registro é o `doctrina-cost.jsonl` no diretório do git:
+contagens de tokens, o modelo e o id da change, nunca um pedido ou uma
+resposta. Uma change sem dado aparece como "não medida", nunca zero; nada
+sai da máquina.
+
+```
+doctrina metrics --cost
+doctrina metrics --cost --session ~/.claude/projects/<projeto>/<sessao>.jsonl --record
+```
+
 ## `doctrina context [<capability>]`
 
 Imprime o pacote de contexto exato para uma tarefa, na ordem de

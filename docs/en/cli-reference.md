@@ -3087,6 +3087,25 @@ This is the tooling half of the empirical A/B protocol in
 [validation.md](validation.md): snapshot before adopting Doctrina,
 snapshot monthly after, compare.
 
+
+**Cost per proven criterion** (change 0364, ADR 0044). `doctrina metrics
+--cost` reports tokens per change, per task accepted at its first run (from
+the receipts) and per *proven* criterion — the ones the change's deltas
+write or cite as `[verified]` — grouped by lane. Two local sources feed
+it: the agent result events the console receives, kept when
+`.doctrina/config.json` sets `"cost": "record"`, and an agent session log
+you name with `--session <file>` (Claude Code's JSONL transcripts), whose
+turns are charged to the change the latest `doctrina` command named;
+`--record` keeps that file's totals (recording it again replaces them).
+The ledger is `doctrina-cost.jsonl` in the git directory: token counts,
+the model and the change id, never a request or an answer. A change with
+no data is "not measured", never zero; nothing leaves the machine.
+
+```
+doctrina metrics --cost
+doctrina metrics --cost --session ~/.claude/projects/<project>/<session>.jsonl --record
+```
+
 ## `doctrina context [<capability>]`
 
 Print the exact context pack for a task, in the documented read

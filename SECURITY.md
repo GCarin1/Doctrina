@@ -43,7 +43,10 @@ reporting.
     (`doctrina change tick` and `doctrina close`, ADR 0043), and
     the guard hook's log of what it denied or asked —
     `doctrina-guard.log`: time, agent, tool, kind and zone, never
-    a value, a command line or a file's content.
+    a value, a command line or a file's content — and, when the
+    project sets `"cost": "record"` or you pass `--record`, the
+    cost ledger `doctrina-cost.jsonl`: token counts, the model and
+    the change id, never a request or an answer (ADR 0044).
   - `doctrina workspace init|add|attach|detach|tool` write the
     workspace folder you name; a registry of your workspaces at
     `$DOCTRINA_HOME` (default `~/.doctrina`); and, in each
@@ -73,7 +76,10 @@ reporting.
   the `package.json` of another `doctrina-cli` found there; for
   `doctrina ui`, the same directories, to find your agent's
   command-line tool, and `$DOCTRINA_HOME/agents.json`, where
-  you may declare an agent of your own.
+  you may declare an agent of your own; and, for `doctrina
+  metrics --cost --session <file>`, the agent session log you
+  name, of which only token counts, the model and the doctrina
+  commands' change ids are read.
 - **Subprocesses are `git`, or commands the project declared.**
   The CLI spawns exactly six kinds of process, and no others.
   `git`, always as an argument array and never through a shell —

@@ -28,7 +28,8 @@ import { doctrinaHome } from "./workspace-locate.js";
  * @typedef {{ type: "session", id: string }
  *   | { type: "text", text: string }
  *   | { type: "tool", name: string, detail: string }
- *   | { type: "result", ok: boolean, turns: number | null, ms: number | null, denials: string[], rules?: string[], error: string }
+ *   | { type: "result", ok: boolean, turns: number | null, ms: number | null, denials: string[], rules?: string[], error: string,
+ *       usage?: { model: string | null, input: number, output: number, cacheRead: number, cacheWrite: number, costUsd: number | null } }
  *   | { type: "model", name: string }
  *   | { type: "raw", text: string }} AgentEvent
  */
@@ -116,8 +117,13 @@ function parseStreamJson(line) {
     // permission rules: what a person approves with /allow (change 0265).
     const rules = refused.map((/** @type {any} */ d) => permissionRule(d?.tool_name, d?.tool_input)).filter(Boolean);
     const ok = e.is_error !== true && (e.subtype === undefined || e.subtype === "success");
+    // What the turn consumed (change 0364): numbers only, for `metrics
+    // --cost` when the project records cost. The model is the first key of
+    // modelUsage when the event names one.
+    const model = e.modelUsage && typeof e.modelUsage === "object" ? Object.keys(e.modelUsage)[0] ?? null : null;
     out.push({
       type: "result", ok,
+      ...(e.usage ? { usage: { model, input: e.usage.input_tokens ?? 0, output: e.usage.output_tokens ?? 0, cacheRead: e.usage.cache_read_input_tokens ?? 0, cacheWrite: e.usage.cache_creation_input_tokens ?? 0, costUsd: typeof e.total_cost_usd === "number" ? e.total_cost_usd : null } } : {}),
       turns: typeof e.num_turns === "number" ? e.num_turns : null,
       ms: typeof e.duration_ms === "number" ? e.duration_ms : null,
       denials: [...new Set(denials)],
@@ -140,7 +146,11 @@ function parseCodex(line) {
     if (/agent_?message/i.test(kind) && typeof e.item.text === "string") out.push({ type: "text", text: e.item.text });
     else if (/command/i.test(kind)) out.push({ type: "tool", name: "Shell", detail: clip(e.item.command) });
     else if (/file/i.test(kind)) out.push({ type: "tool", name: "Edit", detail: toolDetail(e.item) });
-  } else if (e.type === "turn.completed") out.push({ type: "result", ok: true, turns: null, ms: null, denials: [], error: "" });
+  } else if (e.type === "turn.completed") {
+    const u = e.usage;
+    out.push({ type: "result", ok: true, turns: null, ms: null, denials: [], error: "",
+      ...(u ? { usage: { model: null, input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cached_input_tokens ?? 0, cacheWrite: 0, costUsd: null } } : {}) });
+  }
   else if (e.type === "turn.failed" || e.type === "error") {
     out.push({ type: "result", ok: false, turns: null, ms: null, denials: [], error: clip(e.error?.message ?? e.message ?? "the agent reported an error", 300) });
   }

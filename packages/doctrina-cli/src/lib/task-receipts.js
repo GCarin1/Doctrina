@@ -70,7 +70,7 @@ export function codeFingerprint(projectRoot) {
  * @typedef {{ task: number, text: string, kind: "run" | "manual" | "none",
  *   command?: string, seen?: string, ok: boolean, exit?: number | null,
  *   timedOut?: boolean, durationMs?: number, fingerprint?: string | null, at: string,
- *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }> }} Receipt
+ *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }>, runs?: number }} Receipt
  */
 
 /**
@@ -158,10 +158,17 @@ export function isSealed(projectRoot, receipt) {
  * @param {string} changeDir
  * @param {Receipt} receipt
  */
-export function writeReceipt(projectRoot, changeDir, receipt, { output } = /** @type {{ output?: string }} */ ({})) {
+export function writeReceipt(projectRoot, changeDir, receipt, { output, attempt = true } = /** @type {{ output?: string, attempt?: boolean }} */ ({})) {
   const data = readReceiptsFile(changeDir);
   const key = String(receipt.task);
   const prev = data.tasks[key];
+  // How many times the task's Verify has run (change 0364): a task accepted
+  // at its first run is the "first try" `metrics --cost` reports. The close's
+  // re-check is a verification, not a try, and keeps the count.
+  if (receipt.kind === "run") {
+    const same = prev && prev.kind === "run" && prev.command === receipt.command;
+    receipt = { ...receipt, runs: (same ? (prev.runs ?? 1) : 0) + (attempt || !same ? 1 : 0) };
+  }
   if (receipt.kind === "run" && !receipt.ok) {
     // A decision recorded after the last failure starts the count again.
     const decided = data.unblocks.some((u) => u.task === receipt.task && (!prev || u.at >= prev.at));
@@ -284,7 +291,7 @@ export async function recheckReceipts(projectRoot, changeDir, { sink, announce }
       ran.set(command, r);
     }
     const ok = r.exit === 0 && !r.timedOut;
-    writeReceipt(projectRoot, changeDir, { task: t.ordinal, text: t.text, kind: "run", command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at: new Date().toISOString() }, { output: r.output });
+    writeReceipt(projectRoot, changeDir, { task: t.ordinal, text: t.text, kind: "run", command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at: new Date().toISOString() }, { output: r.output, attempt: false });
     rerun.push({ task: t.ordinal, command, why, ok, exit: r.exit, timedOut: r.timedOut, timeout: t.verify.timeout ?? TICK_TIMEOUT });
   }
   return {

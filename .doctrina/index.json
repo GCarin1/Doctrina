@@ -137,13 +137,14 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.26.0",
+        "version": "0.27.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
           "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js",
-          "packages/doctrina-cli/src/lib/context-budget.js"
+          "packages/doctrina-cli/src/lib/context-budget.js",
+          "packages/doctrina-cli/src/lib/cost-ledger.js"
         ]
       },
       {
@@ -834,6 +835,14 @@
         "status": "accepted",
         "date": "2026-12-12",
         "summary": "`doctrina change tick` runs the `Verify:` command of each task card it is"
+      },
+      {
+        "id": "0044",
+        "path": ".doctrina/decisions/0044-cost-is-read-from-local-sources-only-off-by-default-and-never-leaves-the-machine.md",
+        "title": "Cost is read from local sources only, off by default, and never leaves the machine",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "Cost is read from local sources only — the console's agent result events,"
       }
     ],
     "changes": [],
@@ -6181,6 +6190,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0364-cost-per-criterion",
+        "title": "metrics --cost: tokens per proven criterion, from local sources, off by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0364-cost-per-criterion",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [
