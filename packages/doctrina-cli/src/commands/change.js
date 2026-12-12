@@ -25,15 +25,17 @@ import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from ".
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
+import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
+import { changedFiles } from "../lib/git.js";
 import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "abandon", "renumber", "delta", "card", "fill"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "scope", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task", "add"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -51,6 +53,8 @@ export async function run(positional, flags) {
       return changeTick(positional.slice(1), flags);
     case "unblock":
       return changeUnblock(positional.slice(1), flags);
+    case "scope":
+      return changeScopeCmd(positional.slice(1), flags);
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
     case "renumber":
@@ -605,6 +609,11 @@ async function changeCheck(id, { verbose = false } = {}) {
       if (why) console.log(c.gray("· ") + `task ${t.ordinal}: the close runs its Verify again (${why}) — \`${t.verify.kind === "run" ? t.verify.command : ""}\``);
     }
   }
+  {
+    const sf = scopeFindings(projectRoot, id);
+    if (sf.block) failures += 1;
+    for (const l of sf.lines) console.log((sf.block ? c.red("✗ ") + "[scope] " : c.yellow("! ")) + l);
+  }
   for (const t of stoppedTasks(changeDir)) {
     failures += 1;
     console.log(c.red("✗ ") + `[stopped] task ${t.task} failed its Verify ${t.failures} times in a row — a person runs \`doctrina change unblock ${id} --reason "<decision>"\``);
@@ -759,6 +768,51 @@ function changeUnblock(args, flags) {
   const covered = recordUnblock(projectRoot, changeDir, { reason, task }) ?? [];
   console.log(c.green("unblocked ") + `task${covered.length === 1 ? "" : "s"} ${covered.join(", ")} of ${id} — "${reason}" recorded in receipts.json; the count starts again`);
   console.log(c.gray("next: ") + `change the card or the approach as decided, then \`doctrina change tick ${id} ${covered[0]}\``);
+  return EXIT.OK;
+}
+
+// `change scope <id> [--add <path> --reason "<why>"]` (change 0358): the
+// scope a change's cards declare, what the tree changed outside it, and the
+// way to widen it — a path and the reason, on the record.
+function changeScopeCmd(args, flags) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change scope requires <id>");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const add = flagString(flags, "add");
+  if (add !== undefined) {
+    const reason = (flagString(flags, "reason") ?? "").trim();
+    if (!add.trim() || !reason) {
+      console.error(c.red("error:") + ` change scope --add needs a path and --reason "<why this change writes it>"`);
+      return EXIT.USAGE;
+    }
+    addToScope(changeDir, { path: add.trim(), reason });
+    console.log(c.green("added ") + `${add.trim()} to the scope of ${id} — "${reason}" recorded in receipts.json`);
+    return EXIT.OK;
+  }
+  const scope = changeScope(changeDir);
+  console.log(c.bold(`Scope of ${id}`) + c.gray(" — the cards' Files: lines, and what a person added"));
+  if (!scope.declared) console.log(c.yellow("  no declared scope — no card carries a Files: line, so nothing is checked (write `Files: <paths>` under each task)"));
+  for (const e of scope.entries) console.log(`  ${e}`);
+  for (const a of scope.added) console.log(`  ${a.path}` + c.gray(` — added: ${a.reason}`));
+  const { outside, others } = outsideScope(projectRoot, id, changedFiles(projectRoot, { untracked: true }).files);
+  if (scope.declared) {
+    console.log("");
+    if (outside.length === 0) console.log(c.green("ok") + " every changed file is inside the scope");
+    for (const f of outside) console.log(c.yellow("outside ") + f);
+    if (others.length) console.log(c.gray(`  ${others.length} changed file${others.length === 1 ? " belongs" : "s belong"} to another open change's cards`));
+    if (outside.length) console.log(c.gray("  add one with its reason: ") + c.cyan(`doctrina change scope ${id} --add <path> --reason "<why this change writes it>"`));
+  }
   return EXIT.OK;
 }
 
@@ -1324,6 +1378,11 @@ Subcommands:
                          list of accepted ADRs citing the touched capabilities.
                          Everything close would refuse, listed BEFORE it runs.
                          --verbose also prints each delta as it would land.
+  scope <id> [--add <path> --reason "<why>"]
+                         The change's scope — its cards' Files: lines — and
+                         the changed files outside it; --add widens it with
+                         a reason on the record. The close warns on writes
+                         outside it (config "scope": "block" refuses).
   tick <id> [n... |--all]  List the unchecked boxes (tasks.md + proposal
                          ## Verification) with ordinals; tick the given ones,
                          or every one with --all. No args = list only. A

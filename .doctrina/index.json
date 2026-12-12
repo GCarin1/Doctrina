@@ -149,7 +149,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -157,7 +157,8 @@
           "gates"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/task-receipts.js"
+          "packages/doctrina-cli/src/lib/task-receipts.js",
+          "packages/doctrina-cli/src/lib/task-scope.js"
         ]
       },
       {
@@ -6094,6 +6095,20 @@
           }
         ],
         "lane": "runtime (confident; signals: log) — opened anyway (--force)"
+      },
+      {
+        "id": "0358-card-scope",
+        "title": "A change's scope comes from its cards; writes outside it are seen before the close",
+        "path": ".doctrina/changes/archive/2026-12-12-0358-card-scope",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

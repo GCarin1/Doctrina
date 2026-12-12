@@ -81,7 +81,7 @@ acme-preset/
 ```
 
 `config` takes the keys of `.doctrina/config.json` — `language`,
-`context_budget`, `rules`, `surface`. `doctrina init --preset <dir>` lays it
+`context_budget`, `rules`, `surface`, `guard`, `scope`. `doctrina init --preset <dir>` lays it
 over a new project and `doctrina upgrade --preset <dir> [--write]` over one
 that exists. It is additive: a file the project has is kept, a config key
 it declares is kept, a decision whose number the project already uses is

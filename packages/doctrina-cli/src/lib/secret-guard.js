@@ -24,6 +24,7 @@ import path from "node:path";
 import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { gitLines } from "./git.js";
+import { hookScopeMiss } from "./task-scope.js";
 
 // Prefixes that are PUBLIC parts of a token format: showing them in a report
 // names the kind without leaking the value.
@@ -340,7 +341,7 @@ function controlOf(projectRoot, target, home) {
 export function hookDecision(projectRoot, payload, { home = os.homedir() } = {}) {
   const cfg = guardConfig(projectRoot);
   const { tool, file, command, content, searchPath, glob } = readHookPayload(payload);
-  /** @returns {{ decision: "deny" | "ask" | "allow", allow: boolean, reason: string, kind: string, zone: string }} */
+  /** @returns {{ decision: "deny" | "ask" | "allow", allow: boolean, reason: string, kind: string, zone: string, note?: string }} */
   const answer = (/** @type {"deny" | "ask"} */ decision, kind, zone, reason) => ({ decision, allow: false, reason, kind, zone });
   const zoneOf = (/** @type {string} */ target) => {
     const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target.replace(/^~(?=\/|$)/, home));
@@ -386,12 +387,32 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
   }
+  // A write outside every open change's cards (change 0358): allowed, and
+  // said at the moment it happens — the close says it again.
+  if (typeof file === "string" && file && WRITE_TOOLS.has(tool)) {
+    const abs = path.isAbsolute(file) ? file : path.resolve(projectRoot, file);
+    const rel = toPosix(path.relative(projectRoot, abs));
+    const miss = hookScopeMiss(projectRoot, rel);
+    if (miss) {
+      return { decision: "allow", allow: true, reason: "", kind: "scope", zone: rel,
+        note: `${rel} is outside the Files: of the open change${miss.length === 1 ? "" : "s"} ${miss.join(", ")} — if this change writes it, name it in a card or run \`doctrina change scope ${miss[0]} --add ${rel} --reason "<why>"\`; the close lists it` };
+    }
+  }
   return { decision: "allow", allow: true, reason: "", kind: "", zone: "" };
 }
 
 /** The hook's answer in the format each agent reads; null means "no objection". */
 export function hookResponse(agent, decision) {
   const verdict = decision.decision ?? (decision.allow ? "allow" : "deny");
+  // An allowed call with a note (a write outside the change's scope): said
+  // to the person and to the agent, and left to the agent's own permission
+  // flow — no permissionDecision, so nothing is approved on its behalf.
+  if (verdict === "allow" && decision.note) {
+    const note = `doctrina: ${decision.note}`;
+    return agent === "cursor"
+      ? { permission: "allow", userMessage: note, agentMessage: note }
+      : { systemMessage: note, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: note } };
+  }
   if (agent === "cursor") {
     return verdict === "allow"
       ? { permission: "allow" }

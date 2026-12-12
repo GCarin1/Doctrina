@@ -1006,6 +1006,38 @@ recusado pelo nome. Qualquer bullet Markdown (`-`, `*`, `+`) abre uma
 caixa, para o `tick` e para o gate de archive igualmente.
 
 
+## `doctrina change scope <id> [--add <path> --reason "<why>"]`
+
+O escopo de uma change é a união das linhas `Files:` dos seus cartões —
+arquivos, pastas (tudo debaixo delas) e globs como `src/api/**` — mais o
+que uma pessoa acrescentou com `--add` e o motivo, guardados no
+`receipts.json` da change. Os arquivos do próprio Doctrina (`.doctrina/`,
+os adaptadores, o `AGENTS.md`) nunca ficam fora dele. Nenhum campo novo é
+pedido: o planejador já escreve `Files:` para orientar o executor, e a
+mesma linha passa a valer como limite. Uma change cujos cartões não têm
+linha `Files:` fica **sem escopo declarado** — dito assim, nunca lido como
+"tudo liberado".
+
+```
+doctrina change scope 0042-add-saml
+doctrina change scope 0042-add-saml --add src/ui/login.tsx --reason "o botão envia para o endpoint novo"
+```
+
+Uma escrita fora do escopo de toda change aberta é dita na hora: o hook do
+guarda responde à edição do agente com um aviso (para a pessoa e para o
+agente) e deixa a chamada com o fluxo de permissão do próprio agente. O
+`change scope` lista os arquivos alterados fora, o `change check` e o
+`review --change` os nomeiam, e o close os diz — um arquivo que os cartões
+de outra change aberta reivindicam é dessa change. Com `"scope": "block"`
+no `.doctrina/config.json` o close recusa, antes de aplicar qualquer coisa,
+até cada arquivo estar num cartão ou acrescentado com o motivo; o padrão
+`"warn"` diz e segue, para medir a taxa de alarme falso antes de travar.
+
+| Opção | Para quê |
+|--------|---------|
+| `--add <caminho>` | Acrescenta um arquivo, uma pasta ou um glob ao escopo. |
+| `--reason "<por quê>"` | Obrigatório com `--add`: por que esta change o escreve. |
+
 ## `doctrina change unblock <id> [n] --reason "<decision>"`
 
 O mesmo `Verify:` falhando de novo e de novo é um custo que cresce sem

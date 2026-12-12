@@ -12,6 +12,7 @@ import { criteriaWritten, derivedImplementations, implementationMismatch, summar
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
+import { scopeFindings } from "../lib/task-scope.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -181,6 +182,14 @@ async function closeOne(projectRoot, id, flags) {
   if (receipts.rerun.length > 0) {
     console.log(c.green("ok") + ` re-ran the Verify of ${receipts.rerun.length} task${receipts.rerun.length === 1 ? "" : "s"} — passed; receipts refreshed`);
   }
+  // Writes outside the cards' Files: lines (change 0358): said, or — with
+  // config "scope": "block" — refused before anything is applied.
+  const scopeSaid = scopeFindings(projectRoot, id);
+  if (scopeSaid.block && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${scopeSaid.lines[0]}`);
+    return EXIT.GATE;
+  }
+  for (const l of scopeSaid.lines) console.log(c.yellow("note: ") + l);
   if (receipts.unproven.length > 0) {
     console.log(c.yellow("note: ") + `task${receipts.unproven.length === 1 ? "" : "s"} ${receipts.unproven.join(", ")} ${receipts.unproven.length === 1 ? "has" : "have"} no Verify line — ticked on someone's word, not on a run (give a card \`Verify: <command>\`, or \`Verify: manual — <what was seen>\`)`);
   }

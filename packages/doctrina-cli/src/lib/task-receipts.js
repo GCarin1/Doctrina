@@ -103,10 +103,17 @@ export function readReceipts(changeDir) {
 }
 
 function saveReceiptsFile(changeDir, /** @type {ReturnType<typeof readReceiptsFile>} */ data) {
+  // Keys another writer owns — the scope additions of `change scope --add`
+  // (change 0358) — are kept as they are.
+  /** @type {Record<string, any>} */
+  let kept = {};
+  try { kept = JSON.parse(read(path.join(changeDir, RECEIPTS_FILE))); } catch { /* a new file */ }
+  delete kept.$comment; delete kept.tasks; delete kept.unblocks;
   writeFileSync(path.join(changeDir, RECEIPTS_FILE), JSON.stringify({
     $comment: "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
     tasks: data.tasks,
     ...(data.unblocks.length ? { unblocks: data.unblocks } : {}),
+    ...kept,
   }, null, 2) + "\n");
 }
 

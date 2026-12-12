@@ -1,4 +1,5 @@
 // @ts-check
+import { scopeFindings } from "../lib/task-scope.js";
 import path from "node:path";
 import process from "node:process";
 import { readdirSync } from "node:fs";
@@ -150,6 +151,14 @@ export async function run(_positional, flags) {
     // per capability, repeated on every close, is how the warning became
     // noise nobody read (field review, 0.17).
     breaks.push(`code changed under ${stale.length === 1 ? "a capability" : `${stale.length} capabilities`} this change carries no delta for: ${stale.map((id) => `"${id}"`).join(", ")} — if this change made those edits, add a delta (or note why the spec still holds); if other work did, it is not this change's (commit or stash it)`);
+  }
+
+  // 1a'. Writes outside the change's cards (change 0358): reviewed as a
+  //      change, each file its cards' Files: lines leave out is listed — a
+  //      break with config "scope": "block", a note otherwise.
+  if (changeId !== undefined) {
+    const sf = scopeFindings(projectRoot, changeId);
+    for (const l of sf.lines) (sf.block ? breaks : notes).push(l);
   }
 
   // 1b. Dependents of touched capabilities (the machine-readable

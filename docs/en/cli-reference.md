@@ -983,6 +983,38 @@ Markdown bullet (`-`, `*`, `+`) opens a box, for `tick` and for the
 archive gate alike.
 
 
+## `doctrina change scope <id> [--add <path> --reason "<why>"]`
+
+A change's scope is the union of its cards' `Files:` lines — files,
+directories (everything under them) and globs such as `src/api/**` — plus
+what a person added with `--add` and its reason, kept in the change's
+`receipts.json`. Doctrina's own files (`.doctrina/`, the adapters,
+`AGENTS.md`) are never outside it. No new field is asked for: the planner
+already writes `Files:` to steer the executor, and the same line is now
+the limit. A change whose cards carry no `Files:` line has **no declared
+scope** — said as such, never read as "everything is allowed".
+
+```
+doctrina change scope 0042-add-saml
+doctrina change scope 0042-add-saml --add src/ui/login.tsx --reason "the button posts to the new endpoint"
+```
+
+A write outside every open change's scope is said the moment it happens:
+the guard hook answers the agent's edit with a note (to the person and to
+the agent) and leaves the call to the agent's own permission flow.
+`change scope` lists the changed files outside, `change check` and
+`review --change` name them, and the close says them — a file another open
+change's cards claim belongs to that change. With `"scope": "block"` in
+`.doctrina/config.json` the close refuses, before applying anything, until
+each file is in a card or added with its reason; the default `"warn"` says
+it and goes on, so the rate of false alarms is measured before anything is
+stopped.
+
+| Option | Purpose |
+|--------|---------|
+| `--add <path>` | Add a file, a directory or a glob to the scope. |
+| `--reason "<why>"` | Required with `--add`: why this change writes it. |
+
 ## `doctrina change unblock <id> [n] --reason "<decision>"`
 
 The same `Verify:` failing again and again is a cost that grows with no

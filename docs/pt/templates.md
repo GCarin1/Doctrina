@@ -87,7 +87,7 @@ acme-preset/
 ```
 
 `config` aceita as chaves do `.doctrina/config.json` — `language`,
-`context_budget`, `rules`, `surface`. O `doctrina init --preset <dir>` o
+`context_budget`, `rules`, `surface`, `guard`, `scope`. O `doctrina init --preset <dir>` o
 aplica sobre um projeto novo e o `doctrina upgrade --preset <dir> [--write]`
 sobre um que já existe. É aditivo: um arquivo que o projeto tem é mantido,
 uma chave de config que ele declara é mantida, uma decisão cujo número o

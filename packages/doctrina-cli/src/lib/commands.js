@@ -55,6 +55,7 @@ export const OPERATIONS = [
   ["change check", "Pre-close dry-run: everything close would refuse, listed first"],
   ["change tick", "List/tick the unchecked boxes (tasks + verification; --all); a task's Verify runs first"],
   ["change unblock", "A person's decision on a task stopped after 3 failed Verify runs (terminal only)"],
+  ["change scope", "The change's scope from its cards' Files: lines, the writes outside it, --add with a reason"],
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
   ["change renumber", "Give an open change the next free number (two branches took the same one)"],
   ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],

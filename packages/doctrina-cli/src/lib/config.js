@@ -51,7 +51,7 @@ export function configPath(projectRoot) {
  * `loadConfig`; listing it here is what stops the "unknown key" warning that
  * invited a person to delete a working guard configuration.
  */
-export const CONFIG_KEYS = ["language", "context_budget", "rules", "surface", "guard"];
+export const CONFIG_KEYS = ["language", "context_budget", "rules", "surface", "guard", "scope"];
 
 /**
  * Read the effective configuration.
