@@ -380,3 +380,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0367-recurring-failures — A failure that recurs across changes is turned into a lock, or skipped on the record (specs: insight MODIFIED)
 - 2026-12-12 — 0368-mode-experiment — The mode experiment: the same tasks run direct and with cards, measured and saved (specs: triage MODIFIED)
 - 2026-12-12 — 0369-delivery-dossier — The close writes a dossier: what changed, who authorised it and how it is known to work (specs: receipts MODIFIED)
+- 2026-12-12 — 0370-card-levels — Cards carry a level and a recommended model; metrics learns which level suffices (specs: receipts MODIFIED)

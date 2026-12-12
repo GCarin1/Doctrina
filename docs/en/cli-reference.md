@@ -1208,6 +1208,14 @@ appended after the last task. A task carries its card's lines after a bar —
 `Files:` and `Verify:` indented under the box, which `change card` reads; a
 bar not followed by `Name:` stays part of the text.
 
+**A level and a model per card** (change 0370). A card's `Level: light |
+standard | strong` line shows the model `.doctrina/config.json` names for
+it under `"levels"` (`{"light": "<model>", …}`); the agent still calls the
+model. At the second failure of the same Verify, the tick recommends one
+level up, once. Receipts record the level, and `doctrina metrics
+--levels` reports the first-try rate per level, suggesting a move down or
+up only for a group of 20 tasks or more, and saying how many.
+
 **Order between cards** (change 0359). `After: 2, 3` on a card holds the
 task until tasks 2 and 3 are ticked: `change card` with no number hands
 out the first *released* open task and refuses a numbered one that still

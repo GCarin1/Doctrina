@@ -9,6 +9,7 @@ import { deliveryPath, resolveDeliveryId, sectionText } from "./delivery.js";
 import { sliceSpec, withoutComments } from "./context-slice.js";
 import { terms } from "./lexicon.js";
 import { precedenceLine } from "./precedence.js";
+import { levelOf, modelFor } from "./card-levels.js";
 
 // A TASK CARD (change 0222, ADR 0030): one task of a change, carrying what
 // an executor needs to do it ALONE — the task, the lines indented under it
@@ -307,6 +308,13 @@ export function cardLines(card, projectRoot) {
   }
   // What wins when rules disagree (change 0365, ADR 0045): one line, so the
   // card stays inside its budget.
+  // The level and its model (change 0370): a recommendation; the agent
+  // still calls the model.
+  const level = levelOf(card.fields);
+  if (level) {
+    const model = modelFor(projectRoot, level);
+    L.push("", `Level: ${level}${model ? ` — run it with ${model}` : " (no model named for it in .doctrina/config.json \"levels\")"}.`);
+  }
   L.push("", `Precedence, highest first: ${precedenceLine()}. On a conflict between levels the higher wins; a request against an accepted decision, or two rules of one level in conflict, stops: report it.`);
   L.push("", "## When done", "");
   // The tick runs the card's Verify and ticks only on a pass (change 0355):

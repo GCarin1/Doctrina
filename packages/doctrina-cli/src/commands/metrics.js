@@ -1,4 +1,5 @@
 // @ts-check
+import { MIN_GROUP, levelReport } from "../lib/card-levels.js";
 import { LADDER, failureGroups, resolveFailure } from "../lib/failure-log.js";
 import { changeOutcomes, costRecording, costReport, parseClaudeSession, readCost, recordCost, sessionKey } from "../lib/cost-ledger.js";
 import path from "node:path";
@@ -24,7 +25,7 @@ import { cdThen } from "../lib/shell.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "save", "commands", "trend", "cost", "record", "failures"], string: ["since", "session", "resolve", "by", "skip"] };
+export const flags = { boolean: ["json", "save", "commands", "trend", "cost", "record", "failures", "levels"], string: ["since", "session", "resolve", "by", "skip"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -50,6 +51,7 @@ export async function run(_positional, flags) {
   if (flagBool(flags, "commands", false)) return commandUsage();
   if (flagBool(flags, "cost", false)) return costUsage(flags);
   if (flagBool(flags, "failures", false)) return failureUsage(flags);
+  if (flagBool(flags, "levels", false)) return levelUsage();
   // --trend reads the SERIES of saved snapshots rather than git. The
   // snapshots are a time series versioned in the repository, and for two
   // releases the only thing that read them was a delta against the most
@@ -335,10 +337,26 @@ function failureUsage(flags) {
   return EXIT.OK;
 }
 
+// `metrics --levels` (change 0370): which level suffices, from this
+// project's own receipts.
+function levelUsage() {
+  const rows = levelReport(process.cwd());
+  console.log(c.bold("First try by card level") + c.gray(" — tasks whose Verify passed at its first run"));
+  if (rows.length === 0) {
+    console.log(c.gray("  not measured — no task receipt yet (a card's Verify runs on `doctrina change tick`)"));
+    return EXIT.OK;
+  }
+  for (const r of rows) {
+    console.log(`  ${r.level.padEnd(9)} ${String(r.firstTry).padStart(4)}/${String(r.tasks).padEnd(4)} ${(r.rate * 100).toFixed(0).padStart(3)}%  ${r.suggestion ? c.yellow(r.suggestion) : c.gray(r.tasks < MIN_GROUP ? `no suggestion under ${MIN_GROUP} tasks (${r.tasks})` : "")}`);
+  }
+  return EXIT.OK;
+}
+
 export const help = `
 Usage: doctrina metrics [--since <days|date>] [--save] [--commands]
        doctrina metrics --cost [--session <file> [--record]]
        doctrina metrics --failures [--resolve <key> --by <kind>:<ref> | --skip "<why>"]
+       doctrina metrics --levels
 
 Derive adoption metrics from LOCAL git history: commit count, revert
 count and rate, Conventional-Commit fix share, top-churn files, a
@@ -366,6 +384,9 @@ Flags:
                      skill:<name> (the strongest that fits, in that order),
                      or --skip "<why nothing will be done>". Kept in
                      .doctrina/recurring.json, which is versioned.
+  --levels           First-try rate per card Level (light, standard, strong),
+                     from the receipts; a suggestion to move a level only for
+                     a group of 20 tasks or more, naming how many.
   --commands         Report which operations were actually invoked, from the
                      opt-in usage log, and how many context, close and prime
                      runs there were per work. Recording is OFF unless DOCTRINA_USAGE_LOG

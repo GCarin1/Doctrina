@@ -1238,6 +1238,15 @@ estorno | Files: src/estorno.js | Verify: npm test"` escreve `Files:` e
 `Verify:` indentadas sob a caixa, que o `change card` lê; uma barra que não
 é seguida de `Nome:` fica no texto.
 
+**Um nível e um modelo por cartão** (change 0370). A linha `Level: light |
+standard | strong` de um cartão mostra o modelo que o
+`.doctrina/config.json` nomeia para ele em `"levels"` (`{"light":
+"<modelo>", …}`); quem chama o modelo continua sendo o agente. Na segunda
+falha do mesmo Verify, o tick recomenda subir um nível, uma vez só. Os
+recibos guardam o nível, e o `doctrina metrics --levels` mostra a taxa de
+acerto de primeira por nível, sugerindo descer ou subir só para um grupo
+de 20 tarefas ou mais, e dizendo quantas.
+
 **Ordem entre cartões** (change 0359). `After: 2, 3` num cartão segura a
 tarefa até as tarefas 2 e 3 estarem marcadas: o `change card` sem número
 entrega a primeira tarefa aberta *liberada* e recusa uma numerada que

@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** authoring, gates
-**Source:** `packages/doctrina-cli/src/lib/task-receipts.js`, `packages/doctrina-cli/src/lib/task-scope.js`, `packages/doctrina-cli/src/lib/risk-approval.js`, `packages/doctrina-cli/src/lib/dossier.js`
+**Source:** `packages/doctrina-cli/src/lib/task-receipts.js`, `packages/doctrina-cli/src/lib/task-scope.js`, `packages/doctrina-cli/src/lib/risk-approval.js`, `packages/doctrina-cli/src/lib/dossier.js`, `packages/doctrina-cli/src/lib/card-levels.js`
 **Last updated:** 2026-12-12
-**Version:** 0.5.0
+**Version:** 0.6.0
 
 ## Purpose
 
@@ -35,6 +35,7 @@ close's other gates, to `gates`.
 - When the tree holds changed files outside a change's scope and outside every other open change's scope, the system shall name them in `doctrina change scope`, `change check`, `review --change` and the close — warning by default, and with config "scope": "block" refusing the close before it applies anything; when an agent's edit tool writes such a file, the guard hook shall say so to the person and the agent without deciding the call.
 - When a change's deltas touch a capability whose spec declares `**Risk:** high`, the system shall refuse `change tick` and `doctrina close`, and name the refusal in `change check`, until a person runs `doctrina change approve <id>` in an interactive terminal — which prints the plan and records the fingerprint of its cards (box state aside), scope additions and deltas — and shall treat the approval as fallen once that fingerprint changes; the guard hook shall ask before a write in such a change's scope while it is unapproved, and deny an agent's own `change approve` or `change unblock`.
 - When `doctrina close` archives a change, the system shall write dossier.md and dossier.json beside the archived change, gathered from what it recorded — the requirements its deltas add, each proven criterion and its cited test, how each task was proven, the scope with each exception and its reason, the approval, each stop lifted and its reason, and the cost or not measured — and `doctrina delivery status` shall name each archived change's dossier.
+- When a task card declares `Level: light | standard | strong`, the system shall show on the card the model .doctrina/config.json "levels" names for it, record the level in the task's receipt, and at the second failure in a row of its Verify recommend one level up, once; `doctrina metrics --levels` shall report the first-try rate per level from the receipts and suggest moving a level only for a group of 20 tasks or more, naming how many.
 
 ### State-driven
 
@@ -51,6 +52,7 @@ close's other gates, to `gates`.
 3. [verified] Files: entries match a file, a directory and a glob and Doctrina's files are always inside; a write outside is noted by the hook without a permission decision and listed by change scope, check and review; with scope block the close refuses before the apply until change scope --add records the file with its reason, which is required; a change with no Files: line is reported as having no declared scope — verified by `packages/doctrina-cli/test/o-escopo-vem-dos-cartoes.test.js`
 4. [verified] spec set accepts --risk high or normal only; with Risk: high an unapproved change is refused by tick, check and close, the hook asks before a write in its scope and denies the agent's approve and unblock, approve off a terminal records nothing; the fingerprint ignores ticks and moves with a new card; approved in a terminal (linux, through script) the tick runs, and a scope addition makes the approval fall — verified by `packages/doctrina-cli/test/o-risco-alto-pede-aprovacao.test.js`
 5. [verified] A closed change's archive holds dossier.md with its why, requirement, proven criterion and test, task and command, scope and cost not measured, and dossier.json with the proof; a change with an approval, a lifted stop, a scope exception and a manual declaration names each in its dossier — verified by `packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js`
+6. [verified] A card shows its level's model and levels is a known config key; the second failure recommends one level up and neither the first nor the third does; the receipt keeps the level and metrics --levels gives the rate with no suggestion under 20 tasks; over 20 tasks, easy work suggests a level down and hard work a level up — verified by `packages/doctrina-cli/test/o-cartao-recomenda-o-modelo.test.js`
 
 ## Out of scope for this spec
 

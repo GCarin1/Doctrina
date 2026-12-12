@@ -16,7 +16,8 @@ import { c } from "../lib/colors.js";
 import { appendLedgerLine, archivedLine, abandonedLine } from "../lib/ledger.js";
 import { suggest } from "../lib/suggest.js";
 import { confirm, isInteractive } from "../lib/prompt.js";
-import { cardLines, taskCard, waitingOn } from "../lib/task-card.js";
+import { cardFields, cardLines, taskCard, waitingOn } from "../lib/task-card.js";
+import { levelOf, levelUp, modelFor } from "../lib/card-levels.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { renumberChange } from "../lib/change-numbers.js";
@@ -1062,7 +1063,8 @@ async function changeTick(args, flags) {
     const bound = v.timeout ?? TICK_TIMEOUT;
     const r = await runVerify(v.command, projectRoot, { sink: process.stdout, timeoutMs: bound * 1000 });
     const ok = r.exit === 0 && !r.timedOut;
-    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at }, { output: r.output });
+    const level = levelOf(/** @type {Record<string, string>} */ (cardFields(task.details)));
+    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at, ...(level ? { level } : {}) }, { output: r.output });
     if (ok) {
       console.log(c.green("✓ ") + `task ${n} — its Verify passed in ${(r.durationMs / 1000).toFixed(1)}s; receipt recorded`);
       proven.push(n);
@@ -1084,6 +1086,13 @@ async function changeTick(args, flags) {
         console.error("  " + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
       } else {
         console.error(`  Change the approach before the next try — the same fix will fail the same way; a third failure stops the change until a person decides.`);
+        // One level up, once (change 0370): at the second failure only.
+        const lvl = levelOf(/** @type {Record<string, string>} */ (cardFields(task.details)));
+        const up = levelUp(lvl);
+        if (failures === 2 && up) {
+          const model = modelFor(projectRoot, up);
+          console.error(`  Consider one level up: \`Level: ${up}\` on the card${model ? ` (${model})` : ""} — a stronger model for the third try.`);
+        }
       }
     }
     failed = true;

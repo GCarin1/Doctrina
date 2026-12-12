@@ -153,7 +153,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -164,7 +164,8 @@
           "packages/doctrina-cli/src/lib/task-receipts.js",
           "packages/doctrina-cli/src/lib/task-scope.js",
           "packages/doctrina-cli/src/lib/risk-approval.js",
-          "packages/doctrina-cli/src/lib/dossier.js"
+          "packages/doctrina-cli/src/lib/dossier.js",
+          "packages/doctrina-cli/src/lib/card-levels.js"
         ]
       },
       {
@@ -6286,6 +6287,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0370-card-levels",
+        "title": "Cards carry a level and a recommended model; metrics learns which level suffices",
+        "path": ".doctrina/changes/archive/2026-12-12-0370-card-levels",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (signals: config) — opened anyway (--force)"
       }
     ],
     "skills": [

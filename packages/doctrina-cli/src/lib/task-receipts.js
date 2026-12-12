@@ -70,7 +70,7 @@ export function codeFingerprint(projectRoot) {
  * @typedef {{ task: number, text: string, kind: "run" | "manual" | "none",
  *   command?: string, seen?: string, ok: boolean, exit?: number | null,
  *   timedOut?: boolean, durationMs?: number, fingerprint?: string | null, at: string,
- *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }>, runs?: number }} Receipt
+ *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }>, runs?: number, level?: string }} Receipt
  */
 
 /**
