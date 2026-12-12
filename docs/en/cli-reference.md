@@ -2207,11 +2207,21 @@ placeholder (`AKIA0000…`, a vendor's `…EXAMPLE`) is not a finding.
 `hook` reads an agent's pre-tool-use payload on stdin and answers in its
 format (`--agent claude|cursor`): it denies reading, writing or naming in a
 command a protected zone — including `cat ./.env`, `grep … .e*` and
-`curl -d @.env` — and an edit or command that carries a secret. A payload
-it cannot read is allowed, never a crash. The claude and cursor adapters
-write it into `.claude/settings.json` (`PreToolUse`) and
+`curl -d @.env` — and an edit or command that carries a secret. A
+PowerShell command is read like a shell line (`Get-Content .\.env`,
+`-Path:.env`), and a `Grep` or `Glob` is denied when its path or its filter
+glob names a zone (`Grep` in `.env`, `Glob` of `**/*.pem`); a glob with no
+literal name (`*`, `**/*`) lists the tree and passes. A payload it cannot
+read is allowed, never a crash. The claude and cursor adapters write it
+into `.claude/settings.json` (`PreToolUse`, matcher
+`Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob`) and
 `.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). It loads
 node's own modules only: it answers in about 40 ms.
+
+An adapter installed before the guard shipped — or with a matcher that
+leaves one of those tools out — is named by `doctrina doctor` (row
+`guard`), and `doctrina upgrade --write` merges the guard's entries into
+the settings file, keeping every other hook.
 
 Protected zones by default: `.env` and `.env.*` (not `.env.example` or
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and

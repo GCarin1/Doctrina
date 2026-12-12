@@ -5,6 +5,7 @@ import { exists, isDir, isFile, mkdirp, pruneEmptyDirs, read, relPath, remove, w
 import { locateTemplatesDir, substitute } from "./templates.js";
 import { runningPackageDir } from "./install.js";
 import { cliVersion } from "./version.js";
+import { CLAUDE_HOOK_MATCHER } from "./secret-guard.js";
 
 // Agent adapters: the thin per-agent files that point at AGENTS.md.
 //
@@ -180,6 +181,90 @@ export function hookRunnerProblem(projectRoot, onPath) {
   return null;
 }
 
+// The agent settings that carry the secret guard, by adapter (change 0354).
+const GUARD_SETTINGS = /** @type {const} */ ([[".claude/settings.json", "claude"], [".cursor/hooks.json", "cursor"]]);
+const GUARD_HOOK = /\bguard\s+hook\b/;
+
+/**
+ * The installed adapters whose settings lack the secret guard, or (claude)
+ * install it on fewer tools than this CLI guards: `{ rel, agent, missing }`,
+ * where `missing` is "hook" or the tool names the matcher leaves out. An
+ * adapter is read as installed by a Doctrina primer hook in the same file —
+ * a settings file Doctrina never wrote is not this check's business.
+ * @param {string} projectRoot
+ * @returns {Array<{ rel: string, agent: string, missing: "hook" | string[] }>}
+ */
+export function guardHookGaps(projectRoot) {
+  const out = [];
+  for (const [rel, agent] of GUARD_SETTINGS) {
+    const file = path.join(projectRoot, rel);
+    if (!isFile(file)) continue;
+    const text = read(file);
+    let json;
+    try { json = JSON.parse(text); } catch { continue; }
+    const commands = [...text.matchAll(/"command"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+    if (!commands.some((cmd) => DOCTRINA_HOOK.test(cmd))) continue;
+    if (!commands.some((cmd) => GUARD_HOOK.test(cmd))) { out.push({ rel, agent, missing: /** @type {const} */ ("hook") }); continue; }
+    if (agent !== "claude") continue;
+    const groups = Array.isArray(json?.hooks?.PreToolUse) ? json.hooks.PreToolUse : [];
+    const guarded = groups.filter((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === "string" && GUARD_HOOK.test(h.command)));
+    const covered = new Set(guarded.flatMap((g) => String(g.matcher ?? "").split("|")));
+    if (guarded.some((g) => !g.matcher || g.matcher === "*")) continue;
+    const missing = CLAUDE_HOOK_MATCHER.split("|").filter((t) => !covered.has(t));
+    if (missing.length) out.push({ rel, agent, missing });
+  }
+  return out;
+}
+
+// The part of a rendered settings file that installs the guard: every array
+// and object on the way to a `guard hook` command, with the scalars beside
+// them (a matcher, a version); nothing else.
+function guardOnly(/** @type {any} */ v) {
+  if (Array.isArray(v)) {
+    const kept = v.map(guardOnly).filter((x) => x !== null);
+    return kept.length ? kept : null;
+  }
+  if (isPlainObject(v)) {
+    if (typeof v.command === "string") return GUARD_HOOK.test(v.command) ? v : null;
+    /** @type {Record<string, any>} */
+    const out = {};
+    let any = false;
+    for (const [k, x] of Object.entries(v)) {
+      if (isScalar(x)) { out[k] = x; continue; }
+      const kept = guardOnly(x);
+      if (kept !== null) { out[k] = kept; any = true; }
+    }
+    return any ? out : null;
+  }
+  return null;
+}
+
+/**
+ * The repaired content of one settings file `guardHookGaps` named: the
+ * guard's entries merged in, or the guard's matcher widened. The rest of
+ * the file — the person's own hooks, permissions, a model — is kept.
+ * @param {string} projectRoot
+ * @param {{ rel: string, agent: string, missing: "hook" | string[] }} gap
+ * @param {Record<string, string>} tokens
+ * @param {string} [root]
+ */
+export function repairGuardHook(projectRoot, gap, tokens, root = projectRoot) {
+  const theirs = JSON.parse(read(path.join(root, gap.rel)));
+  if (gap.missing === "hook") {
+    const file = adapterFiles(projectRoot, gap.agent)?.files.find((f) => f.relativePath === gap.rel);
+    if (!file) return null;
+    const ours = guardOnly(JSON.parse(renderAdapterFile(file, tokens)));
+    return ours ? JSON.stringify(mergeJson(theirs, ours), null, 2) + "\n" : null;
+  }
+  for (const g of theirs.hooks.PreToolUse) {
+    if (Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === "string" && GUARD_HOOK.test(h.command))) {
+      const have = String(g.matcher ?? "").split("|").filter(Boolean);
+      g.matcher = [...have, ...CLAUDE_HOOK_MATCHER.split("|").filter((t) => !have.includes(t))].join("|");
+    }
+  }
+  return JSON.stringify(theirs, null, 2) + "\n";
+}
+
 // A hook an earlier Doctrina wrote: the primer or the pulse, run by any of the runners.
 const DOCTRINA_HOOK = /(?:^|[\s"/\\])(?:doctrina(?:\.cmd)?|doctrina-cli(?:@\S+)?)\s+prime\s+--(?:hook|pulse)\b/;
 
@@ -238,8 +323,8 @@ export const RETIRED_ADAPTER_FILES = Object.freeze({
 const CORE_LOOP_FILE = /(^|\/)doctrina-[a-z-]+(\.md|\/SKILL\.md)$/;
 
 export function planAdapterMigration(projectRoot, tokens, root = projectRoot) {
-  /** @type {{ writes: Array<{ relativePath: string, content: string }>, removes: string[], kept: string[], added: Array<{ relativePath: string, content: string }> }} */
-  const plan = { writes: [], removes: [], kept: [], added: [] };
+  /** @type {{ writes: Array<{ relativePath: string, content: string }>, removes: string[], kept: string[], added: Array<{ relativePath: string, content: string }>, guard: Array<{ relativePath: string, content: string, missing: "hook" | string[] }> }} */
+  const plan = { writes: [], removes: [], kept: [], added: [], guard: [] };
   const norm = (/** @type {string} */ s) => s.replace(/\r\n/g, "\n").trim();
   for (const [name, list] of Object.entries(RETIRED_ADAPTER_FILES)) {
     const spec = adapterFiles(projectRoot, name);
@@ -270,6 +355,12 @@ export function planAdapterMigration(projectRoot, tokens, root = projectRoot) {
         plan.added.push({ relativePath: f.relativePath, content: renderAdapterFile(f, tokens) });
       }
     }
+    // An adapter installed before the guard shipped gains its hook, merged
+    // into the agent's settings (change 0354).
+    for (const gap of guardHookGaps(projectRoot)) {
+      const content = repairGuardHook(projectRoot, gap, tokens);
+      if (content) plan.guard.push({ relativePath: gap.rel, content, missing: gap.missing });
+    }
   }
   return plan;
 }
@@ -281,7 +372,7 @@ export function planAdapterMigration(projectRoot, tokens, root = projectRoot) {
  * @returns {Array<{ rel: string, content: string }>}
  */
 export function applyAdapterMigration(root, plan) {
-  for (const w of [...plan.writes, ...(plan.added ?? [])]) {
+  for (const w of [...plan.writes, ...(plan.added ?? []), ...(plan.guard ?? [])]) {
     mkdirp(path.dirname(path.join(root, w.relativePath)));
     write(path.join(root, w.relativePath), w.content, { force: true });
   }

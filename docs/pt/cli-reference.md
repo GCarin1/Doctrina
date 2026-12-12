@@ -2266,11 +2266,20 @@ O `hook` lê o payload pré-ferramenta de um agente na entrada padrão e
 responde no formato dele (`--agent claude|cursor`): nega ler, escrever ou
 citar num comando uma zona protegida — inclusive `cat ./.env`, `grep …
 .e*` e `curl -d @.env` — e uma edição ou comando que carrega um segredo.
-Um payload que ele não consegue ler é permitido, nunca um erro. Os
-adaptadores claude e cursor o escrevem em `.claude/settings.json`
-(`PreToolUse`) e em `.cursor/hooks.json` (`beforeReadFile`,
-`beforeShellExecution`). Ele carrega só os módulos do próprio node:
-responde em cerca de 40 ms.
+Um comando PowerShell é lido como uma linha de shell (`Get-Content
+.\.env`, `-Path:.env`), e um `Grep` ou `Glob` é negado quando o caminho ou
+o glob de filtro nomeia uma zona (`Grep` em `.env`, `Glob` de `**/*.pem`);
+um glob sem nome literal (`*`, `**/*`) lista a árvore e passa. Um payload
+que ele não consegue ler é permitido, nunca um erro. Os adaptadores claude
+e cursor o escrevem em `.claude/settings.json` (`PreToolUse`, matcher
+`Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob`) e em
+`.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). Ele
+carrega só os módulos do próprio node: responde em cerca de 40 ms.
+
+Um adaptador instalado antes de o guarda existir — ou com um matcher que
+deixa uma dessas ferramentas de fora — é apontado pelo `doctrina doctor`
+(linha `guard`), e o `doctrina upgrade --write` mescla as entradas do
+guarda no arquivo de configuração, mantendo todos os outros hooks.
 
 Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e

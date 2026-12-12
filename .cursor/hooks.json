@@ -2,7 +2,19 @@
   "version": 1,
   "hooks": {
     "sessionStart": [
-      { "command": "doctrina prime --hook cursor" }
+      {
+        "command": "doctrina prime --hook cursor"
+      }
+    ],
+    "beforeReadFile": [
+      {
+        "command": "doctrina guard hook --agent cursor"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "doctrina guard hook --agent cursor"
+      }
     ]
   }
 }

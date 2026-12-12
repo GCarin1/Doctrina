@@ -162,3 +162,9 @@ jobs:
       # every runner, so it sits beside the docs check.
       - name: Behaviour eval (the ninth declared check)
         run: node packages/doctrina-cli/src/index.js eval
+
+      # The secret scan (change 0354): the files git would commit, read for
+      # keys, tokens and credentials in URLs. The repository runs the guard it
+      # ships, as `verify --init` seeds it for every project.
+      - name: Secret scan (the tenth declared check)
+        run: node packages/doctrina-cli/src/index.js guard scan

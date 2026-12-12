@@ -9,7 +9,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob",
         "hooks": [
           { "type": "command", "command": "{{DOCTRINA_RUN}} guard hook --agent claude" }
         ]

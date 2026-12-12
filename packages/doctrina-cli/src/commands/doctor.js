@@ -12,7 +12,7 @@ import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { agentsMdBudget, collectValidation } from "../lib/validation-model.js";
 import { collectIndexDrift } from "../lib/scan.js";
 import { collectReproducibility } from "../lib/reproducibility.js";
-import { configRows, loadConfig } from "../lib/config.js";
+import { configRows, loadConfig, CONFIG_KEYS } from "../lib/config.js";
 import { USAGE_ENV, summarise } from "../lib/usage.js";
 import { OPERATIONS } from "../lib/commands.js";
 
@@ -24,7 +24,7 @@ import { installsOnPath, runningPackageDir } from "../lib/install.js";
 import { missingAttributes, configuredDriver } from "../lib/merge-setup.js";
 import { isRepo } from "../lib/git.js";
 import { shadowRootOf } from "../lib/workspace.js";
-import { hookRunnerProblem } from "../lib/adapters.js";
+import { guardHookGaps, hookRunnerProblem } from "../lib/adapters.js";
 
 // How many never-invoked operations the usage row names before pointing at
 // `metrics --commands` for the rest. The spec states this number, so it is
@@ -312,7 +312,7 @@ export async function run(_positional, _flags) {
       if (cfg.errors.length > 0) {
         row("fail", "config", cfg.errors[0], "fix .doctrina/config.json, then `doctrina validate`");
       } else if (cfg.unknown.length > 0) {
-        row("warn", "config", `${summary}; unknown key${cfg.unknown.length === 1 ? "" : "s"} ${cfg.unknown.map((k) => `"${k}"`).join(", ")} ignored`, "the keys are language, context_budget, rules, surface");
+        row("warn", "config", `${summary}; unknown key${cfg.unknown.length === 1 ? "" : "s"} ${cfg.unknown.map((k) => `"${k}"`).join(", ")} ignored`, `the keys are ${CONFIG_KEYS.join(", ")}`);
         warningsTotal += 1;
       } else {
         row("ok", "config", summary);
@@ -345,6 +345,21 @@ export async function run(_positional, _flags) {
         warningsTotal += 1;
       } else {
         row("ok", "cli", first ? `${version} at ${first.bin} — the only one on the PATH` : `${version}, run from ${here} (no \`doctrina\` on the PATH)`);
+      }
+    },
+
+    // 9b'. Whether an installed adapter carries the secret guard on every tool
+    //     it guards (change 0354): an adapter added before the guard shipped
+    //     reads .env with no question asked, and nothing said so.
+    guard: () => {
+      const gaps = guardHookGaps(projectRoot);
+      if (gaps.length === 0) return;
+      for (const g of gaps) {
+        const what = g.missing === "hook"
+          ? `${g.rel} has the Doctrina hooks but not the secret guard — the agent reads .env and ~/.ssh with no question asked`
+          : `${g.rel} runs the secret guard on fewer tools than it guards — ${g.missing.join(", ")} pass unchecked`;
+        row("warn", "guard", what, "doctrina upgrade --write   (merges the guard hook in; your own hooks stay)");
+        warningsTotal += 1;
       }
     },
 

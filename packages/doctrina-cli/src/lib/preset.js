@@ -2,7 +2,7 @@
 import path from "node:path";
 import { readdirSync } from "node:fs";
 import { isDir, isFile, read, walk, write } from "./fs-ops.js";
-import { configPath } from "./config.js";
+import { configPath, CONFIG_KEYS } from "./config.js";
 
 // A PRESET: THE ORGANISATION'S HOUSE, IN A FOLDER (change 0253).
 //
@@ -25,7 +25,6 @@ import { configPath } from "./config.js";
 
 export const PRESET_FILE = "preset.json";
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
-const CONFIG_KEYS = ["language", "context_budget", "rules", "surface"];
 const FOLDERS = [
   { from: "templates", to: ".doctrina/templates", only: null },
   { from: "decisions", to: ".doctrina/decisions", only: /\.md$/ },

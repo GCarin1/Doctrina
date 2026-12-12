@@ -133,7 +133,17 @@ export async function run(_positional, flags) {
         pending += 1;
       }
     }
-    if (moves > 0 || (writeMode && movePlan.added.length > 0)) {
+    // An adapter installed before the secret guard, or with a matcher that
+    // leaves a tool out (change 0354).
+    for (const g of movePlan.guard) {
+      const what = g.missing === "hook" ? "the secret-guard hook" : `${g.missing.join(", ")} to the secret-guard matcher`;
+      if (writeMode) console.log(c.green("guard  ") + ` added ${what} in ${g.relativePath}`);
+      else {
+        console.log(c.yellow("would  ") + `add ${what} in ${g.relativePath}`);
+        pending += 1;
+      }
+    }
+    if (moves > 0 || (writeMode && (movePlan.added.length > 0 || movePlan.guard.length > 0))) {
       if (writeMode && moves === 0) applyAdapterMigration(shadowRootOf(projectRoot) ?? projectRoot, movePlan);
       else if (writeMode) {
         const gone = applyAdapterMigration(shadowRootOf(projectRoot) ?? projectRoot, movePlan);

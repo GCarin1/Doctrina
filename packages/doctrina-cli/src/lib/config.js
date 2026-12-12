@@ -46,6 +46,14 @@ export function configPath(projectRoot) {
 }
 
 /**
+ * The keys a `config.json` may set, in the order the messages name them.
+ * `guard` is read by `lib/secret-guard.js` (patterns, allow, zones), not by
+ * `loadConfig`; listing it here is what stops the "unknown key" warning that
+ * invited a person to delete a working guard configuration.
+ */
+export const CONFIG_KEYS = ["language", "context_budget", "rules", "surface", "guard"];
+
+/**
  * Read the effective configuration.
  *
  * Precedence, per option: `.doctrina/config.json` → the legacy home for that
@@ -68,7 +76,7 @@ export function loadConfig(projectRoot) {
   // Keys the CLI does not know (change 0115). `{"context_budjet": 10}` was
   // silence at every door, and the author believed the budget was set.
   // Reported, never rejected: the effective values are unchanged.
-  const KNOWN_KEYS = new Set(["language", "context_budget", "rules", "surface", "preset", "$comment", "$schema"]);
+  const KNOWN_KEYS = new Set([...CONFIG_KEYS, "preset", "$comment", "$schema"]);
   const unknown = cfg && typeof cfg === "object" && !Array.isArray(cfg)
     ? Object.keys(cfg).filter((k) => !KNOWN_KEYS.has(k))
     : [];

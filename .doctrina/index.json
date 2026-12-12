@@ -165,7 +165,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -175,7 +175,8 @@
         "source": [
           "packages/doctrina-cli/src/commands/verify.js",
           "packages/doctrina-cli/src/commands/guard.js",
-          "packages/doctrina-cli/src/lib/secret-guard.js"
+          "packages/doctrina-cli/src/lib/secret-guard.js",
+          "packages/doctrina-cli/src/lib/adapters.js"
         ]
       },
       {
@@ -6009,6 +6010,20 @@
           },
           {
             "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0354-guard-gaps",
+        "title": "The guard covers PowerShell and search, a new contract passes the scan, doctor names a missing hook",
+        "path": ".doctrina/changes/archive/2026-12-12-0354-guard-gaps",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
             "operation": "MODIFIED"
           }
         ],

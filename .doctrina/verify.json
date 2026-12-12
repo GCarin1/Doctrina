@@ -40,6 +40,10 @@
     {
       "name": "eval",
       "run": "node packages/doctrina-cli/src/index.js eval"
+    },
+    {
+      "name": "secrets",
+      "run": "node packages/doctrina-cli/src/index.js guard scan"
     }
   ]
 }

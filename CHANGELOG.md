@@ -27,6 +27,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `change check` and `close` refuse, before the apply, a proposal whose `Affects specs:` names a capability the change has no delta for (or omits one a delta changes), naming the fix; open questions in a proposal are listed by `change check` and repeated in the close's sentence for the human, never a blocker — a gate that refused them taught an agent to delete the question. From the study branch's adversary review (change 0353).
 - `doctrina decision new "<title>" --light`: an ADR with Context, Decision and Consequences only, for a small decision (change 0353).
 
+### Fixed
+
+- The secret guard's known gaps (change 0354): the claude hook now runs on `PowerShell`, `Grep` and `Glob` too, deciding a search's path and filter glob (a `Grep` over `.env` handed its lines to the model; `Get-Content .env` passed on Windows); the contract template's example URL is a placeholder, so a new project with a contract passes the `secrets` check; `guard` is a known `config.json` key (validate called a working guard configuration ignored); `doctrina doctor` names an installed adapter without the guard, and `doctrina upgrade --write` merges the hook in, keeping the person's own hooks. This repository runs its own guard: the hook is installed and `guard scan` is its tenth verify check.
+
 ## [0.28.0] — 2026-12-11
 
 ### Added

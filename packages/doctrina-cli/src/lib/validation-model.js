@@ -34,7 +34,7 @@ import { headerValueError, criterionMarkError } from "./spec-ops.js";
 import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
 import { sharedNumbers } from "./change-numbers.js";
 import { conflictedArtifacts } from "./conflict-markers.js";
-import { loadConfig, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
+import { loadConfig, SOURCES, CONFIG_REL, RULES_REL, CONFIG_KEYS } from "./config.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
 // documents at least this many real commands; below it, the file defers to
@@ -1103,7 +1103,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   for (const line of ruleFindings.errors) errors.push(line);
   for (const line of ruleFindings.warnings) warnings.push(line);
   for (const key of loadConfig(projectRoot).unknown) {
-    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are language, context_budget, rules, surface (a typo here is a setting that never applied)`);
+    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are ${CONFIG_KEYS.join(", ")} (a typo here is a setting that never applied)`);
   }
 
   // 18. --runtime folds the RUNTIME gate into the structural one, so a

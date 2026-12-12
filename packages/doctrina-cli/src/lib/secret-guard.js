@@ -239,6 +239,15 @@ export function scanFiles(projectRoot, files, cfg) {
 
 const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const READ_TOOLS = new Set(["Read", "NotebookRead"]);
+// Tools that search or list under a path, filtered by a glob: `Grep` hands
+// the matching lines of a `.env` to the model, `Glob` its name.
+const SEARCH_TOOLS = new Set(["Grep", "Glob"]);
+// The agents' shells: Claude Code on Windows runs `PowerShell`, not `Bash`.
+const SHELL_TOOLS = new Set(["Bash", "PowerShell"]);
+
+/** The hook matcher the claude adapter installs: every tool that reads, writes, searches or runs a shell. */
+export const CLAUDE_HOOK_MATCHER = [...READ_TOOLS].filter((t) => t !== "NotebookRead")
+  .concat([...WRITE_TOOLS], [...SHELL_TOOLS], [...SEARCH_TOOLS]).join("|");
 
 /**
  * A PreToolUse payload from either agent as `{ tool, file, command, content }`.
@@ -254,9 +263,11 @@ export function readHookPayload(payload) {
   if (!tool && /FileEdit|WriteFile/i.test(event)) tool = "Write";
   const file = input.file_path ?? input.notebook_path ?? p.file_path ?? null;
   const command = input.command ?? p.command ?? null;
+  const searchPath = typeof input.path === "string" ? input.path : null;
+  const glob = typeof input.glob === "string" ? input.glob : (tool === "Glob" && typeof input.pattern === "string" ? input.pattern : null);
   const content = [input.content, input.new_string, ...(Array.isArray(input.edits) ? input.edits.map((e) => e?.new_string) : [])]
     .filter((x) => typeof x === "string").join("\n");
-  return { tool, file, command, content };
+  return { tool, file, command, content, searchPath, glob };
 }
 
 // The words of a shell line that name a file: every token, with quotes and
@@ -264,7 +275,30 @@ export function readHookPayload(payload) {
 function commandPaths(command) {
   // `curl -d @.env`, `--data=@.env`, `source .env`: the "@" and the
   // "--flag=" before a path are stripped too.
-  return String(command).split(/[\s;|&<>()=]+/).map((t) => t.replace(/^['"]|['"]$/g, "").replace(/^@/, "")).filter((t) => t && !t.startsWith("-"));
+  // PowerShell writes `.\\.env` and `-Path:.env`: a backslash is a separator,
+  // and a parameter's value after its colon is a word of its own.
+  return String(command).split(/[\s;|&<>()=,]+/)
+    .map((t) => t.replace(/^-[A-Za-z]+:/, "").replace(/^['"]|['"]$/g, "").replace(/^@/, "").replace(/\\/g, "/"))
+    .filter((t) => t && !t.startsWith("-"));
+}
+
+/**
+ * Whether a glob names a protected zone. A glob with no literal character in
+ * its last segment (`*`, `**\/*`) names every file — a shell's `*` skips the
+ * dotfiles, and denying `ls *` or a search of the whole tree would stop
+ * ordinary work — so only a glob that spells part of a name is matched
+ * against the zones' names (`.e*`, `*.pem`, `**\/.env*`).
+ * @param {string} glob
+ * @param {{ zones: string[] }} cfg
+ */
+function globNamesZone(glob, cfg) {
+  const last = toPosix(glob).split("/").filter(Boolean).pop() ?? "";
+  if (!/[^*?]/.test(last)) return false;
+  const re = globToRegExp(last);
+  return DEFAULT_ZONES.concat(cfg.zones).some((z) => {
+    const name = z.split("/").pop() ?? z;
+    return re.test(name) || globToRegExp(name).test(last);
+  }) && !ZONE_EXEMPT.test(last);
 }
 
 /**
@@ -274,7 +308,7 @@ function commandPaths(command) {
  */
 export function hookDecision(projectRoot, payload, { home = os.homedir() } = {}) {
   const cfg = guardConfig(projectRoot);
-  const { tool, file, command, content } = readHookPayload(payload);
+  const { tool, file, command, content, searchPath, glob } = readHookPayload(payload);
   const deny = (reason) => ({ allow: false, reason });
   const zoneOf = (/** @type {string} */ target) => {
     const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target.replace(/^~(?=\/|$)/, home));
@@ -288,9 +322,7 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   if (typeof command === "string" && command) {
     for (const token of commandPaths(command)) {
       // A glob a shell expands (`.e*`) is matched against the zones' names.
-      const zone = /[*?]/.test(token)
-        ? (DEFAULT_ZONES.concat(cfg.zones).some((z) => globToRegExp(token).test(z.replace(/^\*\*\//, ""))) ? token : null)
-        : zoneOf(token);
+      const zone = /[*?]/.test(token) ? (globNamesZone(token, cfg) ? token : null) : zoneOf(token);
       if (zone) return deny(`the command reads ${zone}, a protected zone that holds credentials — read the value from the environment, or ask the person`);
     }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
@@ -300,7 +332,12 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     const zone = zoneOf(file);
     if (zone) return deny(`${zone} is a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
   }
-  if ((WRITE_TOOLS.has(tool) || tool === "Bash") && content) {
+  if (SEARCH_TOOLS.has(tool)) {
+    const zone = searchPath ? zoneOf(searchPath) : null;
+    if (zone) return deny(`${zone} is a protected zone that holds credentials — a search there hands its lines to the model (doctrina guard)`);
+    if (glob && globNamesZone(glob, cfg)) return deny(`the search filter ${glob} names a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+  }
+  if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");
     if (secret) return deny(`the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
   }

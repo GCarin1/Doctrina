@@ -287,6 +287,9 @@ export const SEQUENCES = {
     // artifacts: the hooks call `doctrina` by name, so a second install ahead
     // on the PATH is the one they run.
     { id: "cli", label: "cli", level: "advisory", argv: null, rerun: "doctrina --version" },
+    // Whether an installed adapter carries the secret guard on every tool it
+    // guards (change 0354). Silent when it does.
+    { id: "guard", label: "guard", level: "advisory", argv: null, rerun: "doctrina upgrade --write" },
     { id: "merges", label: "merges", level: "advisory", argv: null, rerun: "doctrina hooks install" },
     // Also a readout, and also advisory. It appears only when the operator
     // has switched the usage log on: an instrument that is off has nothing

@@ -42,7 +42,7 @@ Leave Values empty or `—` for free-form variables.
 
 | Variable     | Required | Values | Example                                   |
 |--------------|----------|--------|-------------------------------------------|
-| DATABASE_URL | yes      | —      | postgres://user:pass@localhost:5432/app   |
+| DATABASE_URL | yes      | —      | postgres://app:CHANGEME@localhost:5432/app |
 
 ## Wiring
 
