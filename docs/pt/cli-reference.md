@@ -2452,7 +2452,7 @@ quando o git não consegue responder, a checagem roda. O `close` nunca passa
 `--affected`, e uma execução `--affected` nunca é lembrada para o
 `--reuse`: uma execução parcial não é algo em que um close possa se apoiar.
 
-## `doctrina contract new <name>` / `list` / `check`
+## `doctrina contract new <name>` / `list` / `check` / `pin`
 
 É dono da superfície de integração/runtime que spec de capability
 nenhuma possui: o mapa de portas, o contrato de ambiente e as
@@ -2477,6 +2477,12 @@ checável.
   do `.env.example` é warning.
 - **Specs referenciados** — todo `specs/<capability>` referenciado
   precisa existir (erro caso contrário).
+- **Pins** — todo arquivo fixado em `## Pins` ainda tem o sha256 com que
+  foi fixado: um que mudou é CT04 e um que sumiu é CT05, ambos erros. O
+  `contract pin <name> <arquivo>...` os registra — um caminho relativo ao
+  projeto, então a descrição de API de um repositório vizinho é
+  `../api/openapi.yaml` — e fixar de novo substitui a linha depois que a
+  nova versão foi revisada.
 
 **Runtime** — a declaração cobrada da implementação. O Doctrina não
 aprende nenhum sistema de CI, test runner ou linguagem: cada check abaixo

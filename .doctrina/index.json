@@ -149,7 +149,7 @@
         "id": "runtime-surface",
         "path": ".doctrina/specs/runtime-surface/spec.md",
         "status": "active",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -157,7 +157,8 @@
           "gates"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/runtime.js"
+          "packages/doctrina-cli/src/lib/runtime.js",
+          "packages/doctrina-cli/src/lib/pins.js"
         ]
       },
       {
@@ -5964,6 +5965,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0351-contract-pin",
+        "title": "contract pin holds a contract to the file it was written against",
+        "path": ".doctrina/changes/archive/2026-12-12-0351-contract-pin",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "runtime-surface",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: pin)"
       }
     ],
     "skills": [

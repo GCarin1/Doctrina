@@ -62,6 +62,7 @@ export const OPERATIONS = [
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
   ["contract check", "Verify port collisions, env drift, referenced specs"],
+  ["contract pin", "Pin the sha256 of a file a contract depends on; check fails once it changes"],
   ["decision new", "Create the next sequentially numbered ADR"],
   ["decision accept", "Flip a proposed ADR to accepted"],
   ["decision land", "Record that an accepted ADR is now implemented (non-mutating)"],

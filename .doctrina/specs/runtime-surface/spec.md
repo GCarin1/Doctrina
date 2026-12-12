@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli, gates
-**Source:** `packages/doctrina-cli/src/lib/runtime.js`
+**Source:** `packages/doctrina-cli/src/lib/runtime.js`, `packages/doctrina-cli/src/lib/pins.js`
 **Last updated:** 2026-12-10
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 ## Purpose
 
@@ -46,6 +46,7 @@ workflows it names.
 - When `contract check` finishes with no error, the system shall report in its summary line how many contracts declared no Wiring or Selectors rows, and shall exit 0.
 - When `contract check` runs with JSON output requested, the system shall emit a payload distinguishing a runtime surface that was verified from one that was never declared, and shall emit nothing else on standard output.
 - When a contract's Wiring, Selectors or References rows are still the scaffold's placeholders (`<NAME>`, `specs/<capability>`), or a skill's `description:` or `when:` frontmatter is still in the scaffold's `<...>` form, the system shall report a warning naming the artifact and the placeholder.
+- When `doctrina contract pin <name> <file>...` runs, the system shall record each file's sha256 and the date under the contract's `## Pins`, replacing a pin of the same path, refusing a path that is not a file with nothing written; the contract's structural checks shall report a pinned file that changed as CT04 and one that is gone as CT05, both errors.
 
 ### Unwanted-behavior (must-not)
 
@@ -72,6 +73,7 @@ workflows it names.
 10. [verified] A scaffolded contract produces a summary that names the unchecked runtime surface and never the word "consistent"; a contract whose declared wiring holds produces both the consistency and the row count; and `contract check`, `doctor` and `triage` describe the same undeclared state the same way — verified by `packages/doctrina-cli/test/runtime-commands.test.js`.
 11. [verified] An undeclared surface reports `verdict: unchecked` at exit 0, a declared one that holds reports its row count, a declaration that does not hold carries its findings with code, level, message and remedy, the payload parses as the whole of stdout, and the other contract subcommands keep the captured envelope — verified by `packages/doctrina-cli/test/runtime-commands.test.js`.
 12. [verified] A contract with a duplicated port and a reference to a missing spec fails `contract check`, stops the close at the runtime step and fails the doctor's runtime row with the same CT codes, while a contract with no defect and no rows stays unchecked at exit 0 — verified by `packages/doctrina-cli/test/the-close-runs-the-whole-contract-check.test.js`.
+13. [verified] a sibling repository's file pinned by a relative path passes contract check, fails it as CT04 once it changes, passes again once pinned again, and fails as CT05 once deleted; a missing file pins nothing — verified by `packages/doctrina-cli/test/o-contrato-fixa-o-arquivo-de-outro-time.test.js`
 
 ## Out of scope for this spec
 

@@ -2390,7 +2390,7 @@ and always runs; when git cannot answer, the check runs. `close` never
 passes `--affected`, and an `--affected` run is never remembered for
 `--reuse`: a partial run is not something a close may stand on.
 
-## `doctrina contract new <name>` / `list` / `check`
+## `doctrina contract new <name>` / `list` / `check` / `pin`
 
 Own the integration/runtime surface no single capability spec owns: the
 port map, the environment contract, and API/WS/event interfaces.
@@ -2413,6 +2413,12 @@ parts.
   from `.env.example` is a warning.
 - **Referenced specs** — every `specs/<capability>` reference must exist
   (error otherwise).
+- **Pins** — every file pinned under `## Pins` still has the sha256 it was
+  pinned with: one that changed is CT04 and one that is gone is CT05, both
+  errors. `contract pin <name> <file>...` records them — a path relative to
+  the project, so the API description of a sibling repository is
+  `../api/openapi.yaml` — and pinning again replaces the line once the new
+  version was reviewed.
 
 **Runtime** — the declaration held to the implementation. Doctrina learns
 no CI system, test runner or language: every check below reads a glob,
