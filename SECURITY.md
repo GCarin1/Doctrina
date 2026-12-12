@@ -75,12 +75,14 @@ reporting.
   command-line tool, and `$DOCTRINA_HOME/agents.json`, where
   you may declare an agent of your own.
 - **Subprocesses are `git`, or commands the project declared.**
-  The CLI spawns exactly five kinds of process, and no others.
+  The CLI spawns exactly six kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
   to read: `cat-file`, `check-ignore`, `diff`, `for-each-ref`, `log`, `ls-files`,
   `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
   write: `config` (the merge driver, by `hooks install`), `init`
-  (a new workspace folder, by `workspace init`), and `add` with
+  (a new workspace folder, by `workspace init`, and the throwaway
+  project of an outcome eval run, where `add` and `commit` make
+  its baseline), and `add` with
   `write-tree` against the scratch index named above — the
   repository's own index and working tree are never staged. The
   `checks[].run` commands of `.doctrina/verify.json`, run by
@@ -88,7 +90,13 @@ reporting.
   `doctrina coverage --run`. The `Verify:` command of a task card
   in a change's `tasks.md`, run by `doctrina change tick` and again
   by `doctrina close` (ADR 0043), printed before it runs and killed
-  past its bound. `doctrina hooks install` writes a
+  past its bound. For `doctrina eval`: the agent command you pass
+  with `--agent` (or a suite's `"agent"`), with each case's request
+  on its standard input, and an outcome case's `"tests"` command —
+  both from `.doctrina/evals/`, run in a throwaway project in the
+  system's temporary directory, and never by a bare `doctrina
+  eval`; and `doctrina mcp` runs this CLI once per tool call it
+  serves. `doctrina hooks install` writes a
   hook and a merge driver that git later runs; both run this CLI.
   And, from the console only (`doctrina ui`): this CLI, once per
   command you type there; and, for a request you type there,
@@ -118,6 +126,9 @@ inside a repository you do not trust runs commands that
 repository chose.** Read `.doctrina/verify.json` before running
 either command on code you did not write, exactly as you would
 read a `package.json` before `npm test`.
+
+The suites in `.doctrina/evals/` are executable configuration too:
+an agent or outcome suite names a command `doctrina eval` runs.
 
 A change's `tasks.md` is executable configuration in the same
 sense (ADR 0043): `doctrina change tick` runs the `Verify:` line

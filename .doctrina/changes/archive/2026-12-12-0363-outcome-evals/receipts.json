@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "The outcome kind: prepare, run, judge the disk, repeat",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-agente-e-julgado-pelo-disco.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 3439,
+      "fingerprint": "9836d436a8a2a0d48c878259908d561dc4b5785d0f9dec2590bf21cc635fa9d7",
+      "at": "2026-12-12T15:26:15.361Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "The 40-case suite",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-agente-e-julgado-pelo-disco.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 3518,
+      "fingerprint": "9836d436a8a2a0d48c878259908d561dc4b5785d0f9dec2590bf21cc635fa9d7",
+      "at": "2026-12-12T15:26:18.812Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "SECURITY.md, docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 166,
+      "fingerprint": "9836d436a8a2a0d48c878259908d561dc4b5785d0f9dec2590bf21cc635fa9d7",
+      "at": "2026-12-12T15:26:22.337Z"
+    }
+  }
+}

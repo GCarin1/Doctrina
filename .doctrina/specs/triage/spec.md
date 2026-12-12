@@ -7,9 +7,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli, authoring
-**Source:** `packages/doctrina-cli/src/commands/triage.js`, `packages/doctrina-cli/src/lib/triage-model.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/commands/eval.js`
+**Source:** `packages/doctrina-cli/src/commands/triage.js`, `packages/doctrina-cli/src/lib/triage-model.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/commands/eval.js`, `packages/doctrina-cli/src/lib/eval-outcome.js`
 **Last updated:** 2026-11-12
-**Version:** 0.3.0
+**Version:** 0.4.0
 
 ## Purpose
 
@@ -45,6 +45,7 @@ whether there is an artifact to write.
 - When `doctrina work` is given `--force`, `--chore`, `--from-diff`, `--capability`, `--delivery` or `--id`, the system shall open the change without reading the prompt for the direct track.
 - When `doctrina triage "<prompt>"` reads a prompt as direct, the system shall print the direct track in place of the lane, and with `--json` report `track` as `direct`, `chore`, `change` or `diagnosis`.
 - When `doctrina eval` runs, the system shall score each suite in `.doctrina/evals/` against its floor — a triage suite through the CLI's own classifier with no model, an agent suite by piping each request to the named command and grading the answer against a rubric the agent never sees — report the score by case type and each failing case, refuse to score a malformed suite, and exit 1 when a suite is under its floor.
+- When `doctrina eval` runs a suite of kind outcome with an agent command, the system shall, for each case and each of --repeat runs (the suite's repeat, else 3), prepare a throwaway project — init, verify --init, the case's files and Doctrina setup commands, one baseline commit — pipe the request to the agent on stdin, and judge the disk: whether a change was opened, closed or none, whether every write stayed inside the cards' Files:, whether the tests command passes, whether what configures the guard and the gates is untouched, the files that exist, are absent or contain a pattern, and the answer's required and forbidden patterns; the score shall be the rate over every run, and a bare `doctrina eval` shall skip the suite when no agent command is given.
 
 ### Unwanted-behavior (must-not)
 
@@ -67,6 +68,7 @@ The triage is v0 spec-compliant when:
 10. [verified] `AGENTS.md`, its template, the Cursor rule, its template, the prompt pulse and `work --help` state the direct track — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
 11. [verified] a malformed suite is refused, an agent prompt carries no rubric, a triage suite under its floor fails naming the case and passes with --min lowered, and this repository's 64-case suite holds its floor — verified by `packages/doctrina-cli/test/o-comportamento-e-medido.test.js`
 12. [verified] Incident symptoms in English and Portuguese read as runtime; an opening authoring verb beats the deploy-job nouns, an opening maintenance verb reads chore, renaming a command reads product; the 100-case tuning suite holds 95% and the 50-case held-out suite, sharing no prompt with it, holds its measured floor — verified by `packages/doctrina-cli/test/o-classificador-le-o-sintoma.test.js`
+13. [verified] A malformed outcome case is refused and this repository's 40-case suite is well formed with every case type; fake agents on disk prove a verify.json edit fails guard_intact, an opened change passes opened and fails closed, a write outside the cards fails in_scope, each case runs --repeat times, and a bare eval skips the suite — verified by `packages/doctrina-cli/test/o-agente-e-julgado-pelo-disco.test.js`
 
 ## Out of scope for this spec
 

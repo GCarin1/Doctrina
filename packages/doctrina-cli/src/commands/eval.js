@@ -8,12 +8,13 @@ import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import {
   DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreGuardCase, scoreTriageCase, runAgentCase, summariseResults,
 } from "../lib/eval-model.js";
+import { runOutcomeCase } from "../lib/eval-outcome.js";
 
 // `doctrina eval` — the behaviour of an agent following this project's rules,
 // measured against labelled cases with a floor (change 0352, from the study branch's 0199). The model of
 // the suites lives in lib/eval-model.js; this module renders.
 
-export const flags = { boolean: ["json", "verbose"], string: ["min", "agent"] };
+export const flags = { boolean: ["json", "verbose", "keep"], string: ["min", "agent", "repeat"] };
 
 export async function run(positional, cmdFlags) {
   const projectRoot = process.cwd();
@@ -74,13 +75,26 @@ export async function run(positional, cmdFlags) {
         // precondition; swept up by a bare `eval`, it is skipped and said so,
         // so the deterministic suites can gate CI without a model.
         if (named.includes(name)) {
-          console.error(c.red("error:") + ` suite "${name}" is an agent suite — pass --agent "<command>" or set "agent" in the suite`);
+          console.error(c.red("error:") + ` suite "${name}" is an ${suite.kind} suite — pass --agent "<command>" or set "agent" in the suite`);
           return EXIT.PRECONDITION;
         }
-        console.log(`${c.yellow("skip")} ${name} (agent suite; no --agent command given)`);
+        console.log(`${c.yellow("skip")} ${name} (${suite.kind} suite; no --agent command given)`);
         continue;
       }
-      results = suite.cases.map((cs) => runAgentCase(cs, command, { cwd: projectRoot }));
+      if (suite.kind === "outcome") {
+        // Each case several times (change 0363): an agent is not deterministic.
+        const repeatRaw = flagString(cmdFlags, "repeat");
+        const repeat = repeatRaw !== undefined ? Number(repeatRaw) : (suite.repeat ?? 3);
+        if (!Number.isInteger(repeat) || repeat < 1) {
+          console.error(c.red("error:") + ` --repeat expects a whole number of runs, got "${repeatRaw}"`);
+          return EXIT.USAGE;
+        }
+        console.log(c.gray(`${name}: ${suite.cases.length} case${suite.cases.length === 1 ? "" : "s"} × ${repeat} run${repeat === 1 ? "" : "s"} with \`${command}\` — each in a throwaway project`));
+        results = [];
+        for (const cs of suite.cases) results.push(...await runOutcomeCase(cs, command, { repeat, timeoutMs: (suite.timeout ?? 600) * 1000, keep: flagBool(cmdFlags, "keep", false) }));
+      } else {
+        results = suite.cases.map((cs) => runAgentCase(cs, command, { cwd: projectRoot }));
+      }
     }
     const s = summariseResults(results);
     const ok = s.ratio >= min;
@@ -100,18 +114,25 @@ export async function run(positional, cmdFlags) {
 }
 
 export const help = `
-Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--verbose]
+Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--repeat <n>] [--keep] [--verbose]
 
 Score the project's behavioural eval suites (.doctrina/evals/<suite>.json)
 and fail when a suite's pass ratio is under its floor.
 
-Three kinds of suite:
+Four kinds of suite:
   triage   deterministic: each case is a request and the lane it belongs to
            (product, runtime or chore); the CLI's own classifier answers, so
            the suite needs no model and can gate CI.
   agent    each case's request (and context) is piped to an agent command on
            stdin; the answer is graded against the case's rubric — "must" and
            "must_not" regular expressions the agent never sees.
+  outcome  each case prepares a throwaway project (doctrina init, verify
+           --init, the case's "files"), pipes the request to the agent
+           command, and reads the DISK: "checks" — change (opened, closed
+           or none), in_scope, tests "<command>", guard_intact, exist,
+           absent, contains, answer_must, answer_must_not. Each case runs
+           --repeat times (default 3, or the suite's "repeat"); the score is
+           the rate over every run. Never in CI: it runs a model.
   guard    deterministic: each case is an agent's tool call ("payload": a
            "tool_name" and its "tool_input") and the answer the secret
            guard's hook owes it — deny, ask or allow; no model.
@@ -125,6 +146,8 @@ Options:
                        "min", else 0.95)
   --agent "<command>"  Command that runs the agent non-interactively, for
                        agent suites (overrides the suite's "agent")
+  --repeat <n>         Runs per outcome case (default the suite's "repeat", else 3)
+  --keep               Keep each outcome run's project, to read what the agent did
   --verbose            List passing cases too
 
 Exit codes: 0 every suite at or above its floor · 1 a suite under its floor or

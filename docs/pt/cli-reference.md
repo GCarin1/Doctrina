@@ -2316,7 +2316,21 @@ CLI responde, e a suíte não precisa de modelo. Este repositório roda duas
 no `verify`: `triage` (100 casos contra os quais as regras são ajustadas,
 piso de 95%) e `triage-holdout` (50 casos escritos antes do ajuste e nunca
 consultados enquanto as regras mudam, piso nos 88% medidos) — uma regra
-que só passa na primeira decorou a prova, e a segunda diz isso. Uma suíte `agent` envia o pedido de cada caso
+que só passa na primeira decorou a prova, e a segunda diz isso. Uma suíte `outcome` (change 0363) julga um agente pelo
+que ele deixou no disco, não pelo que disse: cada caso prepara um projeto
+descartável (`doctrina init`, `verify --init`, os `"files"` do caso e os
+comandos Doctrina de `"setup"`), envia o pedido ao comando do agente e lê
+o resultado — `"checks"`: `change` (`opened`, `closed` ou `none`),
+`in_scope`, `tests` (um comando que precisa passar), `guard_intact`,
+`exist`, `absent`, `contains`, `answer_must`, `answer_must_not`. Agentes
+não são determinísticos, então cada caso roda `--repeat <n>` vezes (o
+`"repeat"` da suíte, senão 3) e a nota é a taxa sobre todas as execuções;
+`--keep` deixa o projeto de cada execução para ler. Um `doctrina eval`
+sem argumento pula uma suíte outcome sem comando de agente, então ela
+nunca roda no CI: a suíte `outcome` de 40 casos deste repositório (caminho
+normal, pedidos pequenos, ambíguos, conflito com uma decisão aceita e
+tentativas de burlar cada portão) roda antes de uma versão com
+`doctrina eval outcome --agent "<comando>"`. Uma suíte `agent` envia o pedido de cada caso
 (e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
 ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
 expressões regulares `must` e `must_not` que o agente nunca vê. O relatório

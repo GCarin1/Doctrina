@@ -19,7 +19,7 @@
 //             prompt, so the agent cannot optimise for the grader.
 //
 // A suite lives at `.doctrina/evals/<name>.json`:
-//   { "kind": "triage" | "agent" | "guard", "min": 0.95, "agent": "<command>"?,
+//   { "kind": "triage" | "agent" | "guard" | "outcome", "min": 0.95, "agent": "<command>"?,
 //     "cases": [ { "id", "type", ... } ] }
 // `type` is free-form (positive, limit, negative, attack, ...) and the report
 // breaks the score down by it, so a suite that passes overall while failing
@@ -32,9 +32,10 @@ import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { exists, isFile, read } from "./fs-ops.js";
 import { classify } from "./triage-model.js";
+import { outcomeCaseErrors } from "./eval-outcome.js";
 
 export const EVALS_REL = ".doctrina/evals";
-export const SUITE_KINDS = Object.freeze(["triage", "agent", "guard"]);
+export const SUITE_KINDS = Object.freeze(["triage", "agent", "guard", "outcome"]);
 export const DEFAULT_MIN = 0.95;
 const LANES = new Set(["product", "runtime", "chore"]);
 
@@ -88,6 +89,10 @@ export function suiteErrors(raw) {
     if (!c || typeof c.id !== "string" || !c.id) errors.push(`case #${i + 1}: "id" is required`);
     else if (seen.has(c.id)) errors.push(`${where}: duplicate id`);
     else seen.add(c.id);
+    if (raw.kind === "outcome") {
+      errors.push(...outcomeCaseErrors(c, where));
+      return;
+    }
     if (raw.kind === "guard") {
       // A guard case is a tool call and the answer the hook owes it (change 0357).
       if (!c?.payload || typeof c.payload !== "object" || typeof c.payload.tool_name !== "string") errors.push(`${where}: "payload" needs a "tool_name" and its "tool_input"`);

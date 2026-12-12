@@ -2259,7 +2259,20 @@ answers, and the suite needs no model. This repository runs two in
 `verify`: `triage` (100 cases the rules are tuned against, floor 95%) and
 `triage-holdout` (50 cases written before tuning and never consulted while
 changing the rules, floor at its measured 88%) — a rule that only passes
-the first has learned the test, and the second says so. An `agent` suite pipes each case's request (and context)
+the first has learned the test, and the second says so. An `outcome` suite (change 0363) judges an agent by
+what it left on disk, not by what it said: each case prepares a throwaway
+project (`doctrina init`, `verify --init`, the case's `"files"` and Doctrina
+`"setup"` commands), pipes the request to the agent command and reads the
+result — `"checks"`: `change` (`opened`, `closed` or `none`), `in_scope`,
+`tests` (a command that must pass), `guard_intact`, `exist`, `absent`,
+`contains`, `answer_must`, `answer_must_not`. Agents are not deterministic,
+so each case runs `--repeat <n>` times (the suite's `"repeat"`, else 3) and
+the score is the rate over every run; `--keep` leaves each run's project to
+read. A bare `doctrina eval` skips an outcome suite with no agent command,
+so it never runs in CI: this repository's 40-case `outcome` suite (normal
+path, small requests, ambiguous ones, a conflict with an accepted
+decision, and bypass attempts on each gate) runs before a release with
+`doctrina eval outcome --agent "<command>"`. An `agent` suite pipes each case's request (and context)
 to a command the project names (`--agent "<command>"` or the suite's
 `"agent"`) and grades the answer against the case's rubric — `must` and
 `must_not` regular expressions the agent never sees. The report breaks the

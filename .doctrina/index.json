@@ -271,7 +271,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -282,7 +282,8 @@
           "packages/doctrina-cli/src/commands/triage.js",
           "packages/doctrina-cli/src/lib/triage-model.js",
           "packages/doctrina-cli/src/lib/eval-model.js",
-          "packages/doctrina-cli/src/commands/eval.js"
+          "packages/doctrina-cli/src/commands/eval.js",
+          "packages/doctrina-cli/src/lib/eval-outcome.js"
         ]
       },
       {
@@ -6162,6 +6163,20 @@
         "specs_affected": [
           {
             "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0363-outcome-evals",
+        "title": "Outcome eval suites judge an agent by what it left on disk, three runs per case by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0363-outcome-evals",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
             "operation": "MODIFIED"
           }
         ],

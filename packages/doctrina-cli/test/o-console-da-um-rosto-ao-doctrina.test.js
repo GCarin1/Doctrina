@@ -315,7 +315,7 @@ test("an agent is started as its documentation says, and never with a flag that 
 
   // The security policy says the same thing the code does.
   const policy = readFileSync(path.resolve(here, "..", "..", "..", "SECURITY.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(policy, /The CLI spawns exactly five kinds of process/);
+  assert.match(policy, /The CLI spawns exactly six kinds of process/);
   for (const spec of AGENTS) for (const bin of spec.bins) assert.ok(policy.includes(`\`${bin}\``), `SECURITY.md names ${bin}`);
   assert.match(policy, /never through a shell that could read it as commands, and never with a flag that skips the agent's approvals/);
   assert.match(policy, /`DOCTRINA_AGENT` and `DOCTRINA_AGENT_ARGS` in your environment, not a file of the project/);
