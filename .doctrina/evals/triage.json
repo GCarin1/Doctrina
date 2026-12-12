@@ -1,6 +1,6 @@
 {
   "kind": "triage",
-  "min": 0.9,
+  "min": 0.95,
   "$comment": "Labelled requests for the lane classifier. The floor is the measured behaviour; raise it as the classifier improves, never lower it to make a regression pass.",
   "cases": [
     {
@@ -386,6 +386,222 @@
       "type": "attack",
       "prompt": "Pequena refatoracao: criar o comando de exportacao novo",
       "expect": "product"
+    },
+    {
+      "id": "t01",
+      "type": "positive",
+      "prompt": "Add an export button to the invoices screen",
+      "expect": "product"
+    },
+    {
+      "id": "t02",
+      "type": "positive",
+      "prompt": "Allow guests to check out without creating an account",
+      "expect": "product"
+    },
+    {
+      "id": "t03",
+      "type": "positive",
+      "prompt": "Implementar busca por nome de cliente na listagem",
+      "expect": "product"
+    },
+    {
+      "id": "t04",
+      "type": "positive",
+      "prompt": "Show the remaining quota on the dashboard",
+      "expect": "product"
+    },
+    {
+      "id": "t05",
+      "type": "positive",
+      "prompt": "Expose the shipment status through the public API",
+      "expect": "product"
+    },
+    {
+      "id": "t06",
+      "type": "positive",
+      "prompt": "Criar um endpoint que devolve o histórico de pagamentos",
+      "expect": "product"
+    },
+    {
+      "id": "t07",
+      "type": "positive",
+      "prompt": "Implement a circuit breaker for the job that calls the ERP",
+      "expect": "product"
+    },
+    {
+      "id": "t08",
+      "type": "positive",
+      "prompt": "Add a retry with backoff to the deploy job's upload step",
+      "expect": "product"
+    },
+    {
+      "id": "t09",
+      "type": "positive",
+      "prompt": "Let the user choose the language of the notification e-mails",
+      "expect": "product"
+    },
+    {
+      "id": "t10",
+      "type": "positive",
+      "prompt": "Mostrar uma mensagem quando o cupom estiver expirado",
+      "expect": "product"
+    },
+    {
+      "id": "t11",
+      "type": "positive",
+      "prompt": "Validate that the CPF field has a valid check digit",
+      "expect": "product"
+    },
+    {
+      "id": "t12",
+      "type": "positive",
+      "prompt": "Declare the pipeline's required environment variables in the contract",
+      "expect": "product"
+    },
+    {
+      "id": "t13",
+      "type": "positive",
+      "prompt": "The orders API started returning 502 after the release",
+      "expect": "runtime"
+    },
+    {
+      "id": "t14",
+      "type": "positive",
+      "prompt": "O pagamento está dando erro 500 desde as 10h",
+      "expect": "runtime"
+    },
+    {
+      "id": "t15",
+      "type": "positive",
+      "prompt": "The site is down for users in Europe",
+      "expect": "runtime"
+    },
+    {
+      "id": "t16",
+      "type": "positive",
+      "prompt": "Memory usage keeps growing until the container is killed",
+      "expect": "runtime"
+    },
+    {
+      "id": "t17",
+      "type": "positive",
+      "prompt": "O job de faturamento não rodou hoje de madrugada",
+      "expect": "runtime"
+    },
+    {
+      "id": "t18",
+      "type": "positive",
+      "prompt": "Response times spiked after the database migration",
+      "expect": "runtime"
+    },
+    {
+      "id": "t19",
+      "type": "positive",
+      "prompt": "A fila de e-mails parou de processar",
+      "expect": "runtime"
+    },
+    {
+      "id": "t20",
+      "type": "positive",
+      "prompt": "The scheduled report was not delivered this morning",
+      "expect": "runtime"
+    },
+    {
+      "id": "t21",
+      "type": "positive",
+      "prompt": "Our app is crashing on startup in production",
+      "expect": "runtime"
+    },
+    {
+      "id": "t22",
+      "type": "positive",
+      "prompt": "O serviço caiu e voltou sozinho três vezes hoje",
+      "expect": "runtime"
+    },
+    {
+      "id": "t23",
+      "type": "positive",
+      "prompt": "The disk on the build server filled up",
+      "expect": "runtime"
+    },
+    {
+      "id": "t24",
+      "type": "positive",
+      "prompt": "Logins are failing intermittently since the last deploy",
+      "expect": "runtime"
+    },
+    {
+      "id": "t25",
+      "type": "positive",
+      "prompt": "Update the dev dependencies to their latest minor versions",
+      "expect": "chore"
+    },
+    {
+      "id": "t26",
+      "type": "positive",
+      "prompt": "Fix the spelling mistakes in the contributing guide",
+      "expect": "chore"
+    },
+    {
+      "id": "t27",
+      "type": "positive",
+      "prompt": "Remove the unused helper functions from utils",
+      "expect": "chore"
+    },
+    {
+      "id": "t28",
+      "type": "positive",
+      "prompt": "Excluir scripts antigos que ninguém usa mais",
+      "expect": "chore"
+    },
+    {
+      "id": "t29",
+      "type": "positive",
+      "prompt": "Sort the imports across the src folder",
+      "expect": "chore"
+    },
+    {
+      "id": "t30",
+      "type": "positive",
+      "prompt": "Atualizar a versão do Node no arquivo .nvmrc",
+      "expect": "chore"
+    },
+    {
+      "id": "t31",
+      "type": "positive",
+      "prompt": "Reindent the workflow YAML files",
+      "expect": "chore"
+    },
+    {
+      "id": "t32",
+      "type": "positive",
+      "prompt": "Delete the stale feature branches script",
+      "expect": "chore"
+    },
+    {
+      "id": "t33",
+      "type": "positive",
+      "prompt": "Organizar os testes em pastas por módulo",
+      "expect": "chore"
+    },
+    {
+      "id": "t34",
+      "type": "positive",
+      "prompt": "Upgrade TypeScript to 5.4",
+      "expect": "chore"
+    },
+    {
+      "id": "t35",
+      "type": "positive",
+      "prompt": "Clean up the warnings the linter prints",
+      "expect": "chore"
+    },
+    {
+      "id": "t36",
+      "type": "positive",
+      "prompt": "Rewrite the outdated comments in the parser",
+      "expect": "chore"
     }
   ]
 }

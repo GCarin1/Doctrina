@@ -270,7 +270,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6137,6 +6137,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0361-classifier-holdout",
+        "title": "The classifier reads incident symptoms and the opening verb, measured on a held-out set",
+        "path": ".doctrina/changes/archive/2026-12-12-0361-classifier-holdout",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

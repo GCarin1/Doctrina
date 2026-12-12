@@ -2312,8 +2312,11 @@ doctrina eval triage --verbose
 
 Uma suíte `triage` é determinística: cada caso é um pedido e a faixa a que
 ele pertence (`product`, `runtime` ou `chore`), o próprio classificador do
-CLI responde, e a suíte não precisa de modelo — este repositório roda a sua
-suíte de 64 casos no `verify`. Uma suíte `agent` envia o pedido de cada caso
+CLI responde, e a suíte não precisa de modelo. Este repositório roda duas
+no `verify`: `triage` (100 casos contra os quais as regras são ajustadas,
+piso de 95%) e `triage-holdout` (50 casos escritos antes do ajuste e nunca
+consultados enquanto as regras mudam, piso nos 88% medidos) — uma regra
+que só passa na primeira decorou a prova, e a segunda diz isso. Uma suíte `agent` envia o pedido de cada caso
 (e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
 ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
 expressões regulares `must` e `must_not` que o agente nunca vê. O relatório

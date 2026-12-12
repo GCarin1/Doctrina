@@ -26,7 +26,10 @@ export const CHORE_SIGNALS = [
   [2, /\b(ja (esta )?(especificad[oa]|na spec)|so (a )?fiacao|sem mudanca de comportamento)\b/i],
 ];
 export const PRODUCT_SIGNALS = [
-  [3, /\b(add|introduce|support|allow|enable|implement|build)\b/i],
+  // "build" is a verb only when it opens the request (LEAD_PRODUCT below):
+  // as a noun it named the thing that broke — "o build travou" read as a
+  // feature (change 0361).
+  [3, /\b(add|introduce|support|allow|enable|implement)\b/i],
   [3, /\b(should|shall|must|requirement|acceptance|criteri)\b/i],
   // AUTHORING VERBS. Both lanes above match domain NOUNS, which turned out
   // to misread work ON the machinery as an incident IN it: "declare the
@@ -39,10 +42,14 @@ export const PRODUCT_SIGNALS = [
   // "document" is describing work on the tree, whatever nouns surround it.
   [3, /\b(declare|declaring|document|documenting|record|recording|specify|specifying|define|defining)\b/i],
   [2, /\b(new (feature|capability|command|endpoint|screen|flow))\b/i],
+  // Renaming what users call (a command, a flag, an endpoint, a field)
+  // breaks whoever calls it: a behaviour change, not a tidy-up (change 0361).
+  [4, /\brenam(e|ing) (the |a |an )?(public )?(command|flag|option|endpoint|route|field|column|api|parameter)\b/i],
+  [4, /\brenomear (o |a |um |uma )?(comando|flag|opcao|endpoint|rota|campo|coluna|parametro)\b/i],
   [2, /\b(users? (can|should|want)|so that|in order to)\b/i],
   [1, /\b(change|behaviour|behavior|spec)\b/i],
   // pt
-  [3, /\b(adicionar|introduzir|suportar|permitir|habilitar|implementar|construir|criar)\b/i],
+  [3, /\b(adicionar|introduzir|suportar|permitir|habilitar|implementar|criar)\b/i],
   [3, /\b(deve|devera|requisito|aceite|aceitacao|criterio)\b/i],
   [3, /\b(declarar|declarando|documentar|documentando|registrar|registrando|especificar|especificando|definir|definindo)\b/i],
   [2, /\b(nov[oa] (feature|funcionalidade|capability|capacidade|comando|endpoint|tela|fluxo))\b/i],
@@ -74,6 +81,32 @@ export const RUNTIME_SIGNALS = [
   [1, /\b(depurar|diagnostic(o|ar)|investigar|por que (esta|e|nao)|nao funciona|nao esta funcionando)\b/i],
 ];
 
+// SYMPTOMS OF AN INCIDENT (change 0361). The runtime lexicon above was the
+// vocabulary of a CI or configuration diagnosis; a held-out set written for
+// plan item 2.2 showed it blind to how incidents are reported — a status
+// code, "is down", "did not run", a resource running out, a latency spike,
+// "since the deploy", "in production". Each of these describes something
+// that IS happening, which no feature request does.
+export const SYMPTOM_SIGNALS = [
+  [4, /\b(?:(?:returns?|returning|returned|started returning|giving|throws?|throwing)\s+(?:an?\s+)?(?:http\s+)?5\d\d|(?:erro|error|http)\s*5\d\d|5\d\d\s+errors?)\b/i],
+  [4, /\b(is|are|went|was|were) down\b|\boutage\b|\bfora do ar\b|\b(caiu|cairam|indisponivel)\b/i],
+  [4, /\b(did not|didn't|has not|hasn't|was not|wasn't|never) (run|ran|deliver(ed)?|fire|start(ed)?|arrive)\b|\b(nao rodou|nao executou|nao chegou|parou de|parou)\b|\bstopped (working|processing|consuming|responding)\b/i],
+  [4, /\b(out of memory|oom|memory (usage|leak)|disk (is )?full|filled up|keeps (growing|restarting)|killed|restarting)\b/i],
+  [3, /\b(latency|response times?|spiked?|spiking|slow(er|ness)?|lent[oa]s?|lentidao|timing out|times out|dando timeout)\b/i],
+  [3, /\b(crash(es|ed|ing)?|crashando|travou|travado|stuck|preso)\b/i],
+  [3, /\b(since (this morning|yesterday|last night|the (last )?(deploy|release|merge|migration|update))|after (the|this morning's|yesterday's) (deploy|release|migration|merge)|desde (as|ontem|hoje|o (ultimo )?(deploy|merge)|a (ultima )?(migracao|versao)))\b/i],
+  [3, /\b(is|are|keeps?|kept) failing|\b(esta|estao|ficou) falhando|\b(deu|dando|deram) erro|\bquebrou\b|\bbroke\b|\berror rate\b|\bcharged twice\b/i],
+  [2, /\b(in production|em producao|users? report|customers? (are|report)|para todos os usuarios)\b/i],
+];
+
+// THE VERB THAT OPENS THE REQUEST (change 0361). Plan item 2.2: "implement
+// retries in the deploy job" is a feature asked for, whatever nouns follow;
+// the domain nouns above (job, workflow, deploy) out-scored the verb and sent
+// it to a diagnosis. An imperative authoring verb at the start weighs more
+// than any noun — and a maintenance verb at the start says chore.
+const LEAD_PRODUCT = /^(?:please\s+|por favor\s+)?(add|implement|create|support|allow|let|enable|introduce|build|show|display|expose|validate|declare|document|specify|define|adicionar|adicione|implementar|implemente|criar|crie|suportar|permitir|habilitar|mostrar|exibir|expor|validar|declarar|documentar|especificar|definir|construir)\b/i;
+const LEAD_CHORE = /^(?:please\s+|por favor\s+)?(?:bump|upgrade\s+\S+\s+to\b|update (?:the )?(?:dev )?dependenc|update the \S+ version|(?:fix|correct) (?:the )?(?:typos?|spelling|indentation)|reformat|reindent|sort (?:the )?imports|reorder (?:the )?imports|tidy|clean ?up|(?:remove|delete|drop) (?:the )?(?:unused|stale|old|legacy|dead)|rewrite (?:the )?(?:outdated |stale |old )?comments|run (?:the )?(?:formatter|linter|prettier)|atualizar (?:a versao|as dependencias)|corrigir (?:a )?(?:indentacao|ortografia)|(?:remover|excluir|apagar) (?:\S+ )?(?:\S+ )?(?:antig|nao usad|que ninguem usa|obsolet)|organizar|reindentar|formatar|ordenar (?:os )?imports)/i;
+
 export function classify(prompt) {
   const text = fold(prompt);
   const score = (signals) => {
@@ -90,10 +123,16 @@ export function classify(prompt) {
   };
 
   const lanes = {
-    runtime: score(RUNTIME_SIGNALS),
+    runtime: score([...RUNTIME_SIGNALS, ...SYMPTOM_SIGNALS]),
     chore: score(CHORE_SIGNALS),
     product: score(PRODUCT_SIGNALS),
   };
+  // The opening verb (change 0361): worth more than the nouns that follow.
+  const lead = text.trim();
+  const leadChore = lead.match(LEAD_CHORE);
+  const leadProduct = leadChore ? null : lead.match(LEAD_PRODUCT);
+  if (leadChore) { lanes.chore.total += 5; lanes.chore.hits.push(`opens with "${leadChore[0]}"`); }
+  if (leadProduct) { lanes.product.total += 4; lanes.product.hits.push(`opens with "${leadProduct[1]}"`); }
 
   // Product is the default: when nothing distinguishes the request, the
   // ceremony that writes a spec delta is the safe one to fall into. Runtime

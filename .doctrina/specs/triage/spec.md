@@ -9,7 +9,7 @@
 **Depends on:** cli, authoring
 **Source:** `packages/doctrina-cli/src/commands/triage.js`, `packages/doctrina-cli/src/lib/triage-model.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/commands/eval.js`
 **Last updated:** 2026-11-12
-**Version:** 0.2.0
+**Version:** 0.3.0
 
 ## Purpose
 
@@ -32,6 +32,8 @@ whether there is an artifact to write.
 - The system shall classify a prompt into its lane after folding it (accents stripped, case folded) and with signal lists that carry both English and Portuguese vocabularies, so that a request phrased in either language is read into the same lane.
 - The system shall decide a request's track by what the request changes and not by the size of its diff: direct when nothing a spec says changes, chore when the build, the tooling or the docs change with no spec change, and change when a sentence in a spec becomes false or one is missing.
 - The system shall state the direct track in the standing instructions an agent reads — `AGENTS.md`, the Cursor rule, the prompt pulse and `doctrina work --help` — because a fix that restores what a spec already says is direct and no word list can recognise it.
+- The lane classifier shall read incident symptoms — an HTTP 5xx, an outage, a job that did not run or stopped, memory or disk running out, a latency spike, "since the deploy", "in production" — as runtime signals, shall weigh an imperative verb that opens the request above the domain nouns after it (an authoring verb toward product, a maintenance verb toward chore), and shall read renaming a command, flag, endpoint or field as a product change.
+- This repository shall keep a held-out triage suite apart from the suite the classifier's rules are tuned against — no prompt in both, written before a tuning round and not consulted during it — each with its own floor in `verify`.
 
 ### Event-driven
 
@@ -64,6 +66,7 @@ The triage is v0 spec-compliant when:
 9. [verified] `triage` prints the direct track in place of the lane and `--json` carries `track` as direct, change or null — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
 10. [verified] `AGENTS.md`, its template, the Cursor rule, its template, the prompt pulse and `work --help` state the direct track — verified by `packages/doctrina-cli/test/as-tres-trilhas-por-tamanho.test.js`.
 11. [verified] a malformed suite is refused, an agent prompt carries no rubric, a triage suite under its floor fails naming the case and passes with --min lowered, and this repository's 64-case suite holds its floor — verified by `packages/doctrina-cli/test/o-comportamento-e-medido.test.js`
+12. [verified] Incident symptoms in English and Portuguese read as runtime; an opening authoring verb beats the deploy-job nouns, an opening maintenance verb reads chore, renaming a command reads product; the 100-case tuning suite holds 95% and the 50-case held-out suite, sharing no prompt with it, holds its measured floor — verified by `packages/doctrina-cli/test/o-classificador-le-o-sintoma.test.js`
 
 ## Out of scope for this spec
 

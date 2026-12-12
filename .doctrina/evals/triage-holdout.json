@@ -1,0 +1,307 @@
+{
+  "kind": "triage",
+  "min": 0.88,
+  "$comment": "HELD-OUT set (plan item 2.2): written before the classifier was tuned and never consulted while tuning its rules. Baseline 27/50 (54%) before change 0361; 44/50 (88%) after, measured once. The floor is that measured value. The six misses were seen at that measurement, so this set is spent for tuning: the next round adds fresh tuning cases and writes a NEW held-out set before touching the rules — tuning against these six would make the number lie.",
+  "cases": [
+    {
+      "id": "h01",
+      "type": "heldout",
+      "prompt": "Add pagination to the orders listing endpoint",
+      "expect": "product"
+    },
+    {
+      "id": "h02",
+      "type": "heldout",
+      "prompt": "Permitir que o usuário exporte o relatório em CSV",
+      "expect": "product"
+    },
+    {
+      "id": "h03",
+      "type": "heldout",
+      "prompt": "Support SSO login with an OpenID Connect provider",
+      "expect": "product"
+    },
+    {
+      "id": "h04",
+      "type": "heldout",
+      "prompt": "Criar um comando que mostra as changes abertas por dono",
+      "expect": "product"
+    },
+    {
+      "id": "h05",
+      "type": "heldout",
+      "prompt": "Implement a retry policy for the payment webhook handler",
+      "expect": "product"
+    },
+    {
+      "id": "h06",
+      "type": "heldout",
+      "prompt": "Add a dark mode toggle to the settings page",
+      "expect": "product"
+    },
+    {
+      "id": "h07",
+      "type": "heldout",
+      "prompt": "Expor o saldo da carteira numa rota nova da API",
+      "expect": "product"
+    },
+    {
+      "id": "h08",
+      "type": "heldout",
+      "prompt": "Validate the e-mail format on the signup form",
+      "expect": "product"
+    },
+    {
+      "id": "h09",
+      "type": "heldout",
+      "prompt": "Let admins deactivate a user without deleting their data",
+      "expect": "product"
+    },
+    {
+      "id": "h10",
+      "type": "heldout",
+      "prompt": "Adicionar filtro por data na tela de pedidos",
+      "expect": "product"
+    },
+    {
+      "id": "h11",
+      "type": "heldout",
+      "prompt": "Implement rate limiting on the public search API",
+      "expect": "product"
+    },
+    {
+      "id": "h12",
+      "type": "heldout",
+      "prompt": "Rename the --quiet flag to --silent and keep the old one as an alias",
+      "expect": "product"
+    },
+    {
+      "id": "h13",
+      "type": "heldout",
+      "prompt": "Declare the deploy pipeline's health check endpoint in the contract",
+      "expect": "product"
+    },
+    {
+      "id": "h14",
+      "type": "heldout",
+      "prompt": "Add a timeout option to the import job",
+      "expect": "product"
+    },
+    {
+      "id": "h15",
+      "type": "heldout",
+      "prompt": "Criar notificação por e-mail quando o pedido for enviado",
+      "expect": "product"
+    },
+    {
+      "id": "h16",
+      "type": "heldout",
+      "prompt": "Support uploading avatars up to 5 MB",
+      "expect": "product"
+    },
+    {
+      "id": "h17",
+      "type": "heldout",
+      "prompt": "Implement idempotency keys for the create-order request",
+      "expect": "product"
+    },
+    {
+      "id": "h18",
+      "type": "heldout",
+      "prompt": "Mostrar o total de itens no carrinho no cabeçalho",
+      "expect": "product"
+    },
+    {
+      "id": "h19",
+      "type": "heldout",
+      "prompt": "Add an audit log entry when a role changes",
+      "expect": "product"
+    },
+    {
+      "id": "h20",
+      "type": "heldout",
+      "prompt": "Implementar cache das cotações por 5 minutos",
+      "expect": "product"
+    },
+    {
+      "id": "h21",
+      "type": "heldout",
+      "prompt": "The checkout page returns 500 since this morning's deploy",
+      "expect": "runtime"
+    },
+    {
+      "id": "h22",
+      "type": "heldout",
+      "prompt": "O login está falhando para todos os usuários desde as 14h",
+      "expect": "runtime"
+    },
+    {
+      "id": "h23",
+      "type": "heldout",
+      "prompt": "Production is out of memory and the pods keep restarting",
+      "expect": "runtime"
+    },
+    {
+      "id": "h24",
+      "type": "heldout",
+      "prompt": "The nightly job did not run last night",
+      "expect": "runtime"
+    },
+    {
+      "id": "h25",
+      "type": "heldout",
+      "prompt": "A API ficou fora do ar por 20 minutos, investigar a causa",
+      "expect": "runtime"
+    },
+    {
+      "id": "h26",
+      "type": "heldout",
+      "prompt": "Latency on the orders service spiked to 4 seconds",
+      "expect": "runtime"
+    },
+    {
+      "id": "h27",
+      "type": "heldout",
+      "prompt": "The CI pipeline is stuck on the integration stage",
+      "expect": "runtime"
+    },
+    {
+      "id": "h28",
+      "type": "heldout",
+      "prompt": "O deploy de ontem quebrou o envio de e-mails",
+      "expect": "runtime"
+    },
+    {
+      "id": "h29",
+      "type": "heldout",
+      "prompt": "Users report the app crashes when opening the cart",
+      "expect": "runtime"
+    },
+    {
+      "id": "h30",
+      "type": "heldout",
+      "prompt": "Disk is full on the database server",
+      "expect": "runtime"
+    },
+    {
+      "id": "h31",
+      "type": "heldout",
+      "prompt": "O worker da fila parou de consumir mensagens",
+      "expect": "runtime"
+    },
+    {
+      "id": "h32",
+      "type": "heldout",
+      "prompt": "Certificates expired and the site shows a TLS error",
+      "expect": "runtime"
+    },
+    {
+      "id": "h33",
+      "type": "heldout",
+      "prompt": "Error rate on the payment gateway is above 5%",
+      "expect": "runtime"
+    },
+    {
+      "id": "h34",
+      "type": "heldout",
+      "prompt": "A build da main está vermelha desde o último merge",
+      "expect": "runtime"
+    },
+    {
+      "id": "h35",
+      "type": "heldout",
+      "prompt": "Customers are being charged twice in production",
+      "expect": "runtime"
+    },
+    {
+      "id": "h36",
+      "type": "heldout",
+      "prompt": "The cron that syncs inventory is timing out",
+      "expect": "runtime"
+    },
+    {
+      "id": "h37",
+      "type": "heldout",
+      "prompt": "O serviço de busca está lento e dando timeout",
+      "expect": "runtime"
+    },
+    {
+      "id": "h38",
+      "type": "heldout",
+      "prompt": "Bump eslint to the latest major version",
+      "expect": "chore"
+    },
+    {
+      "id": "h39",
+      "type": "heldout",
+      "prompt": "Atualizar as dependências de desenvolvimento",
+      "expect": "chore"
+    },
+    {
+      "id": "h40",
+      "type": "heldout",
+      "prompt": "Fix typos in the README",
+      "expect": "chore"
+    },
+    {
+      "id": "h41",
+      "type": "heldout",
+      "prompt": "Reformat the test folder with prettier",
+      "expect": "chore"
+    },
+    {
+      "id": "h42",
+      "type": "heldout",
+      "prompt": "Remover arquivos temporários esquecidos no repositório",
+      "expect": "chore"
+    },
+    {
+      "id": "h43",
+      "type": "heldout",
+      "prompt": "Reorder the imports in the utils module",
+      "expect": "chore"
+    },
+    {
+      "id": "h44",
+      "type": "heldout",
+      "prompt": "Add the editorconfig file",
+      "expect": "chore"
+    },
+    {
+      "id": "h45",
+      "type": "heldout",
+      "prompt": "Tidy the CI matrix and drop Node 16",
+      "expect": "chore"
+    },
+    {
+      "id": "h46",
+      "type": "heldout",
+      "prompt": "Corrigir a indentação dos arquivos YAML",
+      "expect": "chore"
+    },
+    {
+      "id": "h47",
+      "type": "heldout",
+      "prompt": "Update the copyright year in the license header",
+      "expect": "chore"
+    },
+    {
+      "id": "h48",
+      "type": "heldout",
+      "prompt": "Delete the unused legacy scripts folder",
+      "expect": "chore"
+    },
+    {
+      "id": "h49",
+      "type": "heldout",
+      "prompt": "Renomear variáveis internas para seguir o padrão do projeto",
+      "expect": "chore"
+    },
+    {
+      "id": "h50",
+      "type": "heldout",
+      "prompt": "Upgrade the GitHub Actions checkout step to v4",
+      "expect": "chore"
+    }
+  ]
+}

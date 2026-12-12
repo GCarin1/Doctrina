@@ -2255,8 +2255,11 @@ doctrina eval triage --verbose
 
 A `triage` suite is deterministic: each case is a request and the lane it
 belongs to (`product`, `runtime` or `chore`), the CLI's own classifier
-answers, and the suite needs no model — this repository runs its 64-case
-suite in `verify`. An `agent` suite pipes each case's request (and context)
+answers, and the suite needs no model. This repository runs two in
+`verify`: `triage` (100 cases the rules are tuned against, floor 95%) and
+`triage-holdout` (50 cases written before tuning and never consulted while
+changing the rules, floor at its measured 88%) — a rule that only passes
+the first has learned the test, and the second says so. An `agent` suite pipes each case's request (and context)
 to a command the project names (`--agent "<command>"` or the suite's
 `"agent"`) and grades the answer against the case's rubric — `must` and
 `must_not` regular expressions the agent never sees. The report breaks the
