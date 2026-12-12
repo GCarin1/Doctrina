@@ -167,6 +167,18 @@ async function closeOne(projectRoot, id, flags) {
   // Verification item now is still unchecked at the archive — and the close
   // used to apply the delta to the spec first, leaving a change applied and
   // unarchivable. --force keeps its meaning: archive anyway, record the gap.
+  // A missing approval or adversarial review is the root of what the archive
+  // would refuse (change 0376): the tick refuses without an approval, so a
+  // hint to tick the boxes sent the agent into a wall. Named first.
+  if (!force) {
+    const changeDirEarly = path.join(projectRoot, ".doctrina", "changes", id);
+    const first = approvalRefusal(projectRoot, changeDirEarly, id) ?? missingReviewRefusal(projectRoot, changeDirEarly, id);
+    if (first) {
+      console.error(c.red("error:") + ` close stopped before applying anything — ${first}`);
+      console.error(c.gray("hint: ") + "a person's step, not the agent's: stop here and tell the person — nothing was written");
+      return EXIT.GATE;
+    }
+  }
   if (!force) {
     const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), { closeAttests: true });
     if (blockers.length > 0) {

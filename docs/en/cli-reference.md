@@ -1011,6 +1011,13 @@ That is a speed bump, not a signature: whoever needs a strong guarantee
 requires a review on the pull request. The bootstrap playbook asks the
 person, once, which capabilities are critical.
 
+**The approval is said where the agent looks** (change 0376): `doctrina work`
+ends with an `approval:` line when the change touches a `Risk: high`
+capability — write the plan, then stop; `doctrina next` names the change as
+waiting for a person's approval instead of "complete the open tasks"; and
+`doctrina close` names the missing approval (or adversarial review) first,
+instead of telling the agent to tick boxes the tick refuses.
+
 ## `doctrina change scope <id> [--add <path> --reason "<why>"]`
 
 A change's scope is the union of its cards' `Files:` lines — files,

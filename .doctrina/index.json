@@ -116,7 +116,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.79.0",
+        "version": "1.80.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6376,6 +6376,20 @@
           }
         ],
         "lane": "product (confident; signals: must, change)"
+      },
+      {
+        "id": "0376-approval-said-early",
+        "title": "Approval is said where the agent looks",
+        "path": ".doctrina/changes/archive/2026-12-12-0376-approval-said-early",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

@@ -8,6 +8,7 @@ import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
 import { checklistProgress } from "./doc-model.js";
 import { taskBoxes, waitingOn } from "./task-card.js";
 import { openRecurring } from "./failure-log.js";
+import { approvalState } from "./risk-approval.js";
 import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
@@ -248,6 +249,16 @@ export function computeActions(projectRoot, gates = {}) {
           why: reasons.length > 0
             ? `applied but not archived — ${blocked.length > 0 ? "the archive refuses it: " : ""}${reasons.join("; ")}`
             : "applied but not archived",
+        }));
+        continue;
+      }
+      // A plan on a high-risk capability waits for a person (change 0376):
+      // said before the tasks, which the tick refuses until then.
+      const approval = safely(() => approvalState(projectRoot, path.join(changesDir, id)));
+      if (approval && approval.needed && !approval.approved) {
+        actions.push(action({
+          id: "change-awaiting-approval",
+          why: `${id} touches ${approval.capabilities.join(", ")} (Risk: high) and ${approval.stale ? "its plan changed since it was approved" : "its plan has not been approved"} — write the plan (delta, task cards), then stop: a person reads it and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then`,
         }));
         continue;
       }

@@ -1034,6 +1034,13 @@ high`, nada muda. É um quebra-molas, não uma assinatura: quem precisa de
 garantia forte exige revisão no pull request. O playbook de bootstrap
 pergunta à pessoa, uma vez, quais capabilities são críticas.
 
+**A aprovação é dita onde o agente olha** (change 0376): o `doctrina work`
+termina com uma linha `approval:` quando a change toca uma capability
+`Risk: high` — escreva o plano e pare; o `doctrina next` diz que a change
+espera a aprovação de uma pessoa em vez de "complete as tarefas abertas"; e o
+`doctrina close` nomeia primeiro a aprovação (ou a revisão adversária) que
+falta, em vez de mandar o agente marcar caixas que o tick recusa.
+
 ## `doctrina change scope <id> [--add <path> --reason "<why>"]`
 
 O escopo de uma change é a união das linhas `Files:` dos seus cartões —

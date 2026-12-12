@@ -1,4 +1,5 @@
 // @ts-check
+import { highRiskOf } from "../lib/risk-approval.js";
 import path from "node:path";
 import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
@@ -364,8 +365,15 @@ export async function run(positional, flags) {
   // existed only in the terminal, so the person asking saw code appear with
   // no Doctrina trace — and later asked for "the doctrina work" of work
   // already closed. The agent repeats this line; the CLI writes it.
+  // A high-risk capability (change 0376): the approval is said with the
+  // playbook, not discovered at the close.
+  const risky = highRiskOf(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+  if (risky.length > 0) {
+    console.log("");
+    console.log(c.yellow("approval: ") + `${risky.join(", ")} ${risky.length === 1 ? "is" : "are"} Risk: high — write the plan (delta, task cards), then STOP before implementing: a person reads it and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then.`);
+  }
   console.log("");
-  console.log(c.bold("Tell the human: ") + `opened change ${id} — "${title}" (.doctrina/changes/${id}/)`);
+  console.log(c.bold("Tell the human: ") + `opened change ${id} — "${title}" (.doctrina/changes/${id}/)` + (risky.length ? " — it needs your approval of the plan before it is implemented" : ""));
   return 0;
 }
 
