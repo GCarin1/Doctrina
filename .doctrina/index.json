@@ -269,7 +269,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.36.0",
+        "version": "0.37.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6418,6 +6418,20 @@
           }
         ],
         "lane": "product (confident; signals: new capability, change)"
+      },
+      {
+        "id": "0379-conflict-stops",
+        "title": "A conflict stops the work instead of a special case",
+        "path": ".doctrina/changes/archive/2026-12-12-0379-conflict-stops",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, record, spec)"
       }
     ],
     "skills": [

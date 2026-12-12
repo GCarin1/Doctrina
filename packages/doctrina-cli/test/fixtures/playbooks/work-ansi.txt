@@ -69,6 +69,11 @@ Execute in order, in a single linear pass:
 5. Implement task by task, checking each box as it lands. Advance the
    spec's Implementation: planned → partial → implemented as code lands.
    If the prompt is genuinely ambiguous, ask the user before assuming.
+   If it contradicts a requirement the spec states ("shall not …"), or two
+   tests you were given contradict each other, do not make them pass with
+   a special case and do not edit a test this change did not write: write
+   the conflict under the proposal's ## Open questions and stop — the close
+   names it to the person, who decides.
 
 6. ADR checkpoint — does this change decide something structural
    (an architecture, a boundary, a trade-off a future session must
