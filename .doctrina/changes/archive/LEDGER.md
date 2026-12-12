@@ -363,3 +363,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0350-mcp-read-only-tools — doctrina mcp serves the tree as read-only tools (specs: cli MODIFIED)
 - 2026-12-12 — 0351-contract-pin — contract pin holds a contract to the file it was written against (specs: runtime-surface MODIFIED)
 - 2026-12-12 — 0352-behaviour-eval — doctrina eval measures the classifier against a floor (specs: triage MODIFIED)
+- 2026-12-12 — 0353-preflight-affects-and-questions — the close asks whether Affects agrees with the deltas and names open questions to the human (specs: authoring MODIFIED, spec-deltas MODIFIED)

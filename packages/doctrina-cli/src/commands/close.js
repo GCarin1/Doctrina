@@ -10,7 +10,7 @@ import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "
 import { collectRuntimeFindings } from "../lib/runtime.js";
 import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
-import { afterApplyRefusals } from "../lib/close-preflight.js";
+import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -160,6 +160,9 @@ async function closeOne(projectRoot, id, flags) {
   // An applied change resumes past this: its specs are already on disk.
   const changeDirFull = path.join(projectRoot, ".doctrina", "changes", id);
   const alreadyApplied = (listHeader(read(path.join(changeDirFull, "proposal.md")), "Status") ?? "").toLowerCase() === "applied";
+  // Read before the archive moves the folder (change 0353): the questions
+  // the sentence for the human repeats.
+  const questions = openQuestions(changeDirFull);
   if (!force && !alreadyApplied) {
     const refusals = afterApplyRefusals(projectRoot, changeDirFull);
     if (refusals.length > 0) {
@@ -572,7 +575,8 @@ async function closeOne(projectRoot, id, flags) {
   // the person asking for "the doctrina work" of work already archived.
   const archived = archivedPathOf(projectRoot, id);
   if (archived) {
-    console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}`);
+    console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}` +
+      (questions.length > 0 ? `; it leaves ${questions.length === 1 ? "an open question" : `${questions.length} open questions`} for you: ${questions.map((q) => `"${q}"`).join("; ")}` : ""));
   }
   console.log(c.gray("Next: ") + c.cyan("doctrina next"));
   return 0;

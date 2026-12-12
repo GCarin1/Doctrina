@@ -23,7 +23,7 @@ import { renumberChange } from "../lib/change-numbers.js";
 import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
-import { afterApplyRefusals } from "../lib/close-preflight.js";
+import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { scanText } from "../lib/clarify-scan.js";
 
@@ -592,6 +592,9 @@ async function changeCheck(id, { verbose = false } = {}) {
     if (refusals.length > 0) failures += 1;
     for (const r of refusals) console.log(r.startsWith("  ") ? `    ${r.trim()}` : c.red("✗ ") + `[close] ${r}`);
   }
+  // Said, never a blocker (change 0353): the person who asked decides them,
+  // and the close repeats them in the sentence for the human.
+  for (const q of openQuestions(changeDir)) console.log(c.yellow("? ") + `open question (the close names it to the human): ${q}`);
 
   // Advisory (never gates): accepted ADRs citing the touched capabilities.
   const caps = [...new Set(deltaFiles.map((p) => parseCapabilityFromDelta(read(p), p)).filter(Boolean))].sort();

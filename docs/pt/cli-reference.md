@@ -917,8 +917,12 @@ Três passes mais um advisory:
    e, numa change ainda não aplicada, o que o `close` pergunta antes do
    apply, pela mesma função: o coverage das specs como os deltas as
    deixam (um critério cuja prova não é um caminho entre crases), o gate
-   de docs e o gate de changelog. Cada recusa é uma linha `✗ [close]`,
-   então o `ready to close` nunca encontra um close que recusa.
+   de docs, o gate de changelog e se o `Affects specs:` do proposal bate
+   com os deltas (uma capability nomeada sem delta, ou um delta para uma
+   não nomeada). Cada recusa é uma linha `✗ [close]`, então o `ready to
+   close` nunca encontra um close que recusa. Cada pergunta em aberto que
+   o proposal ainda lista é uma linha `?` — nunca uma recusa: quem pediu a
+   change decide, e o close a repete na frase para o humano.
 
 Advisory (nunca bloqueia): os ADRs aceitos cujo texto cita as
 capabilities tocadas — se a change altera o que um ADR decidiu, registre
@@ -1167,7 +1171,10 @@ doctrina decision new "Adotar event sourcing no ledger"
 ```
 
 Escreve `.doctrina/decisions/NNNN-<slug>.md` e adiciona entrada
-no index. Novos ADRs começam com `Status: proposed`.
+no index. Novos ADRs começam com `Status: proposed`. Com `--light` o ADR
+tem três seções — Context, Decision, Consequences — a partir do
+`decision-light.md.template`: uma decisão pequena demais para alternativas
+ainda é registrada, numerada e imutável depois de aceita.
 
 ## `doctrina decision supersede <número> "<novo título>"`
 

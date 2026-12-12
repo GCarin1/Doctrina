@@ -897,8 +897,12 @@ Three passes plus an advisory:
    yet applied, what `close` asks before its apply, through the same
    function: the coverage of the specs as the deltas leave them (a
    criterion whose proof is not a path in backticks), the docs gate and
-   the changelog gate. Each refusal is a `✗ [close]` line, so `ready to
-   close` never meets a close that refuses.
+   the changelog gate, and whether the proposal's `Affects specs:` agrees
+   with the deltas (a capability named with no delta, or a delta for one
+   not named). Each refusal is a `✗ [close]` line, so `ready to close`
+   never meets a close that refuses. Each open question the proposal still
+   lists is a `?` line — never a refusal: the person who asked decides it,
+   and the close repeats it in its sentence for the human.
 
 Advisory (never gates): the accepted ADRs whose text cites the change's
 touched capabilities — if the change alters what an ADR decided, amend
@@ -1136,7 +1140,10 @@ doctrina decision new "Adopt event sourcing for ledger"
 ```
 
 Writes `.doctrina/decisions/NNNN-<slug>.md` and adds an entry to
-the index. New ADRs start with `Status: proposed`.
+the index. New ADRs start with `Status: proposed`. With `--light` the ADR
+has three sections — Context, Decision, Consequences — from
+`decision-light.md.template`: a decision too small for alternatives is
+still recorded, numbered, and immutable once accepted.
 
 ## `doctrina decision supersede <number> "<new title>"`
 

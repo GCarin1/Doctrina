@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.62.0",
+        "version": "0.63.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -212,7 +212,7 @@
         "id": "spec-deltas",
         "path": ".doctrina/specs/spec-deltas/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -5995,6 +5995,24 @@
           }
         ],
         "lane": "chore (signals: move)"
+      },
+      {
+        "id": "0353-preflight-affects-and-questions",
+        "title": "the close asks whether Affects agrees with the deltas and names open questions to the human",
+        "path": ".doctrina/changes/archive/2026-12-12-0353-preflight-affects-and-questions",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [
