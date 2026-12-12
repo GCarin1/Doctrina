@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.17.0",
-  "last_updated": "2026-12-11",
+  "framework_version": "0.28.0",
+  "last_updated": "2026-12-12",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,36 +15,55 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.28.0",
+        "version": "0.63.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
           "cli"
         ],
         "source": [
-          "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent,triage}.js",
-          "packages/doctrina-cli/src/lib/{change-ops,spec-ops,work-model,triage-model,intake-model,lexicon,adr-guard,criteria,names,pins}.js"
+          "packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js",
+          "packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js"
         ]
       },
       {
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.56.0",
+        "version": "0.68.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/index.js",
           "packages/doctrina-cli/src/commands/next.js",
-          "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions}.js",
-          "tsconfig.json"
+          "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js",
+          "tsconfig.json",
+          "packages/doctrina-cli/src/commands/mcp.js",
+          "packages/doctrina-cli/src/lib/mcp.js"
+        ]
+      },
+      {
+        "id": "console",
+        "path": ".doctrina/specs/console/spec.md",
+        "status": "active",
+        "version": "0.9.1",
+        "last_updated": "2026-11-13",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "insight"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/commands/ui.js",
+          "packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js",
+          "scripts/console-audit.py"
         ]
       },
       {
         "id": "core",
         "path": ".doctrina/specs/core/spec.md",
         "status": "active",
-        "version": "0.1.1",
+        "version": "0.3.0",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "realizes": [
@@ -52,14 +71,30 @@
           "SC4"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/{dates,fs-ops}.js"
+          "packages/doctrina-cli/src/lib/{dates,fs-ops,lock}.js"
+        ]
+      },
+      {
+        "id": "delivery",
+        "path": ".doctrina/specs/delivery/spec.md",
+        "status": "active",
+        "version": "0.13.0",
+        "last_updated": "2026-11-03",
+        "implementation": "implemented",
+        "depends_on": [
+          "workspace"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/delivery.js",
+          "packages/doctrina-cli/src/commands/delivery.js",
+          "packages/doctrina-cli/src/lib/task-card.js"
         ]
       },
       {
         "id": "docs",
         "path": ".doctrina/specs/docs/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.10.12",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -71,78 +106,83 @@
           "scripts/check-docs.js",
           "CHANGELOG.md",
           "README*.md",
+          "packages/doctrina-cli/README.md",
           "SECURITY.md",
           "CONTRIBUTING.md",
           "CONVENTIONS.md"
         ]
       },
       {
-        "id": "evaluation",
-        "path": ".doctrina/specs/evaluation/spec.md",
-        "status": "active",
-        "version": "0.1.0",
-        "last_updated": "2026-12-11",
-        "implementation": "implemented",
-        "source": [
-          "packages/doctrina-cli/src/commands/eval.js",
-          "packages/doctrina-cli/src/lib/{eval-model,meter,session-audit}.js"
-        ]
-      },
-      {
-        "id": "execution",
-        "path": ".doctrina/specs/execution/spec.md",
-        "status": "active",
-        "version": "0.3.0",
-        "last_updated": "2026-12-11",
-        "implementation": "implemented",
-        "source": [
-          "packages/doctrina-cli/src/lib/{governance,task-pack,adversary}.js"
-        ]
-      },
-      {
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.44.0",
+        "version": "1.77.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js",
-          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,reproducibility,signoff,runtime,docs-impact}.js",
+          "packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js",
           "scripts/bench.js",
           "scripts/e2e-packed.mjs",
-          "action.yml"
-        ]
-      },
-      {
-        "id": "guard",
-        "path": ".doctrina/specs/guard/spec.md",
-        "status": "active",
-        "version": "0.1.0",
-        "last_updated": "2026-12-11",
-        "implementation": "implemented",
-        "source": [
-          "packages/doctrina-cli/src/commands/guard.js",
-          "packages/doctrina-cli/src/lib/{guard,agent-hooks}.js"
+          "scripts/release.mjs",
+          "scripts/github-releases.mjs",
+          "scripts/dogfood/**",
+          "action.yml",
+          "packages/doctrina-cli/src/lib/apply-undo.js",
+          "packages/doctrina-cli/src/lib/verify-scope.js",
+          "packages/doctrina-cli/src/lib/close-preflight.js"
         ]
       },
       {
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.14.0",
+        "version": "0.25.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
-          "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,mcp}.js",
-          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,mcp}.js"
+          "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
+          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js"
+        ]
+      },
+      {
+        "id": "runtime-surface",
+        "path": ".doctrina/specs/runtime-surface/spec.md",
+        "status": "active",
+        "version": "0.2.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "gates"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/runtime.js",
+          "packages/doctrina-cli/src/lib/pins.js"
+        ]
+      },
+      {
+        "id": "safeguards",
+        "path": ".doctrina/specs/safeguards/spec.md",
+        "status": "active",
+        "version": "0.2.0",
+        "last_updated": "2026-12-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "gates",
+          "scaffolding"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/commands/verify.js",
+          "packages/doctrina-cli/src/commands/guard.js",
+          "packages/doctrina-cli/src/lib/secret-guard.js"
         ]
       },
       {
         "id": "scaffolding",
         "path": ".doctrina/specs/scaffolding/spec.md",
         "status": "active",
-        "version": "0.11.0",
+        "version": "0.22.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -150,38 +190,56 @@
         ],
         "source": [
           "packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js",
-          "packages/doctrina-cli/src/lib/{adapters,scan,index-json,metrics-model,usage,config}.js"
+          "packages/doctrina-cli/src/lib/{adapters,scan,index-json,index-merge,merge-setup,metrics-model,usage,config,preset}.js"
         ]
       },
       {
         "id": "skills",
         "path": ".doctrina/specs/skills/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.8.1",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/skill.js",
-          "packages/doctrina-cli/src/lib/{lessons,skill-gate}.js"
+          "packages/doctrina-cli/src/lib/skill-candidates.js",
+          "packages/doctrina-cli/src/lib/skill-export.js",
+          ".agents/skills/**",
+          ".claude/skills/**"
+        ]
+      },
+      {
+        "id": "spec-deltas",
+        "path": ".doctrina/specs/spec-deltas/spec.md",
+        "status": "active",
+        "version": "0.4.0",
+        "last_updated": "2026-12-10",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "authoring"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/{change-ops,applied-deltas,spec-ops,delta-advice}.js"
         ]
       },
       {
         "id": "structure",
         "path": ".doctrina/specs/structure/spec.md",
         "status": "active",
-        "version": "0.5.2",
+        "version": "0.8.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/validate.js",
-          "packages/doctrina-cli/src/lib/{ears,pipeline}.js"
+          "packages/doctrina-cli/src/lib/{ears,pipeline,conflict-markers}.js"
         ]
       },
       {
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.25.0",
+        "version": "0.36.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -191,10 +249,28 @@
         ]
       },
       {
+        "id": "triage",
+        "path": ".doctrina/specs/triage/spec.md",
+        "status": "active",
+        "version": "0.2.0",
+        "last_updated": "2026-11-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "cli",
+          "authoring"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/commands/triage.js",
+          "packages/doctrina-cli/src/lib/triage-model.js",
+          "packages/doctrina-cli/src/lib/eval-model.js",
+          "packages/doctrina-cli/src/commands/eval.js"
+        ]
+      },
+      {
         "id": "validation",
         "path": ".doctrina/specs/validation/spec.md",
         "status": "active",
-        "version": "0.16.0",
+        "version": "0.18.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "realizes": [
@@ -203,7 +279,24 @@
           "SC3"
         ],
         "source": [
-          "packages/doctrina-cli/src/lib/{doc-model,validation-model,workspaces,models}.js"
+          "packages/doctrina-cli/src/lib/{doc-model,validation-model}.js"
+        ]
+      },
+      {
+        "id": "workspace",
+        "path": ".doctrina/specs/workspace/spec.md",
+        "status": "active",
+        "version": "0.14.0",
+        "last_updated": "2026-11-03",
+        "implementation": "implemented",
+        "source": [
+          "packages/doctrina-cli/src/lib/workspace.js",
+          "packages/doctrina-cli/src/lib/workspace-locate.js",
+          "packages/doctrina-cli/src/lib/workspace-guard.js",
+          "packages/doctrina-cli/src/lib/workspace-tools.js",
+          "packages/doctrina-cli/src/lib/workspace-agents.js",
+          "packages/doctrina-cli/src/lib/workspace-view.js",
+          "packages/doctrina-cli/src/commands/workspace.js"
         ]
       }
     ],
@@ -239,8 +332,9 @@
         "id": "0004",
         "path": ".doctrina/decisions/0004-single-linear-orchestrator.md",
         "title": "Adopt a single linear orchestrator instead of role-based parallel agents",
-        "status": "accepted",
+        "status": "superseded by 0030",
         "date": "2026-06-03",
+        "superseded_by": "0030",
         "scope": [
           "cli"
         ],
@@ -257,7 +351,10 @@
           "docs",
           "gates",
           "authoring",
-          "insight"
+          "insight",
+          "triage",
+          "spec-deltas",
+          "runtime-surface"
         ],
         "summary": "The CLI does the deterministic half and prints a playbook for the"
       },
@@ -284,7 +381,8 @@
         "scope": [
           "cli",
           "core",
-          "authoring"
+          "authoring",
+          "spec-deltas"
         ],
         "summary": "Introduce a small, declarative operation set that a MODIFIED delta may carry"
       },
@@ -386,7 +484,8 @@
           "structure",
           "templates",
           "authoring",
-          "scaffolding"
+          "scaffolding",
+          "spec-deltas"
         ],
         "summary": "Close the mechanical-delta gap."
       },
@@ -576,56 +675,137 @@
       },
       {
         "id": "0029",
-        "path": ".doctrina/decisions/0029-behaviour-is-proven-by-eval-suites-with-a-floor.md",
-        "title": "Behaviour is proven by eval suites with a floor",
+        "path": ".doctrina/decisions/0029-o-contexto-de-varios-repositorios-mora-num-workspace-privado-ligado-por-link-e-oculto-do-git-do-repositorio.md",
+        "title": "O contexto de vários repositórios mora num workspace privado, ligado por link e oculto do git do repositório",
         "status": "accepted",
-        "date": "2026-12-11",
-        "summary": "Behaviour is proven by eval suites in `.doctrina/evals/`, each with a"
+        "date": "2026-11-03",
+        "scope": [
+          "workspace"
+        ],
+        "summary": "Um workspace é um diretório com `workspace.json` (projetos, papéis,"
       },
       {
         "id": "0030",
-        "path": ".doctrina/decisions/0030-scope-is-approved-by-fingerprint-and-execution-state-belongs-to-the-cli.md",
-        "title": "Scope is approved by fingerprint and execution state belongs to the CLI",
+        "path": ".doctrina/decisions/0030-um-planejador-orquestra-um-escritor-por-repositorio-executores-recebem-cartoes-autocontidos.md",
+        "title": "Um planejador orquestra, um escritor por repositório; executores recebem cartões autocontidos",
         "status": "accepted",
-        "date": "2026-12-11",
-        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/governance.js`, `packages/doctrina-cli/test/a-execucao-e-governada.test.js`",
-        "summary": "A change's mode and scope are fingerprinted, and a human approves the"
+        "date": "2026-11-03",
+        "supersedes": "0004",
+        "scope": [
+          "cli",
+          "delivery",
+          "workspace"
+        ],
+        "summary": "Um planejador — o agente da sessão, no modelo mais capaz — lê a"
       },
       {
         "id": "0031",
-        "path": ".doctrina/decisions/0031-the-authority-chain-decides-which-source-wins.md",
-        "title": "The authority chain decides which source wins",
+        "path": ".doctrina/decisions/0031-o-workspace-declara-as-ferramentas-e-o-agente-as-guarda.md",
+        "title": "O workspace declara as ferramentas e o agente as guarda",
         "status": "accepted",
-        "date": "2026-12-11",
-        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/constitution-model.js`, `packages/doctrina-cli/src/lib/lessons.js`",
-        "summary": "The authority chain, highest first, is: accepted ADRs, capability specs,"
+        "date": "2026-11-03",
+        "scope": [
+          "workspace"
+        ],
+        "summary": "O `workspace.json` DECLARA cada ferramenta: o nome do servidor MCP como"
       },
       {
         "id": "0032",
-        "path": ".doctrina/decisions/0032-material-adversary-findings-block-the-close.md",
-        "title": "Material adversary findings block the close",
+        "path": ".doctrina/decisions/0032-the-console-hands-a-request-to-the-agent-s-own-command-line.md",
+        "title": "The console hands a request to the agent's own command line",
         "status": "accepted",
-        "date": "2026-12-11",
-        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/adversary.js`, `packages/doctrina-cli/src/lib/gates.js`",
-        "summary": "`doctrina review --adversary <id>` checks a change against a fixed list"
+        "date": "2026-11-13",
+        "scope": [
+          "console"
+        ],
+        "summary": "The console sends a human's free-text request to the agent's own"
       },
       {
         "id": "0033",
-        "path": ".doctrina/decisions/0033-the-guard-answers-before-the-tool-runs.md",
-        "title": "The guard answers before the tool runs",
+        "path": ".doctrina/decisions/0033-consoles-talk-through-files-in-the-person-s-home.md",
+        "title": "Consoles talk through files in the person's home",
         "status": "accepted",
-        "date": "2026-12-11",
-        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/guard.js`, `packages/doctrina-cli/src/lib/agent-hooks.js`",
-        "summary": "`doctrina guard hook` answers an agent's pre-tool-use call before it"
+        "date": "2026-11-13",
+        "scope": [
+          "console"
+        ],
+        "summary": "Consoles opened for the same work share a room: the workspace when the"
       },
       {
         "id": "0034",
-        "path": ".doctrina/decisions/0034-agents-read-the-tree-through-read-only-tools.md",
-        "title": "Agents read the tree through read-only tools",
+        "path": ".doctrina/decisions/0034-a-close-gates-the-criteria-its-change-writes-unproven-criteria-it-does-not-touch-are-carried.md",
+        "title": "A close gates the criteria its change writes; unproven criteria it does not touch are carried",
+        "status": "accepted",
+        "date": "2026-12-01",
+        "summary": "Within a touched capability, `doctrina close` gates the criteria its"
+      },
+      {
+        "id": "0035",
+        "path": ".doctrina/decisions/0035-the-close-ticks-the-verification-boxes-its-own-gates-prove.md",
+        "title": "The close ticks the Verification boxes its own gates prove",
+        "status": "accepted",
+        "date": "2026-12-01",
+        "summary": "The close ticks the Verification boxes its own gates prove."
+      },
+      {
+        "id": "0036",
+        "path": ".doctrina/decisions/0036-doctrina-s-command-names-are-a-documented-surface-only-in-doctrina-s-own-repository.md",
+        "title": "Doctrina's command names are a documented surface only in Doctrina's own repository",
+        "status": "accepted",
+        "date": "2026-12-02",
+        "summary": "Doctrina's command names are a documented surface only in Doctrina's own"
+      },
+      {
+        "id": "0037",
+        "path": ".doctrina/decisions/0037-the-close-asks-its-post-apply-gates-before-it-writes-and-a-change-with-no-delta-carries-the-tree.md",
+        "title": "The close asks its post-apply gates before it writes, and a change with no delta carries the tree",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "Before it writes anything, `doctrina close` asks the gates that can stop it"
+      },
+      {
+        "id": "0038",
+        "path": ".doctrina/decisions/0038-a-proof-says-where-it-runs-and-what-this-machine-did-not-run-is-said.md",
+        "title": "A proof says where it runs, and what this machine did not run is said",
+        "status": "accepted",
+        "date": "2026-12-05",
+        "summary": "A criterion's citation says where its proof runs: \"(on windows|linux|macos)\""
+      },
+      {
+        "id": "0039",
+        "path": ".doctrina/decisions/0039-the-close-undoes-its-own-apply-when-a-later-gate-stops-it.md",
+        "title": "The close undoes its own apply when a later gate stops it",
+        "status": "accepted",
+        "date": "2026-12-06",
+        "summary": "Before the apply step, the close takes a copy of every file the apply may"
+      },
+      {
+        "id": "0040",
+        "path": ".doctrina/decisions/0040-the-close-runs-the-verify-checks-of-the-capabilities-its-change-touches.md",
+        "title": "The close runs the verify checks of the capabilities its change touches",
+        "status": "accepted",
+        "date": "2026-12-10",
+        "summary": "A verify check may declare `\"capabilities\"`: the capabilities whose"
+      },
+      {
+        "id": "0041",
+        "path": ".doctrina/decisions/0041-the-orchestrator-reads-every-repository-s-next-card-and-documents-from-the-workspace-root.md",
+        "title": "The orchestrator reads every repository's next card and documents from the workspace root",
         "status": "accepted",
         "date": "2026-12-11",
-        "landed": "2026-12-11 — `packages/doctrina-cli/src/lib/mcp.js`, `packages/doctrina-cli/src/lib/pins.js`, `packages/doctrina-cli/src/lib/workspaces.js`",
-        "summary": "`doctrina mcp` serves the tree over stdio as read-only tools; each tool"
+        "scope": [
+          "workspace",
+          "delivery"
+        ],
+        "summary": "The root reads into the repositories; it never copies from them."
+      },
+      {
+        "id": "0042",
+        "path": ".doctrina/decisions/0042-the-secret-guard-is-installed-by-the-scaffold-and-answers-before-the-tool-runs.md",
+        "title": "the secret guard is installed by the scaffold and answers before the tool runs",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "The guard is part of the scaffold a project already runs, not an option"
       }
     ],
     "changes": [],
@@ -3387,74 +3567,62 @@
         "lane": "chore — opened as chore"
       },
       {
-        "id": "0199-medicao-eval-orcamento-e-sessao",
-        "title": "Behaviour is measured, not assumed",
-        "path": ".doctrina/changes/archive/2026-12-11-0199-medicao-eval-orcamento-e-sessao",
+        "id": "0199-source-de-diretorio",
+        "title": "source de diretorio",
+        "path": ".doctrina/changes/archive/2026-10-25-0199-source-de-diretorio",
         "status": "applied",
-        "applied": "2026-12-11",
+        "applied": "2026-10-25",
         "specs_affected": [
-          {
-            "capability": "authoring",
-            "operation": "MODIFIED"
-          },
-          {
-            "capability": "evaluation",
-            "operation": "ADDED"
-          }
-        ],
-        "lane": "product"
-      },
-      {
-        "id": "0200-execucao-governada-modo-escopo",
-        "title": "execução governada: modo e escopo aprovados por humano, tarefas com gate, dependências e escalonamento, pack por tarefa",
-        "path": ".doctrina/changes/archive/2026-12-11-0200-execucao-governada-modo-escopo",
-        "status": "applied",
-        "applied": "2026-12-11",
-        "specs_affected": [
-          {
-            "capability": "execution",
-            "operation": "ADDED"
-          },
           {
             "capability": "gates",
             "operation": "MODIFIED"
           }
         ],
-        "lane": "product"
+        "lane": "product (uncertain)"
       },
       {
-        "id": "0201-licoes-e-cadeia-de-autoridade",
-        "title": "licoes e cadeia de autoridade",
-        "path": ".doctrina/changes/archive/2026-12-11-0201-licoes-e-cadeia-de-autoridade",
+        "id": "0200-review-do-close-olha-a-change",
+        "title": "review do close olha a change",
+        "path": ".doctrina/changes/archive/2026-10-25-0200-review-do-close-olha-a-change",
         "status": "applied",
-        "applied": "2026-12-11",
+        "applied": "2026-10-25",
         "specs_affected": [
           {
-            "capability": "authoring",
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0201-close-avisa-change-esquecida",
+        "title": "close avisa change esquecida",
+        "path": ".doctrina/changes/archive/2026-10-25-0201-close-avisa-change-esquecida",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
             "operation": "MODIFIED"
           },
           {
             "capability": "insight",
             "operation": "MODIFIED"
-          },
-          {
-            "capability": "skills",
-            "operation": "MODIFIED"
           }
         ],
-        "lane": "product"
+        "lane": "product (uncertain; signals: change)"
       },
       {
-        "id": "0202-o-adversario-barra-o-fechamento",
-        "title": "o adversario barra o fechamento",
-        "path": ".doctrina/changes/archive/2026-12-11-0202-o-adversario-barra-o-fechamento",
+        "id": "0202-close-nao-se-repete",
+        "title": "close nao se repete",
+        "path": ".doctrina/changes/archive/2026-10-25-0202-close-nao-se-repete",
         "status": "applied",
-        "applied": "2026-12-11",
+        "applied": "2026-10-25",
         "specs_affected": [
-          {
-            "capability": "execution",
-            "operation": "MODIFIED"
-          },
           {
             "capability": "gates",
             "operation": "MODIFIED"
@@ -3464,39 +3632,1204 @@
             "operation": "MODIFIED"
           }
         ],
-        "lane": "product"
+        "lane": "product (uncertain)"
       },
       {
-        "id": "0203-o-guarda-nega-antes-da-ferramenta",
-        "title": "o guarda nega antes da ferramenta",
-        "path": ".doctrina/changes/archive/2026-12-11-0203-o-guarda-nega-antes-da-ferramenta",
+        "id": "0203-verify-verde-nao-roda-duas-vezes",
+        "title": "verify verde nao roda duas vezes",
+        "path": ".doctrina/changes/archive/2026-10-25-0203-verify-verde-nao-roda-duas-vezes",
         "status": "applied",
-        "applied": "2026-12-11",
+        "applied": "2026-10-25",
         "specs_affected": [
           {
-            "capability": "guard",
-            "operation": "ADDED"
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
           }
         ],
-        "lane": "product"
+        "lane": "product (uncertain)"
       },
       {
-        "id": "0204-a-arvore-se-le-por-ferramentas",
-        "title": "a arvore se le por ferramentas",
-        "path": ".doctrina/changes/archive/2026-12-11-0204-a-arvore-se-le-por-ferramentas",
+        "id": "0204-verify-afetado",
+        "title": "verify afetado",
+        "path": ".doctrina/changes/archive/2026-10-25-0204-verify-afetado",
         "status": "applied",
-        "applied": "2026-12-11",
+        "applied": "2026-10-25",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0205-change-delta",
+        "title": "change delta",
+        "path": ".doctrina/changes/archive/2026-10-25-0205-change-delta",
+        "status": "applied",
+        "applied": "2026-10-25",
         "specs_affected": [
           {
             "capability": "authoring",
             "operation": "MODIFIED"
           },
           {
-            "capability": "execution",
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0206-spec-tambem-encolhe",
+        "title": "spec tambem encolhe",
+        "path": ".doctrina/changes/archive/2026-10-25-0206-spec-tambem-encolhe",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0207-proposal-nomeia-a-spec-do-delta",
+        "title": "proposal nomeia a spec do delta",
+        "path": ".doctrina/changes/archive/2026-10-25-0207-proposal-nomeia-a-spec-do-delta",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0208-cortar-0-18-0",
+        "title": "cortar a 0.18.0",
+        "path": ".doctrina/changes/archive/2026-10-25-0208-cortar-0-18-0",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0209-fingerprint-atravessa-symlink",
+        "title": "fingerprint atravessa symlink",
+        "path": ".doctrina/changes/archive/2026-10-25-0209-fingerprint-atravessa-symlink",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0210-teste-do-lote-aceita-crlf",
+        "title": "teste do lote aceita crlf",
+        "path": ".doctrina/changes/archive/2026-10-25-0210-teste-do-lote-aceita-crlf",
+        "status": "applied",
+        "applied": "2026-10-25",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0211-hooks-entregam-o-estado",
+        "title": "hooks entregam o estado",
+        "path": ".doctrina/changes/archive/2026-10-30-0211-hooks-entregam-o-estado",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0212-skills-onde-o-agente-procura",
+        "title": "skills onde o agente procura",
+        "path": ".doctrina/changes/archive/2026-10-30-0212-skills-onde-o-agente-procura",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "skills",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0213-ciclo-sem-citar-o-framework",
+        "title": "ciclo sem citar o framework",
+        "path": ".doctrina/changes/archive/2026-10-30-0213-ciclo-sem-citar-o-framework",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0214-trabalho-aparece-para-o-humano",
+        "title": "trabalho aparece para o humano",
+        "path": ".doctrina/changes/archive/2026-10-30-0214-trabalho-aparece-para-o-humano",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
             "operation": "MODIFIED"
           },
           {
             "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0215-work-nao-repete-trabalho-feito",
+        "title": "work nao repete trabalho feito",
+        "path": ".doctrina/changes/archive/2026-10-30-0215-work-nao-repete-trabalho-feito",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0216-pacote-de-contexto-enxuto",
+        "title": "pacote de contexto enxuto",
+        "path": ".doctrina/changes/archive/2026-10-30-0216-pacote-de-contexto-enxuto",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0217-prime-entrega-o-comando-de-leitura",
+        "title": "prime entrega o comando de leitura",
+        "path": ".doctrina/changes/archive/2026-10-30-0217-prime-entrega-o-comando-de-leitura",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0218-aderencia-ao-ciclo-medida",
+        "title": "aderencia ao ciclo medida",
+        "path": ".doctrina/changes/archive/2026-10-30-0218-aderencia-ao-ciclo-medida",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0219-cortar-0-19-0",
+        "title": "cortar a 0.19.0",
+        "path": ".doctrina/changes/archive/2026-10-30-0219-cortar-0-19-0",
+        "status": "applied",
+        "applied": "2026-10-30",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0220-o-contexto-mora-num-workspace",
+        "title": "o contexto mora num workspace",
+        "path": ".doctrina/changes/archive/2026-11-03-0220-o-contexto-mora-num-workspace",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (confident; signals: registrar)"
+      },
+      {
+        "id": "0221-o-codigo-existente-vira-intake",
+        "title": "o codigo existente vira intake",
+        "path": ".doctrina/changes/archive/2026-11-03-0221-o-codigo-existente-vira-intake",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0222-a-entrega-atravessa-repositorios",
+        "title": "a entrega atravessa repositorios",
+        "path": ".doctrina/changes/archive/2026-11-03-0222-a-entrega-atravessa-repositorios",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "ADDED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0223-o-orquestrador-sabe-o-que-pode-usar",
+        "title": "o orquestrador sabe o que pode usar",
+        "path": ".doctrina/changes/archive/2026-11-03-0223-o-orquestrador-sabe-o-que-pode-usar",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declarar)"
+      },
+      {
+        "id": "0224-a-entrega-registra-a-subida-e-o-que-foi",
+        "title": "a entrega registra a subida e o que foi observado",
+        "path": ".doctrina/changes/archive/2026-11-03-0224-a-entrega-registra-a-subida-e-o-que-foi",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0225-cortar-a-0-20-0",
+        "title": "cortar a 0.20.0",
+        "path": ".doctrina/changes/archive/2026-11-03-0225-cortar-a-0-20-0",
+        "status": "applied",
+        "applied": "2026-11-03",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0226-o-fluxo-da-entrega-nao-tem-furos",
+        "title": "o fluxo da entrega nao tem furos",
+        "path": ".doctrina/changes/archive/2026-11-04-0226-o-fluxo-da-entrega-nao-tem-furos",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0227-o-fluxo-de-ponta-a-ponta-na-documentacao",
+        "title": "o fluxo de ponta a ponta na documentacao",
+        "path": ".doctrina/changes/archive/2026-11-04-0227-o-fluxo-de-ponta-a-ponta-na-documentacao",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [],
+        "lane": "product (confident; signals: documentar) — opened as chore"
+      },
+      {
+        "id": "0228-o-que-ficou-pela-metade-na-entrega-e-na",
+        "title": "o que ficou pela metade na entrega e na documentacao",
+        "path": ".doctrina/changes/archive/2026-11-04-0228-o-que-ficou-pela-metade-na-entrega-e-na",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "core",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "skills",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0229-o-intake-absorve-projetos-complexos-sem",
+        "title": "o intake absorve projetos complexos sem distorcer",
+        "path": ".doctrina/changes/archive/2026-11-04-0229-o-intake-absorve-projetos-complexos-sem",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: comportamento)"
+      },
+      {
+        "id": "0230-a-orientacao-funciona-na-raiz-do-workspace",
+        "title": "a orientacao funciona na raiz do workspace",
+        "path": ".doctrina/changes/archive/2026-11-04-0230-a-orientacao-funciona-na-raiz-do-workspace",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "structure",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0231-o-cartao-leva-o-que-a-change-faz",
+        "title": "o cartao leva o que a change faz",
+        "path": ".doctrina/changes/archive/2026-11-04-0231-o-cartao-leva-o-que-a-change-faz",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: change, aceite)"
+      },
+      {
+        "id": "0232-o-change-check-ve-o-que-o-clarify-vera",
+        "title": "o change check ve o que o clarify vera",
+        "path": ".doctrina/changes/archive/2026-11-04-0232-o-change-check-ve-o-que-o-clarify-vera",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0233-a-segunda-auditoria-fecha-os-furos-do-fluxo",
+        "title": "a segunda auditoria fecha os furos do fluxo multi-repo",
+        "path": ".doctrina/changes/archive/2026-11-04-0233-a-segunda-auditoria-fecha-os-furos-do-fluxo",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: spec, requisito)"
+      },
+      {
+        "id": "0234-a-terceira-auditoria-fecha-os-caminhos-de-falha",
+        "title": "a terceira auditoria fecha os caminhos de falha",
+        "path": ".doctrina/changes/archive/2026-11-04-0234-a-terceira-auditoria-fecha-os-caminhos-de-falha",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0235-a-quarta-auditoria-fecha-as-entradas-hostis",
+        "title": "a quarta auditoria fecha as entradas hostis",
+        "path": ".doctrina/changes/archive/2026-11-04-0235-a-quarta-auditoria-fecha-as-entradas-hostis",
+        "status": "applied",
+        "applied": "2026-11-04",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (uncertain; signals: config) — opened anyway (--force)"
+      },
+      {
+        "id": "0236-a-quinta-auditoria-mede-a-escala-e-o-uso-real",
+        "title": "a quinta auditoria mede a escala e o uso real",
+        "path": ".doctrina/changes/archive/2026-11-05-0236-a-quinta-auditoria-mede-a-escala-e-o-uso-real",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0237-a-sexta-auditoria-confere-o-cursor-e-o-contrato",
+        "title": "a sexta auditoria confere o Cursor e o contrato",
+        "path": ".doctrina/changes/archive/2026-11-05-0237-a-sexta-auditoria-confere-o-cursor-e-o-contrato",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0238-o-cursor-recebe-skills-e-o-guard-falha-fechado",
+        "title": "o Cursor recebe skills e o guard falha fechado",
+        "path": ".doctrina/changes/archive/2026-11-05-0238-o-cursor-recebe-skills-e-o-guard-falha-fechado",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0239-o-gate-de-docs-distingue-variavel-de-ambiente-de",
+        "title": "o gate de docs distingue variavel de ambiente de constante",
+        "path": ".doctrina/changes/archive/2026-11-05-0239-o-gate-de-docs-distingue-variavel-de-ambiente-de",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: vars, variavel de ambiente) — opened anyway (--force)"
+      },
+      {
+        "id": "0240-release-0-21-0",
+        "title": "release 0.21.0",
+        "path": ".doctrina/changes/archive/2026-11-05-0240-release-0-21-0",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [],
+        "lane": "runtime (confident; signals: workflow, tag) — opened as chore"
+      },
+      {
+        "id": "0241-o-release-recarimba-os-exemplos",
+        "title": "o release recarimba os exemplos",
+        "path": ".doctrina/changes/archive/2026-11-05-0241-o-release-recarimba-os-exemplos",
+        "status": "applied",
+        "applied": "2026-11-05",
+        "specs_affected": [],
+        "lane": "runtime (confident; signals: workflow) — opened as chore"
+      },
+      {
+        "id": "0242-branches-paralelas-se-juntam-sem-conflito-manual",
+        "title": "branches paralelas se juntam sem conflito manual",
+        "path": ".doctrina/changes/archive/2026-11-11-0242-branches-paralelas-se-juntam-sem-conflito-manual",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "structure",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0243-o-doctor-nomeia-o-binario-que-roda-e-as-copias",
+        "title": "o doctor nomeia o binario que roda e as copias no PATH",
+        "path": ".doctrina/changes/archive/2026-11-11-0243-o-doctor-nomeia-o-binario-que-roda-e-as-copias",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0244-o-guard-aceita-uma-lista-de-chamadas-permitidas",
+        "title": "o guard aceita uma lista de chamadas permitidas por ferramenta",
+        "path": ".doctrina/changes/archive/2026-11-11-0244-o-guard-aceita-uma-lista-de-chamadas-permitidas",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declarar)"
+      },
+      {
+        "id": "0245-o-release-publica-sozinho-quando-a-versao-chega",
+        "title": "o release publica sozinho quando a versao chega a main",
+        "path": ".doctrina/changes/archive/2026-11-11-0245-o-release-publica-sozinho-quando-a-versao-chega",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [],
+        "lane": "runtime (confident; signals: workflow, tag) — opened as chore"
+      },
+      {
+        "id": "0246-a-checagem-de-tipos-enxerga-o-nulo",
+        "title": "a checagem de tipos enxerga o nulo",
+        "path": ".doctrina/changes/archive/2026-11-11-0246-a-checagem-de-tipos-enxerga-o-nulo",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0247-o-delta-que-chega-depois-do-apply-e-aplicado",
+        "title": "o delta que chega depois do apply e aplicado",
+        "path": ".doctrina/changes/archive/2026-11-11-0247-o-delta-que-chega-depois-do-apply-e-aplicado",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (uncertain; signals: em silencio) — opened anyway (--force)"
+      },
+      {
+        "id": "0248-a-politica-de-seguranca-descreve-o-cli-que",
+        "title": "a politica de seguranca descreve o cli que existe",
+        "path": ".doctrina/changes/archive/2026-11-11-0248-a-politica-de-seguranca-descreve-o-cli-que",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0249-o-validate-nao-varre-o-repositorio-inteiro-por",
+        "title": "o validate nao varre o repositorio inteiro por padrao",
+        "path": ".doctrina/changes/archive/2026-11-11-0249-o-validate-nao-varre-o-repositorio-inteiro-por",
+        "status": "applied",
+        "applied": "2026-11-11",
+        "specs_affected": [
+          {
+            "capability": "structure",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0250-a-setima-auditoria-fecha-fim-de-linha-conflito-e",
+        "title": "a setima auditoria fecha fim de linha conflito e concorrencia",
+        "path": ".doctrina/changes/archive/2026-11-12-0250-a-setima-auditoria-fecha-fim-de-linha-conflito-e",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "core",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "structure",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0251-o-hub-lista-so-o-ciclo-basico-no-perfil-core",
+        "title": "o hub lista so o ciclo basico no perfil core",
+        "path": ".doctrina/changes/archive/2026-11-12-0251-o-hub-lista-so-o-ciclo-basico-no-perfil-core",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: upgrade)"
+      },
+      {
+        "id": "0252-o-kiro-entra-na-lista-de-agentes",
+        "title": "o kiro entra na lista de agentes",
+        "path": ".doctrina/changes/archive/2026-11-12-0252-o-kiro-entra-na-lista-de-agentes",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0253-um-preset-leva-a-casa-da-organizacao-para-o",
+        "title": "um preset leva a casa da organizacao para o projeto",
+        "path": ".doctrina/changes/archive/2026-11-12-0253-um-preset-leva-a-casa-da-organizacao-para-o",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: upgrade)"
+      },
+      {
+        "id": "0254-um-requisito-que-e-invariante-pede-um-teste-de",
+        "title": "um requisito que e invariante pede um teste de propriedade",
+        "path": ".doctrina/changes/archive/2026-11-12-0254-um-requisito-que-e-invariante-pede-um-teste-de",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: change, criterio)"
+      },
+      {
+        "id": "0255-tres-trilhas-por-tamanho",
+        "title": "tres trilhas por tamanho",
+        "path": ".doctrina/changes/archive/2026-11-12-0255-tres-trilhas-por-tamanho",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "triage",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "chore (uncertain; signals: typo, formatacao, comentario)"
+      },
+      {
+        "id": "0256-onboarding-guiado",
+        "title": "onboarding guiado",
+        "path": ".doctrina/changes/archive/2026-11-12-0256-onboarding-guiado",
+        "status": "applied",
+        "applied": "2026-11-12",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: change, implementar)"
+      },
+      {
+        "id": "0257-console-interativo",
+        "title": "console interativo",
+        "path": ".doctrina/changes/archive/2026-11-13-0257-console-interativo",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "console",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0258-qualquer-agente-e-modelo",
+        "title": "qualquer agente e modelo",
+        "path": ".doctrina/changes/archive/2026-11-13-0258-qualquer-agente-e-modelo",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0259-consoles-que-se-comunicam",
+        "title": "consoles que se comunicam",
+        "path": ".doctrina/changes/archive/2026-11-13-0259-consoles-que-se-comunicam",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0260-requisitos-condicionais-na-secao-certa",
+        "title": "requisitos condicionais na secao certa",
+        "path": ".doctrina/changes/archive/2026-11-13-0260-requisitos-condicionais-na-secao-certa",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: shall, spec)"
+      },
+      {
+        "id": "0261-release-0-22-0",
+        "title": "release 0.22.0",
+        "path": ".doctrina/changes/archive/2026-11-13-0261-release-0-22-0",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0262-release-com-versao-retida-pelo-npm",
+        "title": "release com versao retida pelo npm",
+        "path": ".doctrina/changes/archive/2026-11-13-0262-release-com-versao-retida-pelo-npm",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [],
+        "lane": "runtime (confident; signals: workflow, tag) — opened as chore"
+      },
+      {
+        "id": "0263-release-0-22-1",
+        "title": "Release 0.22.1",
+        "path": ".doctrina/changes/archive/2026-11-13-0263-release-0-22-1",
+        "status": "applied",
+        "applied": "2026-11-13",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0264-console-audit-fixes",
+        "title": "Console audit fixes",
+        "path": ".doctrina/changes/archive/2026-11-30-0264-console-audit-fixes",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0265-console-usability-scroll-approvals-flags",
+        "title": "Console usability: scroll, approvals, flags",
+        "path": ".doctrina/changes/archive/2026-11-30-0265-console-usability-scroll-approvals-flags",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0266-console-on-windows-agents-wheel-git-bash",
+        "title": "Console on Windows: agents, wheel, Git Bash",
+        "path": ".doctrina/changes/archive/2026-11-30-0266-console-on-windows-agents-wheel-git-bash",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0267-console-second-audit-doctrina-requests-long",
+        "title": "Console second audit: doctrina requests, long conversations",
+        "path": ".doctrina/changes/archive/2026-11-30-0267-console-second-audit-doctrina-requests-long",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0268-release-0-22-2",
+        "title": "Release 0.22.2",
+        "path": ".doctrina/changes/archive/2026-11-30-0268-release-0-22-2",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0269-hooks-find-doctrina-verify-gate-shows-the-result",
+        "title": "Hooks find doctrina, verify gate shows the result, inspected evidence",
+        "path": ".doctrina/changes/archive/2026-11-30-0269-hooks-find-doctrina-verify-gate-shows-the-result",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "docs",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "structure",
             "operation": "MODIFIED"
           },
           {
@@ -3505,9 +4838,1238 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0270-the-console-trusts-a-folder-for-cursor-when-the",
+        "title": "The console trusts a folder for Cursor when the person approves",
+        "path": ".doctrina/changes/archive/2026-11-30-0270-the-console-trusts-a-folder-for-cursor-when-the",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0271-release-0-22-3",
+        "title": "Release 0.22.3",
+        "path": ".doctrina/changes/archive/2026-11-30-0271-release-0-22-3",
+        "status": "applied",
+        "applied": "2026-11-30",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0272-the-console-takes-allow-trust-and-names-the",
+        "title": "The console takes /allow --trust and names the remedy for a certificate an agent cannot verify",
+        "path": ".doctrina/changes/archive/2026-12-01-0272-the-console-takes-allow-trust-and-names-the",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: allow)"
+      },
+      {
+        "id": "0273-the-ears-check-reads-portuguese-requirements",
+        "title": "The EARS check reads Portuguese requirements",
+        "path": ".doctrina/changes/archive/2026-12-01-0273-the-ears-check-reads-portuguese-requirements",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec, deve)"
+      },
+      {
+        "id": "0274-doctrina-help-prints-the-help-help-prints",
+        "title": "doctrina help prints the help --help prints",
+        "path": ".doctrina/changes/archive/2026-12-01-0274-doctrina-help-prints-the-help-help-prints",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "title": "A placeholder cited as proof is named as one",
+        "path": ".doctrina/changes/archive/2026-12-01-0275-a-placeholder-cited-as-proof-is-named-as-one",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: definir)"
+      },
+      {
+        "id": "0277-a-repository-with-no-code-closes-a-change",
+        "title": "A repository with no code closes a change",
+        "path": ".doctrina/changes/archive/2026-12-01-0277-a-repository-with-no-code-closes-a-change",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: build, change)"
+      },
+      {
+        "id": "0278-the-spec-template-cites-no-placeholder-proof",
+        "title": "The spec template cites no placeholder as proof",
+        "path": ".doctrina/changes/archive/2026-12-01-0278-the-spec-template-cites-no-placeholder-proof",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add, spec, definir)"
+      },
+      {
+        "id": "0279-a-manual-qa-proof-has-its-own-mark",
+        "title": "A manual QA proof has its own mark",
+        "path": ".doctrina/changes/archive/2026-12-01-0279-a-manual-qa-proof-has-its-own-mark",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0280-a-delta-says-what-it-leaves-behind",
+        "title": "A delta says what it leaves behind: stale prose and EARS shape",
+        "path": ".doctrina/changes/archive/2026-12-01-0280-a-delta-says-what-it-leaves-behind",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0281-next-and-handoff-name-what-blocks-the-archive",
+        "title": "next and handoff name what blocks the archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0281-next-and-handoff-name-what-blocks-the-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: change)"
+      },
+      {
+        "id": "0282-release-0-22-4",
+        "title": "Release 0.22.4",
+        "path": ".doctrina/changes/archive/2026-12-01-0282-release-0-22-4",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain) — opened as chore"
+      },
+      {
+        "id": "0283-the-release-workflow-publishes-the-github-release",
+        "title": "The Release workflow publishes the GitHub Release",
+        "path": ".doctrina/changes/archive/2026-12-01-0283-the-release-workflow-publishes-the-github-release",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: workflow, tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0284-close-refuses-before-applying-what-it-cannot-archive",
+        "title": "close refuses before applying what it cannot archive",
+        "path": ".doctrina/changes/archive/2026-12-01-0284-close-refuses-before-applying-what-it-cannot-archive",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
+      },
+      {
+        "id": "0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "title": "verify runs its own doctrina and refuses a test run that ran nothing",
+        "path": ".doctrina/changes/archive/2026-12-01-0285-verify-runs-its-own-doctrina-and-refuses-an-empty-test-run",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "title": "A local delivery records why a Release box does not apply",
+        "path": ".doctrina/changes/archive/2026-12-01-0286-a-local-delivery-records-why-a-release-box-does-not-apply",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: record)"
+      },
+      {
+        "id": "0287-three-messages-name-their-fix",
+        "title": "Three messages name their fix: index drift, planned with no note, no intent anchors",
+        "path": ".doctrina/changes/archive/2026-12-01-0287-three-messages-name-their-fix",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0288-change-delta-replaces-in-place",
+        "title": "change delta replaces a requirement or a criterion in place",
+        "path": ".doctrina/changes/archive/2026-12-01-0288-change-delta-replaces-in-place",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "title": "A repository inside the workspace stays out of the workspace's git",
+        "path": ".doctrina/changes/archive/2026-12-01-0289-a-repository-inside-the-workspace-stays-out-of-its-git",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add)"
+      },
+      {
+        "id": "0290-doctrinas-own-files-are-not-the-projects-code",
+        "title": "Doctrina's own files are not the project's code",
+        "path": ".doctrina/changes/archive/2026-12-01-0290-doctrinas-own-files-are-not-the-projects-code",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "title": "work takes the only spec as its guess and a one-word title is no duplicate",
+        "path": ".doctrina/changes/archive/2026-12-01-0291-work-guesses-the-only-spec-and-ignores-a-one-word-title",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, spec)"
+      },
+      {
+        "id": "0292-optional-steps-and-records-say-so",
+        "title": "Optional steps and records say so; a bare criterion shows an example",
+        "path": ".doctrina/changes/archive/2026-12-01-0292-optional-steps-and-records-say-so",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain; signals: spec)"
+      },
+      {
+        "id": "0293-release-0-22-5",
+        "title": "Release 0.22.5",
+        "path": ".doctrina/changes/archive/2026-12-01-0293-release-0-22-5",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0294-the-examples-follow-the-rules-they-teach",
+        "title": "The examples follow the rules they teach",
+        "path": ".doctrina/changes/archive/2026-12-01-0294-the-examples-follow-the-rules-they-teach",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0295-the-delta-flow-says-its-next-step",
+        "title": "The delta flow says its next step: guess confirmed, prose edited in place, close resumes",
+        "path": ".doctrina/changes/archive/2026-12-01-0295-the-delta-flow-says-its-next-step",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: comment, already in the spec)"
+      },
+      {
+        "id": "0296-advice-that-does-not-contradict-the-next-check",
+        "title": "Advice that does not contradict the next check: auto writes its note, trace reads n/a",
+        "path": ".doctrina/changes/archive/2026-12-01-0296-advice-that-does-not-contradict-the-next-check",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (uncertain — a record, nothing to act on; signals: tag) — opened anyway (--force)"
+      },
+      {
+        "id": "0297-init-tick-and-close-say-what-applies-here",
+        "title": "init, delivery tick and delivery close say what applies here",
+        "path": ".doctrina/changes/archive/2026-12-01-0297-init-tick-and-close-say-what-applies-here",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0298-release-0-22-6",
+        "title": "Release 0.22.6",
+        "path": ".doctrina/changes/archive/2026-12-01-0298-release-0-22-6",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0299-close-gates-the-criteria-its-change-writes",
+        "title": "close gates the criteria its change writes",
+        "path": ".doctrina/changes/archive/2026-12-01-0299-close-gates-the-criteria-its-change-writes",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: acceptance, change)"
+      },
+      {
+        "id": "0300-next-sees-the-coverage-a-close-meets",
+        "title": "next sees the coverage a close meets",
+        "path": ".doctrina/changes/archive/2026-12-01-0300-next-sees-the-coverage-a-close-meets",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0301-stale-call-signature-advice",
+        "title": "stale call signature advice",
+        "path": ".doctrina/changes/archive/2026-12-01-0301-stale-call-signature-advice",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0302-first-contact-messages",
+        "title": "first-contact messages",
+        "path": ".doctrina/changes/archive/2026-12-01-0302-first-contact-messages",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0303-work-playbook-in-short",
+        "title": "work playbook in short",
+        "path": ".doctrina/changes/archive/2026-12-01-0303-work-playbook-in-short",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declare, change)"
+      },
+      {
+        "id": "0304-release-0-22-7",
+        "title": "release 0.22.7",
+        "path": ".doctrina/changes/archive/2026-12-01-0304-release-0-22-7",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0305-workspace-table-follows-conversion",
+        "title": "workspace table follows conversion",
+        "path": ".doctrina/changes/archive/2026-12-01-0305-workspace-table-follows-conversion",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (uncertain — a record, nothing to act on; signals: comment)"
+      },
+      {
+        "id": "0306-release-0-22-8",
+        "title": "release 0.22.8",
+        "path": ".doctrina/changes/archive/2026-12-01-0306-release-0-22-8",
+        "status": "applied",
+        "applied": "2026-12-01",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0307-close-attests-the-boxes-it-proves",
+        "title": "close attests the boxes it proves",
+        "path": ".doctrina/changes/archive/2026-12-02-0307-close-attests-the-boxes-it-proves",
+        "status": "applied",
+        "applied": "2026-12-02",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0308-doctrina-commands-are-doctrinas-surface",
+        "title": "doctrina commands are doctrina's surface",
+        "path": ".doctrina/changes/archive/2026-12-02-0308-doctrina-commands-are-doctrinas-surface",
+        "status": "applied",
+        "applied": "2026-12-02",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0309-release-0-22-9",
+        "title": "release 0.22.9",
+        "path": ".doctrina/changes/archive/2026-12-02-0309-release-0-22-9",
+        "status": "applied",
+        "applied": "2026-12-02",
+        "specs_affected": [],
+        "lane": "product (uncertain — a record, nothing to act on) — opened as chore"
+      },
+      {
+        "id": "0310-close-checks-before-it-writes",
+        "title": "close checks before it writes",
+        "path": ".doctrina/changes/archive/2026-12-05-0310-close-checks-before-it-writes",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: spec)"
+      },
+      {
+        "id": "0311-ops-that-say-what-they-replace",
+        "title": "ops that say what they replace",
+        "path": ".doctrina/changes/archive/2026-12-05-0311-ops-that-say-what-they-replace",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0312-hook-lets-an-unrelated-commit-through",
+        "title": "hook lets an unrelated commit through",
+        "path": ".doctrina/changes/archive/2026-12-05-0312-hook-lets-an-unrelated-commit-through",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on; signals: change)"
+      },
+      {
+        "id": "0313-a-proof-says-where-it-runs",
+        "title": "a proof says where it runs",
+        "path": ".doctrina/changes/archive/2026-12-05-0313-a-proof-says-where-it-runs",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0314-commands-find-the-project-above",
+        "title": "commands find the project above",
+        "path": ".doctrina/changes/archive/2026-12-05-0314-commands-find-the-project-above",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain — a record, nothing to act on)"
+      },
+      {
+        "id": "0315-field-report-edges",
+        "title": "field report edges",
+        "path": ".doctrina/changes/archive/2026-12-05-0315-field-report-edges",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "scaffolding",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "validation",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0316-release-0-23-0",
+        "title": "release 0.23.0",
+        "path": ".doctrina/changes/archive/2026-12-05-0316-release-0-23-0",
+        "status": "applied",
+        "applied": "2026-12-05",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0317-close-undoes-its-apply-when-a-gate-stops-it",
+        "title": "Close undoes its apply when a later gate stops it",
+        "path": ".doctrina/changes/archive/2026-12-06-0317-close-undoes-its-apply-when-a-gate-stops-it",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0318-append-header-joins-list-headers-with-a-comma",
+        "title": "append-header joins list headers with a comma",
+        "path": ".doctrina/changes/archive/2026-12-06-0318-append-header-joins-list-headers-with-a-comma",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0319-delta-ops-for-the-prose-sections",
+        "title": "Delta ops for the prose sections",
+        "path": ".doctrina/changes/archive/2026-12-06-0319-delta-ops-for-the-prose-sections",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0320-decision-supersede-takes-every-target-number",
+        "title": "decision supersede takes every target number",
+        "path": ".doctrina/changes/archive/2026-12-06-0320-decision-supersede-takes-every-target-number",
+        "status": "applied",
+        "applied": "2026-12-06",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0321-a-capability-name-does-not-make-a-duplicate",
+        "title": "A capability name does not make a duplicate",
+        "path": ".doctrina/changes/archive/2026-12-10-0321-a-capability-name-does-not-make-a-duplicate",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0322-extend-requirement-adds-to-a-requirement",
+        "title": "extend-requirement adds to a requirement",
+        "path": ".doctrina/changes/archive/2026-12-10-0322-extend-requirement-adds-to-a-requirement",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add, requirement)"
+      },
+      {
+        "id": "0323-release-0-24-0",
+        "title": "release 0.24.0",
+        "path": ".doctrina/changes/archive/2026-12-10-0323-release-0-24-0",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "title": "verify in the close runs the checks of its capabilities",
+        "path": ".doctrina/changes/archive/2026-12-10-0324-verify-in-the-close-runs-the-checks-of-its-capabilities",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0325-split-spec-deltas-out-of-authoring",
+        "title": "Split spec-deltas out of authoring",
+        "path": ".doctrina/changes/archive/2026-12-10-0325-split-spec-deltas-out-of-authoring",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0326-split-runtime-surface-out-of-gates",
+        "title": "Split runtime-surface out of gates",
+        "path": ".doctrina/changes/archive/2026-12-10-0326-split-runtime-surface-out-of-gates",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "runtime-surface",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (signals: selector) — opened anyway (--force)"
+      },
+      {
+        "id": "0327-the-pack-cuts-an-added-delta-to-the-task",
+        "title": "The pack cuts an ADDED delta to the task",
+        "path": ".doctrina/changes/archive/2026-12-10-0327-the-pack-cuts-an-added-delta-to-the-task",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0328-release-0-25-0",
+        "title": "release 0.25.0",
+        "path": ".doctrina/changes/archive/2026-12-10-0328-release-0-25-0",
+        "status": "applied",
+        "applied": "2026-12-10",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0276-workspace-evolution",
+        "title": "The orchestrator reads every repository from the workspace root",
+        "path": ".doctrina/changes/archive/2026-12-11-0276-workspace-evolution",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (uncertain)"
+      },
+      {
+        "id": "0329-work-delivery-prints-a-short-playbook",
+        "title": "work --delivery prints a short playbook",
+        "path": ".doctrina/changes/archive/2026-12-11-0329-work-delivery-prints-a-short-playbook",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0330-delivery-close-names-the-uncommitted-paths",
+        "title": "delivery close names the uncommitted paths",
+        "path": ".doctrina/changes/archive/2026-12-11-0330-delivery-close-names-the-uncommitted-paths",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0331-the-card-says-who-marks-the-criterion",
+        "title": "The card says who marks the criterion",
+        "path": ".doctrina/changes/archive/2026-12-11-0331-the-card-says-who-marks-the-criterion",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0332-spec-new-fills-the-spec-by-flag",
+        "title": "spec new fills the spec by flag",
+        "path": ".doctrina/changes/archive/2026-12-11-0332-spec-new-fills-the-spec-by-flag",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0333-release-0-26-0",
+        "title": "release 0.26.0",
+        "path": ".doctrina/changes/archive/2026-12-11-0333-release-0-26-0",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0334-tick-all-claims-no-check-that-never-ran",
+        "title": "tick --all claims no check that never ran",
+        "path": ".doctrina/changes/archive/2026-12-11-0334-tick-all-claims-no-check-that-never-ran",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (signals: never ran) — opened anyway (--force)"
+      },
+      {
+        "id": "0335-product-md-in-portuguese-converts",
+        "title": "product.md in Portuguese converts",
+        "path": ".doctrina/changes/archive/2026-12-11-0335-product-md-in-portuguese-converts",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0336-a-spec-written-whole-by-flag",
+        "title": "A spec written whole by flag",
+        "path": ".doctrina/changes/archive/2026-12-11-0336-a-spec-written-whole-by-flag",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0337-change-fill-writes-the-card-lines",
+        "title": "change fill writes the card lines",
+        "path": ".doctrina/changes/archive/2026-12-11-0337-change-fill-writes-the-card-lines",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, change)"
+      },
+      {
+        "id": "0338-delivery-new-takes-the-story",
+        "title": "delivery new takes the story",
+        "path": ".doctrina/changes/archive/2026-12-11-0338-delivery-new-takes-the-story",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0339-round-6-messages-name-their-result-and-fix",
+        "title": "Round 6 messages name their result and fix",
+        "path": ".doctrina/changes/archive/2026-12-11-0339-round-6-messages-name-their-result-and-fix",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: bump)"
+      },
+      {
+        "id": "0340-release-0-27-0",
+        "title": "release 0.27.0",
+        "path": ".doctrina/changes/archive/2026-12-11-0340-release-0-27-0",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0341-check-asks-what-close-asks",
+        "title": "change check asks what the close asks",
+        "path": ".doctrina/changes/archive/2026-12-11-0341-check-asks-what-close-asks",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0342-delta-says-what-the-close-will-say",
+        "title": "change delta says at the write what the close will say",
+        "path": ".doctrina/changes/archive/2026-12-11-0342-delta-says-what-the-close-will-say",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0343-spec-set-applies-every-criterion",
+        "title": "spec set applies every criterion before deriving Implementation",
+        "path": ".doctrina/changes/archive/2026-12-11-0343-spec-set-applies-every-criterion",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0344-messages-name-what-they-did",
+        "title": "messages name what they did and the command that fixes it",
+        "path": ".doctrina/changes/archive/2026-12-11-0344-messages-name-what-they-did",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (signals: comment)"
+      },
+      {
+        "id": "0345-release-0-27-1",
+        "title": "release 0.27.1",
+        "path": ".doctrina/changes/archive/2026-12-11-0345-release-0-27-1",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0346-delivery-observe",
+        "title": "delivery observe writes the Observability record",
+        "path": ".doctrina/changes/archive/2026-12-11-0346-delivery-observe",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [
+          {
+            "capability": "delivery",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: add)"
+      },
+      {
+        "id": "0347-release-0-28-0",
+        "title": "release 0.28.0",
+        "path": ".doctrina/changes/archive/2026-12-11-0347-release-0-28-0",
+        "status": "applied",
+        "applied": "2026-12-11",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
+      },
+      {
+        "id": "0348-verify-check-timeout",
+        "title": "a verify check that hangs is killed and reported",
+        "path": ".doctrina/changes/archive/2026-12-12-0348-verify-check-timeout",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (confident; signals: runner, timeout) — opened anyway (--force)"
+      },
+      {
+        "id": "0349-secret-guard",
+        "title": "the guard scans for secrets and refuses protected zones by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0349-secret-guard",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: secrets) — opened anyway (--force)"
+      },
+      {
+        "id": "0350-mcp-read-only-tools",
+        "title": "doctrina mcp serves the tree as read-only tools",
+        "path": ".doctrina/changes/archive/2026-12-12-0350-mcp-read-only-tools",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0351-contract-pin",
+        "title": "contract pin holds a contract to the file it was written against",
+        "path": ".doctrina/changes/archive/2026-12-12-0351-contract-pin",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "runtime-surface",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (confident; signals: pin)"
+      },
+      {
+        "id": "0352-behaviour-eval",
+        "title": "doctrina eval measures the classifier against a floor",
+        "path": ".doctrina/changes/archive/2026-12-12-0352-behaviour-eval",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "chore (signals: move)"
+      },
+      {
+        "id": "0353-preflight-affects-and-questions",
+        "title": "the close asks whether Affects agrees with the deltas and names open questions to the human",
+        "path": ".doctrina/changes/archive/2026-12-12-0353-preflight-affects-and-questions",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [
+      {
+        "id": "a-command-checks-before-it-writes",
+        "path": ".doctrina/skills/a-command-checks-before-it-writes.md",
+        "description": "Make a command that changes artifacts ask every question that can refuse it before it writes anything, and say what it is about to take out, so a refusal never leaves a half-written project and a wrong target is seen before it is overwritten.",
+        "last_updated": "2026-12-05"
+      },
+      {
+        "id": "a-gate-asks-only-what-belongs-to-the-change",
+        "path": ".doctrina/skills/a-gate-asks-only-what-belongs-to-the-change.md",
+        "description": "Scope every gate to what the change wrote and what the project owns, so a close never fails over debt it inherited, tooling it uses, or files that are not the project's code.",
+        "last_updated": "2026-12-02"
+      },
+      {
+        "id": "a-gate-never-asks-for-a-claim-before-its-proof",
+        "path": ".doctrina/skills/a-gate-never-asks-for-a-claim-before-its-proof.md",
+        "description": "Design every checkbox, mark and attestation so the tool never invites an agent to claim a proof before it exists — what a gate can prove, the gate ticks; what it cannot, the person proves first.",
+        "last_updated": "2026-12-02"
+      },
+      {
+        "id": "a-green-mark-states-a-result",
+        "path": ".doctrina/skills/a-green-mark-states-a-result.md",
+        "description": "Make every ✓, \"ok\", \"covered\" or \"verified\" a view prints say that something ran and passed — never that it is configured, counted, or that a file exists.",
+        "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-message-names-its-fix-and-its-place",
+        "path": ".doctrina/skills/a-message-names-its-fix-and-its-place.md",
+        "description": "Write every error, warning and advice line so it names the file and line, the command that fixes it, and whether it stops anything — and never contradicts the next check.",
+        "last_updated": "2026-12-02"
+      },
+      {
+        "id": "a-print-mode-agent-is-approved-from-the-console",
+        "path": ".doctrina/skills/a-print-mode-agent-is-approved-from-the-console.md",
+        "description": "Give an agent started in its non-interactive mode a way to be approved from the console — refused calls listed as rules, /allow, the conversation resumed — instead of a refusal the person cannot act on.",
+        "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-process-the-console-starts-runs-its-own-doctrina",
+        "path": ".doctrina/skills/a-process-the-console-starts-runs-its-own-doctrina.md",
+        "description": "Start an agent, hook or child process from the CLI with the CLI's own `doctrina` first on its PATH, never trusting that `doctrina` on PATH is the running one.",
+        "last_updated": "2026-11-30"
+      },
+      {
+        "id": "a-proof-names-where-it-runs",
+        "path": ".doctrina/skills/a-proof-names-where-it-runs.md",
+        "description": "Cite a criterion's proof with where it runs — \"(on windows)\", \"(needs ENV_VAR)\" — declare the same on the verify check, and never cite a file git ignores, so a proof this machine cannot run is never read as one it ran.",
+        "last_updated": "2026-12-05"
+      },
+      {
+        "id": "a-remedy-follows-the-kind-of-directory",
+        "path": ".doctrina/skills/a-remedy-follows-the-kind-of-directory.md",
+        "description": "Make every hint, remedy and suggested command depend on where it runs — project, workspace root, shadowed clone or no project — so none advises what that place forbids.",
+        "last_updated": "2026-11-30"
+      },
       {
         "id": "add-cli-command",
         "path": ".doctrina/skills/add-cli-command.md",
@@ -3515,10 +6077,34 @@
         "last_updated": "2026-07-19"
       },
       {
+        "id": "audit-the-console-through-a-real-terminal",
+        "path": ".doctrina/skills/audit-the-console-through-a-real-terminal.md",
+        "description": "Drive `doctrina ui` through a real pseudo-terminal, with a fake and a real agent, before a console change ships — the tests drive the model, not what a person sees.",
+        "last_updated": "2026-11-30"
+      },
+      {
+        "id": "check-the-line-ending-before-patching",
+        "path": ".doctrina/skills/check-the-line-ending-before-patching.md",
+        "description": "Patch a file under .doctrina/ with a script without assuming its line ending, so a regex cannot silently match nothing and report success.",
+        "last_updated": "2026-11-11"
+      },
+      {
         "id": "cut-a-release",
         "path": ".doctrina/skills/cut-a-release.md",
         "description": "Cut a doctrina-cli release with consistent version stamps, a Changelog entry, and every gate green.",
         "last_updated": "2026-07-19"
+      },
+      {
+        "id": "dogfood-with-smaller-models",
+        "path": ".doctrina/skills/dogfood-with-smaller-models.md",
+        "description": "Run Doctrina as a first-time user with smaller models (Haiku, Sonnet) in isolated projects — QA reference, code, multi-agent workspace — and turn their friction logs into changes and a release, round after round.",
+        "last_updated": "2026-12-01"
+      },
+      {
+        "id": "edit-templates-at-the-source-and-recapture-goldens",
+        "path": ".doctrina/skills/edit-templates-at-the-source-and-recapture-goldens.md",
+        "description": "Change a template or playbook in `.doctrina/templates/` (the source, not the shipped copy), make its examples obey the rules they teach, and recapture the playbook goldens with the test's own invocations.",
+        "last_updated": "2026-12-02"
       },
       {
         "id": "keep-docs-en-pt-parity",
@@ -3533,10 +6119,16 @@
         "last_updated": "2026-07-19"
       },
       {
-        "id": "patch-doctrina-files-as-crlf",
-        "path": ".doctrina/skills/patch-doctrina-files-as-crlf.md",
-        "description": "Edit files under .doctrina/ knowing they are CRLF, so a regex or script patch cannot silently match nothing and report success.",
-        "last_updated": "2026-09-07"
+        "id": "read-the-grammar-through-the-document-model",
+        "path": ".doctrina/skills/read-the-grammar-through-the-document-model.md",
+        "description": "Read checkboxes, headers, sections and comments of a .doctrina artifact through lib/doc-model.js instead of a new regex, so every surface counts the same thing.",
+        "last_updated": "2026-11-04"
+      },
+      {
+        "id": "rewrap-output-without-orphans",
+        "path": ".doctrina/skills/rewrap-output-without-orphans.md",
+        "description": "Show text a command already wrapped in a narrower column without leaving one- and two-word lines, losing its indent, or flattening its lists.",
+        "last_updated": "2026-11-30"
       },
       {
         "id": "split-an-oversized-spec",
@@ -3549,6 +6141,12 @@
         "path": ".doctrina/skills/stage-a-change-backlog.md",
         "description": "Open two or more changes as a planned-but-not-started backlog that still passes analyze, without the context pack overflowing its budget.",
         "last_updated": "2026-09-07"
+      },
+      {
+        "id": "start-an-agent-on-windows-without-cmd-exe",
+        "path": ".doctrina/skills/start-an-agent-on-windows-without-cmd-exe.md",
+        "description": "Find and start an agent (or any program) on Windows the way Windows installs it — PATHEXT, `.cmd` launchers read and run directly, cmd.exe only with escaped arguments, the process tree killed — and prove it on the Windows CI job.",
+        "last_updated": "2026-11-30"
       },
       {
         "id": "triage-holds-work-on-the-machinery",

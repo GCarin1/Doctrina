@@ -5,14 +5,17 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, lineCount, read, relPath, write } from "../lib/fs-ops.js";
 import { readTemplate, locateTemplatesDir, substitute } from "../lib/templates.js";
 import { specHeader, deriveIndex } from "../lib/scan.js";
-import { setHeader, bumpVersion, setCriterionMark } from "../lib/spec-ops.js";
+import { setHeader, bumpVersion, setCriterionMark, citeCriterion, applyOps, parseOp } from "../lib/spec-ops.js";
+import { parseAcceptanceCriteria } from "../lib/criteria.js";
+import { checkEars } from "../lib/ears.js";
+import { loadConfig } from "../lib/config.js";
 import * as idx from "../lib/index-json.js";
 import { today } from "../lib/dates.js";
-import { flagBool, flagString } from "../lib/args.js";
+import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
-import { derivedImplementations } from "../lib/coverage-model.js";
+import { derivedImplementations, implementationMismatch } from "../lib/coverage-model.js";
 import { artifactNameError } from "../lib/names.js";
 
 const SUBCOMMANDS = ["new", "list", "set"];
@@ -20,7 +23,7 @@ const SUBCOMMANDS = ["new", "list", "set"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version"] };
+export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement", "source"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -57,7 +60,46 @@ export async function run(positional, flags) {
   const tplName = bug ? "spec-bug.md.template" : "spec.md.template";
   const tpl = readTemplate(projectRoot, tplName);
   const date = today();
-  const body = substitute(tpl.body, { CAPABILITY: capability, DATE: date });
+  let body = substitute(tpl.body, { CAPABILITY: capability, DATE: date });
+  // Content by flag (change 0332): two dogfood runs filled the scaffold by
+  // rewriting it with a script. The same ops a delta uses write it here, in
+  // memory, before the file exists — all of them or none.
+  const purpose = flagString(flags, "purpose");
+  const requirements = flagAll(flags, "requirement");
+  const criteria = flagAll(flags, "criterion");
+  const realizes = flagString(flags, "realizes");
+  // Source, Status and Implementation too (change 0336, round 6): four runs
+  // inserted **Source:** with sed, and every spec needed a second command
+  // for its status.
+  const source = flagString(flags, "source");
+  const status = flagString(flags, "status");
+  const implementation = flagString(flags, "implementation");
+  const filled = [];
+  if (purpose) filled.push(`replace-section Purpose: ${purpose}`);
+  for (const r of requirements) filled.push(`append-requirement ${r}`);
+  criteria.forEach((cr, i) => filled.push(i === 0 ? `replace-criterion 1: ${cr}` : `append-criterion ${cr}`));
+  if (realizes) filled.push(`set-header Realizes: ${realizes}`);
+  if (source) filled.push(`set-header Source: ${sourceValue(source)}`);
+  if (status) filled.push(`set-header Status: ${status}`);
+  if (implementation) filled.push(`set-header Implementation: ${implementation}`);
+  if (filled.length > 0) {
+    if (bug) {
+      console.error(c.red("error:") + " --purpose, --requirement, --criterion, --realizes, --source, --status and --implementation fill the capability template, not the bug shape — nothing written");
+      return EXIT.USAGE;
+    }
+    const result = applyOps(body, filled.map(parseOp));
+    if (result.errors.length > 0) {
+      console.error(c.red("error:") + ` ${result.errors.length} of the content flags cannot be written — nothing written:`);
+      for (const e of result.errors) console.error(`  - ${e}`);
+      console.error(c.gray("hint: ") + "a requirement is \"<section>: <text>\", the section one of ubiquitous, event, state, unwanted, optional");
+      return EXIT.USAGE;
+    }
+    body = result.text;
+    // The template's lone "-" under a requirement section the flags left
+    // empty is a placeholder; the bootstrap playbook says a section with no
+    // requirement keeps no bullet (round 6).
+    if (requirements.length > 0) body = dropEmptyRequirementBullets(body);
+  }
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}${bug ? " (bug-spec shape)" : ""}` +
     (tpl.source === "project" ? c.gray(" (project template)") : ""));
@@ -71,15 +113,23 @@ export async function run(positional, flags) {
   const entry = {
     id: capability,
     path: `.doctrina/specs/${capability}/spec.md`,
-    status: bug ? "active" : "draft",
+    status: status || (bug ? "active" : "draft"),
     version: "0.1.0",
     last_updated: date,
   };
-  if (!bug) entry.implementation = "planned";
+  if (!bug) entry.implementation = implementation || "planned";
   idx.addSpec(index, entry);
   idx.touch(index, date);
-  idx.save(projectRoot, index);
+  // Everything a flag wrote (Source, Depends on, Realizes) is read back from
+  // the file, so the index never trails the spec it records (change 0336).
+  idx.save(projectRoot, filled.length > 0 ? deriveIndex(projectRoot, index) : index);
   console.log(c.green("indexed") + ` spec "${capability}"`);
+  if (filled.length > 0) console.log(c.gray(`filled  ${[purpose && "Purpose", requirements.length && `${requirements.length} requirement${requirements.length === 1 ? "" : "s"}`, criteria.length && `${criteria.length} criteri${criteria.length === 1 ? "on" : "a"}`, realizes && "Realizes", source && "Source", status && "Status", implementation && "Implementation"].filter(Boolean).join(", ")}`));
+  // The EARS check, said now (change 0336, round 6): a requirement written
+  // without its modal surfaced at the next validate, as fourteen warnings.
+  for (const f of requirements.length > 0 ? checkEars(body, { language: loadConfig(projectRoot).language ?? null }) : []) {
+    console.log(c.yellow("! ") + `.doctrina/specs/${capability}/spec.md:${f.line} ${f.message}`);
+  }
   return 0;
 }
 
@@ -145,9 +195,15 @@ function specSet(args, flags) {
   const status = flagString(flags, "status");
   const bump = flagString(flags, "bump");
   const versionExplicit = flagString(flags, "version");
-  const criterion = flagString(flags, "criterion");
-  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined) {
-    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --bump, --version, --criterion");
+  // Every --criterion, in order (change 0343: only the last was applied).
+  const criteria = flagAll(flags, "criterion");
+  const criterion = criteria.length > 0 ? criteria : undefined;
+  // The Realizes header through the CLI (change 0287): agents edited it by
+  // hand — and met the index drift error right after.
+  const realizes = flagString(flags, "realizes");
+  const source = flagString(flags, "source");
+  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined && source === undefined) {
+    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --source, --bump, --version, --criterion");
     console.error(c.gray("hint: ") + `example: doctrina spec set ${capability} --implementation "verified — \`src/x.js\`" --bump minor`);
     return 2;
   }
@@ -163,9 +219,46 @@ function specSet(args, flags) {
     if (res.error) errors.push({ msg: res.error, argument: res.cause === "argument" });
     else { text = res.text; applied.push(res.summary); }
   };
-  // Order: headers, then version, then criterion — independent edits, all or
-  // none (a failed op leaves the spec untouched, like `change apply`).
+  // Order: headers, criteria, Implementation, version — independent edits,
+  // all or none (a failed op leaves the spec untouched, like `change apply`).
   if (status !== undefined) apply(setHeader(text, "Status", status));
+  if (realizes !== undefined) {
+    if (String(realizes).trim() === "") refused(`--realizes needs anchors ("SC1, SC2") or "n/a — <why>"`);
+    else apply(setHeader(text, "Realizes", String(realizes).trim()));
+  }
+  // --source (change 0336): the header a spec claims its code with; created
+  // when the spec has none, as a delta's set-header does.
+  if (source !== undefined) {
+    if (String(source).trim() === "") refused(`--source needs the paths or globs of the code ("src/billing/**, test/billing.test.js")`);
+    else apply(setHeader(text, "Source", sourceValue(String(source)), { create: true }));
+  }
+  // Criteria before Implementation (change 0343): `--implementation auto`
+  // derives from the criteria as this call leaves them, and the summary
+  // reads in the order the edits were made.
+  for (const one of criteria) {
+    const m = String(one).match(/^(\d+)\s*:\s*([^:]+?)\s*(?::\s*(.+))?$/);
+    if (!m) refused(`--criterion needs "<n>:<mark>" (got "${one}")`);
+    else {
+      const n = Number(m[1]);
+      const mark = m[2].replace(/^\[|\]$/g, "").trim().toLowerCase();
+      const paths = (m[3] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+      // [verified] with nothing behind it is the self-certification every
+      // gate here refuses (change 0302): an agent flipped a mark to get a
+      // close through, and coverage then failed it anyway.
+      const row = parseAcceptanceCriteria(text).find((r) => r.n === n);
+      // Only a path in backticks is a citation coverage reads (change 0343):
+      // "verified by test/a.test.js" passed here and failed the coverage.
+      const cited = row ? row.proofPaths.length > 0 : false;
+      if (mark === "verified" && row && !cited && paths.length === 0) {
+        const bare = row && /\bverified by\b/i.test(row.body) ? " — its \"verified by\" names no path in backticks, which coverage does not read" : "";
+        refused(`criterion #${n} cites no proof${bare}, and [verified] says a test proves it — name the test: --criterion "${n}:verified:<path to the test>" (it quotes the path in backticks, or appends "— verified by \`<path>\`")`);
+      } else {
+        apply(setCriterionMark(text, n, m[2].trim()));
+        if (paths.length > 0) apply(citeCriterion(text, n, paths));
+      }
+    }
+  }
+
   if (impl !== undefined) {
     // `--implementation auto` reads the value off the coverage arithmetic
     // instead of the author's memory (audit finding F10): coverage already
@@ -174,12 +267,18 @@ function specSet(args, flags) {
     // criteria has nothing to derive from, so `auto` refuses rather than
     // guessing — the spec is left untouched, like any other failed op.
     if (String(impl).trim().toLowerCase() === "auto") {
-      const derivedValue = derivedImplementations(projectRoot, { only: new Set([capability]) })
+      const derivedValue = derivedImplementations(projectRoot, { only: new Set([capability]), texts: new Map([[capability, text]]) })
         .get(capability)?.derived;
       if (!derivedValue) {
         errors.push({ msg: `--implementation auto needs acceptance criteria to derive from; ${capability} declares none`, argument: false });
       } else {
-        apply(setHeader(text, "Implementation", derivedValue));
+        // An active spec with nothing proven derives "planned", which the
+        // next validate warns about as an inventory claim (change 0296):
+        // the note says why, so the advice does not contradict the check.
+        const status = (specHeader(text, "Status") ?? "").trim().toLowerCase();
+        apply(setHeader(text, "Implementation", derivedValue === "planned" && status === "active"
+          ? "planned — no acceptance criterion is proven yet (`doctrina coverage`)"
+          : derivedValue));
       }
     } else {
       apply(setHeader(text, "Implementation", impl));
@@ -193,12 +292,6 @@ function specSet(args, flags) {
     if (!/^\d+\.\d+\.\d+$/.test(versionExplicit)) refused(`--version needs semver X.Y.Z (got "${versionExplicit}")`);
     else apply(setHeader(text, "Version", versionExplicit));
   }
-  if (criterion !== undefined) {
-    const m = String(criterion).match(/^(\d+)\s*:\s*(.+)$/);
-    if (!m) refused(`--criterion needs "<n>:<mark>" (got "${criterion}")`);
-    else apply(setCriterionMark(text, Number(m[1]), m[2].trim()));
-  }
-
   if (errors.length > 0) {
     console.error(c.red("error:") + ` ${errors.length} operation error${errors.length === 1 ? "" : "s"} — spec left untouched:`);
     for (const e of errors) console.error(`  - ${e.msg}`);
@@ -226,6 +319,13 @@ function specSet(args, flags) {
   // identical in output and the ambiguity was a field-review papercut.
   const specVersion = specHeader(text, "Version") ?? "—";
   console.log(c.green("indexed") + ` spec "${capability}" synced (spec version ${specVersion})`);
+  // A criterion moved and the header did not (change 0343, dogfood round
+  // 7): say what coverage now supports, and the command that writes it.
+  if (criterion !== undefined && impl === undefined) {
+    const d = derivedImplementations(projectRoot, { only: new Set([capability]) }).get(capability);
+    const gap = d ? implementationMismatch(specHeader(text, "Implementation"), d.derived) : null;
+    if (gap) console.log(c.gray("hint: ") + `Implementation says "${gap.written ?? "—"}", and coverage now supports "${gap.derived}" — \`doctrina spec set ${capability} --implementation auto\``);
+  }
   return 0;
 }
 
@@ -241,7 +341,10 @@ Usage: doctrina spec <subcommand>
 Subcommands:
   new <capability> [--bug] [--force]   Create a capability spec under
                                        .doctrina/specs/<capability>/spec.md
-                                       and index it.
+                                       and index it; --purpose,
+                                       --requirement, --criterion,
+                                       --realizes, --source, --status and
+                                       --implementation write its content.
   list                                 One line per spec: id, version,
                                        status, line count, last updated.
                                        Read-only.
@@ -253,11 +356,67 @@ Options:
   --bug                  Scaffold the bug-shape template (current / expected /
                          unchanged behaviour) instead of the EARS capability spec.
   --force                Overwrite an existing spec (with \`new\`).
-  --implementation "..." With \`set\`: set the Implementation header.
-  --status "..."         With \`set\`: set the Status header.
+  --purpose "<text>"     With \`new\`: write the Purpose paragraph.
+  --requirement "<section>: <text>"
+                         With \`new\` (repeatable): add an EARS requirement;
+                         section is ubiquitous, event, state, unwanted or
+                         optional, each in its shape: "event: When <trigger>,
+                         the system shall …", "unwanted: The system shall
+                         not …" (pt: "Quando …, o sistema deve …", "O
+                         sistema não deve …").
+  --criterion "<text>"   With \`new\` (repeatable): add an acceptance criterion
+                         ("[unverified] <signal>" until a test proves it).
+                         With \`set\` it is "<n>:<mark>[:<path>]" instead.
+  --implementation "..." With \`new\` or \`set\`: set the Implementation header.
+  --status "..."         With \`new\` or \`set\`: set the Status header.
+  --source "<paths>"     With \`new\` or \`set\`: set the Source header — the code
+                         the spec owns ("src/billing/**, test/billing.test.js";
+                         each is written in backticks; created when absent).
+  --realizes "..."       With \`new\` or \`set\`: set the Realizes header — the product.md
+                         anchors it delivers ("SC1, SC2"), or "n/a — <why>".
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).
-  --criterion "<n>:<mark>"  With \`set\`: set criterion n's [mark]
-                         (e.g. --criterion "2:verified").
+  --criterion "<n>:<mark>[:<path,...>]"
+                         With \`set\`: set criterion n's [mark]
+                         (e.g. --criterion "2:verified"). [verified] needs a
+                         cited proof: name the test after a second colon and
+                         it appends "— verified by \`<path>\`"
+                         (--criterion "2:verified:test/x.test.js").
 `;
+
+/**
+ * A Source value as the headers carry it: each path or glob in backticks,
+ * comma-separated (change 0336). A comma inside braces belongs to the glob.
+ * @param {string} raw
+ */
+function sourceValue(raw) {
+  const out = [];
+  let cur = "";
+  let depth = 0;
+  for (const ch of raw) {
+    if (ch === "{") depth += 1;
+    else if (ch === "}") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) { out.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((g) => g.trim().replace(/^`|`$/g, "")).filter(Boolean).map((g) => `\`${g}\``).join(", ");
+}
+
+/**
+ * Remove the template's lone "-" bullet from each EARS subsection that holds
+ * nothing else.
+ * @param {string} text
+ */
+function dropEmptyRequirementBullets(text) {
+  const lines = text.split("\n");
+  let inReq = false;
+  const out = [];
+  for (const line of lines) {
+    if (/^##\s/.test(line)) inReq = /^##\s+Requirements\b/i.test(line);
+    if (inReq && /^-\s*$/.test(line)) continue;
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}

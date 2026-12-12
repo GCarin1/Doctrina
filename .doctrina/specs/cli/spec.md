@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions}.js`, `tsconfig.json`
+**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`, `packages/doctrina-cli/src/commands/mcp.js`, `packages/doctrina-cli/src/lib/mcp.js`
 **Last updated:** 2026-09-11
-**Version:** 0.56.0
+**Version:** 0.68.0
 
 ## Purpose
 
@@ -33,7 +33,7 @@ command shares (git, the lexicon, the usage log).
 - The system shall implement every command using only the Node.js
   standard library; the runtime dependency list shall remain empty.
 
-- The system shall print a usage summary when invoked with `--help`, `-h`, or with no arguments, opening with where to start (`doctrina init`, then `doctrina next`) and grouping one line per command — its subcommands joined — under the moment it is reached for, in the order of the AGENTS.md block, with deprecated names last, each pointing at its replacement.
+- The system shall print a usage summary when invoked with `--help`, `-h`, or with no arguments outside a terminal — in a terminal `doctrina` alone opens the console — opening with where to start (`doctrina init`, then `doctrina next`) and grouping one line per command — its subcommands joined — under the moment it is reached for, in the order of the AGENTS.md block, with deprecated names last, each pointing at its replacement.
 
 - The system shall print the package version when invoked with
   `--version` or `-v`.
@@ -71,6 +71,10 @@ command shares (git, the lexicon, the usage log).
 - The system shall never tell a person to run a deprecated command from its own output — a `--help` text, a closing hint, a validation warning — except on a line that says the name is deprecated, because a deprecated name keeps working and nothing else would catch the CLI teaching the path it retired.
 - The system shall label the first step of the closing sequence by the gate it holds, `structure`, in `close --help` and in the close's own output, and shall name `doctrina change check <id>` as its rerun.
 - The system shall generate its shell completion scripts (bash, zsh, pwsh) from the live operations of the catalog only, leaving deprecated ones out, because completion is how a person discovers what to type and a deprecated name still runs for the script that already types it.
+- The system shall keep every value of a string flag given more than once, in order, for a command that takes it repeatedly, while a single reading of the flag still returns the last value.
+- The system shall name, in a Usage line that enumerates a command's subcommands, every subcommand that command dispatches, and shall describe each one in the help body.
+- The system shall quote every path and title it interpolates into a printed command line, so that the shell reads each back verbatim: double quotes for plain text, single quotes when the text holds a quote, a backtick, `$`, `\` or `!`.
+- The system shall load only the command module it runs, and route `doctrina workspace guard` to a door that loads the registry reader and the guard decision alone.
 
 ### Event-driven
 
@@ -129,13 +133,21 @@ command shares (git, the lexicon, the usage log).
 - When `close` is given a change id that does not resolve, the system shall refuse with the usage class before sequencing any step, as every other command that takes a change id does.
 - When an invocation is refused for an undeclared flag and JSON output was requested, the system shall emit the envelope reporting the refusal and its exit code rather than an empty payload.
 - When an invocation names an operation removed from the catalog, the system shall run nothing and answer with the usage class, naming the version that removed it and the command that replaces it — in the `--json` envelope too — rather than "unknown command" and a guess.
+- When `doctrina next` runs at a workspace root, the system shall answer with the workspace's next actions, as the workspace spec states, and shall not recommend `doctrina init` there.
+- When `doctrina next` runs inside a project that an open workspace delivery is routed to, the system shall name `doctrina work "<title>" --delivery <id>` while the project has no change for it, and the workspace's `doctrina next` once every change it has for it is archived.
+- When a command run with `--json` stops before it builds its payload, the system shall still print the JSON envelope with `ok: false`, the exit code and an `error` field.
+- When `doctrina next` runs at a workspace root with more than ten actions, the system shall print the first ten and count the rest, while `--json` carries every one.
+- When doctrina help is run, with or without a command and a subcommand after it, the system shall print the help that --help prints there.
+- When `doctrina next` reports an applied change, the system shall name what the coverage step of its close refuses — each criterion the change writes with no proof, by capability and number, and the spec file to edit — and shall not mark that close runnable while any remains.
+- When a project command runs in a directory with no `.doctrina/` below a project root of the same repository, the system shall run it at the nearest `.doctrina/` above and say so on stderr, never searching past the repository root or a workspace root.
+- When `doctrina mcp` runs in a project, the system shall serve the Model Context Protocol on stdio with read-only tools that each run the matching CLI command in the project and return its text and exit code — prime, context, show, search, status, next, why, validate, change check, guard check and guard scan of a text — marking every tool readOnlyHint, exposing nothing that writes, refusing an argument that starts with "-" and an unknown tool or argument as an error result, and answering a notification with nothing.
 
 ### State-driven
 
 - While a destination file already exists, the system shall refuse to
   overwrite it unless `--force` is supplied.
 
-- While the current working directory does not contain `.doctrina/`, every command shall exit with the precondition class and the same message, except those that answer from the CLI itself rather than from a tree — `init`, which creates one, `next`, which names the door, `completion` and `ci --emit`, which render from their own declarations, and `templates list`, which shows what would be resolved — along with `--help` and `--version`, which are not commands.
+- While the current working directory does not contain `.doctrina/`, every command shall exit with the precondition class and the same message, except those that answer from the CLI itself rather than from a tree — `init`, which creates one, `onboard`, whose first step is that install, `ui`, whose panel says there is no project and names the install, `next`, which names the door, `completion` and `ci --emit`, which render from their own declarations, and `templates list`, which shows what would be resolved — along with `--help` and `--version`, which are not commands.
 
 ### Unwanted-behavior (must-not)
 
@@ -168,6 +180,9 @@ command shares (git, the lexicon, the usage log).
 - The system shall not refuse a view that found nothing; a listing or a search with no result shall say so and exit successfully.
 - The system shall not end a run in a way that discards output it has already printed; a command's bytes shall reach stdout before the process exits, whether stdout is a terminal, a file, or a pipe.
 - The system shall not reinterpret a malformed flag value as a different request: a count that is not digits above zero, a `metrics --since` window that is not a day count, a real calendar date or "<n> <unit>s ago", and a negative number given to a value-taking flag are refused with the usage class, naming the value, because git reads any text as a date and a truncated number runs as a request nobody made.
+- The system shall not point an applied change, or a change with no delta, at `change archive` or `change apply` from `next`: the action is `doctrina close <id>`, which `next --run` can execute.
+- The system shall not tell an agent, in the generated command surface, to run `triage` before `work`: `work` classifies the lane itself, and `triage` is reached for when diagnosing an incident.
+- The system shall not tell `doctrina next` readers to complete the open tasks of a change whose tasks are the scaffold's placeholders.
 
 ### Optional
 
@@ -202,11 +217,11 @@ The CLI is v0 spec-compliant when:
    `--help` and in the CLI reference docs (EN and PT) — the surface
    catalog is `packages/doctrina-cli/src/lib/commands.js` and the
    drift tests live in `packages/doctrina-cli/test/commands.test.js`.
-4. [verified] `npm pack --dry-run` inside `packages/doctrina-cli/` lists
+4. [inspected] `npm pack --dry-run` inside `packages/doctrina-cli/` lists
    only `src/`, `templates/` (copied from `.doctrina/templates/` by the
    `prepack` script), `README.md`, and `package.json` in the published
    tarball — governed by `packages/doctrina-cli/package.json`.
-5. [verified] The runtime `dependencies` field of the package is absent
+5. [inspected] The runtime `dependencies` field of the package is absent
    or `{}` — see `packages/doctrina-cli/package.json`.
 6. [verified] Operator-review follow-ups behave as specified: change check/tick, batch ids on close/apply/archive/check, the prefilled work delta and `--quiet`, the close advisories, `clarify --lang`, the regenerated doctrina:surface block, and the EARS requirement verbs — verified by `packages/doctrina-cli/test/integration.test.js`, `packages/doctrina-cli/test/spec-ops.test.js`, `packages/doctrina-cli/test/commands.test.js`.
 7. [verified] Every command declares a flag spec, every flag read is declared, and every flag documented in an Options block is declared — verified by `packages/doctrina-cli/test/flag-catalog.test.js`.
@@ -220,7 +235,7 @@ The CLI is v0 spec-compliant when:
 15. [verified] The envelope's success flag and exit code agree with the process exit status, and JSON output carries no ANSI escapes even when colour is forced — verified by `packages/doctrina-cli/test/json-output.test.js`.
 16. [verified] `tsc --noEmit` reports zero errors across every file under the CLI source and `scripts/` — run by `doctrina verify` and by CI — verified by `packages/doctrina-cli/test/typecheck.test.js`.
 17. [verified] Every source file under `src/` carries `// @ts-check`, so the file stays checked in an editor that does not load the project tsconfig — `packages/doctrina-cli/test/typecheck.test.js`.
-18. [verified] The published tarball contains no TypeScript configuration or type declarations, and the package declares no runtime dependencies — `packages/doctrina-cli/package.json`.
+18. [inspected] The published tarball contains no TypeScript configuration or type declarations, and the package declares no runtime dependencies — `packages/doctrina-cli/package.json`.
 19. [verified] No usage file appears unless DOCTRINA_USAGE_LOG names one, and no argument, path, id or prompt reaches the log — `packages/doctrina-cli/test/usage.test.js`.
 20. [verified] An unwritable log target does not throw and does not change the command's exit code — `packages/doctrina-cli/test/usage.test.js`.
 21. [verified] A sub-operation is recorded only when the catalog carries it, so a capability argument is not mistaken for one — `packages/doctrina-cli/test/usage.test.js`.
@@ -251,6 +266,21 @@ The CLI is v0 spec-compliant when:
 46. [verified] No live command's `--help` names a deprecated command as a step or as a `doctrina <op>` to run, `work --help` ends in `change check` and `close`, `close --help` opens on `structure`, `skill new` points at `doctrina index rebuild`, and the `validate` warnings for a delta without an operation and for placeholder tasks name `change apply`, `change check` and the close instead of `analyze` — verified by `packages/doctrina-cli/test/o-cli-nao-indica-comando-depreciado.test.js`.
 47. [verified] Each completion script offers every live command and none of the deprecated names — verified by `packages/doctrina-cli/test/a-completacao-oferece-so-o-vivo.test.js`.
 48. [verified] With an open change and a drifted index, `next` lists the index rebuild first — verified by `packages/doctrina-cli/test/actions.test.js`.
+49. [verified] `next` names `doctrina close <id>` for an applied change and for a delta-less one, its record carries `command: "close"`, and no line names `change archive` or `change apply` — verified by `packages/doctrina-cli/test/o-close-avisa-a-change-esquecida.test.js`.
+50. [verified] The surface's trigger for `work` says it runs before code is edited and classifies the lane itself, and the trigger for `triage` names an incident — verified by `packages/doctrina-cli/test/o-ciclo-vale-sem-citar-o-framework.test.js`.
+51. [verified] A repeated `--op` keeps every value in order while a single reading returns the last — verified by `packages/doctrina-cli/test/args.test.js`.
+52. [verified] Every command whose Usage line enumerates its subcommands names all it dispatches and describes each — verified by `packages/doctrina-cli/test/o-help-lista-todo-subcomando.test.js`.
+53. [verified] Every flag a command declares is described in that command's help — verified by `packages/doctrina-cli/test/o-help-lista-todo-subcomando.test.js`.
+54. [verified] `next` at a workspace root never names init, and outside any workspace and project still does — verified by `packages/doctrina-cli/test/a-orientacao-funciona-na-raiz-do-workspace.test.js`.
+55. [verified] `next` in a repository names the delivery routed to it, then sends the planner back to the workspace — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
+56. [verified] a failing command answers in the JSON envelope — verified by `packages/doctrina-cli/test/a-terceira-auditoria-fecha-os-caminhos-de-falha.test.js`.
+57. [verified] a printed line carrying a hostile tracker title and a path with a space runs as printed and executes nothing — verified by `packages/doctrina-cli/test/a-quarta-auditoria-fecha-as-entradas-hostis.test.js`.
+58. [verified] the guard's door reaches no snapshot, git, scan or command module, and answers as before — verified by `packages/doctrina-cli/test/a-quinta-auditoria-mede-a-escala.test.js`.
+59. [verified] next at a root prints ten actions and counts the rest — verified by `packages/doctrina-cli/test/a-quinta-auditoria-mede-a-escala.test.js`.
+60. [verified] doctrina help, help <command> and help <command> <subcommand> print what --help prints, the top help names it, and help with an unknown command exits 2 naming it — verified by `packages/doctrina-cli/test/doctrina-help.test.js`.
+61. [verified] After a close would stop at coverage, next names the criterion and the spec file and the close is not runnable — verified by `packages/doctrina-cli/test/next-ve-o-coverage-do-close.test.js`
+62. [verified] prime from apps/desktop reads the project above and says where it ran, and a nested repository without .doctrina/ is not that project — verified by `packages/doctrina-cli/test/o-cli-acha-o-projeto-acima.test.js`
+63. [verified] every tool is marked read-only and no tool name writes; an argument starting with "-", an unknown tool and a missing argument are refused; over stdio initialize, tools/list and tools/call answer as the CLI does and a notification gets no reply — verified by `packages/doctrina-cli/test/o-mcp-le-a-arvore-sem-escrever.test.js`
 
 ## Out of scope for this spec
 
@@ -276,5 +306,8 @@ The CLI is v0 spec-compliant when:
 
 - The commands that author and advance artifacts inside a project
   (`intake`, `work`, `spec`, `change`, `decision`, `contract`, `skill`,
-  `intent`, `triage`) — covered by the `authoring` capability spec, split
-  out of this one when it crossed the 400-line cap a third time.
+  `intent`) — covered by the `authoring` capability spec, split out of this
+  one when it crossed the 400-line cap a third time; `triage` by `triage`.
+
+- The multi-repository workspace (`workspace`) — covered by the
+  `workspace` capability spec.

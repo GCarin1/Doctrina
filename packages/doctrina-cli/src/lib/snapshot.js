@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import { isDir, isFile, read, walk } from "./fs-ops.js";
 import { projectName } from "./project.js";
 import * as idx from "./index-json.js";
-import { deriveIndex, indexesMatch, specHeader, listHeader } from "./scan.js";
+import { deriveIndex, indexesMatch, specHeader, listHeader, deltaCapabilities } from "./scan.js";
 import { cliVersion } from "./version.js";
 import { summarize as coverageSummary } from "./coverage-model.js";
 import { summarize as traceSummary } from "./trace-model.js";
@@ -15,6 +15,7 @@ import { parseChangeTitle, checklistProgress } from "./doc-model.js";
 import { summarizeSignoffs } from "./signoff.js";
 import { gitWindow, historyState, windowCutoff } from "./git.js";
 import { collectMetrics } from "./metrics-model.js";
+import { today } from "./dates.js";
 
 // ONE collector, several views (audit finding F7).
 //
@@ -71,6 +72,7 @@ export function collectSnapshot(projectRoot, { actions = true } = {}) {
     decisions: countDecisions(projectRoot),
     skills: countSkills(projectRoot),
     openChanges: openChanges(projectRoot),
+    recentlyClosed: recentlyClosed(projectRoot),
     adrs: acceptedDecisions(projectRoot),
     nonGoals: productSection(projectRoot, "Non-goals"),
     hasNonGoalsSection: hasProductSection(projectRoot, "Non-goals"),
@@ -149,9 +151,89 @@ export function openChanges(projectRoot) {
     const tasksTotal = progress.total;
     const tasksDone = progress.done;
     const unchecked = progress.open.map((t) => t || "(unwritten task — the scaffold's placeholder)");
-    out.push({ id, title, status, tasksDone, tasksTotal, unchecked });
+    const date = proposal ? (listHeader(proposal, "Date") ?? null) : null;
+    // The capabilities its deltas target — what `prime` turns into the
+    // exact read command for the change (change 0217).
+    const capabilities = deltaCapabilities(path.join(changesDir, id));
+    // The delivery a change belongs to (change 0226): a session opened in the
+    // repository — an executor's, or a human's — sees it is one part of a
+    // larger item of work, not a change on its own.
+    const delivery = proposal ? (listHeader(proposal, "Delivery") ?? null) : null;
+    // The proposal's own boxes (change 0281): "tasks 3/3" read as ready
+    // while the archive refused two unmet Verification items nobody named.
+    const verification = proposal ? checklistProgress(proposal, { section: "Verification" }) : { total: 0, done: 0, open: [] };
+    const verificationOpen = verification.open.map((t) => t || "(unwritten verification item)");
+    out.push({ id, title, status, tasksDone, tasksTotal, unchecked, verificationOpen, date, ageDays: ageInDays(date), capabilities, delivery });
   }
   return out;
+}
+
+// How far back `prime` and the pulse look for closed changes (change 0214).
+export const RECENT_CLOSE_DAYS = 7;
+
+/**
+ * Changes archived in the last RECENT_CLOSE_DAYS, newest first: what the
+ * human may ask for again without knowing it is done. A field review: the
+ * close moved the work to `changes/archive/`, out of every default read, and
+ * the next request was to "create the doctrina work" for it.
+ *
+ * @param {string} projectRoot
+ * @param {{ limit?: number }} [opts]
+ * @returns {Array<{ id: string, title: string|null, date: string, path: string, ageDays: number|null }>}
+ */
+export function recentlyClosed(projectRoot, { limit = 3 } = {}) {
+  const archiveDir = path.join(projectRoot, ".doctrina", "changes", "archive");
+  if (!isDir(archiveDir)) return [];
+  const out = [];
+  for (const name of readdirSync(archiveDir).sort().reverse()) {
+    const m = name.match(/^(\d{4}-\d{2}-\d{2})-(.+)$/);
+    if (!m || !isDir(path.join(archiveDir, name))) continue;
+    const ageDays = ageInDays(m[1]);
+    if (ageDays === null || ageDays > RECENT_CLOSE_DAYS) break;
+    const proposal = path.join(archiveDir, name, "proposal.md");
+    out.push({
+      id: m[2], date: m[1], ageDays,
+      title: isFile(proposal) ? parseChangeTitle(read(proposal)) : null,
+      path: `.doctrina/changes/archive/${name}/`,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// How old a change has to be before "still open" is worth saying on its own.
+export const STALE_CHANGE_DAYS = 7;
+
+/**
+ * The open changes worth a line at the end of someone else's close (change
+ * 0201): a change that LOOKS finished — applied, or every task ticked — and
+ * was never closed, and a change open for a week or more. A field review of
+ * 0.17 found change 0078 shipped and left open, and no later close said so:
+ * the close is the moment someone is looking, so it is where to say it.
+ *
+ * @param {string} projectRoot
+ * @param {{ exclude?: string[] }} [opts]
+ */
+export function unfinishedChanges(projectRoot, { exclude = [] } = {}) {
+  const skip = new Set(exclude);
+  const out = [];
+  for (const ch of openChanges(projectRoot)) {
+    if (skip.has(ch.id)) continue;
+    const finished = ch.status === "applied" ||
+      (ch.tasksTotal > 0 && ch.tasksDone === ch.tasksTotal);
+    const old = ch.ageDays !== null && ch.ageDays >= STALE_CHANGE_DAYS;
+    const reason = ch.status === "applied"
+      ? "applied but never closed"
+      : finished ? "every task ticked, never closed" : old ? "still open" : null;
+    out.push({ ...ch, finished, old, reason });
+  }
+  return out;
+}
+
+function ageInDays(date) {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const ms = Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(ms) ? Math.max(0, Math.round(ms / 86400000)) : null;
 }
 
 function countSpecs(projectRoot) {

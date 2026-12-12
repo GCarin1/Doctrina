@@ -83,9 +83,13 @@ test("dangling evidence and an inventory claim are both recommended", () => {
   const dir = project();
   try {
     const res = run(dir, ["next"]);
-    // The scaffold ships one criterion citing `path/to/test`, which resolves
-    // nowhere, and the spec is active while nothing is built.
-    assert.match(res.stdout, /evidence missing on disk/, res.stdout);
+    // The scaffold's criterion cites nothing since change 0278: it is debt,
+    // recommended as such. A citation that resolves nowhere is dangling.
+    assert.match(res.stdout, /have no linked proof yet/, res.stdout);
+    const specPath = path.join(dir, ".doctrina", "specs", "invoicing", "spec.md");
+    writeFileSync(specPath, readFileSync(specPath, "utf8").replace("1. [unverified] <observable signal>", "1. [unverified] invoices total — verified by `test/missing.test.js`"));
+    const after = run(dir, ["next"]);
+    assert.match(after.stdout, /evidence missing on disk/, after.stdout);
     assert.match(res.stdout, /still "planned" with no note/, res.stdout);
   } finally {
     rmSync(dir, { recursive: true, force: true });

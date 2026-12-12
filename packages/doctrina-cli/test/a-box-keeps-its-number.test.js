@@ -97,6 +97,8 @@ test("--all ticks what is open, and a star-bullet box counts for the archive gat
   writeFileSync(tasksPath, tasks);
   const check = run(dir, ["change", "check", "0001-x"]);
   assert.match(check.stdout, /unchecked task/, "the star-bullet box is an open task to the gate");
+  // Change 0334: with no gate declared, --all leaves "Automated checks pass".
+  writeFileSync(path.join(dir, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
   assert.equal(run(dir, ["change", "tick", "0001-x", "--all"]).status, 0);
   assert.match(readFileSync(tasksPath, "utf8"), /\* \[x\] task three \(star\)/);
   assert.match(run(dir, ["change", "tick", "0001-x"]).stdout, /no unchecked boxes/);

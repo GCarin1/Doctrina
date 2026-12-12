@@ -6,11 +6,13 @@
   - [Primeiros passos](/pt/getting-started.md)
   - [Diagrama de fluxo (cada comando)](/pt/flow.md)
   - [Workflow](/pt/workflow.md)
+  - [O fluxo de ponta a ponta (entre repositórios)](/pt/end-to-end-flow.md)
   - [Gating — quando usar o pipeline](/pt/gating.md)
 
 - Guias
 
   - [Adoção brownfield](/pt/brownfield.md)
+  - [Trabalho entre repositórios (workspace)](/pt/workspace.md)
   - [Playbook de adoção (multi-agente)](/pt/adoption-playbook.md)
   - [Migração de outros frameworks](/pt/migration.md)
   - [Integração com CI](/pt/ci.md)

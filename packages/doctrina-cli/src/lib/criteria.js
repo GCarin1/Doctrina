@@ -12,7 +12,6 @@
 // Returns one row per criterion: { n, marker, body, proofPaths } where marker
 // is the lowercased `[tag]` (e.g. "verified", "unverified") or null, and
 // proofPaths is the de-duplicated list of file-path-looking backtick tokens.
-import { maskComments } from "./doc-model.js";
 
 export function parseAcceptanceCriteria(text) {
   const lines = text.split(/\r?\n/);
@@ -73,6 +72,22 @@ export function parseAcceptanceCriteria(text) {
   return rows.filter((r) => r.body.trim().length > 0);
 }
 
+// A placeholder written where the proof goes (change 0275): "verified by
+// `a definir`", "— verified by TBD". It read as a citation and looked like
+// coverage; it proves nothing, and the honest state of such a criterion is
+// [unverified] with no "verified by" at all. Returns the placeholder as
+// written, or "".
+const EVIDENCE_LEAD = /\b(?:verified|proven|evidenced|demonstrated)\s+by\b|\bverificad[oa]\s+por\b|\bprovad[oa]\s+por\b/i;
+const PLACEHOLDER = /^(?:a\s+definir|a\s+confirmar|a\s+preencher|a\s+fazer|pendente|indefinido|tbd|tbc|todo|to\s+be\s+(?:defined|determined|confirmed)|n\/?a|none|nenhum[a]?|[-—–?]+|\.\.\.|…|<[^>]*>)$/i;
+
+/** @param {string} body */
+export function placeholderEvidence(body) {
+  const m = EVIDENCE_LEAD.exec(body);
+  if (!m) return "";
+  const proof = body.slice(m.index + m[0].length).replace(/[`*_]/g, "").replace(/[.;:,\s]+$/u, "").trim();
+  return PLACEHOLDER.test(proof) ? proof : "";
+}
+
 // True when a criterion asserts it has been verified (the `[verified...]` tag).
 export function isVerified(row) {
   return row.marker !== null && /^verified/.test(row.marker);
@@ -98,49 +113,4 @@ function looksLikePath(s) {
   if (!hasSlash && !hasExt) return false;
   if (s.startsWith("-")) return false;
   return true;
-}
-
-// Top-level bullets of the "## Requirements (EARS)" section, in file order,
-// each with its `### <grammar>` sub-section name and continuation lines.
-export function parseRequirements(text) {
-  // The scaffolded spec writes the five-line EARS legend as bullets inside
-  // an HTML comment under `## Requirements (EARS)`. Counted as content, the
-  // legend became R1..R5 and the capability's first real requirement was R6
-  // — on every spec `doctrina spec new` had ever created. Comments are
-  // blanked by position (same offsets, same line count), so the numbering
-  // below is over authored bullets only.
-  const lines = maskComments(text).split(/\r?\n/);
-  const out = [];
-  let inSection = false;
-  let sub = "";
-  let cur = null;
-  const flush = () => {
-    if (cur) out.push({ section: cur.section, text: cur.lines.join("\n").trimEnd() });
-    cur = null;
-  };
-  for (const line of lines) {
-    if (/^##\s+/.test(line)) {
-      flush();
-      inSection = /^##\s+Requirements\b/i.test(line);
-      sub = "";
-      continue;
-    }
-    if (!inSection) continue;
-    const subMatch = line.match(/^###\s+(.+)$/);
-    if (subMatch) {
-      flush();
-      sub = subMatch[1].trim();
-      continue;
-    }
-    if (/^-\s+/.test(line)) {
-      flush();
-      cur = { section: sub || "Requirements", lines: [line] };
-    } else if (cur && (line.startsWith("  ") || line.trim() === "")) {
-      cur.lines.push(line);
-    } else {
-      flush();
-    }
-  }
-  flush();
-  return out;
 }

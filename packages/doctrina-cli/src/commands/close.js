@@ -1,19 +1,22 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { appendFileSync } from "node:fs";
-import { exists, isDir, isFile, read, walk } from "../lib/fs-ops.js";
+import { appendFileSync, readdirSync } from "node:fs";
+import { exists, isDir, isFile, read } from "../lib/fs-ops.js";
 import { flagBool } from "../lib/args.js";
 import { c } from "../lib/colors.js";
-import { getHeader, parseCapabilityFromDelta } from "../lib/doc-model.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
-import { docsRemedy, checkDocsImpact, checkChangelogImpact } from "../lib/docs-impact.js";
+import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
-import { specHeader, dependentsOf } from "../lib/scan.js";
-import { GATES, sequence, sequenceLabels, stepRerun } from "../lib/gates.js";
+import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
+import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
+import { verifyScope } from "../lib/verify-scope.js";
+import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
+import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
+import { unfinishedChanges } from "../lib/snapshot.js";
 import * as analyze from "./analyze.js";
 import * as change from "./change.js";
 import * as verify from "./verify.js";
@@ -23,7 +26,7 @@ import * as validate from "./validate.js";
 import * as indexRebuild from "./index-rebuild.js";
 import { appendLedgerLine, docsGapLine, ledgerPath as ledgerFile } from "../lib/ledger.js";
 import * as review from "./review.js";
-import * as skill from "./skill.js";
+import { skillCandidates } from "../lib/skill-candidates.js";
 
 // One-command close (review 2026-06-27 passive-user feature #2). The work
 // playbook lists the closing sequence — analyze → apply → runtime → verify →
@@ -65,7 +68,60 @@ export async function run(positional, flags) {
       ? c.green("ok") + ` all ${positional.length} changes closed`
       : c.red("fail") + " at least one close stopped — see above");
   }
+  reportSkills(projectRoot, positional);
+  reportUnfinished(projectRoot, positional);
   return worst;
+}
+
+// Capture the lesson while it is fresh (operator review §4.7) — the lesson
+// THIS close produced (change 0202). The close used to print the whole
+// `skill suggest` listing, per id: the same thirteen candidates after every
+// close, which a field review of 0.17 named as noise nobody read. Now a
+// candidate born from a change just closed gets its line; every other one is
+// a count pointing at the full listing. Once per run, batch or not.
+// Advisory — a listing, never a gate, and a failure never un-closes anything.
+function reportSkills(projectRoot, closing) {
+  let candidates;
+  try {
+    candidates = skillCandidates(projectRoot);
+  } catch {
+    return;
+  }
+  if (candidates.length === 0) return;
+  const ids = new Set(closing);
+  const fresh = candidates.filter((cand) => cand.source === "change" && ids.has(cand.id));
+  const waiting = candidates.length - fresh.length;
+  console.log("");
+  console.log(c.gray("──── skills (advisory)"));
+  for (const cand of fresh) {
+    console.log(c.yellow("  ! ") + `${cand.id} is fix-shaped — capture the lesson while it is fresh: ` +
+      c.cyan(`doctrina skill new ${cand.slug}`));
+  }
+  if (waiting > 0) {
+    console.log(c.gray(`  ${waiting} ${fresh.length > 0 ? "older " : ""}candidate${waiting === 1 ? "" : "s"} waiting — \`doctrina skill suggest\``));
+  }
+}
+
+// The other open changes, said at the one moment someone is looking (change
+// 0201). A field review of 0.17: change 0078 shipped, stayed open, and no
+// close after it said a word. A change that looks finished — applied, or
+// every task ticked — and one open a week or more get a line each; the rest
+// are a count. Advisory: it never moves the exit code.
+function reportUnfinished(projectRoot, closing) {
+  const others = unfinishedChanges(projectRoot, { exclude: closing });
+  if (others.length === 0) return;
+  const flagged = others.filter((ch) => ch.reason !== null);
+  console.log("");
+  console.log(c.gray(`──── other open changes (advisory) — ${others.length}`));
+  for (const ch of flagged) {
+    const age = ch.ageDays !== null ? `, opened ${ch.ageDays}d ago` : "";
+    const how = ch.finished ? ` — ${c.cyan(`doctrina close ${ch.id}`)}` : "";
+    console.log(c.yellow("  ! ") + `${ch.id}: ${ch.reason}${age}${how}`);
+  }
+  const quiet = others.length - flagged.length;
+  if (quiet > 0) {
+    console.log(c.gray(`  ${quiet} more open and recent — \`doctrina next\``));
+  }
 }
 
 async function closeOne(projectRoot, id, flags) {
@@ -81,6 +137,41 @@ async function closeOne(projectRoot, id, flags) {
   }
   const force = flagBool(flags, "force", false);
   const archiveFlags = force ? new Map([["force", true]]) : new Map();
+
+  // What the archive will refuse, asked BEFORE anything is applied (change
+  // 0284). No step of the close ticks a box, so an unchecked task or
+  // Verification item now is still unchecked at the archive — and the close
+  // used to apply the delta to the spec first, leaving a change applied and
+  // unarchivable. --force keeps its meaning: archive anyway, record the gap.
+  if (!force) {
+    const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), { closeAttests: true });
+    if (blockers.length > 0) {
+      console.error(c.red("error:") + ` close stopped before applying anything — the archive would refuse "${id}":`);
+      for (const b of blockers) console.error(`  - ${b}`);
+      console.error(c.gray("hint: ") + `prove each box and tick it (\`doctrina change tick ${id}\` lists them; \`doctrina change check ${id}\` lists every blocker), then \`doctrina close ${id}\` again — nothing was written`);
+      return EXIT.GATE;
+    }
+  }
+  // The gates that can stop the close AFTER the apply, asked before it
+  // (change 0310, field report P1): the coverage of the specs as the delta
+  // will leave them, computed in memory, and the docs and changelog gate,
+  // which read only the change. A close that would stop there refuses now,
+  // with nothing written — the apply-then-stop state needed hand repair.
+  // An applied change resumes past this: its specs are already on disk.
+  const changeDirFull = path.join(projectRoot, ".doctrina", "changes", id);
+  const alreadyApplied = (listHeader(read(path.join(changeDirFull, "proposal.md")), "Status") ?? "").toLowerCase() === "applied";
+  // Read before the archive moves the folder (change 0353): the questions
+  // the sentence for the human repeats.
+  const questions = openQuestions(changeDirFull);
+  if (!force && !alreadyApplied) {
+    const refusals = afterApplyRefusals(projectRoot, changeDirFull);
+    if (refusals.length > 0) {
+      console.error(c.red("error:") + ` close stopped before applying anything — it would stop after the apply:`);
+      for (const r of refusals) console.error(r.startsWith("  ") ? `  ${r}` : `  - ${r}`);
+      console.error(c.gray("hint: ") + `fix them, then \`doctrina close ${id}\` again — nothing was written (\`--force\` closes anyway and records the gap)`);
+      return EXIT.GATE;
+    }
+  }
   // Set by the docs gate when it fails, so a --force close can record the
   // gap in the ledger after the archive lands.
   /** @type {{ signals: string[] } | null} */
@@ -92,12 +183,23 @@ async function closeOne(projectRoot, id, flags) {
   // item 4). A change with no deltas (chore / metadata-only) falls back to
   // the whole-tree gate — there is no narrower honest scope for it.
   const touched = touchedCapabilities(projectRoot, id);
+  // The capabilities whose verify checks this close runs (change 0324).
+  const scope = verifyScope(projectRoot, touched);
   /** @type {FlagMap} */
   const coverageFlags = new Map([["strict", true]]);
   let coverageRerun = "doctrina coverage --strict";
+  /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */
+  let coverageCarry = null;
   if (touched.length > 0) {
     coverageFlags.set("only", touched.join(","));
     coverageRerun = `doctrina coverage --strict --only ${touched.join(",")}`;
+    // And to the criteria it writes (change 0299, ADR 0034): an unproven
+    // criterion this change never touched is carried debt, said, not gated.
+    const carry = criteriaWritten(changeDeltaOps(path.join(projectRoot, ".doctrina", "changes", id)));
+    if (carry.size > 0) {
+      coverageCarry = carry;
+      coverageRerun = `doctrina close ${id}`;
+    }
   }
 
   // How each declared step actually runs, keyed by the step id in
@@ -112,31 +214,19 @@ async function closeOne(projectRoot, id, flags) {
   // rerun line with a context-aware one (the coverage scope, the --force
   // archive), which is rendering, not sequencing.
   const verifyConfigured = isFile(path.join(projectRoot, ".doctrina", "verify.json"));
-  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
-  const alreadyApplied = () => {
-    const proposal = path.join(changeDir, "proposal.md");
-    return isFile(proposal) && (getHeader(read(proposal), "Status") ?? "").trim().toLowerCase() === "applied";
+  // The boxes this close proves, ticked by it when their gate passes
+  // (change 0307, ADR 0035) — never by `change tick --all` before the proof.
+  const attest = (/** @type {"verify" | "coverage"} */ gate, /** @type {number} */ code) => {
+    if (code !== 0) return code;
+    for (const text of tickAttested(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), gate)) {
+      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${gate} passed`);
+    }
+    return code;
   };
   const runners = {
-    // A close that stopped AFTER its apply (at verify, say) is resumed by
-    // running the close again — which is what its own stop message says.
-    // The structure gate is a PRE-APPLY question: on an applied change an
-    // ADDED delta's target holds exactly what the apply wrote, and asking
-    // "is the target free?" refused the resume it had just recommended. So
-    // an applied change is asked the integrity questions instead — the ones
-    // true at every point of its life, as the archive transition does.
-    analyze: {
-      run: () => {
-        if (!alreadyApplied()) return analyze.run([id], new Map());
-        const blockers = GATES.integrity.blockers(projectRoot, changeDir);
-        if (blockers.length === 0) {
-          console.log(c.green("ok") + " already applied — the integrity checks still hold (resuming the close)");
-          return 0;
-        }
-        for (const b of blockers) console.error(c.red("  ✗ ") + b);
-        return 1;
-      },
-    },
+    // An applied change resumes here: analyze asks it only the integrity
+    // checks (change 0221).
+    analyze: { run: () => analyze.run([id], new Map()) },
 
     // ADR checkpoint (operator review §4.6): the playbook's "record an ADR"
     // step was skippable in silence. Advisory — it names the accepted ADRs
@@ -161,13 +251,17 @@ async function closeOne(projectRoot, id, flags) {
     },
 
     // The review runs against the working tree, which for a close IS the
-    // change's diff: the work is done and not yet archived. Its exit code is
+    // change's diff: the work is done and not yet archived. It is told which
+    // change it is reviewing (change 0200): the deltas it carries are the
+    // spec updates, merged one step later by `apply`, and code under a
+    // capability the change carries no delta for is one line, not one
+    // break per capability. Its exit code is
     // discarded on purpose — the step is declared advisory, and an advisory
     // step that could still move the close's result would be advisory in name
     // only. A crash is caught by the loop and reported the same way.
     review: {
       run: async () => {
-        await review.run([], new Map());
+        await review.run([], new Map([["change", id]]));
         return 0;
       },
     },
@@ -260,16 +354,30 @@ async function closeOne(projectRoot, id, flags) {
     // verify is conditional: skipped with a loud note when no verify.json is
     // declared, because a project may not have wired the real gate yet.
     verify: verifyConfigured
-      ? { run: () => verify.run([], new Map()) }
+      // --reuse (change 0203): the suite the agent just ran by hand, or the
+      // one the previous id of this batch ran, on byte-identical code, is
+      // not run a second time. Anything that differs runs everything.
+      // --only (change 0324, ADR 0040): the checks that prove the touched
+      // capabilities and what depends on them; a check with no declared
+      // capabilities still runs.
+      ? {
+        // The step keeps its label: agents and tests read `close stopped
+        // at "verify"`. The cut is said inside it.
+        rerun: scope.length > 0 ? `doctrina verify --only ${scope.join(",")}` : undefined,
+        run: async () => {
+          if (scope.length > 0) console.log(c.gray(`scope: ${scope.join(", ")} — a check that declares only other capabilities is not this change's`));
+          return attest("verify", await verify.run([], new Map(/** @type {[string, string|boolean][]} */ ([["reuse", true], ...(scope.length > 0 ? [["only", scope.join(",")]] : [])]))));
+        },
+      }
       : { skip: "no .doctrina/verify.json — declare the real gate with `doctrina verify --init`" },
 
     coverage: {
       label: touched.length > 0 ? `coverage (scoped: ${touched.join(", ")})` : "coverage",
       rerun: coverageRerun,
       run: async () => {
-        const code = await coverage.run([], coverageFlags);
+        const code = await coverage.run([], coverageFlags, { carry: coverageCarry, carryAll: touched.length === 0 });
         reportDependentCoverage(projectRoot, touched);
-        return code;
+        return attest("coverage", code);
       },
     },
 
@@ -293,7 +401,9 @@ async function closeOne(projectRoot, id, flags) {
           // one session with an empty `## [Unreleased]` behind them.
           const log = checkChangelogImpact(projectRoot, changeDir);
           if (log.ok) {
-            console.log(c.green("ok") + ` ${log.reason}`);
+            // One line when both answers are the same sentence (change 0202):
+            // "touches no documented surface" twice read as two checks.
+            if (log.reason !== r.reason) console.log(c.green("ok") + ` ${log.reason}`);
             return 0;
           }
           console.error(c.red("error:") + ` this change ${log.reason}:`);
@@ -305,6 +415,7 @@ async function closeOne(projectRoot, id, flags) {
         }
         console.error(c.red("error:") + ` this change ${r.reason}:`);
         for (const s of r.signals) console.error(`  - ${s}`);
+        for (const site of signalSites(projectRoot, changeDir, r.signals)) console.error(c.gray("    named at ") + site);
         // The remedy comes out of the project being checked, never out of
         // Doctrina's own repository (change 0058): an adopting project with
         // no `docs/` was being told to write English AND Portuguese and to
@@ -373,6 +484,12 @@ async function closeOne(projectRoot, id, flags) {
   // most expensive claim in the tree (change 0089).
   const ran = new Set();
   const skippedSteps = [];
+  // What the apply is about to write, as it is now (change 0317, ADR 0039):
+  // a step that stops the close after the apply and before the archive puts
+  // it back, so a stopped close leaves the project as it found it. A resumed
+  // close (the change already applied) has nothing of its own to undo.
+  const undo = alreadyApplied ? null : snapshotApply(projectRoot, changeDirFull);
+  let applyStarted = false;
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -383,6 +500,7 @@ async function closeOne(projectRoot, id, flags) {
       skippedSteps.push(step);
       continue;
     }
+    if (step.id === "apply") applyStarted = true;
     let code;
     try {
       code = await step.run();
@@ -407,6 +525,29 @@ async function closeOne(projectRoot, id, flags) {
       }
       console.log("");
       console.log(c.red(`✗ close stopped at "${step.label}"`) + c.gray(` (step ${i + 1}/${steps.length})`));
+      // Stopped after the apply began and before the archive: the apply is
+      // undone (change 0317), so the next close starts from the same tree.
+      if (undo && applyStarted && !ran.has("archive")) {
+        const restored = restoreApply(projectRoot, undo);
+        console.log(c.yellow("undone ") + (restored.length > 0
+          ? `the apply — ${restored.join(", ")} ${restored.length === 1 ? "is" : "are"} back as before this close; nothing this close wrote is left`
+          : "nothing to undo — this close wrote no file before it stopped"));
+        console.log(c.gray("Fix it, then run the whole close again (the step alone checks the fix, on the tree before the apply):"));
+        console.log(`    ${c.cyan(`doctrina close ${id}`)}`);
+        console.log(`    ${c.cyan(step.rerun)}`);
+        return 1;
+      }
+      // Past the archive (change 0341): the change is no longer open, so a
+      // second close answers "not found" — the step alone is the rerun.
+      if (ran.has("archive")) {
+        const archivedAt = archivedPathOf(projectRoot, id);
+        console.log(c.gray(`The change is already archived${archivedAt ? ` at ${archivedAt}` : ""} — the specs hold the delta and \`doctrina close ${id}\` has nothing left to run. Fix what the step names, then rerun it:`));
+        console.log(`    ${c.cyan(step.rerun)}`);
+        return 1;
+      }
+      // A close that resumed an applied change: the spec holds the delta
+      // (change 0295); the close resumes from here.
+      if (ran.has("apply") || alreadyApplied) console.log(c.gray(`The delta is already applied to the spec; \`doctrina close ${id}\` resumes from here and does not apply it again.`));
       console.log(c.gray("Fix it, then rerun the step or the whole close:"));
       console.log(`    ${c.cyan(step.rerun)}`);
       console.log(`    ${c.cyan(`doctrina close ${id}`)}`);
@@ -422,23 +563,21 @@ async function closeOne(projectRoot, id, flags) {
     if (isFile(ledgerPath)) {
       // Written in the ledger's own entry grammar (change 0046): a waived
       // gate no reader can find is the same as an unrecorded one.
-      appendLedgerLine(projectRoot, docsGapLine(id, docsGap.signals));
+      appendLedgerLine(projectRoot, docsGapLine(id, /** @type {{ signals: string[] }} */ (/** @type {unknown} */ (docsGap)).signals));
       console.log(c.yellow("ledger") + " recorded the docs gap");
     }
   }
 
-  // Capture the lesson while it is fresh (operator review §4.7): surface the
-  // fix-shaped lessons not yet written as skills, right where the operator
-  // just proved they finish what they start. Advisory — a listing, never a
-  // gate, and a suggest failure never un-closes the change.
-  console.log("");
-  console.log(c.gray("──── skills (advisory)"));
-  try {
-    await skill.run(["suggest"], new Map());
-  } catch { /* advisory only */ }
-
   console.log("");
   console.log(c.green(`✓ change ${id} closed`) + c.gray(closingClaim(ran, skippedSteps)));
+  // Where it went, and the sentence for the human (change 0214): the close
+  // moves the change out of every default read, and a field review found
+  // the person asking for "the doctrina work" of work already archived.
+  const archived = archivedPathOf(projectRoot, id);
+  if (archived) {
+    console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}` +
+      (questions.length > 0 ? `; it leaves ${questions.length === 1 ? "an open question" : `${questions.length} open questions`} for you: ${questions.map((q) => `"${q}"`).join("; ")}` : ""));
+  }
   console.log(c.gray("Next: ") + c.cyan("doctrina next"));
   return 0;
 }
@@ -469,6 +608,14 @@ function closingClaim(ran, skippedSteps) {
   const skipped = skippedSteps.map((s) => s.label.replace(" (advisory)", ""));
   if (skipped.length === 0) return claimed || " — no gate ran.";
   return `${claimed || " —"} ${skipped.length === 1 ? "Skipped" : "Skipped"}: ${skipped.join(", ")}.`;
+}
+
+// The archive folder a just-closed change landed in, newest first.
+function archivedPathOf(projectRoot, id) {
+  const dir = path.join(projectRoot, ".doctrina", "changes", "archive");
+  if (!isDir(dir)) return null;
+  const name = readdirSync(dir).sort().reverse().find((n) => n.endsWith(`-${id}`) && /^\d{4}-\d{2}-\d{2}-/.test(n));
+  return name ? `.doctrina/changes/archive/${name}/` : null;
 }
 
 function missingRunner(step) {
@@ -507,14 +654,7 @@ function reportDependentCoverage(projectRoot, touched) {
 }
 
 function touchedCapabilities(projectRoot, id) {
-  const specsDir = path.join(projectRoot, ".doctrina", "changes", id, "specs");
-  const caps = new Set();
-  for (const deltaPath of walk(specsDir)) {
-    if (!deltaPath.endsWith("delta.md")) continue;
-    const cap = parseCapabilityFromDelta(read(deltaPath), deltaPath);
-    if (cap) caps.add(cap);
-  }
-  return [...caps].sort();
+  return deltaCapabilities(path.join(projectRoot, ".doctrina", "changes", id));
 }
 
 // The sequence is DECLARED once, in lib/gates.js, and rendered here. It used
@@ -545,7 +685,9 @@ first failure with the exact command to rerun:
 
 ${SEQUENCE}
 
-then a closing skill-suggest listing (advisory).
+then two advisory notes, once per run: the skill candidate a just-closed
+fix-shaped change produced (the others are a count), and the other open
+changes that look finished or are a week old.
 
 The coverage gate is scoped to the capabilities the change's deltas touch,
 so a deliberately deferred spec elsewhere cannot block an unrelated close;

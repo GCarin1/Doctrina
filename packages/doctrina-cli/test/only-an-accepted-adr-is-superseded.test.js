@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -72,6 +72,42 @@ test("a title that is only digits is the argument order swapped, and is refused"
   assert.equal(run(dir, ["decision", "accept", "0001"]).status, 0);
   const res = run(dir, ["decision", "supersede", "0001", "0002"]);
   assert.equal(res.status, 2);
-  assert.match(res.stderr, /supersede <number> "<title>"/);
+  // Change 0320: every leading number is a target, so "0002" is read as a
+  // second target that does not exist — refused, nothing written.
+  assert.match(res.stderr, /no ADR found with number 0002 .* nothing was written/);
+  assert.match(res.stderr, /supersede <number>\[ <number>\.\.\.\] "<title>"/);
   assert.deepEqual(adrFiles(dir), ["0001-usar-reportlab-para-pdf.md"]);
+});
+
+// Change 0320, field report P39: one decision that replaces two.
+test("one ADR supersedes several: each target is checked before anything is written, and each points at the successor", () => {
+  const dir = project();
+  try {
+    writeBody(dir);
+    assert.equal(run(dir, ["decision", "accept", "0001"]).status, 0);
+    assert.equal(run(dir, ["decision", "new", "Usar weasyprint para PDF"]).status, 0);
+    // 0002 is still proposed: the whole supersede refuses, 0001 untouched.
+    const refused = run(dir, ["decision", "supersede", "0001", "0002", "Gerar PDF no navegador"]);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /ADR 0002 is "proposed", not "accepted" .* nothing was written/);
+    assert.match(readFileSync(path.join(dir, ".doctrina", "decisions", adrFiles(dir)[0]), "utf8"), /- \*\*Status:\*\* accepted/);
+    assert.equal(adrFiles(dir).length, 2);
+
+    const second = path.join(dir, ".doctrina", "decisions", adrFiles(dir)[1]);
+    writeFileSync(second, readFileSync(second, "utf8")
+      .replace(/## Context[\s\S]*?## Decision/, "## Context\n\nA second engine.\n\n## Decision")
+      .replace(/## Decision[\s\S]*?## Consequences/, "## Decision\n\nUse weasyprint for HTML.\n\n## Consequences")
+      .replace(/## Consequences[\s\S]*$/, "## Consequences\n\nTwo engines.\n"));
+    const acc = run(dir, ["decision", "accept", "0002"]);
+    assert.equal(acc.status, 0, acc.stdout + acc.stderr);
+    const ok = run(dir, ["decision", "supersede", "0001,0002", "Gerar PDF no navegador"]);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    const files = adrFiles(dir);
+    assert.equal(files.length, 3);
+    assert.match(readFileSync(path.join(dir, ".doctrina", "decisions", files[2]), "utf8"), /- \*\*Supersedes:\*\* 0001, 0002/);
+    for (const f of files.slice(0, 2)) assert.match(readFileSync(path.join(dir, ".doctrina", "decisions", f), "utf8"), /- \*\*Status:\*\* superseded by 0003/);
+    assert.equal(run(dir, ["validate"]).status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

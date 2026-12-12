@@ -9,6 +9,7 @@ import { cliVersion, newestVersion } from "./version.js";
 import { load } from "./index-json.js";
 import { parseFrontmatter, isScaffoldValue } from "./doc-model.js";
 import { parseCapabilityFromDelta } from "./doc-model.js";
+import { extractOps } from "./spec-ops.js";
 import { parseOperation } from "./doc-model.js";
 import { git, gitLines, isRepo, GIT_STATE } from "./git.js";
 
@@ -24,6 +25,7 @@ export function listHeader(text, name) {
   return getHeader(text, name);
 }
 
+/** @returns {string[]} */
 export function parseDependsOn(text) {
   const raw = specHeader(text, "Depends on");
   if (!raw || /^n\/a\b/i.test(raw.trim()) || raw.trim() === "—") return [];
@@ -77,6 +79,7 @@ function dirEntries(dir) {
 // The capabilities an ADR governs, from its optional "Scope:" header
 // (M4). Returns [] when absent, "n/a", or "—" — an unscoped ADR is global
 // and belongs in every pack, which is what keeps this backward compatible.
+/** @returns {string[]} */
 export function parseAdrScope(text) {
   const raw = listHeader(text, "Scope");
   if (!raw || /^n\/a\b/i.test(raw.trim()) || raw.trim() === "—") return [];
@@ -175,7 +178,7 @@ export function changeEntry(proposal, id, prev, date) {
 // carried the lane: an archived change lost the lane it was born in, so the
 // report's "Lanes" section counted the whole history as unknown (change
 // 0192), which is the question change 0042 recorded the lane to answer.
-export function archivedChangeEntry(proposal, { id, archiveName, applied, specsAffected, prev = null, title = undefined }) {
+export function archivedChangeEntry(proposal, { id, archiveName, applied, specsAffected, prev = /** @type {any} */ (null), title = /** @type {string | null | undefined} */ (undefined) }) {
   return {
     id,
     title: (title === undefined ? parseChangeTitle(proposal) : title) ?? prev?.title ?? id,
@@ -213,12 +216,12 @@ export function deriveIndex(projectRoot, current) {
         version: "0.1.0",
         last_updated: date,
       },
-      specs: [],
-      decisions: [],
-      changes: [],
-      changes_archive: [],
-      skills: [],
-      contracts: [],
+      specs: /** @type {any[]} */ ([]),
+      decisions: /** @type {any[]} */ ([]),
+      changes: /** @type {any[]} */ ([]),
+      changes_archive: /** @type {any[]} */ ([]),
+      skills: /** @type {any[]} */ ([]),
+      contracts: /** @type {any[]} */ ([]),
     },
   };
 
@@ -533,7 +536,10 @@ export function collectStagedIndexDrift(projectRoot) {
   const nothing = { ok: true, applicable: false, missing: [], unindexed: [], reason: null };
   if (!isRepo(projectRoot)) return { ...nothing, reason: "not a git repository" };
 
-  const blob = git(projectRoot, ["show", ":.doctrina/index.json"]);
+  // `:./` reads the path from the current directory. A bare `:.doctrina/…`
+  // is read from the top of the repository, so for a project in a subfolder
+  // the check answered "no staged index" for every commit (change 0250).
+  const blob = git(projectRoot, ["show", ":./.doctrina/index.json"]);
   if (blob.state !== GIT_STATE.OK || !blob.stdout.trim()) {
     // Not staged at all — this commit does not carry an index, so it cannot
     // carry one that disagrees with itself.
@@ -598,4 +604,35 @@ function artifactPathOf(file) {
   m = /^(\.doctrina\/changes\/(?!archive\/)[^/]+)\/proposal\.md$/.exec(file);
   if (m) return m[1];
   return null;
+}
+
+/**
+ * Each delta of a change with its capability and its parsed ops (an empty
+ * list for a delta with no ops block) — what `close` reads to know which
+ * criteria the change writes (change 0299).
+ * @param {string} changeDir
+ * @returns {{ cap: string, ops: any[] }[]}
+ */
+export function changeDeltaOps(changeDir) {
+  const out = [];
+  for (const deltaPath of walk(path.join(changeDir, "specs"))) {
+    if (!deltaPath.endsWith("delta.md")) continue;
+    const text = read(deltaPath);
+    const cap = parseCapabilityFromDelta(text, deltaPath);
+    if (cap) out.push({ cap, ops: extractOps(text).filter((op) => op.verb) });
+  }
+  return out;
+}
+
+// The capabilities a change's deltas target, sorted — the change's own scope.
+// `close` gates coverage on it and `review --change` reads it as "these specs
+// are being updated by this change", because the delta merges at apply.
+export function deltaCapabilities(changeDir) {
+  const caps = new Set();
+  for (const deltaPath of walk(path.join(changeDir, "specs"))) {
+    if (!deltaPath.endsWith("delta.md")) continue;
+    const cap = parseCapabilityFromDelta(read(deltaPath), deltaPath);
+    if (cap) caps.add(cap);
+  }
+  return [...caps].sort();
 }

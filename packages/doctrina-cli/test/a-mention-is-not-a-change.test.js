@@ -25,6 +25,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 function proposal(body, { lane = "product" } = {}) {
   const tmp = mkdtempSync(path.join(os.tmpdir(), "doctrina-mention-"));
+  // Doctrina's own repository: its command names are its surface (ADR 0036).
+  writeFileSync(path.join(tmp, "package.json"), JSON.stringify({ name: "doctrina-cli" }));
   const dir = path.join(tmp, ".doctrina", "changes", "0001-a-change");
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "proposal.md"), [

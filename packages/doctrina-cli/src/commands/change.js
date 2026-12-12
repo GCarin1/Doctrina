@@ -2,40 +2,37 @@
 import { parseChecklist, getSection, getHeader, parseChangeTitle } from "../lib/doc-model.js";
 import path from "node:path";
 import process from "node:process";
-import { exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, write } from "../lib/fs-ops.js";
+import { eolOf, exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, withEol, write } from "../lib/fs-ops.js";
 import { diffLines, formatUnified } from "../lib/diff.js";
 import { locateTemplatesDir, loadTemplateTree, materialiseEntry } from "../lib/templates.js";
 import * as idx from "../lib/index-json.js";
-import { archivedChangeEntry, deriveIndex } from "../lib/scan.js";
+import { archivedChangeEntry, deriveIndex, listHeader } from "../lib/scan.js";
 import { extractOps, applyOps } from "../lib/spec-ops.js";
 import { printAdrCheckpoint } from "../lib/adr-guard.js";
-import { GATES, TRANSITIONS, checkTransition, recordForcedGap } from "../lib/gates.js";
+import { GATES, TRANSITIONS, attestingGate, checkTransition, recordForcedGap } from "../lib/gates.js";
 import { today } from "../lib/dates.js";
-import { flagBool, flagString } from "../lib/args.js";
+import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { appendLedgerLine, archivedLine, abandonedLine } from "../lib/ledger.js";
 import { suggest } from "../lib/suggest.js";
 import { confirm, isInteractive } from "../lib/prompt.js";
+import { cardLines, taskCard } from "../lib/task-card.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
+import { renumberChange } from "../lib/change-numbers.js";
+import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
-import { changeNew } from "../lib/change-ops.js";
-import { spawnSync } from "node:child_process";
-import { setHeader } from "../lib/doc-model.js";
-import { ask } from "../lib/prompt.js";
-import { readFindings, waiveFinding } from "../lib/adversary.js";
-import { loadModels } from "../lib/models.js";
-import {
-  ESCALATE_AFTER, HUMAN_GATE_AFTER, liftHumanGate, parseApproval, parseMode, parseScope, parseTasks,
-  readState, readyTasks, recordGateFailure, recordGatePass, scopeHash, taskGraphErrors,
-} from "../lib/governance.js";
+import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
+import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
+import { propertyShape } from "../lib/properties.js";
+import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "approve", "next", "unblock", "waive"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "confirm"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -53,14 +50,14 @@ export async function run(positional, flags) {
       return changeTick(positional.slice(1), flags);
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
-    case "approve":
-      return await changeApprove(positional.slice(1), flags);
-    case "next":
-      return changeNext(positional.slice(1));
-    case "unblock":
-      return await changeUnblock(positional.slice(1), flags);
-    case "waive":
-      return await changeWaive(positional.slice(1), flags);
+    case "renumber":
+      return changeRenumber(positional.slice(1));
+    case "delta":
+      return changeDelta(positional.slice(1), flags);
+    case "card":
+      return changeCard(positional.slice(1));
+    case "fill":
+      return changeFill(positional.slice(1), flags);
     default:
       console.error(c.red("error:") + ` unknown change subcommand "${sub ?? ""}"`);
       const guess = suggest(sub, SUBCOMMANDS);
@@ -69,6 +66,144 @@ export async function run(positional, flags) {
         : `available: ${SUBCOMMANDS.join(", ")}`));
       return 2;
   }
+}
+
+// `change fill <id> [--what] [--scope] [--task]...` (change 0315, field
+// report P4): the proposal's What and Scope and the task list were written
+// by hand in every change, and a project wrote its own `finish.py` to do it.
+// Each flag fills its part — an unwritten section's placeholder is replaced,
+// a written one gains the text — and tasks replace the scaffold's empty
+// boxes first, then are appended.
+function changeFill(args, flags) {
+  const id = args[0];
+  // Each value is a bullet: "- " is added (a value starting with "-" would
+  // read as a flag, so the text is passed without it).
+  const bullet = (/** @type {string} */ v) => (/^\s*[-*]\s/.test(v) ? v : `- ${v}`);
+  const what = flagAll(flags, "what").map(bullet);
+  const scope = flagAll(flags, "scope").map(bullet);
+  const tasks = flagAll(flags, "task");
+  if (!id || what.length + scope.length + tasks.length === 0) {
+    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task");
+    console.error(c.gray("hint: ") + 'example: doctrina change fill 0042-refunds --what "spec billing: refunds" --task "refund endpoint" --task "refund test"');
+    return EXIT.USAGE;
+  }
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isFile(path.join(changeDir, "proposal.md"))) {
+    console.error(c.red("error:") + ` no open change "${id}" (.doctrina/changes/${id}/proposal.md)`);
+    return EXIT.USAGE;
+  }
+  const done = [];
+  if (what.length + scope.length > 0) {
+    const proposalPath = path.join(changeDir, "proposal.md");
+    let text = read(proposalPath);
+    for (const [heading, values] of /** @type {[string, string[]][]} */ ([["What", what], ["Scope boundaries", scope]])) {
+      if (values.length === 0) continue;
+      const filled = fillSection(text, heading, values);
+      if (filled === null) {
+        console.error(c.red("error:") + ` proposal.md has no "## ${heading}" section — nothing written`);
+        return EXIT.GATE;
+      }
+      text = filled;
+      done.push(`${heading} (${values.length} line${values.length === 1 ? "" : "s"})`);
+    }
+    write(proposalPath, text, { force: true });
+  }
+  if (tasks.length > 0) {
+    const tasksPath = path.join(changeDir, "tasks.md");
+    const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
+    // A task may carry its card's lines after a bar (change 0337, round 6):
+    // "write the endpoint | Files: src/x.js | Verify: npm test". Both
+    // workspace runs wrote that, and got one long line. A bar not followed by
+    // a "Name:" stays part of the text.
+    const taskLines = (/** @type {string} */ t) => {
+      const parts = t.split(/\s*\|\s*(?=[A-Za-z][A-Za-z ]{0,20}:)/);
+      return [`- [ ] ${parts[0].trim()}`, ...parts.slice(1).map((d) => `  ${d.trim()}`)];
+    };
+    const queue = [...tasks];
+    for (let i = 0; i < lines.length && queue.length > 0; i++) {
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) {
+        const block = taskLines(/** @type {string} */ (queue.shift()));
+        lines.splice(i, 1, ...block);
+        i += block.length - 1;
+      }
+    }
+    if (queue.length > 0) {
+      let last = -1;
+      lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
+      // After the last box and the card lines indented under it.
+      let at = last >= 0 ? last + 1 : lines.length;
+      while (last >= 0 && at < lines.length && /^\s+\S/.test(lines[at])) at++;
+      lines.splice(at, 0, ...queue.flatMap(taskLines));
+    }
+    // A scaffold box left empty is a placeholder the tasks given did not
+    // need: `change tick` refuses it and the archive counts it (change 0318).
+    for (let i = lines.length - 1; i >= 0; i--) if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines.splice(i, 1);
+    write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
+    done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
+  }
+  console.log(c.green("filled ") + `${id}: ${done.join(", ")}`);
+  console.log(c.gray("next: ") + `doctrina change check ${id}`);
+  return EXIT.OK;
+}
+
+/**
+ * Replace a section's unwritten body (its placeholder comment, or nothing)
+ * with `values`, or append them to a body already written. Null when the
+ * section is absent.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string[]} values
+ */
+function fillSection(text, heading, values) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(l));
+  if (start < 0) return null;
+  let end = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  if (end < 0) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  const written = body.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+  const next = written
+    ? [...body.slice(0, body.length - (body.length - body.findLastIndex((l) => l.trim() !== "")) + 1), ...values, ""]
+    : ["", ...values, ""];
+  lines.splice(start + 1, end - start - 1, ...next);
+  return lines.join("\n");
+}
+
+// `change card <id> [<n>]` (change 0222, ADR 0030): one task as an executor
+// receives it — the task and the lines under it, the change's why, the spec
+// cut to the task, and what to do when done. The executor does not see the
+// planner's conversation; the card is its whole context.
+function changeCard(args) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change card requires <id> [task number]");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  if (!isDir(path.join(projectRoot, ".doctrina", "changes", id))) {
+    console.error(c.red("error:") + ` change "${id}" not found at .doctrina/changes/${id}`);
+    return EXIT.USAGE;
+  }
+  let ordinal = null;
+  if (args[1] !== undefined) {
+    ordinal = Number(args[1]);
+    if (!Number.isInteger(ordinal) || ordinal < 1) {
+      console.error(c.red("error:") + ` task number must be a positive integer (got "${args[1]}")`);
+      return EXIT.USAGE;
+    }
+  }
+  const { card, reason } = taskCard(projectRoot, id, ordinal);
+  if (!card) {
+    console.log(c.gray(reason));
+    return (reason ?? "").startsWith("every task") ? EXIT.OK : EXIT.PRECONDITION;
+  }
+  for (const line of cardLines(card, projectRoot)) console.log(line);
+  return EXIT.OK;
 }
 
 // Enforce a lifecycle transition's preconditions from the shared gate map.
@@ -163,6 +298,11 @@ function changeApply(args, flags) {
     return EXIT.USAGE;
   }
 
+  // Gate parity (C6). `apply` used to mutate specs with no preconditions,
+  // so `analyze` could exit 1 on a change and `apply` would write it anyway
+  // and exit 0 — through the very analyze → apply path the docs prescribe.
+  // The preconditions now come from the shared map, so what guards a
+  // transition does not depend on which command drove it.
   // Applying twice is silent corruption. The ops verbs are ADDITIVE —
   // `append-requirement` appends, `bump-version` bumps — so a second pass
   // duplicates every requirement and criterion the delta carries and bumps
@@ -172,26 +312,53 @@ function changeApply(args, flags) {
   const proposalPath = path.join(changeDir, "proposal.md");
   const alreadyApplied = isFile(proposalPath)
     && (getHeader(read(proposalPath), "Status") ?? "").trim().toLowerCase() === "applied";
+  const allDeltas = walk(path.join(changeDir, "specs")).filter((p) => p.endsWith("delta.md"));
+  // WHICH deltas the stamp covers (change 0247). The stamp is the change's,
+  // and a change is not finished when it is stamped: a close that applied
+  // and then stopped at a later gate leaves it `applied`, and the fix for
+  // that gate is often one more delta. The stamp said "nothing to do", the
+  // close went on, and the change was archived naming a spec it had never
+  // touched. The record names each delta that was applied, with what it held.
+  /** @type {Map<string, Set<number> | null> | null} delta → the ops still to apply (null: the whole delta) */
+  let lateOnly = null;
   if (alreadyApplied && !flagBool(flags, "force", false)) {
-    console.log(c.gray("skip ") + `change "${id}" is already applied — nothing to do`);
-    console.log(c.gray("The ops verbs are additive: applying twice duplicates every"));
-    console.log(c.gray("requirement this delta carries. Re-apply anyway with --force"));
-    console.log(c.gray("only after reverting the specs to their pre-apply state."));
-    return 0;
+    const record = appliedDeltas(read(proposalPath));
+    const late = new Map();
+    const edited = [];
+    for (const p of record ? allDeltas : []) {
+      const recorded = record?.get(deltaKey(changeDir, p));
+      if (!recorded) {
+        late.set(p, null);
+        continue;
+      }
+      const { fresh, gone } = pendingOps(recorded, deltaFingerprint(read(p)));
+      if (gone) edited.push(p);
+      else if (fresh.length > 0) late.set(p, new Set(fresh));
+    }
+    if (edited.length > 0) {
+      console.error(c.red("error:") + ` ${edited.map((p) => relPath(changeDir, p)).join(", ")}: an op that was already applied changed or was removed — the spec holds what it wrote, and applying the delta again would add to that, not replace it`);
+      console.error(c.gray("hint: ") + "restore the op as it was applied and add the correction as a new op (`replace-requirement`, `replace-criterion`, `doctrina change delta`), or revert the spec to its pre-apply state and run `doctrina change apply " + id + " --force`");
+      return 1;
+    }
+    if (late.size === 0) {
+      console.log(c.gray("skip ") + `change "${id}" is already applied — nothing to do`);
+      console.log(c.gray("The ops verbs are additive: applying twice duplicates every"));
+      console.log(c.gray("requirement this delta carries. Re-apply anyway with --force"));
+      console.log(c.gray("only after reverting the specs to their pre-apply state."));
+      return 0;
+    }
+    const what = [...late].map(([p, ops]) => `${relPath(changeDir, p)}${ops ? ` (${ops.size} new op${ops.size === 1 ? "" : "s"})` : ""}`).join(", ");
+    console.log(c.gray("note: ") + `change "${id}" was applied before this was added — applying only ${what}`);
+    lateOnly = late;
   }
 
-  // Gate parity (C6). `apply` used to mutate specs with no preconditions,
-  // so `analyze` could exit 1 on a change and `apply` would write it anyway
-  // and exit 0 — through the very analyze → apply path the docs prescribe.
-  // The preconditions now come from the shared map, so what guards a
-  // transition does not depend on which command drove it. Asked AFTER the
-  // already-applied skip: the structure gate is a pre-apply question, and
-  // on an applied change it refused the resumed close its own stop message
-  // recommended (an ADDED target "has real content" — the apply's own).
-  const applyGate = enforceTransition(projectRoot, id, changeDir, "apply", flags);
+  // The skip above comes FIRST (change 0221): the apply gate is a pre-apply
+  // question, and on an applied change its ADDED check reads the content the
+  // apply wrote as a conflict — which refused the resume of a killed close.
+  const applyGate = lateOnly ? { ok: true, forced: null } : enforceTransition(projectRoot, id, changeDir, "apply", flags);
   if (!applyGate.ok) return 1;
 
-  const deltaFiles = walk(path.join(changeDir, "specs")).filter((p) => p.endsWith("delta.md"));
+  const deltaFiles = lateOnly ? [...lateOnly.keys()] : allDeltas;
   const date = today();
   let errors = 0;
   let writes = 0;
@@ -245,7 +412,8 @@ function changeApply(args, flags) {
       // `ops` block (set-header / bump-version / set-criterion / ...; F3);
       // otherwise it falls back to the historical manual-merge pointer, so
       // prose deltas keep working unchanged.
-      const ops = extractOps(text);
+      const only = lateOnly?.get(deltaPath) ?? null;
+      const ops = extractOps(text).filter((_op, i) => only === null || only.has(i));
       if (ops.length === 0) {
         console.log(c.yellow("manual[MODIFIED]") + ` merge ${relPath(projectRoot, deltaPath)} into ${relPath(projectRoot, targetPath)} by hand (no ops block)`);
         manual += 1;
@@ -259,10 +427,12 @@ function changeApply(args, flags) {
           for (const e of result.errors) console.error(`  - ${e}`);
           errors += 1;
         } else {
+          const advice = deltaAdvice(projectRoot, read(targetPath), result.text, result.replaced);
           write(targetPath, result.text, { force: true });
           writes += 1;
           console.log(c.green("applied[MODIFIED]") + ` ${relPath(projectRoot, targetPath)} (${result.applied.length} op${result.applied.length === 1 ? "" : "s"})`);
           for (const s of result.applied) console.log(c.gray(`    · ${s}`));
+          for (const l of adviceLines(advice, relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
         }
       }
     } else {
@@ -288,6 +458,10 @@ function changeApply(args, flags) {
         console.log(c.green("status") + " proposal.md → applied");
         flippedToApplied = true;
       }
+      // Every delta the proposal's stamp now covers, with what it held.
+      const stamped = read(proposalPath);
+      const withRecord = recordAppliedDeltas(stamped, allDeltas.map((p) => [deltaKey(changeDir, p), deltaFingerprint(read(p))]));
+      if (withRecord !== stamped) write(proposalPath, withRecord, { force: true });
     }
   }
 
@@ -371,6 +545,14 @@ async function changeCheck(id, { verbose = false } = {}) {
       opsFindings += 1;
     } else {
       console.log(c.green("✓ ") + `${rel}: ${result.applied.length} op${result.applied.length === 1 ? "" : "s"} would apply cleanly`);
+      // What clarify will say about the spec once this lands (change 0232):
+      // the smells the merged spec has and the current one does not.
+      // Advisory — clarify is not a close gate — but a project that runs
+      // `clarify --all` in its build learned about the word mid-close.
+      for (const smell of newSmells(read(targetPath), result.text, projectRoot)) {
+        console.log(c.yellow("! ") + `${rel}: writes ${smell.rule} "${smell.token}" into ${capability}'s spec — ${smell.hint} (\`clarify\` flags it after apply)`);
+      }
+      for (const l of adviceLines(deltaAdvice(projectRoot, read(targetPath), result.text, result.replaced), relPath(projectRoot, targetPath))) console.log(c.yellow("! ") + l);
     }
   }
   if (deltaFiles.length === 0) console.log(c.gray("- no spec deltas"));
@@ -389,7 +571,12 @@ async function changeCheck(id, { verbose = false } = {}) {
   console.log(c.gray("──── 3/3 archive gate"));
   // Preview through the SAME map the transitions enforce, so `check` can
   // never disagree with what `apply` / `archive` will actually do (C6).
-  const archiveGate = checkTransition(projectRoot, changeDir, "archive");
+  const archiveGate = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  // The boxes the close ticks when its gates pass (change 0307).
+  const attested = isFile(path.join(changeDir, "proposal.md"))
+    ? parseChecklist(read(path.join(changeDir, "proposal.md")), { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text))
+    : [];
+  for (const b of attested) console.log(c.gray("· ") + `"${b.text.slice(0, 50)}${b.text.length > 50 ? "…" : ""}" — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`);
   if (archiveGate.ok) {
     console.log(c.green("✓ ") + `archive gate clear (${archiveGate.gates.join(" + ")})`);
   } else {
@@ -397,6 +584,17 @@ async function changeCheck(id, { verbose = false } = {}) {
     for (const b of archiveGate.blockers) console.log(c.red("✗ ") + `[${b.gate}] ${b.message}`);
     console.log(c.gray("    check them off as they land, or in bulk: ") + c.cyan(`doctrina change tick ${id} --all`));
   }
+  // What the close asks before it applies (change 0341): the same function,
+  // so "ready to close" never meets a close that refuses at coverage.
+  const applied = (listHeader(isFile(path.join(changeDir, "proposal.md")) ? read(path.join(changeDir, "proposal.md")) : "", "Status") ?? "").toLowerCase() === "applied";
+  if (!applied) {
+    const refusals = afterApplyRefusals(projectRoot, changeDir);
+    if (refusals.length > 0) failures += 1;
+    for (const r of refusals) console.log(r.startsWith("  ") ? `    ${r.trim()}` : c.red("✗ ") + `[close] ${r}`);
+  }
+  // Said, never a blocker (change 0353): the person who asked decides them,
+  // and the close repeats them in the sentence for the human.
+  for (const q of openQuestions(changeDir)) console.log(c.yellow("? ") + `open question (the close names it to the human): ${q}`);
 
   // Advisory (never gates): accepted ADRs citing the touched capabilities.
   const caps = [...new Set(deltaFiles.map((p) => parseCapabilityFromDelta(read(p), p)).filter(Boolean))].sort();
@@ -418,6 +616,89 @@ async function changeCheck(id, { verbose = false } = {}) {
 // `tick <id> --all` checks everything (tasks.md + the proposal's
 // ## Verification). Ticking is a claim of completion — the honest gate is
 // still archive/verify; this only removes the mechanical friction.
+// `change delta <id> <capability> [ops]` — write ops lines into the change's
+// MODIFIED delta through the grammar `apply` reads (change 0205). Rendering
+// only; lib/change-ops.js decides.
+function changeDelta(args, flags) {
+  const [id, capability, ...rest] = args;
+  if (!id || !capability) {
+    console.error(c.red("error:") + " change delta requires <id> <capability> and at least one operation");
+    console.error(c.gray("hint: ") + "doctrina change delta <id> <capability> --requirement \"event: When <trigger>, the system shall <action>.\" --criterion \"[verified] <signal> — verified by `<test>`\" --bump minor");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  if (!isDir(path.join(projectRoot, ".doctrina", "changes", id))) {
+    console.error(c.red("error:") + ` change "${id}" not found at .doctrina/changes/${id}`);
+    return EXIT.USAGE;
+  }
+  // In the order a reader expects them: requirement, criterion, any raw op,
+  // and the bump last.
+  // `--requirement`, `--criterion` and `--op` repeat (change 0228): each
+  // occurrence is one op, in the order given. The parser keeps the last
+  // value of a repeated flag, so reading them with flagString wrote one op
+  // and reported success for a command line that asked for three.
+  const lines = [];
+  const raw = flagAll(flags, "op");
+  if (raw.length === 0 && rest.length > 0) raw.push(rest.join(" "));
+  const bump = flagString(flags, "bump");
+  for (const r of flagAll(flags, "requirement")) lines.push(`append-requirement ${r}`);
+  for (const r of flagAll(flags, "criterion")) lines.push(`append-criterion ${r}`);
+  // In place (change 0288): agents changing "60 days" to "90" removed and
+  // re-appended, renumbering the criterion, or hand-edited the block.
+  for (const r of flagAll(flags, "replace-requirement")) lines.push(`replace-requirement ${r}`);
+  for (const r of flagAll(flags, "replace-criterion")) lines.push(`replace-criterion ${r}`);
+  for (const r of flagAll(flags, "extend-requirement")) lines.push(`extend-requirement ${r}`);
+  for (const r of flagAll(flags, "cite-criterion")) lines.push(`cite-criterion ${r}`);
+  for (const r of flagAll(flags, "append-header")) lines.push(`append-header ${r}`);
+  for (const r of flagAll(flags, "append-section")) lines.push(`append-section ${r}`);
+  for (const r of flagAll(flags, "replace-section")) lines.push(`replace-section ${r}`);
+  // A criterion that claims something of every input (change 0254): the
+  // mark is what makes coverage ask the cited test to be a property.
+  for (const r of flagAll(flags, "property")) lines.push(`append-criterion [property] ${r.replace(/^\[property\]\s*/i, "")}`);
+  lines.push(...raw);
+  if (bump) lines.push(`bump-version ${bump}`);
+
+  const r = addDeltaOps(projectRoot, id, capability, lines);
+  if (r.code !== EXIT.OK) {
+    console.error(c.red("error:") + ` ${r.error}`);
+    for (const d of r.details ?? []) console.error(`  - ${d}`);
+    if (r.hint) console.error(c.gray("hint: ") + r.hint);
+    return r.code;
+  }
+  console.log(c.green(r.created ? "created" : "updated") + ` ${r.deltaRel}` +
+    c.gray(` — ${lines.length} op${lines.length === 1 ? "" : "s"} added; the block now holds ${(r.block ?? []).length} (${(r.block ?? []).join(", ")}), and applies cleanly`));
+  for (const n of r.numbers ?? []) console.log(c.gray(`    new ${n}`));
+  for (const w of r.replaced ?? []) console.log(c.gray(`    ${w.verb} ${w.label} replaces: "${w.old.length > 90 ? w.old.slice(0, 87) + "…" : w.old}"`));
+  // A delta that rewrites the contract and leaves the version (change 0339,
+  // round 6): two changes added requirements and the spec stayed 0.1.0.
+  const block = r.block ?? [];
+  if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
+    console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
+  }
+  for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
+  // The moment the requirement is written is the moment its proof is
+  // chosen (change 0254): one that claims something of every input is told
+  // so here, while the test for it does not exist yet.
+  if (flagAll(flags, "property").length === 0) {
+    let noted = 0;
+    for (const req of flagAll(flags, "requirement")) {
+      const shape = propertyShape(req.replace(/^[a-z-]+:\s*/i, ""));
+      if (!shape) continue;
+      noted++;
+      console.log(c.yellow("note: ") + `"${req.length > 70 ? req.slice(0, 69) + "…" : req}" reads as ${shape.id === "invariant" ? "an invariant" : shape.id} — ${shape.property}.`);
+    }
+    if (noted > 0) {
+      console.log(c.gray("  Advice only — the close does not ask for it. An example test proves the cases somebody thought of. If a failure here would be a bug, write a property test and claim it: ") +
+        c.cyan(`doctrina change delta ${id} ${capability} --property "<what holds for every input> — verified by \`<the property test>\`"`));
+    }
+  }
+  console.log(c.gray("Preview the merge: ") + c.cyan(`doctrina change check ${id} --verbose`));
+  return EXIT.OK;
+}
+
 function changeTick(args, flags) {
   const id = args[0];
   if (!id) {
@@ -466,6 +747,14 @@ function changeTick(args, flags) {
   const all = flagBool(flags, "all", false);
   const rawOrdinals = args.slice(1);
   const isPlaceholder = (box) => box.placeholder;
+  const forClose = (/** @type {any} */ b) => !b.checked && b.file.section && attestingGate(projectRoot, b.text);
+  // The box no check can attest while no gate is declared (change 0334).
+  const noGateBox = (/** @type {any} */ b) => b.file.section && /^Automated checks pass\b/i.test(b.text) && !isFile(path.join(projectRoot, ".doctrina", "verify.json"));
+  if (!all && rawOrdinals.length === 0 && open.every(forClose)) {
+    const ns = open.map((b) => boxes.indexOf(b) + 1);
+    console.log(c.green("ok") + ` no unchecked boxes left for you — box${ns.length === 1 ? "" : "es"} ${ns.join(", ")} ${ns.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${ns.length === 1 ? "it" : "each"} when its gate passes`);
+    return 0;
+  }
   if (!all && rawOrdinals.length === 0) {
     console.log(c.bold(`Boxes in ${id}`) + c.gray(` (${open.length} of ${boxes.length} unchecked; numbers are stable — a ticked box keeps its number):`));
     console.log("");
@@ -475,7 +764,9 @@ function changeTick(args, flags) {
         ? c.yellow("(scaffold placeholder — write the real task, or delete the line)")
         : b.text;
       const state = b.checked ? c.green("[x]") : "[ ]";
-      const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}`;
+      const line = `  ${String(i + 1).padStart(3)}. ${state} ${label}  ${c.gray(`[${b.file.label}]`)}` +
+        (forClose(b) ? c.gray(` — the close ticks it when ${attestingGate(projectRoot, b.text)} passes`) : "") +
+        (!b.checked && noGateBox(b) ? c.gray(" — no gate is declared yet: `doctrina verify --init`, and the close ticks it when verify passes") : "");
       console.log(b.checked ? c.gray(line) : line);
     }
     console.log("");
@@ -485,8 +776,25 @@ function changeTick(args, flags) {
   }
 
   let picked;
+  /** @type {number[]} */
+  let leftToClose = [];
+  /** @type {number[]} */
+  let noGate = [];
   if (all) {
     picked = open.map((b) => boxes.indexOf(b) + 1);
+    // The boxes the close proves are left for it (change 0307, ADR 0035):
+    // --all ticked "Automated checks pass" before verify ever ran. Named by
+    // number they still tick — the person says the proof exists.
+    leftToClose = picked.filter((n) => boxes[n - 1].file.section && attestingGate(projectRoot, boxes[n - 1].text));
+    picked = picked.filter((n) => !leftToClose.includes(n));
+    // With no gate declared, "Automated checks pass" names a check that never
+    // ran (change 0334, round 6): --all ticked it, and the close then skipped
+    // verify and archived on that claim. It is left, with the way to declare
+    // the gate; named by number it still ticks — the person says so.
+    if (!isFile(path.join(projectRoot, ".doctrina", "verify.json"))) {
+      noGate = picked.filter((n) => boxes[n - 1].file.section && /^Automated checks pass\b/i.test(boxes[n - 1].text));
+      picked = picked.filter((n) => !noGate.includes(n));
+    }
   } else {
     picked = [];
     for (const raw of rawOrdinals) {
@@ -503,8 +811,14 @@ function changeTick(args, flags) {
   const already = picked.filter((n) => boxes[n - 1].checked);
   for (const n of already) console.log(c.gray(`note:  box ${n} is already ticked — left as is`));
   picked = picked.filter((n) => !boxes[n - 1].checked);
+  const leftNote = () => {
+    for (const n of noGate) console.log(c.yellow("left: ") + `box ${n} "Automated checks pass" — no gate is declared, so no check has run: \`doctrina verify --init\` (in a repository with no code it checks the specs), then the close ticks it when verify passes`);
+    if (leftToClose.length === 0) return;
+    console.log(c.gray("note: ") + `box${leftToClose.length === 1 ? "" : "es"} ${leftToClose.join(", ")} ${leftToClose.length === 1 ? "is" : "are"} left for \`doctrina close ${id}\`, which ticks ${leftToClose.length === 1 ? "it" : "each"} when ${[...new Set(leftToClose.map((n) => attestingGate(projectRoot, boxes[n - 1].text)))].join(" and ")} pass${leftToClose.length === 1 ? "es" : ""}`);
+  };
   if (picked.length === 0) {
     console.log(c.green("ok") + " nothing to tick");
+    leftNote();
     return 0;
   }
   // Ticking an empty scaffold placeholder is a meaningless claim — it is how
@@ -517,44 +831,6 @@ function changeTick(args, flags) {
     return 2;
   }
 
-  // Each task may name its own gate (change 0200). The box is a claim that
-  // the step is done; the gate is the proof, so it runs BEFORE the tick and a
-  // failure leaves every box as it was. Failures are counted per task in
-  // state.json: past ESCALATE_AFTER the agent is told to change approach,
-  // and at HUMAN_GATE_AFTER the change stops until a human lifts it.
-  const tasksFile = files[0].path;
-  const tasks = isFile(tasksFile) ? parseTasks(read(tasksFile)) : [];
-  const pickedTasks = picked.filter((n) => boxes[n - 1].file === files[0]).map((n) => tasks[n - 1]).filter(Boolean);
-  if (pickedTasks.length > 0) {
-    const state = readState(changeDir);
-    if (state.human_gate) {
-      console.error(c.red("error:") + ` ${id} is stopped for a human: ${state.human_gate.reason} (task ${state.human_gate.task}) — nothing was ticked`);
-      console.error(c.gray("hint: ") + `a human runs \`doctrina change unblock ${id} --reason "<why>"\``);
-      return EXIT.GATE;
-    }
-    for (const task of pickedTasks) {
-      const gate = task.attrs.gate;
-      if (!gate) continue;
-      const key = task.id ?? `#${task.ordinal}`;
-      console.log(c.gray(`gate  ${key}: ${gate}`));
-      const r = spawnSync(gate, { cwd: projectRoot, shell: true, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
-      if (r.status === 0) {
-        recordGatePass(changeDir, key, gate);
-        continue;
-      }
-      const tail = `${r.stdout ?? ""}${r.stderr ?? ""}`.trimEnd().split(/\r?\n/).slice(-10);
-      for (const l of tail) console.error(c.gray(`  │ ${l}`));
-      const { count, escalate, humanGate } = recordGateFailure(changeDir, key, gate, r.status ?? -1);
-      console.error(c.red("error:") + ` the gate of ${key} failed (exit ${r.status}, failure ${count}) — nothing was ticked`);
-      if (humanGate) {
-        console.error(c.red("stop:") + ` ${HUMAN_GATE_AFTER} failures of the same gate — ${id} now waits for a human (\`doctrina change unblock ${id} --reason "<why>"\`)`);
-      } else if (escalate) {
-        console.error(c.yellow("escalate:") + ` ${count} failures of the same gate — change the approach (re-read the covered criteria, use a stronger model tier, or split the task) before another attempt`);
-      }
-      return EXIT.GATE;
-    }
-  }
-
   // Group edits per file so each file is read/written once.
   const byPath = new Map();
   for (const n of picked) {
@@ -563,13 +839,21 @@ function changeTick(args, flags) {
     byPath.get(box.file.path).push(box);
   }
   for (const [filePath, hits] of byPath) {
-    const lines = read(filePath).split(/\r?\n/);
+    const before = read(filePath);
+    const lines = before.split(/\r?\n/);
     for (const box of hits) {
       lines[box.lineIndex] = lines[box.lineIndex].replace(/\[ \]/, "[x]");
     }
-    write(filePath, lines.join("\n"), { force: true });
+    write(filePath, withEol(lines.join("\n"), eolOf(before)), { force: true });
   }
   console.log(c.green("ticked ") + `${picked.length} box${picked.length === 1 ? "" : "es"} in ${byPath.size} file${byPath.size === 1 ? "" : "s"}`);
+  // A Verification box is a claim that something was proven; --all ticked
+  // "Automated checks pass" before verify ran, in silence (change 0302).
+  leftNote();
+  const claims = picked.filter((n) => boxes[n - 1].file.section);
+  if (claims.length > 0) {
+    console.log(c.yellow("note: ") + `${claims.length} of them ${claims.length === 1 ? "is a Verification claim" : "are Verification claims"} — each says something was proven: run what ${claims.length === 1 ? "it names" : "they name"} (\`doctrina verify\`, \`doctrina coverage\`) if you have not; \`doctrina close ${id}\` runs them again before it archives`);
+  }
   return 0;
 }
 
@@ -720,13 +1004,22 @@ async function changeAbandon(args, flags) {
 
   const reason = flagString(flags, "reason") ?? "";
   const date = today();
+  // The delivery it belonged to stays on record (third audit, change 0234):
+  // the proposal that carried it is deleted, and the delivery's status went
+  // back to "no change yet", as if the planner had never decided anything.
+  const proposalFile = path.join(changeDir, "proposal.md");
+  const delivery = isFile(proposalFile) ? (listHeader(read(proposalFile), "Delivery") ?? "").trim() : "";
+  const recorded = delivery ? `${reason ? `${reason} ` : ""}(delivery ${delivery})` : reason;
 
   remove(changeDir);
   console.log(c.green("removed") + ` ${relPath(projectRoot, changeDir)}`);
 
   // Ledger line so the abandonment is part of the visible history.
-  const ledgerFile = appendLedgerLine(projectRoot, abandonedLine(id, reason, date));
+  const ledgerFile = appendLedgerLine(projectRoot, abandonedLine(id, recorded, date));
   console.log(c.green("ledger") + ` +1 line in ${relPath(projectRoot, ledgerFile)}`);
+  if (delivery) {
+    console.log(c.gray("hint: ") + `it was this repository's part of delivery ${delivery} — from the workspace, re-route the delivery without this repository (\`doctrina delivery route ${delivery} <the others>\`) or open a new change here with \`doctrina work "<title>" --delivery ${delivery}\``);
+  }
 
   // Drop the change entry; rebuild from the tree so nothing drifts.
   const current = idx.load(projectRoot);
@@ -737,209 +1030,32 @@ async function changeAbandon(args, flags) {
   return 0;
 }
 
-// A human act (change 0200): approving a scope, lifting a human gate. The
-// change id typed back is the consent — at a terminal it is asked for, off
-// one it must be passed as `--confirm <id>`. An agent that runs these is
-// impersonating the operator; the guard hook (`doctrina guard hook`) refuses
-// the call before it reaches the CLI.
-const HUMAN_ACTS = { approved: "approving a scope", unblocked: "lifting a human gate", waived: "waiving an adversary finding" };
-
-async function humanConsent(id, flags, act) {
-  const given = flagString(flags, "confirm");
-  if (given !== undefined) {
-    if (given === id) return true;
-    console.error(c.red("error:") + ` --confirm must repeat the change id exactly ("${id}") — nothing was ${act}`);
-    return false;
+// Give an open change the next free number (change 0242): two branches that
+// each opened a change took the same one, and the merge holds both.
+function changeRenumber(args) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change renumber requires <id>");
+    return 2;
   }
-  if (!isInteractive()) {
-    console.error(c.red("error:") + ` ${HUMAN_ACTS[act] ?? act} is a human act — run it in a terminal, or pass --confirm ${id}`);
-    return null;
-  }
-  const typed = await ask(`Type the change id to confirm (${id}):`);
-  if (typed === id) return true;
-  console.log(c.gray(`aborted — nothing was ${act}`));
-  return false;
-}
-
-function openChange(id) {
   const refused = refuseChangeRef(id);
-  if (refused !== null) return { code: refused };
+  if (refused !== null) return refused;
   const projectRoot = process.cwd();
   ensureDoctrinaProject(projectRoot);
   const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
   if (!isDir(changeDir)) {
-    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
-    return { code: EXIT.USAGE };
-  }
-  return { projectRoot, changeDir, code: null };
-}
-
-async function changeApprove(args, flags) {
-  const id = args[0];
-  if (!id) {
-    console.error(c.red("error:") + " change approve requires <id>");
+    console.error(c.red("error:") + ` change "${id}" is not an open change (${relPath(projectRoot, changeDir)} not found) — an archived change keeps its number`);
     return EXIT.USAGE;
   }
-  const { projectRoot, changeDir, code } = openChange(id);
-  if (code !== null) return code;
-  const proposalPath = path.join(changeDir, "proposal.md");
-  const text = read(proposalPath);
-  const { mode, error } = parseMode(text);
-  const scope = parseScope(text);
-  if (error || scope.errors.length) {
-    for (const e of [error, ...scope.errors].filter(Boolean)) console.error(c.red("error:") + ` ${e}`);
-    return EXIT.GATE;
-  }
-  if (!scope.declared) {
-    console.error(c.red("error:") + ` ${id} declares no ## Scope — there is nothing to approve`);
-    console.error(c.gray("hint: ") + "add `## Scope` with `- write: <globs>`, `- commands: <cmds>`, `- expires: YYYY-MM-DD`");
-    return EXIT.PRECONDITION;
-  }
-  const hash = scopeHash(mode, scope);
-  console.log(c.bold(`Scope of ${id}`) + c.gray(` (mode ${mode}, fingerprint ${hash})`));
-  console.log(`  write:    ${scope.write.join(", ") || c.gray("(anything — no write: line)")}`);
-  console.log(`  commands: ${scope.commands.join(", ") || c.gray("(none declared)")}`);
-  if (scope.exclude.length) console.log(`  exclude:  ${scope.exclude.join(", ")}`);
-  console.log(`  expires:  ${scope.expires ?? c.gray("(never)")}`);
-  const prior = parseApproval(text);
-  if (prior?.hash === hash) {
-    console.log(c.green("ok") + ` already approved on ${prior.date ?? "an unrecorded date"}`);
-    return EXIT.OK;
-  }
-  const ok = await humanConsent(id, flags, "approved");
-  if (ok === null) return EXIT.PRECONDITION;
-  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
-  const value = `${hash} on ${today()}`;
-  let next = setHeader(text, "Scope approved", value);
-  if (next === null) {
-    const nl = text.includes("\r\n") ? "\r\n" : "\n";
-    const lines = text.split(/\r?\n/);
-    const at = lines.findIndex((l) => /^-\s+\*\*(Mode|Status):\*\*/.test(l));
-    lines.splice(at >= 0 ? at + 1 : 1, 0, `- **Scope approved:** ${value}`);
-    next = lines.join(nl);
-  }
-  write(proposalPath, next, { force: true });
-  console.log(c.green("approved") + ` ${relPath(projectRoot, proposalPath)} — Scope approved: ${value}`);
-  return EXIT.OK;
-}
-
-function changeNext(args) {
-  const id = args[0];
-  if (!id) {
-    console.error(c.red("error:") + " change next requires <id>");
-    return EXIT.USAGE;
-  }
-  const { projectRoot, changeDir, code } = openChange(id);
-  if (code !== null) return code;
-  const tasksPath = path.join(changeDir, "tasks.md");
-  const tasks = isFile(tasksPath) ? parseTasks(read(tasksPath)) : [];
-  const graphErrors = taskGraphErrors(projectRoot, tasks);
-  if (graphErrors.length) {
-    console.error(c.red("error:") + ` the task graph of ${id} cannot be ordered:`);
-    for (const e of graphErrors) console.error(`  - ${e}`);
-    return EXIT.GATE;
-  }
-  const state = readState(changeDir);
-  if (state.human_gate) {
-    console.log(c.red("stopped") + ` for a human: ${state.human_gate.reason} (task ${state.human_gate.task})`);
-    console.log(c.gray("a human runs: ") + c.cyan(`doctrina change unblock ${id} --reason "<why>"`));
-    return EXIT.GATE;
-  }
-  const ready = readyTasks(tasks);
-  if (ready.length === 0) {
-    const open = tasks.filter((t) => !t.checked).length;
-    if (open === 0) {
-      console.log(c.green("done") + ` every task of ${id} is ticked — next: ` + c.cyan(`doctrina change check ${id}`) + " then " + c.cyan(`doctrina close ${id}`));
-      return EXIT.OK;
-    }
-    console.log(c.yellow("waiting") + ` ${open} task${open === 1 ? "" : "s"} open, none with every dependency done`);
-    return EXIT.GATE;
-  }
-  const t = ready[0];
-  const key = t.id ?? `#${t.ordinal}`;
-  console.log(c.bold(`Next in ${id}: `) + `${t.ordinal}. ${t.text}`);
-  const facts = [
-    ["kind", t.attrs.kind], ["tier", t.attrs.tier],
-    // The model the project maps this tier to (change 0204), when it does.
-    ["model", t.attrs.tier ? (loadModels(process.cwd()).tiers[t.attrs.tier] ?? null) : null],
-    ["gate", t.attrs.gate],
-    ["covers", t.attrs.covers.join(", ") || null], ["after", t.attrs.depends.join(", ") || null],
-  ].filter(([, v]) => v);
-  for (const [k, v] of facts) console.log(`  ${c.gray(k.padEnd(7))}${v}`);
-  const failures = state.failures[key];
-  if (failures && failures.count >= ESCALATE_AFTER) {
-    console.log(c.yellow("escalate:") + ` its gate has failed ${failures.count} times — change the approach before another attempt (stops for a human at ${HUMAN_GATE_AFTER})`);
-  } else if (failures) {
-    console.log(c.gray(`  its gate failed ${failures.count} time${failures.count === 1 ? "" : "s"} (last exit ${failures.last_exit})`));
-  }
-  if (t.id) console.log(c.gray("read:  ") + c.cyan(`doctrina context --task ${id}#${t.id}`));
-  console.log(c.gray("done:  ") + c.cyan(`doctrina change tick ${id} ${t.ordinal}`) + (t.attrs.gate ? c.gray(" (runs its gate first)") : ""));
-  if (ready.length > 1) console.log(c.gray(`also ready: ${ready.slice(1).map((r) => r.id ?? `#${r.ordinal}`).join(", ")}`));
-  return EXIT.OK;
-}
-
-async function changeUnblock(args, flags) {
-  const id = args[0];
-  if (!id) {
-    console.error(c.red("error:") + " change unblock requires <id>");
-    return EXIT.USAGE;
-  }
-  const reason = flagString(flags, "reason");
-  if (!reason || !reason.trim()) {
-    console.error(c.red("error:") + ` change unblock needs --reason "<why the work may continue>"`);
-    return EXIT.USAGE;
-  }
-  const { changeDir, code } = openChange(id);
-  if (code !== null) return code;
-  const state = readState(changeDir);
-  if (!state.human_gate) {
-    console.log(c.green("ok") + ` ${id} is not stopped for a human`);
-    return EXIT.OK;
-  }
-  console.log(c.bold(`${id} is stopped: `) + `${state.human_gate.reason} (task ${state.human_gate.task}, since ${state.human_gate.since})`);
-  const ok = await humanConsent(id, flags, "unblocked");
-  if (ok === null) return EXIT.PRECONDITION;
-  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
-  liftHumanGate(changeDir, reason.trim());
-  console.log(c.green("unblocked") + ` ${id} — the failure count of task ${state.human_gate.task} starts again`);
-  return EXIT.OK;
-}
-
-// A human waives one adversary finding (change 0202): the finding stays in
-// findings.json, marked waived with the reason and the date, and stops
-// blocking the close. A re-run of the review keeps the waiver as long as the
-// same finding comes back — findings are keyed by fingerprint.
-async function changeWaive(args, flags) {
-  const [id, findingId] = args;
-  if (!id || !findingId) {
-    console.error(c.red("error:") + " change waive requires <id> <finding> (the finding id, e.g. A-1f2e3d4c)");
-    return EXIT.USAGE;
-  }
-  const reason = flagString(flags, "reason");
-  if (!reason || !reason.trim()) {
-    console.error(c.red("error:") + ` change waive needs --reason "<why the finding does not apply>"`);
-    return EXIT.USAGE;
-  }
-  const { changeDir, code } = openChange(id);
-  if (code !== null) return code;
-  const record = readFindings(changeDir);
-  const finding = record.findings.find((f) => f.id === findingId);
-  if (!finding) {
-    console.error(c.red("error:") + ` ${id} has no adversary finding "${findingId}"` + (record.recorded ? "" : " — no review was recorded"));
-    console.error(c.gray("hint: ") + `list them with \`doctrina review --adversary ${id}\``);
-    return EXIT.USAGE;
-  }
-  if (record.waived[findingId]) {
-    console.log(c.green("ok") + ` ${findingId} is already waived (${record.waived[findingId].date}: ${record.waived[findingId].reason})`);
-    return EXIT.OK;
-  }
-  console.log(c.bold(`${findingId} `) + `${finding.severity} ${finding.category} — ${finding.message}`);
-  const ok = await humanConsent(id, flags, "waived");
-  if (ok === null) return EXIT.PRECONDITION;
-  if (!ok) return flagString(flags, "confirm") !== undefined ? EXIT.USAGE : EXIT.OK;
-  waiveFinding(changeDir, findingId, reason.trim(), today());
-  console.log(c.green("waived") + ` ${findingId} — it no longer blocks the close of ${id}`);
-  return EXIT.OK;
+  const { to, rewritten } = renumberChange(projectRoot, id);
+  console.log(c.green("renumbered") + ` ${id} → ${to}`);
+  if (rewritten.length > 0) console.log(c.gray(`  the id was rewritten in ${rewritten.join(", ")}`));
+  const derived = deriveIndex(projectRoot, idx.load(projectRoot));
+  derived.last_updated = today();
+  idx.save(projectRoot, derived);
+  console.log(c.green("indexed") + ` change "${to}" in index.json`);
+  console.log(c.gray("next: ") + `name ${to} wherever the old number was written outside the change — a commit message, a branch, a task card already handed out`);
+  return 0;
 }
 
 // The per-delta preview: what applying this delta would do to its target.
@@ -984,6 +1100,26 @@ export function printDeltaPreview(projectRoot, changeDir, deltaFiles) {
         continue;
       }
       console.log(c.yellow("MODIFIED") + ` ${targetRel}`);
+      // A delta with an ops block is previewed as the spec it produces (change
+      // 0228): the ops run in memory, as apply runs them, and the diff is the
+      // spec before against the spec after. Diffing the spec against the
+      // delta FILE printed every line of the spec as a '-' — three hundred
+      // lines of noise around the four that change.
+      const ops = extractOps(text);
+      if (ops.length > 0) {
+        const current = read(targetPath);
+        const after = applyOps(current, ops);
+        if (after.errors.length > 0) {
+          for (const e of after.errors) console.error(c.red("error:") + ` ${rel}: ${e}`);
+          errors += 1;
+          continue;
+        }
+        console.log(formatUnified(diffLines(current, after.text), {
+          aLabel: targetRel,
+          bLabel: `${targetRel} (after apply)`,
+        }));
+        continue;
+      }
       console.log(c.gray("note: the delta body is a fragment to merge — '-' lines are current"));
       console.log(c.gray("      spec content absent from the delta, not necessarily removals."));
       const out = formatUnified(diffLines(read(targetPath), body), {
@@ -997,18 +1133,28 @@ export function printDeltaPreview(projectRoot, changeDir, deltaFiles) {
 }
 
 function extractDeltaBody(text) {
-  // The delta separates headers from the spec body with a `---` line. Line
-  // endings are normalised first: a CRLF delta (any Windows checkout, and
-  // every file `.doctrina/` writes there) has no "\n---\n", and the whole
-  // delta — headers, template comment and all — was written as the spec.
-  // The template's `<!-- delta body below -->` marker is scaffolding, not
-  // spec content, so it does not survive into the target either.
-  const lf = text.replace(/\r\n/g, "\n");
-  const idxSep = lf.indexOf("\n---\n");
-  if (idxSep < 0) return lf;
-  return lf.slice(idxSep + 5).replace(/^\s*<!--\s*delta body below\s*-->\s*\n/, "").replace(/^\n+/, "");
+  // The delta separates headers from the spec body with a `---` line.
+  const idxSep = text.indexOf("\n---\n");
+  if (idxSep < 0) return text;
+  return text.slice(idxSep + 5).replace(/^\n+/, "");
 }
 
+
+// The smells `after` has that `before` does not, matched by rule, token and
+// the line's own text — line numbers shift when a delta inserts a line.
+function newSmells(before, after, projectRoot) {
+  const key = (/** @type {string} */ text, /** @type {{ line: number, rule: string, token: string }} */ sm) =>
+    `${sm.rule}|${sm.token.toLowerCase()}|${text.split("\n")[sm.line - 1] ?? ""}`;
+  const seen = new Map();
+  for (const sm of scanText(before, projectRoot)) seen.set(key(before, sm), (seen.get(key(before, sm)) ?? 0) + 1);
+  const out = [];
+  for (const sm of scanText(after, projectRoot)) {
+    const k = key(after, sm);
+    if ((seen.get(k) ?? 0) > 0) seen.set(k, seen.get(k) - 1);
+    else out.push(sm);
+  }
+  return out;
+}
 
 export const help = `
 Usage: doctrina change <subcommand> [args]
@@ -1032,30 +1178,67 @@ Subcommands:
                          its target + the archive gate preview + an advisory
                          list of accepted ADRs citing the touched capabilities.
                          Everything close would refuse, listed BEFORE it runs.
+                         --verbose also prints each delta as it would land.
   tick <id> [n... |--all]  List the unchecked boxes (tasks.md + proposal
                          ## Verification) with ordinals; tick the given ones,
                          or every one with --all. No args = list only.
   abandon <id>           Delete an open change folder and its index entry, and
                          record the abandonment in the ledger ([--reason "..."]).
-  next <id>              The next task whose dependencies are done: its kind,
-                         tier (and the model .doctrina/models.json maps it
-                         to), gate and covered criteria, and the escalation
-                         advice when its gate keeps failing.
-  approve <id>           A HUMAN approves the proposal's ## Scope: the scope's
-                         fingerprint is recorded as "Scope approved:". Asks
-                         for the id at a terminal; elsewhere --confirm <id>.
-  unblock <id> --reason  A HUMAN lifts the stop the CLI sets after a task's
-                         gate failed 3 times in a row (--confirm <id> off a terminal).
-  waive <id> <finding> --reason
-                         A HUMAN waives one finding of \`doctrina review
-                         --adversary <id>\`; it then stops blocking the close
-                         (--confirm <id> off a terminal).
-
-Governed execution: a proposal may declare "- **Mode:** plan|apply|bounded"
-and a "## Scope" of "- write: <globs>", "- commands: <cmds>",
-"- exclude: <globs>", "- expires: YYYY-MM-DD". A task may end in
-"{depends: T1; covers: cap-C3; gate: <cmd>; kind: code; tier: t1}";
-tick runs that gate first and refuses the tick when it fails.
+  renumber <id>          Give an open change the next free number: the folder
+                         moves and the id is rewritten in its own files. For
+                         the merge that brought together two changes opened
+                         on two branches under one number — \`validate\` names it.
+  delta <id> <capability> [--requirement "<section>: <text>"] [--criterion "<text>"]
+        [--property "<text>"] [--replace-requirement "<section> <n>: <text>"]
+        [--extend-requirement "<section> <n>: <text>"]
+        [--replace-criterion "<n>: <text>"] [--cite-criterion "<n>: <path>"]
+        [--append-header "<Name>: <text>"] [--append-section "<Heading>: <text>"]
+        [--replace-section "<Heading>: <text>"] [--bump major|minor|patch] [--op "<op line>" | <op line>]
+                         Write ops into the change's MODIFIED delta for the
+                         capability — created from the template when absent —
+                         parsed by the grammar apply reads and dry-run against
+                         the spec first: nothing is written unless the whole
+                         block applies. --requirement, --criterion and --op
+                         repeat, one op each, in order; a second --bump
+                         replaces the first. Each EARS section has its
+                         shape: "event: When <trigger>, the system shall
+                         …", "unwanted: The system shall not …" (pt: "Quando
+                         …, o sistema deve …", "O sistema não deve …"). --property writes a criterion
+                         marked [property]: a claim about every input, which
+                         coverage counts only when the test it cites is
+                         property-based (\`doctrina coverage --properties\`
+                         lists the requirements that read as one).
+                         A replace prints the line it takes out, and warns
+                         when the new text shares almost no words with it —
+                         a wrong number swaps one requirement for another.
+                         --cite-criterion "<n>: <path>" marks criterion n
+                         [verified] and appends its proof without retyping
+                         it; --append-header "<Name>: <text>" adds to a
+                         header instead of rewriting it, and creates it
+                         when absent: a Source path joins the list, a
+                         clause joins Implementation's note (a new state
+                         is --op "set-header Implementation: <state> — …").
+                         --extend-requirement "<section> <n>: <text>" adds
+                         to the end of a requirement (a route to a list)
+                         without retyping it.
+                         --append-section / --replace-section "<Heading>:
+                         <text>" write a prose section (Purpose, Out of
+                         scope, Maturity): append adds a line, replace
+                         swaps the body and prints what it took out.
+  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
+                         Write the proposal's What and Scope boundaries (each
+                         value one bullet, "- " added) and the tasks
+                         without editing markdown: an unwritten
+                         section's placeholder is replaced, a written one
+                         gains the lines; each --task (repeatable) replaces
+                         an empty scaffold box, then is appended; the card's
+                         lines follow a bar: --task "the endpoint | Files:
+                         src/x.js | Verify: npm test".
+  card <id> [<n>]        Print task <n> (default: the next open one) as a
+                         self-contained card for an executor: the task and the
+                         lines indented under it (Files:, Requirement:, Verify:),
+                         the change's Why, the spec cut to the task, and the
+                         tick command. Exit 0 with a note when every task is done.
 
 apply / archive / check accept multiple ids (batch close of a backlog); the
 exit code is the worst per-id result.
@@ -1063,24 +1246,32 @@ exit code is the worst per-id result.
 A MODIFIED delta may carry a fenced operations block that \`apply\` executes:
   \`\`\`ops
   set-header Implementation: verified — durable adapter (\`src/db.ts\`)
+  set-header Source: \`src/billing/**\`     (added when the spec has none)
   bump-version minor
   set-criterion 1: verified
-  append-criterion [unverified] new signal — verified by \`test/x.test.ts\`
+  append-criterion [verified] new signal — verified by \`test/x.test.ts\`
   append-requirement event: When <trigger>, the system shall <action>.
   replace-requirement ubiquitous 2: The system shall <action>.
+  extend-requirement ubiquitous 3: \`/v1/export\`
+  replace-criterion 3: [unverified] the signal, reworded in place
+  cite-criterion 2: \`test/x.test.ts\`
+  append-header Implementation: refunds since 0.4 (\`src/refund.ts\`)
+  append-section Out of scope: - refunds to a card
+  replace-section Purpose: Takes payments and refunds them.
+  remove-requirement state 1: superseded by event 3
+  remove-criterion 4: proven by criterion 2 since 0.9
   \`\`\`
 append-* ops resolve numbering/position at apply time, so concurrent open
-changes appending to the same spec cannot collide.
+changes appending to the same spec cannot collide. \`change delta\` writes
+these lines for you: --requirement / --criterion append, and
+--replace-requirement "<section> <n>: <text>" / --replace-criterion
+"<n>: <text>" rewrite one in place, keeping its number.
 
 Options:
   --force                Overwrite existing files (where applicable)
   --chore, --no-spec     With new, open a spec-less chore change
   --design               With new, also scaffold design.md (opt-in)
-  --reason "<text>"      With abandon, the reason recorded in the ledger; with
-                         unblock, why the work may continue; with waive, why
-                         the finding does not apply
-  --confirm <id>         With approve, unblock or waive off a terminal: the change id,
-                         typed back as the human's consent
+  --reason "<text>"      With abandon, the reason recorded in the ledger
 `;
 
 // Re-export parsers so scan.js (index rebuild) can reuse them, and the

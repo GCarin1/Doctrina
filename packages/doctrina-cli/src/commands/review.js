@@ -5,15 +5,15 @@ import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
-import { rankCapabilitiesByDiff } from "../lib/work-model.js";
+import { rankCapabilitiesByDiff, sharedWiring } from "../lib/work-model.js";
+import { applyOps, extractOps } from "../lib/spec-ops.js";
 import { readLedger, churnByCapability } from "../lib/ledger.js";
 import { changedFiles, windowCutoff, historyState, refExists } from "../lib/git.js";
-import { dependentsOf } from "../lib/scan.js";
+import { dependentsOf, deltaCapabilities } from "../lib/scan.js";
+import { refuseChangeRef } from "../lib/project.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { summarize as coverageSummary } from "../lib/coverage-model.js";
 import { summarize as traceSummary } from "../lib/trace-model.js";
-import { attack, recordFindings } from "../lib/adversary.js";
-import { today } from "../lib/dates.js";
 
 // Deterministic conformance review (review 2026-06-27 passive-user feature #3).
 // Given the working tree (or a diff against a ref), report STRUCTURAL breaks
@@ -39,7 +39,7 @@ const CHURN_NOTABLE = 3;
 // bury every other finding under a file listing.
 const ORPHAN_LIST_LIMIT = 5;
 
-export const flags = { boolean: ["json", "strict"], string: ["diff", "adversary"] };
+export const flags = { boolean: ["json", "strict"], string: ["diff", "change"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -48,8 +48,6 @@ export async function run(_positional, flags) {
   }
   const strict = flagBool(flags, "strict", false);
   const against = flagString(flags, "diff"); // optional git ref to diff against
-  const adversary = flagString(flags, "adversary");
-  if (adversary !== undefined) return reviewAdversary(projectRoot, adversary);
 
   // A ref the git cannot resolve is a filter that matches nothing, and the
   // review used to read it as "nothing changed" — exit 0, `--strict`
@@ -64,8 +62,41 @@ export async function run(_positional, flags) {
     return EXIT.USAGE;
   }
 
+  // --change <id>: review the tree AS that change's close sees it (change
+  // 0200). Its deltas are the spec updates — merged one step later, by
+  // `apply` — so the capabilities they target count as updated.
+  const changeId = flagString(flags, "change");
+  /** @type {Set<string> | null} */
+  let changeCaps = null;
+  /** @type {Map<string, string>} the change's delta text per capability */
+  const pending = new Map();
+  if (changeId !== undefined) {
+    const refused = refuseChangeRef(changeId);
+    if (refused !== null) return refused;
+    const changeDir = path.join(projectRoot, ".doctrina", "changes", changeId);
+    if (!isDir(changeDir)) {
+      console.error(c.red("error:") + ` change "${changeId}" not found at .doctrina/changes/${changeId}`);
+      return EXIT.USAGE;
+    }
+    changeCaps = new Set(deltaCapabilities(changeDir));
+    // The specs as this change leaves them: an ops delta applied in memory,
+    // as `change check` dry-runs it; a delta without ops (a manual merge)
+    // read beside the spec, since nothing can apply it.
+    for (const cap of changeCaps) {
+      const delta = path.join(changeDir, "specs", cap, "delta.md");
+      const spec = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+      if (!isFile(delta)) continue;
+      const deltaText = read(delta);
+      const current = isFile(spec) ? read(spec) : "";
+      const ops = extractOps(deltaText);
+      const after = ops.length > 0 ? applyOps(current, ops) : null;
+      pending.set(cap, after && after.errors.length === 0 ? after.text : `${current}\n${deltaText}`);
+    }
+  }
+
   const { all, sourceFiles } = reviewScope(projectRoot, against);
-  console.log(c.bold("Review") + c.gray(against ? ` — vs ${against}` : " — working-tree changes"));
+  console.log(c.bold("Review") + c.gray(against ? ` — vs ${against}` : " — working-tree changes") +
+    (changeId ? c.gray(` · change ${changeId}`) : ""));
   console.log("");
 
   if (all.length === 0) {
@@ -85,14 +116,40 @@ export async function run(_positional, flags) {
   //    capability whose spec.md itself changed.
   const specChanged = new Set(
     all.filter((f) => /(^|\/)\.doctrina\/specs\/[^/]+\/spec\.md$/.test(f.replace(/\\/g, "/")))
-      .map((f) => f.replace(/\\/g, "/").match(/\.doctrina\/specs\/([^/]+)\/spec\.md$/)[1]),
+      .map((f) => f.replace(/\\/g, "/").match(/\.doctrina\/specs\/([^/]+)\/spec\.md$/)?.[1] ?? ""),
   );
-  const ranked = rankCapabilitiesByDiff(projectRoot, sourceFiles, { limit: Infinity });
+  const ranked = rankCapabilitiesByDiff(projectRoot, sourceFiles, { limit: Infinity, pending });
   const touched = new Set([...specChanged, ...ranked.map((m) => m.id)]);
-  for (const m of ranked) {
-    if (!specChanged.has(m.id)) {
-      breaks.push(`code under capability "${m.id}" changed, but its spec was not updated — confirm \`.doctrina/specs/${m.id}/spec.md\` still describes the code (update it, or note why not)`);
+  // Shared wiring is said once and counted against no capability (change
+  // 0315, field report P24): a capability is stale only through a file
+  // fewer than three specs claim.
+  const shared = sharedWiring(projectRoot, sourceFiles);
+  const owned = shared.size === 0 ? ranked
+    : rankCapabilitiesByDiff(projectRoot, sourceFiles.filter((f) => !shared.has(f.replace(/\\/g, "/"))), { limit: Infinity, pending });
+  if (shared.size > 0) {
+    const files = [...shared.keys()];
+    notes.push(`${files.length === 1 ? "a shared file" : `${files.length} shared files`} changed (${files.slice(0, 3).join(", ")}${files.length > 3 ? ", …" : ""}) — claimed by ${Math.min(...[...shared.values()].map((v) => v.length))}+ capabilities each, so counted against none`);
+  }
+  const stale = owned.map((m) => m.id).filter((id) => !specChanged.has(id) && !changeCaps?.has(id));
+  // Without --change, an OPEN change that carries a delta for the capability
+  // updates its spec at close (fifth audit, change 0236): the bare review
+  // reported "its spec was not updated" for exactly the work a planner had
+  // in flight — the real agent read it as a break and went to fix the spec.
+  const inFlight = changeCaps === null ? openDeltaOwners(projectRoot) : new Map();
+  if (changeCaps === null) {
+    for (const id of stale.filter((x) => inFlight.has(x))) {
+      notes.push(`code under capability "${id}" changed; its spec is updated when ${inFlight.get(id)?.join(", ")} closes (\`doctrina review --change <id>\` reviews it as that close does)`);
     }
+    for (const id of stale.filter((x) => !inFlight.has(x))) {
+      breaks.push(`code under capability "${id}" changed, but its spec was not updated — confirm \`.doctrina/specs/${id}/spec.md\` still describes the code (update it, or note why not)`);
+    }
+  } else if (stale.length > 0) {
+    // Reviewed as a change: code under capabilities it carries no delta for
+    // is either this change forgetting a delta or other work lying in the
+    // tree — the review cannot tell which, so it says both, ONCE. One break
+    // per capability, repeated on every close, is how the warning became
+    // noise nobody read (field review, 0.17).
+    breaks.push(`code changed under ${stale.length === 1 ? "a capability" : `${stale.length} capabilities`} this change carries no delta for: ${stale.map((id) => `"${id}"`).join(", ")} — if this change made those edits, add a delta (or note why the spec still holds); if other work did, it is not this change's (commit or stash it)`);
   }
 
   // 1b. Dependents of touched capabilities (the machine-readable
@@ -111,7 +168,10 @@ export async function run(_positional, flags) {
   if (touched.size > 0) {
     const since = windowCutoff(CHURN_WINDOW_DAYS);
     const churn = churnByCapability(readLedger(projectRoot).entries, { since })
-      .filter((row) => touched.has(row.capability) && row.changes >= CHURN_NOTABLE);
+      // Reviewed as a change, only the capabilities it updates: churn is
+      // context for the spec being changed, and four lines of it about
+      // ground the change merely stands near was more noise per close.
+      .filter((row) => (changeCaps ?? touched).has(row.capability) && row.changes >= CHURN_NOTABLE);
     for (const row of churn) {
       notes.push(`capability "${row.capability}" landed ${row.changes} changes in the last ${CHURN_WINDOW_DAYS} days (last ${row.last}) — history, not a verdict: read it as "this area is moving", not "this area is wrong"`);
     }
@@ -125,7 +185,7 @@ export async function run(_positional, flags) {
   //    file in the change. A review of an adapter change reported
   //    "Capabilities touched: docs" and said nothing about the adapter.
   const orphans = sourceFiles.filter(
-    (f) => rankCapabilitiesByDiff(projectRoot, [f], { limit: 1 }).length === 0,
+    (f) => rankCapabilitiesByDiff(projectRoot, [f], { limit: 1, pending }).length === 0,
   );
   if (orphans.length > 0) {
     const shown = orphans.slice(0, ORPHAN_LIST_LIMIT).map((f) => `\`${f}\``).join(", ");
@@ -184,7 +244,11 @@ function reviewScope(projectRoot, against) {
   // Against a named ref, untracked files are noise: the question is what this
   // branch changed, not what is lying around uncommitted.
   const all = changedFiles(projectRoot, { since: against, untracked: !against }).files;
-  const sourceFiles = all.filter((f) => !f.replace(/\\/g, "/").startsWith(".doctrina/"));
+  // Doctrina's own files are not the project's code (change 0290): the
+  // adapter it writes and the AGENTS.md it generates read as "changed files
+  // that belong to no capability" in the review of the first change.
+  const ownFile = (/** @type {string} */ f) => /^(?:\.doctrina|\.claude|\.cursor|\.agents)\//.test(f) || /^(?:AGENTS|CLAUDE)\.md$/.test(f);
+  const sourceFiles = all.filter((f) => !ownFile(f.replace(/\\/g, "/")));
   return { all, sourceFiles };
 }
 
@@ -223,8 +287,7 @@ function runContractCheck(projectRoot) {
 }
 
 export const help = `
-Usage: doctrina review [--diff <ref>] [--strict]
-       doctrina review --adversary <change-id>
+Usage: doctrina review [--diff <ref>] [--change <id>] [--strict]
 
 Deterministic conformance review of your changes against the spec / ADR /
 contract tree. By default it reviews the working-tree changes (tracked +
@@ -237,52 +300,27 @@ citing missing proof, product intent realized by no spec, and contract
 port/reference collisions. It checks conformance shape, NOT semantic
 fidelity (whether the code does what the spec says stays a human/LLM call).
 
+--change <id> reviews the tree as that change's close does: the capabilities
+its deltas target count as updated (the close merges them one step later),
+and code under capabilities it carries no delta for is reported in one line —
+this change forgot a delta, or other work is lying in the tree.
+
+A file's owner is the spec whose \`**Source:**\` claims it; failing that, the
+spec citing its exact path; failing both, the path and basename inference,
+from specs that declare no Source.
+
 Read-only. Exits 0 as a report; with --strict, exits 1 when any hard break
 exists (CI gate). Notes (advisory) never fail the gate.
-
---adversary <change-id> attacks one open change's own artifacts instead:
-a criterion with no evidence or a missing one, a requirement EARS rejects,
-Affects specs that disagrees with the deltas, an open question, a
-Verification section with no box (all MATERIAL); a vague requirement, a
-code task covering no criterion, a bounded scope that writes everything
-(minor). Findings are recorded in the change's findings.json; it exits 1
-while a material one is open, and the close refuses until each is fixed
-or a human waives it (\`doctrina change waive <id> <finding> --reason\`).
 `;
 
-// The adversarial review (change 0202): attack one open change's own
-// artifacts by fixed categories and record what was found in
-// `findings.json`. Exit 1 while a MATERIAL finding is neither fixed nor
-// waived — the same finding blocks the close through the governance gate.
-function reviewAdversary(projectRoot, id) {
-  if (!id || /[\\/]/.test(id)) {
-    console.error(c.red("error:") + " --adversary takes a change id (its folder name), not a path");
-    return EXIT.USAGE;
+/** Capability → the open changes that carry a delta for it. */
+function openDeltaOwners(projectRoot) {
+  const out = new Map();
+  const changes = path.join(projectRoot, ".doctrina", "changes");
+  if (!isDir(changes)) return out;
+  for (const id of readdirSync(changes).sort()) {
+    if (id === "archive" || id.startsWith(".") || !isDir(path.join(changes, id))) continue;
+    for (const cap of deltaCapabilities(path.join(changes, id))) out.set(cap, [...(out.get(cap) ?? []), id]);
   }
-  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
-  if (!isDir(changeDir) || id === "archive") {
-    console.error(c.red("error:") + ` change "${id}" not found in .doctrina/changes/`);
-    return EXIT.USAGE;
-  }
-  const record = recordFindings(changeDir, attack(projectRoot, changeDir), today());
-  const open = record.findings.filter((f) => !record.waived[f.id]);
-  const material = open.filter((f) => f.severity === "material");
-  console.log(c.bold("Adversarial review") + c.gray(` — ${id}`));
-  console.log("");
-  if (record.findings.length === 0) {
-    console.log(c.green("ok") + " no finding — the change holds against every category");
-  }
-  for (const f of record.findings) {
-    const waiver = record.waived[f.id];
-    const tag = waiver ? c.gray("waived") : f.severity === "material" ? c.red("material") : c.yellow("minor");
-    console.log(`  ${f.id}  ${tag}  ${f.category}  ${c.gray(f.where)}`);
-    console.log(`      ${f.message}` + (waiver ? c.gray(` (waived ${waiver.date}: ${waiver.reason})`) : ""));
-  }
-  console.log("");
-  console.log(c.gray(`recorded in .doctrina/changes/${id}/findings.json — ${material.length} material open, ${open.length - material.length} minor open, ${record.findings.length - open.length} waived`));
-  if (material.length > 0) {
-    console.log(c.gray("next: ") + `fix each material finding and re-run \`doctrina review --adversary ${id}\`; a finding that is wrong is waived by a human (\`doctrina change waive ${id} <finding> --reason "<why>"\`)`);
-    return EXIT.GATE;
-  }
-  return EXIT.OK;
+  return out;
 }

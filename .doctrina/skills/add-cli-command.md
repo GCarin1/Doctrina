@@ -18,7 +18,13 @@ or gate-checked from it. Touch the steps in this order:
 
 1. Implement the handler in
    `packages/doctrina-cli/src/commands/<command>.js` (subcommands go in
-   the existing file's dispatch switch). Update its `help` export.
+   the existing file's dispatch switch). Update its `help` export: a
+   Usage line that enumerates subcommands names every one in
+   `SUBCOMMANDS`, and every flag in the module's `flags` declaration is
+   described in the help — `test/o-help-lista-todo-subcomando.test.js`
+   fails otherwise. A flag a command reads more than once
+   (`--op a --op b`) is read with `flagAll`; `flagString` keeps only
+   the last value.
 2. Register the operation in `OPERATIONS` in
    `packages/doctrina-cli/src/lib/commands.js` (workflow order, not
    alphabetical). Top-level `--help` is generated from this list. A new
@@ -37,8 +43,15 @@ or gate-checked from it. Touch the steps in this order:
    `packages/doctrina-cli/test/commands.test.js` (catalog ↔ dispatch ↔
    help ↔ docs) fail loudly if steps 2–4 were skipped — run them first
    when in doubt.
-6. Update the operation count in `docs/en/README.md` / `docs/pt/README.md`
-   ("27 commands, NN operations") and the surface list in
+6. Update the operation count in all four READMEs — `README.md`,
+   `README.pt.md`, `docs/en/README.md`, `docs/pt/README.md` ("NN
+   operations"; `node scripts/check-docs.js` names each one that lags) —
+   the moment-grouped summary in `packages/doctrina-cli/README.md` (a
+   `change new|…|fill|card` line; a test reads it), and the generated
+   surface block of `.doctrina/templates/AGENTS.md.template`: replace the
+   block's inner text with `surfaceMarkdown()`, never the whole file (a
+   script that sliced at the end marker once dropped everything after it).
+   Then the surface list in
    `.doctrina/specs/cli/spec.md` (gate semantics belong in
    `.doctrina/specs/gates/spec.md`). Then `doctrina spec set cli --bump minor`.
 7. Write the CHANGELOG entry. A new or renamed command IS a documented
@@ -47,6 +60,10 @@ or gate-checked from it. Touch the steps in this order:
    changelog says that it appeared. Add it under the unreleased heading.
 8. Gates: `node --test` inside `packages/doctrina-cli/`, then
    `doctrina validate` (AGENTS.md drift gate) at the repo root.
+
+A subcommand's values: a string flag whose value starts with `-` is read as
+a flag (`--what "- a bullet"` failed). Take the text without the dash and
+add it in the handler, and say so in the help (change 0315).
 
 ## Anti-patterns
 
@@ -58,6 +75,15 @@ or gate-checked from it. Touch the steps in this order:
   neither the proposal template nor the refusal that needed it.
 - Documenting a command in a diagram (`docs/en/flow.md`) but giving it
   no cli-reference section: readers see it exists but cannot learn it.
+- Adding a subcommand to the dispatcher and the help BODY but not to
+  the Usage line, or declaring a flag the help never names
+  (`delivery tick`, `work --delivery` in 0.20.0): the first line a
+  reader sees describes a smaller command than the one that runs.
+- Reading an artifact with `readFileSync`. Go through `read`/`write`
+  (`lib/fs-ops.js`): `read` returns LF whatever the checkout stores and
+  `write` keeps the file's own ending, so a pattern written for LF works in
+  a CRLF checkout and a rewrite never mixes endings (change 0250). A Linux
+  run never sees the bug the raw read brings back.
 - Updating the EN docs and leaving PT for "later".
 
 ## Related material

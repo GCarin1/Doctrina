@@ -1,8 +1,10 @@
 // @ts-check
 import path from "node:path";
-import { readdirSync } from "node:fs";
-import { exists, isDir, isFile, read, relPath, walk } from "./fs-ops.js";
+import { readdirSync, realpathSync } from "node:fs";
+import { exists, isDir, isFile, mkdirp, pruneEmptyDirs, read, relPath, remove, walk, write } from "./fs-ops.js";
 import { locateTemplatesDir, substitute } from "./templates.js";
+import { runningPackageDir } from "./install.js";
+import { cliVersion } from "./version.js";
 
 // Agent adapters: the thin per-agent files that point at AGENTS.md.
 //
@@ -121,9 +123,255 @@ export function isHubPointer(file) {
 // Render one adapter file's body for this project.
 export function renderAdapterFile(file, tokens) {
   return substitute(read(file.templatePath), {
+    DOCTRINA_RUN: doctrinaRunner(process.cwd()),
     ...tokens,
     AGENTS_MD_PATH: agentsMdPathFor(file.relativePath),
   });
 }
 
+// HOOKS RUN THE DOCTRINA THIS PROJECT HAS (change 0269).
+//
+// The hooks an adapter writes into `.claude/settings.json` and
+// `.cursor/hooks.json` called `doctrina` by name. Installed as a project's
+// devDependency, or run through `npx`, there is no `doctrina` on the PATH:
+// the hook failed, `2>/dev/null || true` hid it, and the agent started every
+// session without the primer. The command is chosen from where the CLI that
+// writes the hook is installed.
+
+/**
+ * How a hook in this project runs Doctrina: `doctrina` for a global install,
+ * `npx --no-install doctrina` for the project's own, `npx --yes
+ * doctrina-cli@<version>` for one run from npx's cache.
+ * @param {string} projectRoot
+ * @param {{ pkgDir?: string, version?: string }} [at]
+ */
+export function doctrinaRunner(projectRoot, { pkgDir = runningPackageDir(), version = cliVersion() } = {}) {
+  let root = path.resolve(projectRoot);
+  try {
+    root = realpathSync(root);
+  } catch { /* a root that is not there yet is compared as written */ }
+  const inside = path.relative(path.join(root, "node_modules"), pkgDir);
+  if (inside !== "" && !inside.startsWith("..") && !path.isAbsolute(inside)) return "npx --no-install doctrina";
+  if (/[\\/]_npx[\\/]/.test(pkgDir)) return `npx --yes doctrina-cli@${version}`;
+  return "doctrina";
+}
+
+/**
+ * Why the Doctrina hooks of this project would not run here, or null: a
+ * bare `doctrina` with none on the PATH, or `npx --no-install doctrina`
+ * with no `doctrina` in the project's node_modules/.bin.
+ * @param {string} projectRoot
+ * @param {(bin: string) => boolean} onPath
+ */
+export function hookRunnerProblem(projectRoot, onPath) {
+  for (const rel of [".claude/settings.json", ".cursor/hooks.json"]) {
+    const file = path.join(projectRoot, rel);
+    if (!isFile(file)) continue;
+    const commands = [...read(file).matchAll(/"command"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).filter((c) => DOCTRINA_HOOK.test(c));
+    for (const command of commands) {
+      if (/^npx --no-install doctrina\b/.test(command)) {
+        const bin = path.join(projectRoot, "node_modules", ".bin");
+        if (!["doctrina", "doctrina.cmd"].some((n) => isFile(path.join(bin, n)))) return `${rel} runs \`npx --no-install doctrina\`, and this project's node_modules has no doctrina — npm install, or reinstall the adapter where doctrina runs`;
+      } else if (/^doctrina\b/.test(command) && !onPath("doctrina")) {
+        return `${rel} runs \`doctrina\` by name, and no doctrina is on the PATH — the hook does nothing; reinstall the adapter (doctrina adapter --agent <name>) from the doctrina you run, or npm install -g doctrina-cli`;
+      }
+    }
+  }
+  return null;
+}
+
+// A hook an earlier Doctrina wrote: the primer or the pulse, run by any of the runners.
+const DOCTRINA_HOOK = /(?:^|[\s"/\\])(?:doctrina(?:\.cmd)?|doctrina-cli(?:@\S+)?)\s+prime\s+--(?:hook|pulse)\b/;
+
+/**
+ * `theirs` without the Doctrina hooks `ours` does not hold — the ones an
+ * earlier version wrote with another command — so reinstalling an adapter
+ * replaces them instead of running the primer twice. A group left with no
+ * hook goes too. Neither argument is modified.
+ */
+export function retireDoctrinaHooks(theirs, ours) {
+  const keep = new Set();
+  const collect = (/** @type {any} */ v) => {
+    if (Array.isArray(v)) v.forEach(collect);
+    else if (isPlainObject(v)) {
+      if (typeof v.command === "string") keep.add(v.command);
+      Object.values(v).forEach(collect);
+    }
+  };
+  collect(ours);
+  const walk = (/** @type {any} */ v) => {
+    if (Array.isArray(v)) {
+      return v
+        .filter((x) => !(isPlainObject(x) && typeof x.command === "string" && DOCTRINA_HOOK.test(x.command) && !keep.has(x.command)))
+        .map(walk)
+        .filter((x) => !(isPlainObject(x) && Array.isArray(x.hooks) && x.hooks.length === 0));
+    }
+    if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return walk(theirs);
+}
+
 export { exists };
+
+// Files an adapter USED to write, and the file that replaced each (change
+// 0238). Cursor's documentation no longer describes `.cursor/commands/`;
+// Cursor 2.4 converts slash commands to skills (`/migrate-to-skills`), with
+// `disable-model-invocation: true` to keep them explicit — which is what
+// the cursor adapter writes now, under `.cursor/skills/`.
+export const RETIRED_ADAPTER_FILES = Object.freeze({
+  cursor: ["context", "next", "status", "why", "work"].map((x) => ({
+    retired: `.cursor/commands/doctrina-${x}.md`,
+    replacedBy: `.cursor/skills/doctrina-${x}/SKILL.md`,
+  })),
+});
+
+/**
+ * Moving an installed adapter off its retired files: the replacement is
+ * written where it is missing; a retired file still exactly as the CLI
+ * wrote it is removed; one edited since is kept and named, never deleted.
+ * @param {string} projectRoot
+ * @param {Record<string, string>} tokens  as `adapter add` renders with
+ * @param {string} [root]  where the files live: the shadow folder of a shadowed repository
+ */
+// The core loop an adapter installs as slash commands or skills.
+const CORE_LOOP_FILE = /(^|\/)doctrina-[a-z-]+(\.md|\/SKILL\.md)$/;
+
+export function planAdapterMigration(projectRoot, tokens, root = projectRoot) {
+  /** @type {{ writes: Array<{ relativePath: string, content: string }>, removes: string[], kept: string[], added: Array<{ relativePath: string, content: string }> }} */
+  const plan = { writes: [], removes: [], kept: [], added: [] };
+  const norm = (/** @type {string} */ s) => s.replace(/\r\n/g, "\n").trim();
+  for (const [name, list] of Object.entries(RETIRED_ADAPTER_FILES)) {
+    const spec = adapterFiles(projectRoot, name);
+    if (!spec) continue;
+    for (const { retired, replacedBy } of list) {
+      if (!isFile(path.join(root, retired))) continue;
+      const file = spec.files.find((f) => f.relativePath === replacedBy);
+      if (!file) continue;
+      const rendered = renderAdapterFile(file, tokens);
+      if (!isFile(path.join(root, replacedBy))) plan.writes.push({ relativePath: replacedBy, content: rendered });
+      const body = rendered.replace(/^---\n[\s\S]*?\n---\n+/, "");
+      (norm(read(path.join(root, retired))) === norm(body) ? plan.removes : plan.kept).push(retired);
+    }
+  }
+  // A family the adapter installed gains the member a newer CLI ships
+  // (change 0256). `/doctrina-onboard` reached only the projects that ran
+  // `adapter add` again: the upgrade compared nothing but retired files. An
+  // adapter is read as installed by its own core-loop files, so one the
+  // project never added is never written. Not in a shadow, where every
+  // file is also a link the workspace owns.
+  if (root === projectRoot) {
+    for (const name of listAdapterNames(projectRoot)) {
+      const family = (adapterFiles(projectRoot, name)?.files ?? [])
+        .filter((f) => CORE_LOOP_FILE.test(f.relativePath));
+      if (!family.some((f) => isFile(path.join(root, f.relativePath)))) continue;
+      for (const f of family) {
+        if (isFile(path.join(root, f.relativePath)) || plan.writes.some((w) => w.relativePath === f.relativePath)) continue;
+        plan.added.push({ relativePath: f.relativePath, content: renderAdapterFile(f, tokens) });
+      }
+    }
+  }
+  return plan;
+}
+
+/**
+ * Apply a migration plan under `root` — the project, or the shadow folder
+ * a shadowed repository's files live in. Returns the removed files with
+ * what they held, for the caller that re-links a shadow.
+ * @returns {Array<{ rel: string, content: string }>}
+ */
+export function applyAdapterMigration(root, plan) {
+  for (const w of [...plan.writes, ...(plan.added ?? [])]) {
+    mkdirp(path.dirname(path.join(root, w.relativePath)));
+    write(path.join(root, w.relativePath), w.content, { force: true });
+  }
+  const gone = [];
+  for (const rel of plan.removes) {
+    const at = path.join(root, rel);
+    if (!isFile(at)) continue;
+    gone.push({ rel, content: read(at) });
+    remove(at);
+    pruneEmptyDirs(path.dirname(at), root);
+  }
+  return gone;
+}
+
+// ---------------------------------------------------------------------------
+// Configuration files an adapter SHARES with the user (change 0211).
+//
+// A hook lives in the agent's own settings — `.claude/settings.json`,
+// `.cursor/hooks.json` — which the project may already own: permissions,
+// other hooks, a model choice. Writing the file whole would be the data loss
+// `adapter add` exists to avoid, and skipping it because it exists would
+// leave the hooks out exactly where an agent is configured. So a `.json`
+// adapter file is MERGED: objects recurse, arrays gain the entries they do
+// not already hold, and a scalar the user set stays theirs. Removal takes
+// back only what the template put in.
+
+/** Whether an adapter file is merged into a shared configuration file. */
+export function isMergedConfig(file) {
+  return file.relativePath.endsWith(".json");
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** `ours` merged into `theirs`; neither argument is modified. */
+export function mergeJson(theirs, ours) {
+  if (Array.isArray(theirs) && Array.isArray(ours)) {
+    return [...theirs, ...ours.filter((o) => !theirs.some((t) => same(t, o)))];
+  }
+  if (isPlainObject(theirs) && isPlainObject(ours)) {
+    const out = { ...theirs };
+    for (const [k, v] of Object.entries(ours)) {
+      out[k] = k in theirs ? mergeJson(theirs[k], v) : v;
+    }
+    return out;
+  }
+  return theirs;
+}
+
+/**
+ * `theirs` with everything `ours` contributed taken out, and the containers
+ * that leaves empty pruned. A scalar is removed only when it equals ours AND
+ * nothing of the user's remains beside it. Returns null when nothing is left.
+ */
+export function unmergeJson(theirs, ours) {
+  if (Array.isArray(theirs) && Array.isArray(ours)) {
+    const left = theirs.filter((t) => !ours.some((o) => same(t, o)));
+    return left.length > 0 ? left : null;
+  }
+  if (isPlainObject(theirs) && isPlainObject(ours)) {
+    const out = {};
+    for (const [k, v] of Object.entries(theirs)) {
+      if (!(k in ours) || isScalar(ours[k])) { out[k] = v; continue; }
+      const kept = unmergeJson(v, ours[k]);
+      if (kept !== null) out[k] = kept;
+    }
+    // Our scalars (a `"version": 1`) go only when they are all that is left.
+    const userKeys = Object.keys(out).filter((k) => !(k in ours && isScalar(ours[k]) && same(out[k], ours[k])));
+    return userKeys.length > 0 ? out : null;
+  }
+  return same(theirs, ours) ? null : theirs;
+}
+
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function isScalar(v) {
+  return v === null || typeof v !== "object";
+}
+
+/** Whether `theirs` holds at least one array entry `ours` contributes. */
+export function holdsAnyOf(theirs, ours) {
+  if (Array.isArray(theirs) && Array.isArray(ours)) return ours.some((o) => theirs.some((t) => same(t, o)));
+  if (isPlainObject(theirs) && isPlainObject(ours)) {
+    return Object.keys(ours).some((k) => k in theirs && holdsAnyOf(theirs[k], ours[k]));
+  }
+  return false;
+}
+
+/** Whether every entry `ours` contributes is present in `theirs`. */
+export function containsJson(theirs, ours) {
+  return same(mergeJson(theirs, ours), theirs);
+}

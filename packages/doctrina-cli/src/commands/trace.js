@@ -77,10 +77,17 @@ export async function run(_positional, flags) {
       emitJson("trace", { anchors: [], dangling: [], untraceable: [], summary: summarize(projectRoot) });
       return 0;
     }
+    // Answered (change 0296): every spec says "Realizes: n/a — <why>",
+    // and the nudge kept asking for anchors in every close.
+    if (specs.length > 0 && specs.every((s) => s.answeredNa)) {
+      console.log(c.green("ok") + ` no product anchor to trace to — every spec says Realizes: n/a, with its reason`);
+      return 0;
+    }
     console.log(
       c.gray(
         "no intent-provenance markers found — tag product.md bullets with `[SC1]` " +
-          "and add `**Realizes:** SC1` to the specs that deliver them",
+          "and add `**Realizes:** SC1` to the specs that deliver them " +
+          "(none to tag? `doctrina spec set <cap> --realizes \"n/a — <why>\"`)",
       ),
     );
     return 0;
@@ -135,6 +142,12 @@ export async function run(_positional, flags) {
   }
   if (untraceable.length > 0) {
     console.log(`  ${c.yellow("!")} untraceable specs (no Realizes:): ${untraceable.sort().join(", ")}`);
+  }
+  // The fix for a dropped anchor, named (change 0339, round 6): the close
+  // printed "dropped" and a run found the command by trial.
+  const droppedIds = anchors.filter((a) => !(realizedBy.get(a.id)?.length)).map((a) => a.id);
+  if (droppedIds.length > 0) {
+    console.log(c.gray("  hint: ") + `name the spec that delivers each dropped anchor — \`doctrina spec set <capability> --realizes "${droppedIds.join(", ")}"\` (a spec that delivers none says "n/a — <why>")`);
   }
 
   const dropped = anchors.length - realized;

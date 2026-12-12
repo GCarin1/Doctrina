@@ -10,7 +10,7 @@ import {
 } from "../lib/eval-model.js";
 
 // `doctrina eval` — the behaviour of an agent following this project's rules,
-// measured against labelled cases with a floor (change 0199). The model of
+// measured against labelled cases with a floor (change 0352, from the study branch's 0199). The model of
 // the suites lives in lib/eval-model.js; this module renders.
 
 export const flags = { boolean: ["json", "verbose"], string: ["min", "agent"] };

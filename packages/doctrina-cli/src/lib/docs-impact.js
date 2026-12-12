@@ -123,7 +123,7 @@ function withoutVerification(text) {
   return out.join("\n");
 }
 
-export function documentedSurfaceSignals(changeDir, projectRoot = null) {
+export function documentedSurfaceSignals(changeDir, projectRoot = /** @type {string | null} */ (null)) {
   const signals = [];
   const known = new Set(COMMAND_NAMES);
 
@@ -212,9 +212,17 @@ export function documentedSurfaceSignals(changeDir, projectRoot = null) {
   for (const m of outside.matchAll(/`[^`]+`/g)) chunks.push(m[0]);
   const code = chunks.join("\n");
 
+  // Doctrina's command names are Doctrina's surface (change 0308, ADR
+  // 0036): in a project that USES Doctrina, "`doctrina verify` runs real
+  // checks" names a tool, never something that project documents, and the
+  // gate stopped a close in the round-5 dogfood for it. They signal only in
+  // Doctrina's own repository; elsewhere the project's declared surface
+  // (below) is the vocabulary.
   const commands = new Set();
-  for (const m of code.matchAll(/(?:npx\s+doctrina-cli|doctrina)\s+([a-z][a-z-]+)/g)) {
-    if (known.has(m[1])) commands.add(m[1]);
+  if (projectRoot === null || isDoctrinaItself(projectRoot)) {
+    for (const m of code.matchAll(/(?:npx\s+doctrina-cli|doctrina)\s+([a-z][a-z-]+)/g)) {
+      if (known.has(m[1])) commands.add(m[1]);
+    }
   }
   if (commands.size > 0) {
     signals.push(`commands: ${[...commands].sort().join(", ")}`);
@@ -257,10 +265,16 @@ export function documentedSurfaceSignals(changeDir, projectRoot = null) {
     signals.push(`endpoints: ${[...routes].sort().slice(0, 6).join(", ")}`);
   }
 
+  // An UPPER_SNAKE name is an environment variable when something says so
+  // (change 0239): the shape alone also matches an error code
+  // (`CONTA_BLOQUEADA`) or a constant (`MAX_FALHAS`), and every change that
+  // merely cited one was asked to document an "environment" it never touched.
+  const exampleNames = projectRoot === null ? new Set() : envExampleNames(projectRoot);
   const envVars = new Set();
   for (const m of code.matchAll(/\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b/g)) {
     // Not twice: a declared variable is already reported by name above.
-    if (!touchedDeclared.includes(m[1])) envVars.add(m[1]);
+    if (touchedDeclared.includes(m[1])) continue;
+    if (looksLikeEnv(m[1], text) || exampleNames.has(m[1])) envVars.add(m[1]);
   }
   if (envVars.size > 0) {
     signals.push(`environment: ${[...envVars].sort().slice(0, 8).join(", ")}`);
@@ -386,6 +400,47 @@ export function docsRemedy(projectRoot) {
     (homes.length > 2 ? " — whichever this change belongs in" : "");
 }
 
+/**
+ * Where the change's authored text names each command it signalled (round-5
+ * dogfood): "commands: verify" sent an agent hunting through files it had
+ * written to find the one mention that tripped the gate. Comments are
+ * skipped, as the gate skips them.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @param {string[]} signals
+ * @returns {string[]} "<file>:<line>  <text>" per command, first mention only
+ */
+export function signalSites(projectRoot, changeDir, signals) {
+  const names = signals.filter((s) => s.startsWith("commands: ")).flatMap((s) => s.slice("commands: ".length).split(", "));
+  if (names.length === 0) return [];
+  const files = [path.join(changeDir, "proposal.md"), ...walk(path.join(changeDir, "specs")).filter((p) => p.endsWith("delta.md"))].filter(isFile);
+  const out = [];
+  for (const name of names) {
+    const re = new RegExp(`\`[^\`]*\\bdoctrina\\s+${name}\\b[^\`]*\``);
+    for (const file of files) {
+      const lines = maskComments(read(file)).split(/\r?\n/);
+      const i = lines.findIndex((l) => re.test(l) && !/Automated checks pass \(`doctrina verify`/.test(l));
+      if (i >= 0) { out.push(`${path.relative(projectRoot, file).split(path.sep).join("/")}:${i + 1}  ${lines[i].trim().slice(0, 100)}`); break; }
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether the project is Doctrina's own repository — the package
+ * `doctrina-cli` at its root or under `packages/` — the one place
+ * Doctrina's command names are a surface its documentation owns.
+ * @param {string} projectRoot
+ */
+export function isDoctrinaItself(projectRoot) {
+  for (const rel of ["package.json", path.join("packages", "doctrina-cli", "package.json")]) {
+    const p = path.join(projectRoot, rel);
+    if (!isFile(p)) continue;
+    try { if (JSON.parse(read(p)).name === "doctrina-cli") return true; } catch { /* not ours to judge */ }
+  }
+  return false;
+}
+
 // The gate itself: { ok, signals, touched, reason }. `ok` is true when the
 // change touches no documented surface, when documentation moved with it,
 // or when git cannot answer.
@@ -407,4 +462,33 @@ export function checkDocsImpact(projectRoot, changeDir) {
     touched,
     reason: "alters a documented surface but no docs/ or README change accompanies it",
   };
+}
+
+// The suffixes configuration read from the environment carries.
+const ENV_SUFFIX = /_(URL|URI|DSN|HOST|PORT|ENDPOINT|KEY|TOKEN|SECRET|PASSWORD|PASS|USER|USERNAME|PATH|DIR|FILE|HOME|ENV|MODE|LEVEL|TIMEOUT|REGION|BUCKET|ENABLED|DISABLED|DEBUG|FLAG|PROFILE)$/;
+
+/**
+ * Whether the change text marks a name as an environment variable: read the
+ * way code reads one (`process.env.X`, `$X`, `${X}`, `getenv("X")`,
+ * `os.environ["X"]`, `X=`), named on a line that speaks of the environment,
+ * or carrying a configuration suffix (`_URL`, `_TOKEN`, `_PORT`…).
+ * @param {string} name
+ * @param {string} text  the change's authored text
+ */
+export function looksLikeEnv(name, text) {
+  if (ENV_SUFFIX.test(name)) return true;
+  const n = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`(process\\.env\\.|process\\.env\\[["'\`]|\\benv\\.|\\$\\{?|getenv\\(["']|environ(?:\\.get\\(|\\[)["']|ENV\\[["'])${n}\\b|\\b${n}=`).test(text)) return true;
+  return text.split("\n").some((line) => line.includes(name) && /\b(env|environment|environment variable|variável de ambiente|ambiente|secret|segredo|\.env)\b/i.test(line));
+}
+
+/** The variable names a project's env example files declare. */
+function envExampleNames(projectRoot) {
+  const out = new Set();
+  for (const f of [".env.example", ".env.sample", ".env.template", ".env.dist", "example.env"]) {
+    const file = path.join(projectRoot, f);
+    if (!isFile(file)) continue;
+    for (const m of read(file).matchAll(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/gm)) out.add(m[1]);
+  }
+  return out;
 }

@@ -177,6 +177,24 @@ capabilities the change touched, precisely so one deferred spec elsewhere
 cannot block a change that never went near it. Widening the gate to
 dependents would hand that problem straight back; naming them does not.
 
+Inside a touched capability the gate is narrower still (ADR 0034): it asks
+for proof of the criteria the change writes — the ones its delta appends,
+replaces or re-marks. A criterion that was already unproven and that the
+change does not write is printed as **carried**, counted apart, and never
+fails the close: an absorb leaves its baseline `[unverified]` on purpose,
+and the first change on it should not have to prove what it never touched.
+A citation that does not resolve stays a failure wherever it sits. When
+coverage stops a close, it names the spec file to edit. Run by hand,
+`doctrina coverage --strict` carries nothing.
+
+A change with no delta writes no criterion, so its close carries every
+unproven criterion of the tree and fails only on a citation that does not
+resolve (ADR 0037). The close asks coverage (on the specs as the deltas
+will leave them) and the docs and changelog gates before it writes. A gate
+only the applied tree can answer, such as verify, runs after the apply; when
+it stops the close, the close undoes its apply, so a stopped close leaves
+the project as it found it (ADR 0039).
+
 The file's own header promises the CLI only appends and invites you to edit
 it. That promise is kept: a line that does not match the grammar is read as
 a note and skipped, never rewritten and never fatal.

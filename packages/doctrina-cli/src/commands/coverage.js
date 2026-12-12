@@ -3,13 +3,14 @@ import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { exists, isFile, read, relPath } from "../lib/fs-ops.js";
+import { propertyCandidates, projectPropertyLibrary } from "../lib/properties.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { emitJson } from "../lib/json-out.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { suggest } from "../lib/suggest.js";
-import { collect, summarize } from "../lib/coverage-model.js";
-import { knownCapabilities } from "../lib/scan.js";
+import { HERE, collect, summarize } from "../lib/coverage-model.js";
+import { knownCapabilities, specHeader } from "../lib/scan.js";
 
 // The numbers this command reports come from lib/coverage-model.js, which
 // `status`, `review`, `validate`, `close` and `spec set` read too — so no
@@ -39,9 +40,9 @@ export { collect, summarize, deriveImplementation, derivedImplementations, imple
 // wrap it in the generic envelope.
 export const jsonNative = true;
 
-export const flags = { boolean: ["json", "run", "strict"], string: ["only"] };
+export const flags = { boolean: ["json", "run", "strict", "properties"], string: ["only"] };
 
-export async function run(_positional, flags) {
+export async function run(_positional, flags, { carry = /** @type {any} */ (null), carryAll = false } = {}) {
   const projectRoot = process.cwd();
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
@@ -77,7 +78,14 @@ export async function run(_positional, flags) {
     }
   }
 
-  const reports = collect(projectRoot, { only });
+  // --properties: which requirements read as claims about EVERY input, and
+  // so ask for a property-based test (change 0254). A readout, exit 0: it
+  // proposes; the `[property]` mark on a criterion is what the gate enforces.
+  if (flagBool(flags, "properties", false)) return listProperties(projectRoot, only, json);
+
+  // `carry` is passed by `close` only (change 0299): the criteria the
+  // closing change writes. It is not a flag — a person never carries.
+  const reports = collect(projectRoot, { only, carry, carryAll });
 
   // --run: execute the cited evidence instead of only checking it exists —
   // promotes "the file is on disk" to "the proof passes". The runner is
@@ -106,6 +114,9 @@ export async function run(_positional, flags) {
   let totalConditional = 0;
   let totalUnguarded = 0;
   let totalDeferred = 0;
+  let totalCarried = 0;
+  let totalInspected = 0;
+  let totalManual = 0;
   for (const rep of reports) {
     totalCriteria += rep.rows.length;
     totalCovered += rep.rows.filter((r) => r.kind === "covered").length;
@@ -113,6 +124,9 @@ export async function run(_positional, flags) {
     totalConditional += rep.rows.filter((r) => r.kind === "conditional").length;
     totalUnguarded += rep.rows.filter((r) => r.kind === "unguarded").length;
     totalDeferred += rep.rows.filter((r) => r.kind === "deferred").length;
+    totalCarried += rep.rows.filter((r) => r.kind === "deferred" && r.carried).length;
+    totalInspected += rep.rows.filter((r) => r.kind === "covered" && r.inspected).length;
+    totalManual += rep.rows.filter((r) => r.kind === "manual").length;
   }
   // null, not 100: a ratio over nothing is not a perfect score (change 0057).
   const jsonPct = totalCriteria === 0 ? null : Math.round((totalCovered / totalCriteria) * 100);
@@ -123,7 +137,7 @@ export async function run(_positional, flags) {
   if (json) {
     emitJson("coverage", {
       specs: reports.map((rep) => ({ capability: rep.cap, deferred: rep.deferred, criteria: rep.rows })),
-      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, pct: jsonPct },
+      summary: { criteria: totalCriteria, covered: totalCovered, dangling: totalDangling, conditional: totalConditional, unguarded: totalUnguarded, deferred: totalDeferred, carried: totalCarried, inspected: totalInspected, manualUnsigned: totalManual, pct: jsonPct },
     });
     return jsonClean ? 0 : strict ? 1 : 0;
   }
@@ -136,13 +150,20 @@ export async function run(_positional, flags) {
     const dangling = rep.rows.filter((r) => r.kind === "dangling").length;
     const conditional = rep.rows.filter((r) => r.kind === "conditional").length;
     const unguarded = rep.rows.filter((r) => r.kind === "unguarded").length;
-    const deferredN = rep.rows.filter((r) => r.kind === "deferred").length;
+    const carriedN = rep.rows.filter((r) => r.kind === "deferred" && r.carried).length;
+    const deferredN = rep.rows.filter((r) => r.kind === "deferred").length - carriedN;
+    // Proven by reading a file, not by a test: covered, and said apart (change 0269).
+    const inspectedN = rep.rows.filter((r) => r.kind === "covered" && r.inspected).length;
 
     const notes = [];
+    if (inspectedN > 0) notes.push(c.gray(`${inspectedN} inspected`));
+    const signedN = rep.rows.filter((r) => r.kind === "covered" && r.manual).length;
+    if (signedN > 0) notes.push(c.gray(`${signedN} signed off`));
     if (conditional > 0) notes.push(c.yellow(`${conditional} conditional`));
     if (unguarded > 0) notes.push(c.yellow(`${unguarded} unguarded`));
     if (dangling > 0) notes.push(c.yellow(`${dangling} dangling`));
     if (deferredN > 0) notes.push(c.gray(`${deferredN} deferred`));
+    if (carriedN > 0) notes.push(c.gray(`${carriedN} carried`));
     const note = notes.length > 0 ? `  (${notes.join(", ")})` : "";
     console.log(`  ${c.cyan(rep.cap.padEnd(20))} ${covered}/${rep.rows.length} criteria${note}`);
     for (const r of rep.rows) {
@@ -153,21 +174,37 @@ export async function run(_positional, flags) {
         if (r.unverified) {
           console.log(`    ${c.gray("○")} #${r.n}  proof resolves but the criterion is still marked [unverified] — flip the mark when the test proves it (spec set <cap> --criterion ${r.n}:verified)`);
         }
-        if (r.missing?.length > 0) {
-          console.log(`    ${c.yellow("!")} #${r.n}  also cites evidence that does not resolve: ${r.missing.map((m) => `\`${m}\``).join(", ")}`);
+        if ((r.missing ?? []).length > 0) {
+          console.log(`    ${c.yellow("!")} #${r.n}  also cites evidence that does not resolve: ${(r.missing ?? []).map((m) => `\`${m}\``).join(", ")}`);
+        }
+        // A proof that runs elsewhere (change 0313): covered, and said.
+        if (r.on && r.on !== HERE) {
+          console.log(`    ${c.gray("○")} #${r.n}  proven on ${r.on} — this ${HERE} run cannot execute it; the ${r.on} CI job is its proof`);
+        }
+        const unset = (r.needs ?? []).filter((/** @type {string} */ v) => !process.env[v]);
+        if (unset.length > 0) {
+          console.log(`    ${c.gray("○")} #${r.n}  needs ${unset.join(", ")}, unset here — a run without ${unset.length === 1 ? "it" : "them"} skips its test; the CI that sets ${unset.length === 1 ? "it" : "them"} is its proof`);
         }
         continue;
       }
-      if (r.kind === "deferred") {
-        console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: planned — <why>" (visible, not gated)`);
+      if (r.kind === "deferred" && r.carried) {
+        console.log(`    ${c.gray("○")} #${r.n}  carried — unproven before this change, which does not write it (visible, not this close's gate)`);
+      } else if (r.kind === "deferred") {
+        // The header as written (change 0344): the template's "<why>"
+        // read as a placeholder the author had not filled.
+        const declared = isFile(rep.specPath) ? specHeader(read(rep.specPath), "Implementation") : null;
+        console.log(`    ${c.gray("○")} #${r.n}  deferred — spec declares "Implementation: ${declared ?? "planned — <why>"}" (visible, not gated)`);
+      } else if (r.kind === "manual") {
+        console.log(`    ${c.yellow("!")} #${r.n}  manual QA proof ${r.reason}`);
       } else if (r.kind === "bare") {
-        console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the file/test that proves it in backticks`);
+        if (r.placeholder) console.log(`    ${c.red("✗")} #${r.n}  "${r.placeholder}" is a placeholder, not a proof — mark it [unverified] with no "verified by" until a test or check proves it`);
+        else console.log(`    ${c.red("✗")} #${r.n}  no evidence linked — cite the test that proves it, e.g. "… — verified by \`test/x.test.js\`"; a check a person makes is [manual] and signed off; a spec whose code is not built here declares "Implementation: planned — <why>" (deferred, not gated)`);
       } else if (r.kind === "conditional") {
         console.log(`    ${c.yellow("!")} #${r.n}  evidence is a skipped test (proves nothing): ${r.skipped.map((m) => `\`${m}\``).join(", ")}`);
       } else if (r.kind === "unguarded") {
-        console.log(`    ${c.red("✗")} #${r.n}  orchestration claim is not fail-closed: ${r.reason}`);
+        console.log(`    ${c.red("✗")} #${r.n}  ${r.label ?? "orchestration claim is not fail-closed"}: ${r.reason}`);
       } else {
-        console.log(`    ${c.yellow("!")} #${r.n}  evidence not found on disk: ${r.missing.map((m) => `\`${m}\``).join(", ")}`);
+        console.log(`    ${c.yellow("!")} #${r.n}  evidence not found on disk: ${(r.missing ?? []).map((m) => `\`${m}\``).join(", ")}`);
       }
     }
   }
@@ -184,13 +221,28 @@ export async function run(_positional, flags) {
   if (totalConditional > 0) extras.push(`${totalConditional} conditional`);
   if (totalUnguarded > 0) extras.push(`${totalUnguarded} unguarded`);
   if (totalDangling > 0) extras.push(`${totalDangling} dangling`);
-  if (totalDeferred > 0) extras.push(`${totalDeferred} deferred (not gated)`);
+  if (totalDeferred - totalCarried > 0) extras.push(`${totalDeferred - totalCarried} deferred (not gated)`);
+  if (totalCarried > 0) extras.push(`${totalCarried} carried from before this change (not gated)`);
+  if (totalManual > 0) extras.push(`${totalManual} manual awaiting sign-off`);
+  const elsewhere = reports.flatMap((rep) => rep.rows).filter((r) => r.kind === "covered" && ((r.on && r.on !== HERE) || (r.needs ?? []).some((/** @type {string} */ v) => !process.env[v])));
+  if (elsewhere.length > 0) extras.push(`${elsewhere.length} proven only where this machine cannot run (CI)`);
   const extraSummary = extras.length > 0 ? `, ${extras.join(", ")}` : "";
   if (clean) {
-    console.log(c.green("ok") + " " + summary + extraSummary);
+    // Nothing proven is not "ok" (change 0339, round 6): a QA reference with
+    // every criterion deferred printed "ok 0 of 12 … (0%)", and a run read
+    // it as a pass. It passes the gate — deferral is declared — and says so.
+    console.log((totalCovered === 0 && totalDeferred > 0
+      ? c.yellow("deferred") + " nothing proven yet, nothing gated — "
+      : c.green("ok") + " ") + summary + extraSummary);
     return 0;
   }
   console.log((strict ? c.red("fail") : c.yellow("gap")) + " " + summary + extraSummary);
+  if (strict) {
+    // Where to make the fix (change 0299): the spec file of each failing
+    // capability — a delta already applied is not edited again.
+    const failing = reports.filter((rep) => rep.rows.some((r) => r.kind !== "covered" && r.kind !== "deferred"));
+    for (const rep of failing) console.log(c.gray("  edit: ") + path.relative(projectRoot, rep.specPath).split(path.sep).join("/"));
+  }
   // A report by default (exit 0); a gate under --strict (exit 1 for CI). A
   // conditional criterion fails the gate too: a skipped test is not proof.
   // Deferred criteria never fail: the deferral is declared in the spec.
@@ -250,8 +302,49 @@ function runEvidence(projectRoot, reports, strict) {
 }
 
 
+const CANDIDATES_SHOWN = 5;
+
+function listProperties(projectRoot, only, json) {
+  const caps = propertyCandidates(projectRoot, { only });
+  const lib = projectPropertyLibrary(projectRoot);
+  if (json) {
+    emitJson("coverage", { properties: caps, library: lib });
+    return 0;
+  }
+  const total = caps.reduce((n, cap) => n + cap.candidates.length, 0);
+  const proven = caps.reduce((n, cap) => n + cap.properties, 0);
+  console.log(c.bold("Property candidates") + c.gray(" — requirements that claim something of every input"));
+  console.log("");
+  if (total === 0) {
+    console.log(c.gray("no requirement here reads as an invariant (always/never, at most, unique, round trip, twice, in order)"));
+    return 0;
+  }
+  for (const cap of caps) {
+    if (cap.candidates.length === 0) continue;
+    console.log(`${c.cyan(cap.cap)}  ${cap.candidates.length} requirement${cap.candidates.length === 1 ? "" : "s"} read${cap.candidates.length === 1 ? "s" : ""} as invariant${cap.candidates.length === 1 ? "" : "s"}, ` +
+      `${cap.properties} criteri${cap.properties === 1 ? "on is a property" : "a are properties"}`);
+    for (const cand of cap.candidates.slice(0, CANDIDATES_SHOWN)) {
+      const text = cand.text.length > 110 ? `${cand.text.slice(0, 107)}…` : cand.text;
+      console.log(`    ${cand.ref.padEnd(13)} ${text}`);
+      console.log(c.gray(`    ${"".padEnd(13)} ${cand.shape}: ${cand.property}`));
+    }
+    if (cap.candidates.length > CANDIDATES_SHOWN) {
+      console.log(c.gray(`    … and ${cap.candidates.length - CANDIDATES_SHOWN} more — doctrina coverage --properties --only ${cap.cap} --json`));
+    }
+  }
+  console.log("");
+  console.log(`${total} candidate${total === 1 ? "" : "s"}, ${proven} propert${proven === 1 ? "y" : "ies"} claimed. A candidate is a reading of the words, not a verdict: choose the ones whose failure would be a bug.`);
+  const where = lib
+    ? `${lib.name}${lib.declared ? "" : " (not declared by this project yet — add it as a test dependency)"}`
+    : "the property library of the project's language";
+  console.log(`Write each as a test that generates its inputs with ${where}, then claim it:`);
+  console.log(c.cyan("  doctrina change delta <id> <capability> --property \"<what holds for every input> — verified by \`<the property test>\`\""));
+  console.log(c.gray("A criterion marked [property] counts as proven only when the test it cites is property-based."));
+  return 0;
+}
+
 export const help = `
-Usage: doctrina coverage [--strict] [--only <cap,cap>] [--run] [--json]
+Usage: doctrina coverage [--strict] [--only <cap,cap>] [--run] [--properties] [--json]
 
 Report how many acceptance criteria across .doctrina/specs/ cite an
 artifact or test that exists on disk. Each numbered criterion may cite
@@ -276,6 +369,22 @@ a verify check by name:
 That check must declare an "expect" guard (see \`doctrina verify --help\`).
 A cited check with no guard is reported UNGUARDED and fails --strict: a
 check that exits 0 having run nothing would otherwise satisfy the claim.
+
+PROPERTY criteria. A requirement that claims something of EVERY input —
+"never returns a code already in use", "at most 100 items", "decoding
+gives back what was encoded" — is not proven by three examples. Mark the
+criterion [property] and cite a property-based test:
+
+  4. [property] no two codes collide, whatever the URLs —
+     verified by \`tests/test_codes_property.py\`
+
+It counts as covered only when that test generates its inputs
+(Hypothesis @given, fast-check fc.property, jqwik @Property, proptest,
+rapid, FsCheck, ScalaCheck); cited to an example test it is reported and
+fails --strict. \`doctrina coverage --properties\` lists, per capability,
+the requirements whose words read as an invariant, the property each
+suggests and the library this project would write it with — a readout,
+never a gate.
 
 A spec that declares a deliberate deferral —
 \`Implementation: planned — <why>\`, the same escape hatch validate

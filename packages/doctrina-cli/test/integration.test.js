@@ -179,16 +179,17 @@ test("init --agent claude installs native slash commands for the core loop", () 
   }
 });
 
-test("init --agent cursor installs the rule and native slash commands", () => {
+test("init --agent cursor installs the rule and the core loop as skills", () => {
   const tmp = makeTempProject();
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme", "--agent", "cursor"], { cwd: tmp });
     assert.ok(existsSync(path.join(tmp, ".cursor", "rules", "00-doctrina.mdc")), "the rule file");
+    // Skills since change 0238: Cursor documents skills, not .cursor/commands/.
     for (const cmd of ["work", "next", "context", "status", "why"]) {
-      const p = path.join(tmp, ".cursor", "commands", `doctrina-${cmd}.md`);
-      assert.ok(existsSync(p), `expected slash command doctrina-${cmd}.md`);
+      const p = path.join(tmp, ".cursor", "skills", `doctrina-${cmd}`, "SKILL.md");
+      assert.ok(existsSync(p), `expected skill doctrina-${cmd}`);
     }
-    const work = readFileSync(path.join(tmp, ".cursor", "commands", "doctrina-work.md"), "utf8");
+    const work = readFileSync(path.join(tmp, ".cursor", "skills", "doctrina-work", "SKILL.md"), "utf8");
     assert.match(work, /Acme/);
     assert.doesNotMatch(work, /\{\{/);
   } finally {
@@ -355,7 +356,9 @@ test("hooks install writes an executable pre-commit hook", () => {
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
     // bootstrap a fake git dir
-    mkdirSync(path.join(tmp, ".git", "hooks"), { recursive: true });
+    // A real repository: the hooks directory is asked of git (change 0250) —
+    // a folder named `.git` is not one, and in a worktree `.git` is a file.
+    spawnSync("git", ["init", "-q"], { cwd: tmp });
     const r = runCli(["hooks", "install"], { cwd: tmp });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const hookPath = path.join(tmp, ".git", "hooks", "pre-commit");
@@ -390,7 +393,9 @@ test("hooks install refuses to overwrite without --force", () => {
   const tmp = makeTempProject();
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
-    mkdirSync(path.join(tmp, ".git", "hooks"), { recursive: true });
+    // A real repository: the hooks directory is asked of git (change 0250) —
+    // a folder named `.git` is not one, and in a worktree `.git` is a file.
+    spawnSync("git", ["init", "-q"], { cwd: tmp });
     runCli(["hooks", "install"], { cwd: tmp });
     const r = runCli(["hooks", "install"], { cwd: tmp });
     assert.equal(r.status, 1);
@@ -1156,7 +1161,7 @@ test("next walks the change lifecycle: tasks -> apply -> archive -> clear", () =
     planTasks(tmp, "0001-x");
     runCli(["change", "apply", "0001-x"], { cwd: tmp });
     r = runCli(["next"], { cwd: tmp });
-    assert.match(r.stdout, /doctrina change archive 0001-x/);
+    assert.match(r.stdout, /doctrina close 0001-x — applied but not archived/);
 
     // Archived: the change lifecycle is clear again. The tree itself is not —
     // applying the delta created a spec with no criteria and no build gate, and
@@ -1423,7 +1428,9 @@ test("context prints the read-order pack and lists skills on demand", () => {
     runCli(["decision", "accept", "0001"], { cwd: tmp });
     runCli(["skill", "new", "db-migration"], { cwd: tmp });
 
-    const r = runCli(["context", "billing"], { cwd: tmp });
+    // --full: the read order including AGENTS.md, which the lean default
+    // leaves out (change 0216).
+    const r = runCli(["context", "billing", "--full"], { cwd: tmp });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const out = r.stdout;
     // Read order: AGENTS.md before product.md before the spec before the ADR.
@@ -1477,7 +1484,7 @@ test("context excludes non-accepted ADRs and --concat prints contents", () => {
     assert.match(r.stdout, /product\.md/,
       `the pack listing omits product.md entirely:\n${r.stdout}`);
 
-    const concat = runCli(["context", "--concat"], { cwd: tmp });
+    const concat = runCli(["context", "--concat", "--full"], { cwd: tmp });
     assert.equal(concat.status, 0, concat.stderr || concat.stdout);
 
     // Link 3: rendering. Compare the section headers the pack actually printed,
@@ -1920,6 +1927,9 @@ test("verify --init scaffolds a config and --list shows it without running", () 
   const tmp = makeTempProject();
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
+    // Some code with no known build, so the starter is the fail-closed
+    // example (a repository with no code gets the specs gate, change 0277).
+    writeFileSync(path.join(tmp, "app.py"), "print(1)\n");
     const init = runCli(["verify", "--init"], { cwd: tmp });
     assert.equal(init.status, 0, init.stderr || init.stdout);
     assert.ok(existsSync(path.join(tmp, ".doctrina", "verify.json")));
@@ -2826,7 +2836,9 @@ test("hooks install writes a self-healing hook that runs validate --fix", () => 
   const tmp = makeTempProject();
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
-    mkdirSync(path.join(tmp, ".git", "hooks"), { recursive: true });
+    // A real repository: the hooks directory is asked of git (change 0250) —
+    // a folder named `.git` is not one, and in a worktree `.git` is a file.
+    spawnSync("git", ["init", "-q"], { cwd: tmp });
     const r = runCli(["hooks", "install"], { cwd: tmp });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const body = readFileSync(path.join(tmp, ".git", "hooks", "pre-commit"), "utf8");
@@ -2842,7 +2854,7 @@ test("the AGENTS.md template leads context-reading with doctrina context", () =>
   try {
     runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
     const agents = readFileSync(path.join(tmp, "AGENTS.md"), "utf8");
-    assert.match(agents, /doctrina context \[<capability>\] --concat/);
+    assert.match(agents, /doctrina context <cap> --for "<task>" --concat/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -2851,7 +2863,9 @@ test("the AGENTS.md template leads context-reading with doctrina context", () =>
 test("the AGENTS.md template carries the agent command surface, under the cap", () => {
   const tmp = makeTempProject();
   try {
-    runCli(["init", "--non-interactive", "--project-name", "Acme"], { cwd: tmp });
+    // The full profile: the hub names every command (change 0251 made the
+    // session loop the default for a new project; `--surface full` is this).
+    runCli(["init", "--non-interactive", "--project-name", "Acme", "--surface", "full"], { cwd: tmp });
     const agents = readFileSync(path.join(tmp, "AGENTS.md"), "utf8");
     assert.match(agents, /Doctrina command surface/);
     // A spread across the surface so an agent self-serves any task, not just `work`.
@@ -3295,7 +3309,8 @@ const SLASH_COMMANDS = ["work", "next", "context", "status", "why"];
 const ADAPTER_FILES = {
   claude: ["CLAUDE.md", ...SLASH_COMMANDS.map((cmd) => `.claude/commands/doctrina-${cmd}.md`)],
   codex: [],
-  cursor: [".cursor/rules/00-doctrina.mdc", ...SLASH_COMMANDS.map((cmd) => `.cursor/commands/doctrina-${cmd}.md`)],
+  // Cursor's slash commands became skills (change 0238).
+  cursor: [".cursor/rules/00-doctrina.mdc", ...SLASH_COMMANDS.map((cmd) => `.cursor/skills/doctrina-${cmd}/SKILL.md`)],
   copilot: [".github/copilot-instructions.md"],
   gemini: ["GEMINI.md"],
   aider: ["CONVENTIONS.md"],
@@ -3305,6 +3320,7 @@ const ADAPTER_FILES = {
   devin: [],
   factory: [],
   jules: [],
+  kiro: [],
 };
 const POINTER_FILES = new Set([
   "CLAUDE.md", ".cursor/rules/00-doctrina.mdc", ".github/copilot-instructions.md",
@@ -3475,7 +3491,7 @@ test("coverage reports declared deferrals as deferred and --only scopes the gate
     // ...and a healthy spec whose criterion cites this very test file.
     runCli(["spec", "new", "healthy"], { cwd: tmp });
     writeFileSync(path.join(tmp, ".doctrina", "specs", "healthy", "spec.md"),
-      "# Spec — healthy\n\n**Capability:** healthy\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Acceptance criteria\n\n1. [verified] indexes — verified by `.doctrina/index.json`.\n");
+      "# Spec — healthy\n\n**Capability:** healthy\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Acceptance criteria\n\n1. [inspected] indexes — verified by `.doctrina/index.json`.\n");
     runCli(["index", "rebuild"], { cwd: tmp });
 
     // Whole-tree strict: the deferral is visible but does NOT fail the gate.
@@ -3545,7 +3561,7 @@ test("Depends on: feeds why, context, and review", () => {
     runCli(["spec", "new", "risk-map"], { cwd: tmp });
     const riskPath = path.join(tmp, ".doctrina", "specs", "risk-map", "spec.md");
     writeFileSync(riskPath,
-      "# Spec — risk-map\n\n**Capability:** risk-map\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Depends on:** reporting\n**Version:** 0.1.0\n\n## Purpose\n\nRank risk.\n\n## Acceptance criteria\n\n1. [verified] ranks — verified by `.doctrina/index.json`.\n");
+      "# Spec — risk-map\n\n**Capability:** risk-map\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Depends on:** reporting\n**Version:** 0.1.0\n\n## Purpose\n\nRank risk.\n\n## Acceptance criteria\n\n1. [inspected] ranks — verified by `.doctrina/index.json`.\n");
     runCli(["index", "rebuild"], { cwd: tmp });
 
     const why = runCli(["why", "risk-map"], { cwd: tmp });
@@ -3677,7 +3693,7 @@ test("close scopes the coverage gate to the change's touched capabilities", () =
     const deltaDir = path.join(tmp, ".doctrina", "changes", "0001-touch", "specs", "touched");
     mkdirSync(deltaDir, { recursive: true });
     writeFileSync(path.join(deltaDir, "delta.md"),
-      "# Spec Delta — capability: touched\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/touched/spec.md`\n\n---\n\n# Spec — touched\n\n**Capability:** touched\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nTouch.\n\n## Acceptance criteria\n\n1. [verified] touched — verified by `.doctrina/index.json`.\n");
+      "# Spec Delta — capability: touched\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/touched/spec.md`\n\n---\n\n# Spec — touched\n\n**Capability:** touched\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nTouch.\n\n## Acceptance criteria\n\n1. [inspected] touched — verified by `.doctrina/index.json`.\n");
     completeChange(tmp, "0001-touch");
     runCli(["index", "rebuild"], { cwd: tmp });
 
@@ -3738,6 +3754,8 @@ test("change tick lists unchecked boxes with ordinals and ticks them (--all)", (
     assert.match(list.stdout, /1\./, "must list ordinals");
     assert.match(list.stdout, /tasks\.md/);
 
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     const one = runCli(["change", "tick", "0001-x", "1"], { cwd: tmp });
     assert.match(one.stdout, /ticked 1 box/);
     const all = runCli(["change", "tick", "0001-x", "--all"], { cwd: tmp });
@@ -3770,6 +3788,8 @@ test("change check reports ops errors and archive blockers before close, then ok
 
     // Fix the ops block, plan the tasks, tick everything: check goes green.
     writeFileSync(deltaPath, readFileSync(deltaPath, "utf8").replace("set-criterion 9: verified", "bump-version patch"));
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     planTasks(tmp, id);
     runCli(["change", "tick", id, "--all"], { cwd: tmp });
     const good = runCli(["change", "check", id], { cwd: tmp });
@@ -3780,7 +3800,7 @@ test("change check reports ops errors and archive blockers before close, then ok
   }
 });
 
-test("close accepts multiple ids and runs the ADR checkpoint and skill-suggest advisories", () => {
+test("close accepts multiple ids and runs the ADR checkpoint advisory", () => {
   const tmp = initedProject();
   try {
     // An accepted ADR whose text cites the capability the change touches.
@@ -3791,12 +3811,14 @@ test("close accepts multiple ids and runs the ADR checkpoint and skill-suggest a
     writeAdrBody(tmp);
     runCli(["decision", "accept", "0001"], { cwd: tmp });
 
+    // Change 0334: "Automated checks pass" needs a declared gate.
+    writeFileSync(path.join(tmp, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "ok", run: "node -e \"\"" }] }));
     const mkChange = (id, cap) => {
       runCli(["change", "new", id, "touch " + cap], { cwd: tmp });
       const deltaDir = path.join(tmp, ".doctrina", "changes", id, "specs", cap);
       mkdirSync(deltaDir, { recursive: true });
       writeFileSync(path.join(deltaDir, "delta.md"),
-        "# Spec Delta — capability: " + cap + "\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/" + cap + "/spec.md`\n\n---\n\n# Spec — " + cap + "\n\n**Capability:** " + cap + "\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nX.\n\n## Acceptance criteria\n\n1. [verified] present — verified by `.doctrina/index.json`.\n");
+        "# Spec Delta — capability: " + cap + "\n\n**Operation:** ADDED\n**Target spec on apply:** `.doctrina/specs/" + cap + "/spec.md`\n\n---\n\n# Spec — " + cap + "\n\n**Capability:** " + cap + "\n**Status:** active\n**Implementation:** implemented\n**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nX.\n\n## Acceptance criteria\n\n1. [inspected] present — verified by `.doctrina/index.json`.\n");
       planTasks(tmp, id);
       runCli(["change", "tick", id, "--all"], { cwd: tmp });
     };
@@ -3809,7 +3831,8 @@ test("close accepts multiple ids and runs the ADR checkpoint and skill-suggest a
     assert.match(r.stdout, /ADR checkpoint/);
     assert.match(r.stdout, /ADR 0001/, "close must name the accepted ADR citing billing");
     assert.match(r.stdout, /decision supersede/);
-    assert.match(r.stdout, /skills \(advisory\)/);
+    // No fix-shaped lesson anywhere: no skills section at all (change 0202).
+    assert.doesNotMatch(r.stdout, /skills \(advisory\)/);
     assert.match(r.stdout, /all 2 changes closed/);
     assert.ok(!existsSync(path.join(tmp, ".doctrina", "changes", "0002-a")));
     assert.ok(!existsSync(path.join(tmp, ".doctrina", "changes", "0003-b")));
@@ -4585,7 +4608,7 @@ test("the close self-reviews: a spec left still while its code moved is reported
     writeFileSync(path.join(tmp, ".doctrina", "specs", "billing", "spec.md"),
       "# Spec — billing\n\n**Capability:** billing\n**Status:** active\n**Implementation:** implemented\n" +
       "**Realizes:** n/a — internal\n**Version:** 0.1.0\n\n## Purpose\n\nBilling.\n\n" +
-      "## Acceptance criteria\n\n1. [verified] proven — verified by `.doctrina/index.json`.\n");
+      "## Acceptance criteria\n\n1. [inspected] proven — verified by `.doctrina/index.json`.\n");
     mkdirSync(path.join(tmp, "src", "billing"), { recursive: true });
     writeFileSync(path.join(tmp, "src", "billing", "invoice.js"), "// code moved, spec did not\n");
     runCli(["index", "rebuild"], { cwd: tmp });

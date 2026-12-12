@@ -9,40 +9,65 @@ Execute in order, in a single linear pass:
 2. Fill every product.md section from the intake: Vision, Problem,
    Target users, Scope (in/out), Non-goals, Success criteria, and the
    Delivery order — name the ONE end-to-end walking skeleton to build
-   and verify before fanning out (depth before breadth).
+   and verify before fanning out (depth before breadth); a repository
+   with no code (a QA or product reference) writes "n/a — <why>" there.
    One fact, one home — product.md holds vision, never requirements.
+   An intake that states no success criterion leaves nothing to tag
+   "[SC1]": each spec then says **Realizes:** n/a — <why>.
 
 3. Derive the capability list: kebab-case, one per area of behaviour
    (e.g. auth, billing, reports). For each capability:
-       doctrina spec new <capability>
-   then replace the template placeholders in
-   .doctrina/specs/<capability>/spec.md with EARS requirements derived
-   from the intake (Ubiquitous / Event-driven / State-driven /
-   Unwanted-behavior / Optional). Keep the two axes honest — leave
+       doctrina spec new <capability> --purpose "…" --requirement "<section>: …" --criterion "[unverified] …" --realizes "SC1" --status active
+   (repeat --requirement and --criterion; section is ubiquitous, event,
+   state, unwanted or optional, each in its shape: "event: When <trigger>,
+   the system shall …", "unwanted: The system shall not …" — in
+   Portuguese "Quando …, o sistema deve …", "O sistema não deve …") —
+   the EARS requirements derived from the intake, written for you, a
+   warning printed for any the check flags.
+   --realizes names the [SCn] anchors the spec delivers. Keep the two axes honest — leave
    Implementation: planned for what is not built yet; keep aspiration
    under ## Maturity → Future, not in EARS; write concrete Acceptance
-   criteria, each [unverified] until a cited test proves it.
+   criteria, each [unverified] until a cited test proves it. A section
+   with no requirement keeps no bullet. Headers later through the CLI
+   (doctrina spec set <cap> --status active); after editing a spec
+   by hand, doctrina validate --fix re-syncs index.json.
+   A repository that holds the specs but not the code (a QA reference, a
+   product spec) says so on each one —
+       doctrina spec set <cap> --implementation "planned — <where the code lives>"
+   — so its unproven criteria read as deferred, not as a gap a close stops at.
 
-4. If the project spans services/front-ends, own the seams between
+4. No requirement the intake does not state:
+   - Every requirement comes from a sentence of the intake. What you
+     would add — a sensible default, a limit, a role, an error case the
+     intake never names — is a question for the user, not a requirement.
+   - Numbers, names, limits and messages exactly as the intake writes them.
+   - Two sentences that contradict each other are a question, never a choice.
+
+5. If the project spans services/front-ends, own the seams between
    them (port map, env, API/WS/event shapes) as a contract:
        doctrina contract new <name> → fill it → doctrina contract check
 
-5. Record any architectural decision the intake forces (cite Evidence):
+6. Record any architectural decision the intake forces (cite Evidence):
        doctrina decision new "<title>" → edit → doctrina decision accept <num>
 
-6. Quality gates — fix everything they report before moving on:
+7. Check nothing was dropped or added. Read the intake again, sentence
+   by sentence: each one lands in product.md, a spec, a Non-goal or an
+   open question; each requirement points back to a sentence. Ask the
+   user about whatever is left on either side.
+
+8. Quality gates — fix everything they report before moving on:
        doctrina clarify --all
        doctrina validate
        doctrina coverage   (and doctrina verify --init to declare the build gate)
    If something in the intake is genuinely ambiguous, ask the user
    before assuming.
 
-7. Mark the intake consumed — through the CLI, not by hand:
+9. Mark the intake consumed — through the CLI, not by hand:
        doctrina intake --converted
    `next` branches on that header and `validate` refuses any other
    value, because every word but the two declared ones used to read
    as pending in silence. It refuses while `validate` reports an
-   error — the step-6 gates are what "done" means.
+   error — the step-8 gates are what "done" means.
 
-8. doctrina next — follow the recommendation. Implementation then
+10. doctrina next — follow the recommendation. Implementation then
    flows through doctrina work "<brief prompt>", one change at a time.

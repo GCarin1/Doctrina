@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "command": "{{DOCTRINA_RUN}} prime --hook cursor" }
+    ],
+    "beforeReadFile": [
+      { "command": "{{DOCTRINA_RUN}} guard hook --agent cursor" }
+    ],
+    "beforeShellExecution": [
+      { "command": "{{DOCTRINA_RUN}} guard hook --agent cursor" }
+    ]
+  }
+}

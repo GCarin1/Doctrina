@@ -30,6 +30,21 @@ Três razões:
   que vai ter um change em breve; pule o resto até que ganhem o
   mesmo gatilho.
 
+## Regra 0 — Absorva uma vez, a partir do código
+
+O `doctrina intake --from-code` transforma o inventário do código do
+repositório no intake — cada unidade de um monorepo ou repositório
+poliglota, seu build, frameworks e testes, pontos de entrada, interfaces,
+dados, entrega, a documentação que já existe e o que o inventário não
+conseguiu ver — e imprime o playbook de absorção: um baseline pequeno do
+que o código faz hoje, nenhum requisito sem o código que o faz, critérios
+que citam os testes que já existem, uma checagem dos fatos por um leitor
+que não escreveu a spec, e todo fato de negócio que o código não diz
+enviado a você como pergunta aberta. É um baseline, não o sistema
+inteiro; as regras abaixo o fazem crescer. Um repositório que não pode
+carregar `.doctrina/` ainda pode ser absorvido como sombra de um
+[workspace](workspace.md).
+
 ## Regra 1 — Spec just-in-time
 
 Quando um change estiver prestes a tocar a capability X, specifique

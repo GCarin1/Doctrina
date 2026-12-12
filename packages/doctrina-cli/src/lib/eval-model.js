@@ -1,5 +1,6 @@
 // @ts-check
-// Behavioural evaluation (change 0199).
+// Behavioural evaluation (change 0352; ported from the study branch
+// estudo/comparativo-orquestracao, its change 0199).
 //
 // The CLI's own tests prove the CLI works. They do not prove that an agent
 // reading AGENTS.md and the playbooks makes the right call — and that is the

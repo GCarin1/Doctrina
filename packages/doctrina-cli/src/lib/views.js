@@ -1,9 +1,8 @@
 // @ts-check
 import { c } from "./colors.js";
-import { AUTHORITY_CHAIN } from "./constitution-model.js";
-import { COMMAND_META, DEPRECATED, MOMENTS } from "./commands.js";
 import { today } from "./dates.js";
 import { churnByCapability } from "./ledger.js";
+import { STALE_CHANGE_DAYS, RECENT_CLOSE_DAYS } from "./snapshot.js";
 
 // Executed proof and signed proof are different claims (change 0039). One
 // phrasing, used by every view, so none of them can quietly add the two
@@ -68,7 +67,7 @@ export function coverageLabel(cov) {
 export function renderView(name, snapshot, options = {}) {
   switch (name) {
     case "dashboard": return dashboard(snapshot);
-    case "prime": return prime(snapshot, options);
+    case "prime": return prime(snapshot);
     case "handoff": return handoff(snapshot);
     case "report": return report(snapshot, options);
     case "rules": return rules(snapshot);
@@ -150,10 +149,7 @@ export function dashboard(s) {
 
 // ------------------------------------------------------------------- prime
 
-export function prime(s, { voice = "guided" } = {}) {
-  // voice "brief" (config, change 0204): the same facts with less around
-  // them — no ADR list, three next actions, no pointer to deeper reads.
-  const brief = voice === "brief";
+export function prime(s) {
   const out = [];
   out.push(c.bold("Doctrina prime") + c.gray(` — ${s.project}  (framework ${s.stamp ?? "—"} / CLI ${s.cli})`));
   out.push("");
@@ -175,7 +171,7 @@ export function prime(s, { voice = "guided" } = {}) {
 
   out.push("");
   out.push(c.bold("Rules") + c.gray(`  (${s.adrs.length} accepted ADRs — \`doctrina prime --rules\` for detail)`));
-  if (!brief) for (const a of s.adrs) out.push(`  ${c.cyan(a.id)}  ${a.title}`);
+  for (const a of s.adrs) out.push(`  ${c.cyan(a.id)}  ${a.title}`);
   if (s.nonGoals.length > 0) {
     out.push(c.gray(`  + ${s.nonGoals.length} non-goal${s.nonGoals.length === 1 ? "" : "s"} declared in product.md`));
   }
@@ -187,7 +183,21 @@ export function prime(s, { voice = "guided" } = {}) {
   } else {
     for (const ch of s.openChanges) {
       const tasks = ch.tasksTotal > 0 ? ` · tasks ${ch.tasksDone}/${ch.tasksTotal}` : "";
-      out.push(`  ${c.cyan(ch.id)}  ${ch.title ?? ""}${c.gray(` (${ch.status}${tasks})`)}`);
+      // The age, once it is news (change 0201): a change opened today and
+      // one forgotten for three weeks used to read identically.
+      const age = ch.ageDays !== null && ch.ageDays !== undefined && ch.ageDays >= STALE_CHANGE_DAYS
+        ? ` · open ${ch.ageDays}d` : "";
+      out.push(`  ${c.cyan(ch.id)}  ${ch.title ?? ""}${c.gray(` (${ch.status}${tasks}${age}${ch.delivery ? ` · delivery ${ch.delivery}` : ""})`)}`);
+    }
+  }
+
+  // What was just finished, where it went (change 0214): archived work is out
+  // of every default read, so without this line it looks undone.
+  if ((s.recentlyClosed ?? []).length > 0) {
+    out.push("");
+    out.push(c.bold("Recently closed") + c.gray(` (last ${RECENT_CLOSE_DAYS} days)`));
+    for (const ch of s.recentlyClosed) {
+      out.push(`  ${c.cyan(ch.id)}  ${ch.title ?? ""}${c.gray(` (${ch.date} → ${ch.path})`)}`);
     }
   }
 
@@ -196,46 +206,53 @@ export function prime(s, { voice = "guided" } = {}) {
   if (s.actions.length === 0) {
     out.push(c.gray("  nothing pending — pick up new work"));
   } else {
-    const shown = brief ? 3 : 5;
-    s.actions.slice(0, shown).forEach((a, i) => out.push(`  ${i + 1}. ${a.text}`));
-    if (s.actions.length > shown) out.push(c.gray(`  … ${s.actions.length - shown} more — \`doctrina next\``));
+    s.actions.slice(0, 5).forEach((a, i) => out.push(`  ${i + 1}. ${a.text}`));
+    if (s.actions.length > 5) out.push(c.gray(`  … ${s.actions.length - 5} more — \`doctrina next\``));
   }
 
-  if (brief) return out;
   out.push("");
-  out.push(c.gray("Read deeper: `doctrina context [<cap>] --concat` · `doctrina why <cap>` · `doctrina show <ref>`"));
+  // The read for the work in hand, as a command to copy (change 0217): a
+  // field review found `prime` taken as enough and `context` skipped, and a
+  // generic "read deeper" is the line a reader skips first.
+  const focus = s.openChanges.find((ch) => (ch.capabilities ?? []).length > 0);
+  if (focus) {
+    const query = String(focus.title ?? focus.id).replace(/["`]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+    out.push(c.bold("Read for ") + c.cyan(focus.id) + ": " +
+      c.cyan(`doctrina context ${focus.capabilities[0]} --for "${query}" --concat`) +
+      (focus.capabilities.length > 1 ? c.gray(` (also: ${focus.capabilities.slice(1).join(", ")})`) : ""));
+  }
+  out.push(c.gray("Read deeper: `doctrina context <cap> --for \"<task>\" --concat` · `doctrina why <cap>` · `doctrina show <ref>`"));
   return out;
 }
 
-// -------------------------------------------------------------------- tour
-//
-// `prime --tour` (change 0204): a first session's walk through the
-// framework — what lives where, the five moments with the commands of each
-// and when to reach for them, and the one step this tree needs next. Built
-// from the command catalog, so it cannot describe a command that is gone.
-export function tour(s) {
-  const out = [];
-  out.push(c.bold("Doctrina — a tour") + c.gray(` of ${s.project}`));
-  out.push("");
-  out.push("Specs in .doctrina/specs/ are the current truth; a change in .doctrina/changes/");
-  out.push("proposes a delta to them; an ADR in .doctrina/decisions/ records a choice not to");
-  out.push("relitigate. Your agent runs the commands; you approve what it proposes.");
-  for (const moment of MOMENTS) {
-    out.push("");
-    out.push(c.bold(moment));
-    for (const [cmd, meta] of Object.entries(COMMAND_META)) {
-      if (meta.moment !== moment || DEPRECATED[cmd]) continue;
-      out.push(`  ${c.cyan(`doctrina ${cmd}`.padEnd(20))} ${meta.when}`);
-    }
+// ------------------------------------------------------------------- pulse
+
+/**
+ * The one fact an agent needs with EVERY prompt (change 0211): whether a
+ * change is open, which, and that a request changing behaviour opens one.
+ * A field review: "without the framework's name in the request, the request
+ * for code wins" — the cycle sat in AGENTS.md, read once, against the
+ * request read now. A UserPromptSubmit hook prints this beside each prompt.
+ * Worded as facts, not orders: an agent's prompt-injection defences treat
+ * imperatives from a hook with suspicion, and they should.
+ *
+ * @param {Array<{id: string, title: string|null, status: string, delivery?: string|null}>} open
+ * @param {Array<{id: string, date: string, path: string}>} [recent]
+ */
+export function pulse(open, recent = []) {
+  if (open.length === 0) {
+    // The last closed change, so "do the work for X" is answered "already
+    // done, archived at …" instead of done twice (change 0214).
+    const last = recent[0] ? ` Last closed: ${recent[0].id} (${recent[0].date}, ${recent[0].path}).` : "";
+    return ["Doctrina: no change is open in this project. A request that changes behaviour is opened as a change " +
+      "before code is edited — `doctrina work \"<request>\"` (it classifies the lane itself); a question, a read, or an edit that changes nothing a spec says " +
+      "(a typo, a comment, formatting, a fix restoring what the spec states) needs none — edit, `doctrina verify`, commit." + last];
   }
-  out.push("");
-  const first = s.specs.total === 0
-    ? "no capability spec yet — `doctrina intake --text \"<what you are building>\"`"
-    : s.openChanges.length > 0
-      ? `an open change — \`doctrina change next ${s.openChanges[0].id}\``
-      : "the specs are written — `doctrina work \"<what you want next>\"`";
-  out.push(c.bold("Start here: ") + first);
-  return out;
+  const named = open.slice(0, 3).map((ch) => `${ch.id}${ch.title ? ` — "${ch.title}"` : ""} (${ch.status}${ch.delivery ? `, part of delivery ${ch.delivery}` : ""})`).join("; ");
+  const more = open.length > 3 ? ` and ${open.length - 3} more` : "";
+  return [`Doctrina: open change${open.length === 1 ? "" : "s"}: ${named}${more}. Work that belongs to ${open.length === 1 ? "it" : "one of them"} ` +
+    "is named by its id in the first sentence to the human and finishes with `doctrina close <id>`; " +
+    "a different request is its own change (`doctrina work \"<request>\"`)."];
 }
 
 // ----------------------------------------------------------------- handoff
@@ -274,6 +291,10 @@ export function handoff(s) {
         if (ch.unchecked.length > 8) out.push(`  - … ${ch.unchecked.length - 8} more in tasks.md`);
       } else {
         out.push("- tasks: no tasks.md checklist found");
+      }
+      if ((ch.verificationOpen ?? []).length > 0) {
+        out.push(`- proposal verification: ${ch.verificationOpen.length} unchecked — the archive refuses the change until each is proven and ticked`);
+        for (const t of ch.verificationOpen.slice(0, 5)) out.push(`  - [ ] ${t}`);
       }
       out.push(`- resume with: \`doctrina work --resume ${ch.id}\` · close with: \`doctrina close ${ch.id}\``);
       out.push("");
@@ -325,9 +346,6 @@ export function rules(s) {
   } else {
     for (const g of s.nonGoals) out.push(`    ${c.gray("•")} ${g}`);
   }
-  out.push("");
-  out.push(c.bold("  Authority") + c.gray("  (highest first — when two disagree, fix the lower one)"));
-  AUTHORITY_CHAIN.forEach(([what, where], i) => out.push(`    ${i + 1}. ${what}  ${c.gray(where)}`));
   out.push("");
   out.push(c.gray(`  ${s.adrs.length} accepted decision${s.adrs.length === 1 ? "" : "s"} · ` +
     `${s.nonGoals.length} non-goal${s.nonGoals.length === 1 ? "" : "s"} · read-only`));

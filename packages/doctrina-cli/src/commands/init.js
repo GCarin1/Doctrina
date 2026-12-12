@@ -1,20 +1,25 @@
 // @ts-check
 import path from "node:path";
+import { attachCommand, shadowedCloneAt } from "../lib/workspace-view.js";
 import process from "node:process";
 import { exists, isDir, isFile, read, relPath, write } from "../lib/fs-ops.js";
 import { locateTemplatesDir, loadTemplateTree, materialiseEntry, substitute } from "../lib/templates.js";
 import {
-  surfaceBlock, findSurfaceBlock, agentChangelogBlock, findAgentChangelogBlock,
+  surfaceBlock, findSurfaceBlock, agentChangelogBlock, findAgentChangelogBlock, SURFACE_PROFILES,
 } from "../lib/commands.js";
 import * as idx from "../lib/index-json.js";
 import { scaffoldConfig } from "../lib/config.js";
+import { applyPreset, describePreset, planPreset, readPreset } from "../lib/preset.js";
+import { deriveIndex } from "../lib/scan.js";
 import { today } from "../lib/dates.js";
 import { cliVersion } from "../lib/version.js";
 import { flagBool, flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ask, isInteractive } from "../lib/prompt.js";
+import { doctrinaRunner, mergeJson, retireDoctrinaHooks } from "../lib/adapters.js";
 import { looksLikePath, writeIntakeFile, printBootstrapPlaybook, warnIfThinIntake, nextStepAfterInit } from "../lib/intake-model.js";
+import { holdsNoCode, inventory } from "../lib/code-inventory.js";
 
 const SUPPORTED_AGENTS = [
   "claude",
@@ -29,17 +34,27 @@ const SUPPORTED_AGENTS = [
   "devin",
   "factory",
   "jules",
+  "kiro",
 ];
 
 export const flags = {
   boolean: ["json", "force", "non-interactive", "overwrite-content"],
-  string: ["project-name", "project-description", "agent", "intake", "intake-text", "from", "date"],
+  string: ["project-name", "project-description", "agent", "intake", "intake-text", "from", "date", "surface", "preset"],
 };
 
 export async function run(_positional, flags) {
   const force = flagBool(flags, "force", false);
   const nonInteractive = flagBool(flags, "non-interactive", false);
   const projectRoot = process.cwd();
+  // A clone of a shadowed repository (third audit, change 0234): its context
+  // lives in the workspace, and a .doctrina/ planted here is one the
+  // repository may not carry — and one the workspace would never see.
+  const clone = force ? null : shadowedCloneAt(projectRoot);
+  if (clone && !path.resolve(projectRoot).startsWith(path.resolve(clone.wsDir) + path.sep)) {
+    console.error(c.red("error:") + ` this repository is the workspace's shadowed "${clone.name}" (registered at ${clone.path}) — its context lives in the workspace, not here`);
+    console.error(c.gray("hint: ") + `link it here instead: \`${attachCommand(clone, projectRoot)}\` — or pass --force to init a separate project anyway`);
+    return EXIT.PRECONDITION;
+  }
   const projectName = flagString(flags, "project-name") ?? path.basename(projectRoot);
   const date = flagString(flags, "date") ?? today();
 
@@ -131,6 +146,30 @@ export async function run(_positional, flags) {
     }
   }
 
+  // Which commands AGENTS.md lists (change 0251). A new project is born with
+  // the session loop only — `core` — and the rest one `--help` away; the
+  // choice is written into config.json, where `upgrade` reads it.
+  // The organisation's preset (change 0253), read BEFORE anything is
+  // written: a folder that is not one stops the init with nothing scaffolded.
+  let preset = null;
+  if (flags.has("preset")) {
+    try {
+      const dir = flagString(flags, "preset");
+      if (!dir) throw new Error("--preset needs the preset's folder");
+      preset = readPreset(dir);
+    } catch (err) {
+      console.error(c.red("error:") + ` ${/** @type {Error} */ (err).message}`);
+      return 2;
+    }
+  }
+  // The preset's surface is the default when the flag names none: the block
+  // is generated once, from the profile the project will keep.
+  const surface = flagString(flags, "surface") ?? preset?.config.surface ?? "core";
+  if (!SURFACE_PROFILES.includes(surface) || flagGivenWithoutValue(flags, "surface")) {
+    console.error(c.red("error:") + ` --surface takes ${SURFACE_PROFILES.join(" or ")}${flagGivenWithoutValue(flags, "surface") ? "" : ` (got "${surface}")`}`);
+    return 2;
+  }
+
   let agentSelector = flagString(flags, "agent");
   // Interactive wizard step: when no --agent was given and we are on a real
   // terminal, offer the adapter install instead of silently skipping it —
@@ -183,6 +222,8 @@ export async function run(_positional, flags) {
     // it straight from the template (bypassing idx.save), so the token is the
     // stamp point here. (3.6)
     FRAMEWORK_VERSION: cliVersion(),
+    // How the agent hooks run Doctrina, from where this CLI is installed (change 0269).
+    DOCTRINA_RUN: doctrinaRunner(projectRoot),
   };
 
   // Root AGENTS.md — with optional --from base content prepended. The
@@ -191,7 +232,7 @@ export async function run(_positional, flags) {
   // if the static template lags a release (ADR 0015).
   const agentsTemplatePath = path.join(templatesDir, "AGENTS.md.template");
   const agentsTemplateBody = read(agentsTemplatePath);
-  const projectAgents = refreshSurfaceBlock(substitute(agentsTemplateBody, tokens));
+  const projectAgents = refreshSurfaceBlock(substitute(agentsTemplateBody, tokens), surface);
 
   // --force used to mean "overwrite everything", which made it a content
   // shredder: the only way to add an adapter to an existing project was
@@ -274,9 +315,19 @@ export async function run(_positional, flags) {
   {
     const dest = path.join(doctrinaDir, "config.json");
     if (!isFile(dest) || force) {
-      write(dest, scaffoldConfig(), { force });
+      write(dest, scaffoldConfig({ surface }), { force });
       console.log(c.green("created") + ` ${relPath(projectRoot, dest)}`);
     }
+  }
+
+  // The preset, over the scaffold: what it adds is indexed with the rest.
+  if (preset) {
+    const plan = planPreset(projectRoot, preset);
+    applyPreset(projectRoot, preset, plan);
+    for (const line of describePreset(preset, plan, true)) console.log(line);
+    const derived = deriveIndex(projectRoot, idx.load(projectRoot));
+    derived.last_updated = date;
+    idx.save(projectRoot, derived);
   }
 
   // Adapters
@@ -316,7 +367,11 @@ export async function run(_positional, flags) {
     warnIfThinIntake(intakeBody);
     printBootstrapPlaybook(projectRoot);
   } else {
-    for (const line of nextStepAfterInit(null)) console.log(line);
+    let hasCode = false;
+    // Code means source files, not a manifest (field report P12: a lone
+    // package.json in an empty repository was told to absorb its code).
+    try { const inv = inventory(projectRoot); hasCode = !holdsNoCode(inv) && inv.languages.length > 0; } catch { /* no inventory, no claim */ }
+    for (const line of nextStepAfterInit(null, { hasCode })) console.log(line);
   }
   return 0;
 }
@@ -373,10 +428,10 @@ function normaliseScaffold(text) {
 // Replace the template's doctrina:surface span with the one generated from
 // the running CLI's catalog; pass the text through untouched when the
 // template carries no markers (older custom templates).
-function refreshSurfaceBlock(text) {
+function refreshSurfaceBlock(text, profile = "full") {
   const block = findSurfaceBlock(text);
   if (!block) return text;
-  let out = text.slice(0, block.start) + surfaceBlock() + text.slice(block.end);
+  let out = text.slice(0, block.start) + surfaceBlock(profile) + text.slice(block.end);
 
   // The agent-facing changelog is version-specific, so it is GENERATED at
   // init like the surface block — not carried in the template. Writing it
@@ -409,6 +464,21 @@ function installAdapter(templatesDir, projectRoot, agent, tokens, opts) {
       ...tokens,
       AGENTS_MD_PATH: adapterAgentsMdRelativePath(entry.relativePath),
     };
+    // A shared settings file the project already has (`.claude/settings.json`)
+    // is merged, never overwritten (change 0211) — the same rule `adapter add`
+    // follows, so `init` in an existing repository keeps the user's keys.
+    const dest = path.join(projectRoot, entry.relativePath.replace(/\.template$/, ""));
+    if (dest.endsWith(".json") && isFile(dest)) {
+      try {
+        const ours = JSON.parse(substitute(entry.body, adapterTokens));
+        const merged = mergeJson(retireDoctrinaHooks(JSON.parse(read(dest)), ours), ours);
+        write(dest, JSON.stringify(merged, null, 2) + "\n", { force: true });
+        console.log(c.green(`adapter[${agent}]`) + ` ${relPath(projectRoot, dest)} (merged)`);
+      } catch {
+        console.log(c.yellow(`adapter[${agent}]`) + ` ${relPath(projectRoot, dest)} left alone (not valid JSON)`);
+      }
+      continue;
+    }
     const written = materialiseEntry(entry, projectRoot, adapterTokens, opts);
     console.log(c.green(`adapter[${agent}]`) + ` ${relPath(projectRoot, written)}`);
   }
@@ -428,8 +498,15 @@ Scaffold AGENTS.md and the .doctrina/ skeleton in the current directory.
 Options:
   --project-name <name>          Override the project name (default: basename of cwd)
   --project-description <text>   One-sentence description
+  --surface core|full            Which commands AGENTS.md lists: core (default) is the session
+                                 loop, with the rest deferred to \`doctrina --help\`; full lists
+                                 every command. Stored in .doctrina/config.json.
+  --preset <dir>                 Lay an organisation's preset over the scaffold: a folder with
+                                 preset.json (name, config) and optional templates/, decisions/,
+                                 skills/ and verify.json. Additive — see \`doctrina upgrade --preset\`
+                                 for a project that already exists.
   --agent <name>                 Install adapter for one agent
-                                 (claude|codex|cursor|copilot|gemini|aider|windsurf|continue|amp|devin|factory|jules|all)
+                                 (claude|codex|cursor|copilot|gemini|aider|windsurf|continue|amp|devin|factory|jules|kiro|all)
   --intake <file>                Full project description; stored verbatim at .doctrina/intake.md,
                                  used to derive the one-line description when absent, and the
                                  bootstrap playbook is printed inline — no second command
@@ -439,6 +516,8 @@ Options:
   --from <path>                  Local conventions directory; if it contains AGENTS.md and/or
                                  .doctrina/product.md, the content is folded into the new project
   --date <YYYY-MM-DD>            Override the system date
-  --force                        Overwrite existing files
+  --force                        Overwrite existing files that are still untouched scaffolds;
+                                 also init a second clone of a repository a workspace shadows
+  --overwrite-content            With --force, also overwrite an authored AGENTS.md or product.md
   --non-interactive              Fail instead of prompting for missing values
 `;

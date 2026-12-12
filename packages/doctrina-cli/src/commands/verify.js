@@ -1,16 +1,23 @@
 // @ts-check
+import { HERE } from "../lib/coverage-model.js";
 import path from "node:path";
 import process from "node:process";
 import { readdirSync } from "node:fs";
 import { wantsJson } from "../lib/json-out.js";
 import { spawn, spawnSync } from "node:child_process";
 import { exists, isDir, isFile, read, write, relPath } from "../lib/fs-ops.js";
+import { holdsNoCode, inventory } from "../lib/code-inventory.js";
+import { doctrinaRunner } from "../lib/adapters.js";
+import { withConsoleCli } from "../lib/agent-bridge.js";
+import { fileURLToPath } from "node:url";
 import { flagBool, flagString } from "../lib/args.js";
 import { today } from "../lib/dates.js";
 import { c } from "../lib/colors.js";
-import { loadSignoffs, saveSignoffs, recordSignoff, signoffState, short, SIGNOFF_REL } from "../lib/signoff.js";
+import { loadSignoffs, saveSignoffs, recordSignoff, signoffState, short, SIGNOFF_REL, declaredPaths, workingChanges } from "../lib/signoff.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { collectReproducibility } from "../lib/reproducibility.js";
+import { verifyFingerprint, recordGreen, recordRun, reusableGreen } from "../lib/verify-cache.js";
+import { checkCapabilities, outOfScope, unknownCheckCapabilities } from "../lib/verify-scope.js";
 
 // The build/verify gate `validate` is not. `validate` checks the shape of
 // the artifact tree; it never runs the project, so a repo that does not
@@ -22,6 +29,27 @@ import { collectReproducibility } from "../lib/reproducibility.js";
 
 const CONFIG_REL = ".doctrina/verify.json";
 
+// The checks run with THIS CLI's `doctrina` first on PATH (change 0285): the
+// specs gate `verify --init` writes for a repository with no code calls
+// `doctrina validate`, and a checkout or an npx run has no `doctrina` on
+// PATH — the gate failed with "doctrina: not found".
+const SELF = fileURLToPath(new URL("../index.js", import.meta.url));
+
+// A test check that ran no test (change 0285): `node --test` over no file
+// prints "# tests 0" and exits 0, and the gate went green on nothing. A
+// check whose name or command says it runs tests is read for the runners'
+// own words for an empty run; one that declares an "expect" block is judged
+// by that instead.
+const TEST_NAME = /\b(?:unit|e2e|integration)?[-_ ]?tests?\b/i;
+const TEST_RUN = /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\s--test\b|\bpytest\b|\bjest\b|\bvitest\b|\bmocha\b|\bgo test\b|\bcargo test\b/;
+const EMPTY_TEST_RUN = /^\s*(?:#|ℹ)\s*tests 0\s*$|\b0 passing\b|^No tests found|\bno tests? (?:to run|ran|were run)\b|\bRan 0 tests\b|\bcollected 0 items\b|\b0 tests? (?:passed|run|executed)\b/im;
+
+
+// The bound `verify --init` writes on every check it seeds (change 0348):
+// a runner left waiting on a port or a prompt held the gate open for good,
+// and a bound only an expert declares is one nobody declares (the branch
+// comparison of round 8: opt-in timeouts were never written).
+const DEFAULT_TIMEOUT = 300;
 
 const STARTER = {
   $comment:
@@ -33,14 +61,33 @@ const STARTER = {
     "{\"require_output_matches\": \"<regex>\"} — so that a run which exits 0 " +
     "having executed NOTHING fails the gate instead of passing it.",
   checks: [
-    { name: "example", run: "exit 1" },
+    { name: "example", run: "exit 1", timeout: DEFAULT_TIMEOUT },
   ],
 };
+
+// A repository with no code (change 0277): "the code actually works" has
+// nothing to run, and the example that exits 1 left such a project unable
+// to close a change. Its gate is the specs themselves.
+const NO_CODE_COMMENT =
+  "doctrina verify runs each check below, in order, through your shell. " +
+  "This repository holds no code, so its gate checks the specs themselves: " +
+  "validate (structure, EARS, index) and clarify (vague words). Add a check " +
+  "here the day the repository gains code, tests or a docs build.";
+
+const SEEDED_COMMENT =
+  "doctrina verify runs each check below, in order, through your shell. " +
+  "These were seeded from the project's own manifests by the code " +
+  "inventory — confirm each one runs what its name says, and remove or add " +
+  "checks until this file is the project's executable definition of 'the " +
+  "code actually works'. A non-zero exit fails the gate. A check may add an " +
+  "\"expect\" block — {\"fail_if_output_matches\": \"<regex>\"} and/or " +
+  "{\"require_output_matches\": \"<regex>\"} — so that a run which exits 0 " +
+  "having executed NOTHING fails the gate instead of passing it.";
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "clean", "force", "init", "line", "list", "strict"], string: ["signoff"] };
+export const flags = { boolean: ["json", "clean", "force", "init", "list", "strict", "reuse", "affected"], string: ["signoff", "only"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -68,9 +115,40 @@ export async function run(_positional, flags) {
       console.error(c.red("error:") + ` ${CONFIG_REL} already exists (pass --force to overwrite)`);
       return 1;
     }
-    write(configPath, JSON.stringify(STARTER, null, 2) + "\n", { force: true });
-    console.log(c.green("created") + ` ${CONFIG_REL}`);
-    console.log(c.gray("Edit the `checks` array with your real commands, then run `doctrina verify`."));
+    // Seeded from the code inventory when it found the project's own build
+    // and test commands (change 0228): the absorb playbook says "declare the
+    // build gate from the inventory's candidate commands", and the inventory
+    // lists them under that heading — while --init wrote `exit 1` anyway,
+    // leaving the agent to copy by hand what the CLI had just read. With no
+    // candidate the starter stays fail-closed: a gate nobody declared must
+    // not pass.
+    // A check that belongs to one unit of a monorepo runs there (`cwd`).
+    const seeded = inventory(projectRoot).checks.map((ch) => ({ name: ch.name, run: ch.command, ...(ch.cwd ? { cwd: ch.cwd } : {}), timeout: DEFAULT_TIMEOUT }));
+    const inv = inventory(projectRoot);
+    const noCode = seeded.length === 0 && holdsNoCode(inv);
+    const runner = doctrinaRunner(projectRoot);
+    // The secrets scan rides every seeded gate (change 0349): a key pasted
+    // into a fixture or a config file fails the gate before it is committed.
+    const secrets = { name: "secrets", run: `${runner} guard scan`, timeout: DEFAULT_TIMEOUT };
+    const config = seeded.length > 0
+      ? { ...STARTER, $comment: SEEDED_COMMENT, checks: [...seeded, secrets] }
+      : noCode
+        ? { $comment: NO_CODE_COMMENT, checks: [{ name: "specs", run: `${runner} validate`, timeout: DEFAULT_TIMEOUT }, { name: "clarity", run: `${runner} clarify --all`, timeout: DEFAULT_TIMEOUT }, secrets] }
+        : { ...STARTER, checks: [...STARTER.checks, secrets] };
+    write(configPath, JSON.stringify(config, null, 2) + "\n", { force: true });
+    console.log(c.green("created") + ` ${CONFIG_REL}` +
+      (seeded.length > 0 ? c.gray(` — seeded from the code inventory: ${seeded.map((s) => s.cwd ? `${s.run} (in ${s.cwd}/)` : s.run).join(", ")}`) : "")
+      + (noCode ? c.gray(" — no code here: the gate checks the specs (validate, clarify --all)") : ""));
+    // A seeded test check over no test file fails its first run as "ran no
+    // test" — said now, with the example the remedy needs (change 0302).
+    const testCheck = seeded.find((s) => TEST_NAME.test(s.name) || TEST_RUN.test(s.run));
+    if (testCheck && inv.tests.files === 0) {
+      console.log(c.yellow("note: ") + `the inventory found no test file, so "${testCheck.name}" will fail as "ran no test" until one exists — add a test, or declare what an honest run prints in that check: "expect": {"require_output_matches": "<regex>"}`);
+    }
+    console.log(c.gray(seeded.length > 0
+      ? "Confirm each check runs what its name says (where a run could execute nothing, add to that check e.g. \"expect\": {\"require_output_matches\": \"pass [1-9]\"}), then run `doctrina verify`."
+      : noCode ? "Run `doctrina verify`; add a check the day the repository gains code, tests or a docs build."
+      : "Edit the `checks` array with your real commands, then run `doctrina verify`."));
     return 0;
   }
 
@@ -114,16 +192,24 @@ export async function run(_positional, flags) {
       console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares an "expect" pattern that is not a valid regular expression: ${err.message}`);
       return EXIT.USAGE;
     }
-    // A timeout (change 0202) is seconds, positive. A typo here would leave
-    // a check that looks bounded and hangs the gate anyway.
+    // A timeout (change 0348) is seconds above 0: a typo would leave a check
+    // that looks bounded and still holds the gate open.
     if (ch.timeout !== undefined && !(typeof ch.timeout === "number" && ch.timeout > 0)) {
-      console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares "timeout": ${JSON.stringify(ch.timeout)} — it is a number of seconds above 0`);
+      console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares "timeout": ${JSON.stringify(ch.timeout)} — it is a number of seconds above 0, e.g. "timeout": ${DEFAULT_TIMEOUT}`);
       return EXIT.USAGE;
     }
   }
   if (checks.length === 0) {
     console.error(c.red("error:") + ` ${CONFIG_REL} declares zero checks — a verify gate with no checks proves nothing`);
     return 1;
+  }
+  // A "capabilities" entry that names no spec would skip its check for
+  // every change (change 0324): refused, naming the spec folders there are.
+  const unknownCaps = unknownCheckCapabilities(projectRoot, checks);
+  if (unknownCaps.length > 0) {
+    for (const u of unknownCaps) console.error(c.red("error:") + ` check "${u.check}" in ${CONFIG_REL} declares "capabilities" ${u.unknown.map((x) => `"${x}"`).join(", ")} — no spec at .doctrina/specs/${u.unknown[0]}/`);
+    console.error(c.gray("hint: ") + "name capabilities as their spec folders (`doctrina spec list`), or remove the entry — a check with no \"capabilities\" runs for every change");
+    return EXIT.USAGE;
   }
 
   // Sign-off store for manual checks. Since change 0039 a record carries what
@@ -188,25 +274,38 @@ export async function run(_positional, flags) {
   }
 
   const strict = flagBool(flags, "strict", false);
-  // --line (change 0202): one line per check and one verdict, the child's
-  // output withheld — what a hook, a status bar or an agent's tool budget
-  // can afford to read. Each line starts with its class: PASS, FAIL, HANG,
-  // NOT_VERIFIED or ERROR.
-  const line = flagBool(flags, "line", false) && !wantsJson(flags);
-  const log = line ? () => {} : (/** @type {any[]} */ ...a) => console.log(...a);
-  const oneLine = (cls, name, detail) => { if (line) console.log(`${cls.padEnd(12)} ${name}${detail ? ` — ${detail}` : ""}`); };
-  log(c.bold("doctrina verify") + c.gray(` — ${checks.length} check${checks.length === 1 ? "" : "s"} from ${CONFIG_REL}`));
-  /** @type {Array<{ name: string, ok: boolean, kind: string, pending?: boolean, signoff?: string, hang?: boolean }>} */
+  const affected = flagBool(flags, "affected", false);
+  // --only <cap>[,<cap>] (change 0324): the close's scope — its change's
+  // capabilities and their dependents. A check that declares capabilities
+  // outside it is skipped and said; one that declares none always runs.
+  const only = String(flagString(flags, "only") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  // The fingerprint of the code these checks are about to run on, taken
+  // BEFORE they run (change 0203): what a green run proves is the tree it
+  // started from. Null outside git — then nothing is remembered or reused.
+  const fingerprint = verifyFingerprint(projectRoot, read(configPath));
+  if (flagBool(flags, "reuse", false) && fingerprint !== null) {
+    const green = reusableGreen(projectRoot, fingerprint);
+    if (green) {
+      console.log(c.bold("doctrina verify") + c.gray(` — ${checks.length} check${checks.length === 1 ? "" : "s"} from ${CONFIG_REL}`));
+      console.log("");
+      console.log(c.green("ok") + ` reused the green run of ${green.at.replace("T", " ").slice(0, 16)} UTC — ` +
+        `the code and ${CONFIG_REL} are byte-identical to what it ran on (${green.checks.join(", ")})`);
+      console.log(c.gray("   `doctrina verify` runs the checks again"));
+      recordRun(projectRoot, { fingerprint, ok: true, passed: green.checks.length, total: checks.length, failed: [] });
+      return 0;
+    }
+  }
+  console.log(c.bold("doctrina verify") + c.gray(` — ${checks.length} check${checks.length === 1 ? "" : "s"} from ${CONFIG_REL}`));
   const results = [];
   for (const ch of checks) {
     const name = ch.name ?? "check";
-    log("");
+    console.log("");
 
     // Manual (qualitative) check: pass if signed off, else pending. Pending is
     // non-blocking by default (a report) and fails only under --strict, so CI
     // can require the human/eval sign-off without blocking local runs.
     if (ch.type === "manual") {
-      log(c.gray(`──── ${name}: `) + c.gray(`manual${ch.rubric ? " — " + ch.rubric : ""}`));
+      console.log(c.gray(`──── ${name}: `) + c.gray(`manual${ch.rubric ? " — " + ch.rubric : ""}`));
       // Four states, one rule: only a signature that still demonstrably
       // covers the code passes. The other three warn by default and fail
       // under --strict — which is what `pending` already did, so a manual
@@ -215,29 +314,64 @@ export async function run(_positional, flags) {
       const so = verdict.record;
       const resign = c.gray(` (doctrina verify --signoff "${name}=<note>")`);
       if (verdict.state === "fresh") {
-        log(c.green(`✓ ${name}`) + c.gray(` — signed off ${so.date}${so.note ? `: ${so.note}` : ""}`) +
+        console.log(c.green(`✓ ${name}`) + c.gray(` — signed off ${so.date}${so.note ? `: ${so.note}` : ""}`) +
           c.gray(` · still covers ${so.paths.join(", ")} at ${short(so.sha)}`));
         results.push({ name, ok: true, kind: "manual", signoff: "fresh" });
-        oneLine("PASS", name, `signed off ${so.date}`);
       } else if (verdict.state === "expired") {
-        log(c.yellow(`○ ${name} — sign-off expired`) +
-          c.gray(` (signed ${so.date} at ${short(so.sha)}; changed since: ${verdict.changed.slice(0, 3).join(", ")}` +
-            `${verdict.changed.length > 3 ? `, +${verdict.changed.length - 3} more` : ""})`) + resign);
+        console.log(c.yellow(`○ ${name} — sign-off expired`) +
+          c.gray(` (signed ${so.date} at ${short(so.sha)}; changed since: ${(verdict.changed ?? []).slice(0, 3).join(", ")}` +
+            `${(verdict.changed ?? []).length > 3 ? `, +${(verdict.changed ?? []).length - 3} more` : ""})`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "expired" });
       } else if (verdict.state === "unverifiable") {
-        log(c.yellow(`○ ${name} — sign-off cannot be verified`) +
+        console.log(c.yellow(`○ ${name} — sign-off cannot be verified`) +
           c.gray(` (signed ${so.date}; ${verdict.why})`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "unverifiable" });
       } else {
-        log(c.yellow(`○ ${name} — pending sign-off`) + resign);
+        console.log(c.yellow(`○ ${name} — pending sign-off`) + resign);
         results.push({ name, ok: false, kind: "manual", pending: true, signoff: "pending" });
       }
-      if (!results[results.length - 1].ok) oneLine("NOT_VERIFIED", name, `manual check, sign-off ${results[results.length - 1].signoff}`);
       continue;
     }
 
+    if (outOfScope(ch, only)) {
+      console.log(c.gray(`──── ${name}: `) + c.gray(`skip — proves ${checkCapabilities(ch).join(", ")}; this change touches ${only.join(", ")} (with what depends on it)`));
+      results.push({ name, ok: true, kind: "command", skipped: true, scoped: true });
+      continue;
+    }
+
+    // --affected (change 0204): a check that declares the "paths" it covers
+    // runs only when the uncommitted work touches one of them. The inner
+    // loop of a change — not the close, which scopes by capability. A
+    // check that declares no paths covers everything and always runs; a
+    // question git cannot answer runs the check.
+    if (affected && declaredPaths(ch).length > 0) {
+      const touched = workingChanges(projectRoot, declaredPaths(ch));
+      if (touched !== null && touched.length === 0) {
+        console.log(c.gray(`──── ${name}: `) + c.gray(`skip — the uncommitted work touches none of ${declaredPaths(ch).join(", ")}`));
+        results.push({ name, ok: true, kind: "command", skipped: true });
+        continue;
+      }
+    }
+
+    // Where a check can run (change 0313, field report P19, P28): "on"
+    // names the platforms it runs on, and this run says what it left out
+    // instead of passing in silence; "needs" names the environment its
+    // tests need, and a run without it FAILS — a suite that skips itself
+    // when the service is missing exits 0 and proves nothing.
+    const onList = (Array.isArray(ch.on) ? ch.on : ch.on ? [ch.on] : []).map((/** @type {string} */ x) => String(x).toLowerCase());
+    if (onList.length > 0 && !onList.includes(HERE)) {
+      console.log(c.gray(`○ ${name} — runs on ${onList.join(", ")}; not run on this ${HERE} machine (the CI job there runs it)`));
+      results.push({ name, ok: true, kind: "command", elsewhere: onList.join(", ") });
+      continue;
+    }
+    const unset = (Array.isArray(ch.needs) ? ch.needs : []).filter((/** @type {string} */ v) => !process.env[v]);
+    if (unset.length > 0) {
+      console.log(c.red(`✗ ${name}`) + c.gray(` — needs ${unset.join(", ")}, which ${unset.length === 1 ? "is" : "are"} not set: its tests would skip and prove nothing (set ${unset.length === 1 ? "it" : "them"}, or declare "on" for a platform that cannot)`));
+      results.push({ name, ok: false, kind: "command" });
+      continue;
+    }
     const where = ch.cwd ? c.gray(` [${ch.cwd}]`) : "";
-    log(c.gray(`──── ${name}: `) + ch.run + where);
+    console.log(c.gray(`──── ${name}: `) + ch.run + where);
     // Run through the shell so declared commands can use pipes, &&, env,
     // and platform builtins. stdio is inherited so the operator sees the
     // real output — verify shows the truth, it does not summarise it away.
@@ -256,17 +390,17 @@ export async function run(_positional, flags) {
     // `stdio: "inherit"` its bytes go straight to the file descriptors,
     // past the envelope's capture, so a failing check's diagnostics landed
     // on the real stderr while the JSON said `"stderr": []`.
-    // A per-check "timeout" (seconds) or --line also runs it through the
-    // tee: a timeout needs the child handle to kill its whole tree, and
-    // --line needs the output withheld.
-    const cwd = ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot;
-    const started = Date.now();
-    const res = expectation || wantsJson(flags) || line || ch.timeout !== undefined
-      ? await runTee(ch.run, cwd, { echo: !line, timeoutMs: ch.timeout !== undefined ? ch.timeout * 1000 : undefined })
+    const testShaped = !expectation && (TEST_NAME.test(String(ch.name ?? "")) || TEST_RUN.test(String(ch.run ?? "")));
+    const checkEnv = withConsoleCli(process.env, { execPath: process.execPath, cli: SELF });
+    // A timeout runs the check through the tee too: killing the whole tree
+    // needs the child handle (change 0348).
+    const res = expectation || testShaped || wantsJson(flags) || ch.timeout !== undefined
+      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot, checkEnv, ch.timeout !== undefined ? ch.timeout * 1000 : undefined)
       : spawnSync(ch.run, {
         cwd: ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot,
         shell: true,
         stdio: "inherit",
+        env: checkEnv,
       });
 
     const hung = Boolean(/** @type {any} */ (res).timedOut);
@@ -285,23 +419,23 @@ export async function run(_positional, flags) {
       const verdict = judgeOutput(expectation, output);
       if (!verdict.ok) {
         ok = false;
-        expectationNote = verdict.reason;
+        expectationNote = verdict.reason ?? null;
       }
     }
 
-    const secs = `${((Date.now() - started) / 1000).toFixed(1)}s`;
+    if (ok && testShaped && EMPTY_TEST_RUN.test(res.output ?? "")) {
+      ok = false;
+      expectationNote = "it ran no test — add a test file, or declare what an honest run prints: \"expect\": {\"require_output_matches\": \"<regex>\"}";
+    }
+
     if (hung) {
-      log(c.red(`✗ ${name}`) + c.gray(` — HANG: no exit after ${ch.timeout}s; the process tree was killed`));
-      oneLine("HANG", name, `killed after ${ch.timeout}s`);
+      console.log(c.red(`✗ ${name}`) + c.gray(` — HANG: still running after ${ch.timeout}s; its process tree was killed. A test that leaves a server, socket or timer open keeps the runner alive — close it in the test, or raise "timeout" in ${CONFIG_REL} if the check is only slow`));
     } else if (res.error) {
-      log(c.red(`✗ ${name}`) + c.gray(` — could not run: ${res.error.message}`));
-      oneLine("ERROR", name, `could not run: ${res.error.message}`);
+      console.log(c.red(`✗ ${name}`) + c.gray(` — could not run: ${res.error.message}`));
     } else if (expectationNote) {
-      log(c.red(`✗ ${name}`) + c.gray(` — exit 0, but ${expectationNote}`));
-      oneLine("FAIL", name, `exit 0, but ${expectationNote}`);
+      console.log(c.red(`✗ ${name}`) + c.gray(` — exit 0, but ${expectationNote}`));
     } else {
-      log(ok ? c.green(`✓ ${name}`) : c.red(`✗ ${name} (exit ${res.status})`));
-      oneLine(ok ? "PASS" : "FAIL", name, ok ? secs : `exit ${res.status}, ${secs}`);
+      console.log(ok ? c.green(`✓ ${name}`) : c.red(`✗ ${name} (exit ${res.status})`));
     }
     results.push({ name, ok, kind: "command", ...(hung ? { hang: true } : {}) });
     // Fail fast is tempting, but running every check surfaces all breakage
@@ -311,25 +445,41 @@ export async function run(_positional, flags) {
   const cmdFailed = results.filter((r) => r.kind === "command" && !r.ok);
   const pending = results.filter((r) => r.pending);
   const passed = results.filter((r) => r.ok).length;
-  log("");
+  console.log("");
   // The gate fails on any failed command check, or (only under --strict) any
   // manual check still awaiting sign-off. Pending manual checks are otherwise
   // a non-blocking report.
   const failGate = cmdFailed.length > 0 || (strict && pending.length > 0);
-  const pendNote = pending.length > 0 ? c.gray(` (${pending.length} manual pending)`) : "";
+  const skipped = results.filter((r) => r.skipped);
+  const scopedOut = skipped.filter((r) => r.scoped);
+  const affectedOut = skipped.filter((r) => !r.scoped);
+  const away = results.filter((r) => r.elsewhere);
+  const pendNote = (pending.length > 0 ? c.gray(` (${pending.length} manual pending)`) : "") +
+    (away.length > 0 ? c.gray(` (${away.length} not run here: ${away.map((r) => `${r.name} on ${r.elsewhere}`).join(", ")})`) : "") +
+    (scopedOut.length > 0 ? c.gray(` (${scopedOut.length} not this change's: ${scopedOut.map((r) => r.name).join(", ")})`) : "") +
+    (affectedOut.length > 0 ? c.gray(` (${affectedOut.length} skipped by --affected: ${affectedOut.map((r) => r.name).join(", ")})`) : "");
   if (!failGate) {
-    if (line) console.log(`${"PASS".padEnd(12)} verify — ${passed}/${results.length}${pending.length ? `, ${pending.length} not verified` : ""}`);
-    else console.log(c.green("ok") + ` ${passed}/${results.length} checks passed${pendNote}`);
+    const ran = passed - skipped.length - away.length;
+    console.log(c.green("ok") + ` ${ran}/${results.length - skipped.length - away.length} checks passed${pendNote}`);
+    // Remembered only when EVERY check passed — a run green with a manual
+    // check still pending is a report, not something a close may stand on,
+    // and neither is a run --affected cut short.
+    if (fingerprint !== null && pending.length === 0 && skipped.length === 0) {
+      recordGreen(projectRoot, fingerprint, results.map((r) => r.name));
+    }
+    // What the console's gate shows: a whole run, not one --affected cut short.
+    if (skipped.length === 0) recordRun(projectRoot, { fingerprint, ok: true, passed: ran, total: results.length, failed: [] });
     return 0;
   }
+  // A failure is shown whatever cut the run short (change 0269).
+  recordRun(projectRoot, { fingerprint, ok: false, passed, total: results.length, failed: cmdFailed.map((r) => r.name) });
   const reasons = [];
-  const hungChecks = cmdFailed.filter((r) => r.hang);
-  const plainFailed = cmdFailed.filter((r) => !r.hang);
+  const hungChecks = cmdFailed.filter((r) => /** @type {any} */ (r).hang);
+  const plainFailed = cmdFailed.filter((r) => !(/** @type {any} */ (r).hang));
   if (plainFailed.length > 0) reasons.push(`failed: ${plainFailed.map((r) => r.name).join(", ")}`);
   if (hungChecks.length > 0) reasons.push(`hung: ${hungChecks.map((r) => r.name).join(", ")}`);
   if (strict && pending.length > 0) reasons.push(`pending sign-off: ${pending.map((r) => r.name).join(", ")}`);
-  if (line) console.log(`${(hungChecks.length && !plainFailed.length ? "HANG" : "FAIL").padEnd(12)} verify — ${passed}/${results.length}; ${reasons.join("; ")}`);
-  else console.log(c.red("fail") + ` ${passed}/${results.length} checks passed — ${reasons.join("; ")}`);
+  console.log(c.red("fail") + ` ${passed}/${results.length} checks passed — ${reasons.join("; ")}`);
   return 1;
 }
 
@@ -344,19 +494,19 @@ export async function run(_positional, flags) {
 // spanning them matches the same text the operator saw, and stderr is
 // echoed to stderr so redirection still behaves.
 //
-// `echo: false` withholds the output (--line); `timeoutMs` kills the whole
-// process tree when the check outlives it and reports `timedOut` — a hung
-// runner is a HANG, not a pass that never came back (change 0202). The
-// tree, not the shell: on Windows `taskkill /T`, elsewhere the process group
-// the child leads.
+// `timeoutMs` (change 0348) kills the whole process tree once the check
+// outlives it and reports `timedOut`: a hung runner is a HANG, not a pass
+// that never came back. The tree, not the shell: `taskkill /T` on Windows,
+// elsewhere the process group the child leads.
 //
 // @returns {Promise<{status: number|null, output: string, error?: Error, timedOut?: boolean}>}
-function runTee(command, cwd, { echo = true, timeoutMs = undefined } = {}) {
+/** @param {number} [timeoutMs] */
+function runTee(command, cwd, env = process.env, timeoutMs) {
   return new Promise((resolve) => {
     let child;
     const win = process.platform === "win32";
     try {
-      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], detached: !win && timeoutMs !== undefined });
+      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], env, detached: !win && timeoutMs !== undefined });
     } catch (err) {
       resolve({ status: null, output: "", error: /** @type {Error} */ (err) });
       return;
@@ -366,7 +516,7 @@ function runTee(command, cwd, { echo = true, timeoutMs = undefined } = {}) {
       timedOut = true;
       try {
         if (win) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-        else process.kill(-child.pid, "SIGKILL");
+        else process.kill(-/** @type {number} */ (child.pid), "SIGKILL");
       } catch {
         try { child.kill("SIGKILL"); } catch { /* already gone */ }
       }
@@ -378,7 +528,7 @@ function runTee(command, cwd, { echo = true, timeoutMs = undefined } = {}) {
       stream.setEncoding("utf8");
       stream.on("data", (chunk) => {
         output += chunk;
-        if (echo) sink.write(chunk);
+        sink.write(chunk);
       });
     };
     tee(child.stdout, process.stdout);
@@ -454,7 +604,7 @@ function renderReproducibility(projectRoot) {
 }
 
 export const help = `
-Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--line] [--signoff "<name>=<note>"] [--force]
+Usage: doctrina verify [--list] [--init] [--clean] [--strict] [--reuse] [--affected] [--only <cap>[,<cap>]] [--signoff "<name>=<note>"] [--force]
 
 Run the project-declared build/verify checks from ${CONFIG_REL} in order,
 streaming their output, and exit non-zero if any check fails. This is the
@@ -465,12 +615,31 @@ root, targets a sub-package in a monorepo; a "manual" check is the
 qualitative gate — judged by a human/eval, recorded as a sign-off, not run):
   {
     "checks": [
-      { "name": "typecheck", "run": "tsc --noEmit", "cwd": "packages/api" },
+      { "name": "typecheck", "run": "tsc --noEmit", "cwd": "packages/api",
+        "paths": ["packages/api"] },
       { "name": "test",      "run": "npm test" },
       { "name": "build",     "run": "npm run build" },
       { "name": "chronicle", "type": "manual", "rubric": "is the chronicle enjoyable to read?" }
     ]
   }
+
+"paths" (git pathspecs, relative to the project root) says what a check
+covers: --affected runs it only when the uncommitted work touches one, and a
+manual check's sign-off expires when one changes.
+
+WHAT A CHECK PROVES. "capabilities": ["db", "api"] names the capabilities
+whose behaviour the check proves. \`close\` runs it only when its change
+touches one of them, or a capability whose Depends on names one; a check
+with no "capabilities" runs for every change. A plain \`doctrina verify\`
+runs every check. A name with no spec is refused.
+
+WHERE A CHECK RUNS. "on": "windows" (or ["windows", "linux"]; macos too)
+runs the check only there — elsewhere it is listed as not run here, never
+passed in silence. "needs": ["AEGIS_POSTGRES_URL"] names the environment its
+tests need: a run without it FAILS, because a suite that skips itself when
+the service is missing exits 0 and proves nothing. Cite a criterion's proof
+the same way — "verified by \`tests/windows_fw.rs\` (on windows)" or
+"(needs AEGIS_POSTGRES_URL)" — and coverage says it was not run here.
 
 A manual check passes when it has been signed off and is otherwise reported
 as "pending" — non-blocking by default, failing only under --strict (so CI
@@ -495,22 +664,35 @@ regular expression fails at config time, not silently.
 
 TIMEOUTS — a check may declare "timeout": <seconds>. A check still running
 then is killed with its whole process tree and reported as HANG, which
-fails the gate like a failure does: a runner waiting on a port or a prompt
-never holds the gate open.
+fails the gate like a failure does: a runner waiting on a port, an open
+handle or a prompt never holds the gate open. \`verify --init\` writes
+"timeout": 300 on every check it seeds.
 
       { "name": "e2e", "run": "npm run e2e", "timeout": 600 }
 
 Flags:
-  --init     Scaffold a starter ${CONFIG_REL} (refuses to overwrite without --force)
+  --init     Scaffold a starter ${CONFIG_REL} (refuses to overwrite without --force):
+             the build and test commands the code inventory finds in the
+             project's manifests, or a fail-closed example when it finds none
   --list     Print the configured checks without running them
   --clean    Don't run checks; lint the project's package.json files for
              reproducibility footguns (entry points in a build dir with no
              prepare/prepack; a Prisma dep with no generate on install) so
              "verify green" can't hide a clean checkout that won't build.
   --strict   Fail the gate when a manual check is still pending sign-off
-  --line     One line per check and one verdict, the checks' own output
-             withheld; each line starts with PASS, FAIL, HANG,
-             NOT_VERIFIED or ERROR
+  --reuse    Skip the checks when the last fully green run covered this exact
+             code: the working tree (tracked, untracked, edits) minus
+             .doctrina/, plus ${CONFIG_REL}, are byte-identical. \`close\` runs
+             verify this way; a plain \`doctrina verify\` always runs them.
+  --affected Run a check that declares "paths" only when the uncommitted work
+             (edits against HEAD, untracked files) touches one of them —
+             the inner loop of a change. Checks with no "paths" always run;
+             \`close\` never passes it. Never remembered by --reuse.
+  --only <cap>[,<cap>]
+             Skip a check whose "capabilities" are none of these (what
+             \`close\` passes: its change's capabilities and their
+             dependents). Checks with no "capabilities" always run. Never
+             remembered by --reuse.
   --signoff "<name>=<note>"
              Record today's sign-off for a manual check, then exit
   --force    With --init, overwrite an existing config

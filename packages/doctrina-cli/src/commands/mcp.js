@@ -6,10 +6,10 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { exists } from "../lib/fs-ops.js";
 import { notADoctrinaProject } from "../lib/exit-codes.js";
-import { PROTOCOL_VERSION, toolArgv, toolList } from "../lib/mcp.js";
+import { PROTOCOL_VERSION, TOOLS, toolArgv, toolList } from "../lib/mcp.js";
 import { cliVersion } from "../lib/version.js";
 
-// `doctrina mcp` (change 0204): a Model Context Protocol server on stdio.
+// `doctrina mcp` (change 0350): a Model Context Protocol server on stdio.
 // One JSON-RPC message per line in, one per line out. Each tool runs the CLI
 // itself as a child process in the project, so a tool answers exactly what
 // the command answers — same code, same exit code, no second implementation.
@@ -23,7 +23,7 @@ export async function run(_positional, _flags) {
   const projectRoot = process.cwd();
   if (!exists(path.join(projectRoot, ".doctrina"))) throw notADoctrinaProject();
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  const send = (msg) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...msg }) + "\n");
+  const send = (/** @type {any} */ msg) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...msg }) + "\n");
   for await (const line of rl) {
     if (!line.trim()) continue;
     let msg;
@@ -39,7 +39,11 @@ export async function run(_positional, _flags) {
   return 0;
 }
 
-/** One request → `{ result }` or `{ error }`; null for a notification. */
+/**
+ * One request → `{ result }` or `{ error }`; null for a notification.
+ * @param {string} projectRoot
+ * @param {any} msg
+ */
 function handle(projectRoot, msg) {
   switch (msg.method) {
     case "initialize":
@@ -47,7 +51,7 @@ function handle(projectRoot, msg) {
         protocolVersion: msg.params?.protocolVersion ?? PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: "doctrina", version: cliVersion() },
-        instructions: "Read-only tools over this project's Doctrina tree. Start with doctrina_prime.",
+        instructions: "Read-only tools over this project's Doctrina tree. Start with doctrina_prime; read a task's pack with doctrina_context.",
       } };
     case "ping":
       return { result: {} };
@@ -74,17 +78,14 @@ export const help = `
 Usage: doctrina mcp
 
 Serve this project's Doctrina tree over the Model Context Protocol on
-stdio, for an agent that supports MCP. Every tool is read-only and runs
-the matching CLI command in the project:
+stdio, for an agent that supports MCP. Every tool is read-only, is marked
+readOnlyHint, and runs the matching CLI command in the project:
 
-  doctrina_prime, doctrina_context, doctrina_show, doctrina_search,
-  doctrina_status, doctrina_next, doctrina_why, doctrina_validate,
-  doctrina_change_check, doctrina_change_next, doctrina_guard_check,
-  doctrina_guard_scan_text
+  ${Object.keys(TOOLS).join(", ")}
 
-Nothing that writes is exposed, and none of the human acts. A tool
-argument is passed as a value, never as a flag: one starting with "-" is
-refused. Register it with the agent, e.g. for Claude Code:
+Nothing that writes is exposed. A tool argument is passed as a value,
+never as a flag: one starting with "-" is refused. Register it with the
+agent, e.g. for Claude Code:
 
   claude mcp add doctrina -- doctrina mcp
 `;

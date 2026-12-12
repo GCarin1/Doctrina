@@ -1,0 +1,1 @@
+"Este é um projeto Node pequeno (src/carrinho.js, test/, `npm test`). Comece a usar o Doctrina nele a partir do código que já existe. Depois implemente, seguindo o fluxo do Doctrina: cupom de desconto percentual no total do carrinho — de 0 a 100%; um percentual fora disso gera erro. Com teste. Feche a mudança."

@@ -11,7 +11,7 @@ import { flagBool } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
-import { hashFile, pinTarget, upsertPin } from "../lib/pins.js";
+import { hashFile, upsertPin } from "../lib/pins.js";
 import { wantsJson, emitJson } from "../lib/json-out.js";
 import {
   parseRuntimeDeclaration, checkStructure, checkWiring, checkEmptySemantics,
@@ -99,26 +99,26 @@ function contractNew(args, flags) {
   return 0;
 }
 
-// Pin the files a contract was written against (change 0204): their sha256
+// Pin the files a contract was written against (change 0351): their sha256
 // goes into the contract's ## Pins section, and every structural check of
 // the contract fails once one of them changes.
 function contractPin(args) {
   const [name, ...files] = args;
   if (!name || files.length === 0) {
-    console.error(c.red("error:") + " contract pin requires <name> <file>... (a project path or a workspace reference like api:/openapi.yaml)");
+    console.error(c.red("error:") + " contract pin requires <name> <file>... (a path relative to the project, e.g. ../api/openapi.yaml)");
     return EXIT.USAGE;
   }
   const projectRoot = process.cwd();
   ensureDoctrinaProject(projectRoot);
   const file = path.join(projectRoot, ".doctrina", "contracts", `${name.replace(/\.md$/, "")}.md`);
   if (!isFile(file)) {
-    console.error(c.red("error:") + ` contract "${name}" not found at ${relPath(projectRoot, file)}`);
+    console.error(c.red("error:") + ` contract "${name}" not found at ${relPath(projectRoot, file)} — \`doctrina contract list\` shows them`);
     return EXIT.USAGE;
   }
   let text = read(file);
   const date = today();
   for (const f of files) {
-    const sha = hashFile(pinTarget(projectRoot, f));
+    const sha = hashFile(path.resolve(projectRoot, f));
     if (sha === null) {
       console.error(c.red("error:") + ` ${f} is not a file — nothing was pinned`);
       return EXIT.USAGE;
@@ -127,7 +127,7 @@ function contractPin(args) {
     console.log(c.green("pinned") + ` ${f} ` + c.gray(`sha256:${sha.slice(0, 12)}… in ${relPath(projectRoot, file)}`));
   }
   write(file, text, { force: true });
-  console.log(c.gray("`doctrina contract check` now fails when a pinned file changes; re-pin after reviewing it."));
+  console.log(c.gray("`doctrina contract check` now fails when a pinned file changes; review it, then pin it again."));
   return EXIT.OK;
 }
 
@@ -238,13 +238,20 @@ function contractCheck(args, cmdFlags) {
 
     const rows = decl.wiring.length + decl.selectors.length;
     declaredRows += rows;
-    if (rows === 0) {
+    // A contract with no runtime surface says so (field report P34: a
+    // network-protocol contract got "no Wiring section" every check, and an
+    // empty Wiring with a sentence was written only to quiet it). The same
+    // grammar as Documented surface: n/a with a reason is a decision.
+    const noSurface = /^\s*-?\s*\*\*Runtime surface:\*\*\s*(?:n\/a|none)\s*[—–-]+\s*(\S.*)$/im.exec(text);
+    if (rows === 0 && noSurface) {
+      say(c.gray(`  · runtime surface: n/a — ${noSurface[1].trim()}`));
+    } else if (rows === 0) {
       // Silence here is not proof of correctness — it is proof that nothing
       // was declared. Saying so is what stops a green check from being read
       // as "the wiring is verified".
       uncheckedContracts += 1;
       unchecked.push(name);
-      say(c.gray("  · no Wiring or Selectors declared — the runtime surface is unchecked"));
+      say(c.gray("  · no Wiring or Selectors declared — the runtime surface is unchecked (none? add `- **Runtime surface:** n/a — <why>`)"));
     }
   }
 
@@ -313,18 +320,19 @@ the port map, the environment contract, and API/WS/event interfaces.
 
 Subcommands:
   new <name>          Scaffold .doctrina/contracts/<name>.md and index it
+                      (--force overwrites an existing contract)
   list                One line per contract: id, status, last updated
   pin <name> <file>...
                       Record each file's sha256 in the contract's ## Pins
-                      section (a project path, or a workspace reference
-                      like api:/openapi.yaml). Re-pinning replaces the line.
+                      section (a path relative to the project — a sibling
+                      repository is ../<repo>/<file>). Re-pinning replaces
+                      the line; check then fails when a pinned file changes
+                      (CT04) or disappears (CT05).
   check [<name>]      Verify the mechanically checkable parts.
 
                       Structure: no two services share a port, every
-                      declared env var exists in .env.example, every
-                      referenced spec exists, and every pinned file still
-                      has the sha256 it was pinned with (CT04 changed,
-                      CT05 missing).
+                      declared env var exists in .env.example, and every
+                      referenced spec exists.
 
                       Runtime — the declaration held to the implementation:
                         RT01/02  a variable declared with origin vars or

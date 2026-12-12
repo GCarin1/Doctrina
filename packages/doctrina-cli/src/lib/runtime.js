@@ -1,8 +1,9 @@
 // @ts-check
 import path from "node:path";
 import { getSection } from "./doc-model.js";
-import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import { checkPins } from "./pins.js";
+import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
+import { gitLines } from "./git.js";
 
 // The RUNTIME surface: the half of the truth that never lived in Markdown.
 //
@@ -204,7 +205,7 @@ export function readWorkflowEnv(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim() || /^\s*#/.test(line)) continue;
-    const indent = line.match(/^\s*/)[0].length;
+    const indent = (line.match(/^\s*/) ?? [""])[0].length;
 
     if (/^jobs:\s*$/.test(line)) {
       sawJobs = true;
@@ -444,6 +445,20 @@ export function checkEmptySemantics(projectRoot, decl) {
   return findings;
 }
 
+/**
+ * The `.env.example` files a repository keeps: the root's and any committed
+ * one below it (`deploy/central/.env.example`), relative to the root.
+ * @param {string} projectRoot
+ * @returns {string[]}
+ */
+export function envExamples(projectRoot) {
+  const out = isFile(path.join(projectRoot, ".env.example")) ? [".env.example"] : [];
+  for (const f of gitLines(projectRoot, ["ls-files", "--", "*.env.example", "**/.env.example"])) {
+    if (f && !out.includes(f) && isFile(path.join(projectRoot, f))) out.push(f);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Check RT04 — a declared enum nobody validates
 // ---------------------------------------------------------------------------
@@ -632,6 +647,12 @@ export function expandBraces(glob) {
 // `{a,b}` alternates. Enough for the "where do my selectors live" and "which
 // code is mine" declarations, with no dependency and no surprises.
 export function globToRegExp(glob) {
+  // A pattern ending in `/` names a DIRECTORY, and a directory claims what
+  // is under it (change 0199). Compiled as written it matched only the
+  // literal path `src/health/` — which no file has — so the most natural way
+  // to declare a module's ownership claimed nothing, and `review` reported
+  // every file in it as ownerless.
+  if (/\/$/.test(String(glob))) glob = `${glob}**`;
   // Always compile the EXPANSION, never the original. Using it only when it
   // produced more than one alternative left `src/{a}.js` compiling with its
   // braces as literal characters, so a one-element group matched nothing
@@ -676,17 +697,29 @@ function compileGlob(glob) {
  */
 export function filesMatching(projectRoot, glob) {
   const re = globToRegExp(glob);
+  const text = String(glob);
+  const segments = text.split("/");
   // Walk from the deepest literal directory prefix so a narrow glob never
-  // costs a full-tree walk.
-  const prefix = String(glob).split("/").filter((s) => !/[*?]/.test(s));
+  // costs a full-tree walk. The prefix ends at the first segment that is a
+  // pattern: taking every literal segment, wherever it stood, let
+  // `a/*/b/c.js` start from `a/b` when that directory existed.
   let base = projectRoot;
-  for (const seg of prefix) {
+  let consumed = 0;
+  for (const seg of segments) {
+    if (/[*?{]/.test(seg)) break;
     const next = path.join(base, seg);
-    if (isDir(next)) base = next;
-    else break;
+    if (!isDir(next)) break;
+    base = next;
+    consumed += 1;
   }
   if (!isDir(base)) return [];
-  return walk(base).filter((f) => re.test(relPath(projectRoot, f).replaceAll("\\", "/")));
+  // ...and no deeper than the pattern can reach (change 0249). A pattern
+  // with no `**` names a fixed number of levels; `tsconfig.json` names one.
+  // Without the bound, each root-level file a spec declared walked the whole
+  // repository — `node_modules` and `.git` included — to find it.
+  const spans = text.endsWith("/") || segments.includes("**") || /\{[^}]*\/[^}]*\}/.test(text);
+  const depth = spans ? Infinity : Math.max(1, segments.length - consumed);
+  return walk(base, { depth }).filter((f) => re.test(relPath(projectRoot, f).replaceAll("\\", "/")));
 }
 
 // ---------------------------------------------------------------------------
@@ -793,10 +826,13 @@ export function checkStructure(projectRoot, text) {
 
   // CT02. Environment drift — every declared variable must exist in
   //       .env.example (when the project keeps one).
-  const envExamplePath = path.join(projectRoot, ".env.example");
+  // Every `.env.example` the repository keeps, not only the root's (field
+  // report P34: the controller's variables lived in deploy/central/, the
+  // file its Compose reads, and had to be copied to the root to pass).
+  const examples = envExamples(projectRoot);
   const env = parseTable(getSection(text, "Environment"));
-  if (env && isFile(envExamplePath)) {
-    const envExample = read(envExamplePath);
+  if (env && examples.length > 0) {
+    const envExample = examples.map((f) => read(path.join(projectRoot, f))).join("\n");
     const varCol = col(env.headers, "variable");
     for (const row of env.rows) {
       const name = (row[varCol] ?? "").trim();
@@ -805,9 +841,9 @@ export function checkStructure(projectRoot, text) {
       if (!declared) {
         out.push({
           code: "CT02", level: "warn",
-          message: `env var ${name} is in the contract but absent from .env.example`,
-          remedy: `add "${name}=" to .env.example, or drop the row from the Environment table`,
-          file: ".env.example",
+          message: `env var ${name} is in the contract but absent from ${examples.join(", ")}`,
+          remedy: `add "${name}=" to the .env.example of the service that reads it, or drop the row from the Environment table`,
+          file: examples[0],
         });
       }
     }
@@ -827,7 +863,7 @@ export function checkStructure(projectRoot, text) {
     });
   }
 
-  // CT04/CT05. Pinned files (change 0204) still hash to what was pinned.
+  // CT04/CT05. Pinned files (change 0351) still hash to what was pinned.
   out.push(...checkPins(projectRoot, text));
   return out;
 }

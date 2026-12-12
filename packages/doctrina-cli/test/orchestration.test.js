@@ -137,9 +137,11 @@ test("an unguarded orchestration claim fails coverage --strict", () => {
 test("an ordinary criterion is unaffected: existing behaviour is untouched", () => {
   const dir = project();
   try {
-    writeSpec(dir, "obs", "1. [verified] it works — verified by `AGENTS.md`.");
-    const row = coverageJson(dir).specs[0].criteria[0];
-    assert.equal(row.kind, "covered");
+    // An unmarked criterion keeps the rule it had; a [verified] one claims a
+    // test since change 0269, and reading a file is [inspected].
+    writeSpec(dir, "obs", "1. it works — verified by `AGENTS.md`.\n2. [inspected] it is written — verified by `AGENTS.md`.");
+    const rows = coverageJson(dir).specs[0].criteria;
+    assert.deepEqual(rows.map((/** @type {any} */ r) => r.kind), ["covered", "covered"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

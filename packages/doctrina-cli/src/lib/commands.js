@@ -10,15 +10,21 @@
 // rot (the "AGENTS.md is the source of truth but nothing keeps it fresh" gap).
 //
 // Keep this sorted by the workflow order used in `--help`, not alphabetically.
+// Words the CLI takes in a command's place that are not commands of their
+// own: `doctrina help [<command>]` is `--help` (change 0274).
+export const COMMAND_ALIASES = ["help"];
+
 export const COMMAND_NAMES = [
   // bootstrap / day-to-day
-  "init", "intake", "triage", "work",
+  "init", "ui", "onboard", "intake", "triage", "work",
   // authoring
   "spec", "change", "contract", "decision", "skill", "intent", "adapter",
   // read / orient
   "prime", "context", "show", "search", "status", "next", "why", "handoff",
   // gates
-  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "eval", "guard", "close", "doctor",
+  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "guard", "eval", "close", "doctor",
+  // orchestrate
+  "workspace", "delivery",
   // maintenance
   "templates", "hooks", "mcp", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
 ];
@@ -35,6 +41,8 @@ export const COMMAND_NAMES = [
 // every op.
 export const OPERATIONS = [
   ["init", "Scaffold AGENTS.md and .doctrina/ in the current directory"],
+  ["ui", "The console: type requests, run commands, watch the agent work"],
+  ["onboard", "Walk the whole cycle once on this repository, step by step"],
   ["intake", "Store the full project description; print the bootstrap playbook"],
   ["triage", "Classify a request into a lane, and check the runtime surface"],
   ["work", "Brief prompt -> scaffolded change + guided work playbook"],
@@ -47,14 +55,14 @@ export const OPERATIONS = [
   ["change check", "Pre-close dry-run: everything close would refuse, listed first"],
   ["change tick", "List/tick the unchecked boxes (tasks + verification; --all)"],
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
-  ["change next", "The next task whose dependencies are done, with its gate and tier"],
-  ["change approve", "A human approves the change's declared scope (recorded by fingerprint)"],
-  ["change unblock", "A human lifts the stop set after a task's gate failed repeatedly"],
-  ["change waive", "A human waives one adversary finding, with a reason"],
+  ["change renumber", "Give an open change the next free number (two branches took the same one)"],
+  ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],
+  ["change fill", "Write a change's What, Scope and tasks without editing markdown"],
+  ["change card", "One task as an executor receives it: the task, its why, the spec cut to it"],
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
-  ["contract check", "Verify port collisions, env drift, referenced specs, pinned files"],
-  ["contract pin", "Record the sha256 of the files a contract was written against"],
+  ["contract check", "Verify port collisions, env drift, referenced specs"],
+  ["contract pin", "Pin the sha256 of a file a contract depends on; check fails once it changes"],
   ["decision new", "Create the next sequentially numbered ADR"],
   ["decision accept", "Flip a proposed ADR to accepted"],
   ["decision land", "Record that an accepted ADR is now implemented (non-mutating)"],
@@ -65,8 +73,6 @@ export const OPERATIONS = [
   ["skill list", "List skills with their descriptions"],
   ["skill sync", "Mirror skill frontmatter descriptions into index.json"],
   ["skill suggest", "Surface fix-shaped lessons worth a skill (--write scaffolds)"],
-  ["skill reinforce", "Count one more time a lesson mattered"],
-  ["skill audit", "Lessons to promote, merge or retire"],
   ["adapter list", "Inventory agent adapters: installed / available / native"],
   ["adapter add", "Install one agent adapter (additive; never touches AGENTS.md)"],
   ["adapter remove", "Delete the files an adapter installed"],
@@ -83,21 +89,37 @@ export const OPERATIONS = [
   ["trace", "Report intent provenance: product intent → specs (--strict gates)"],
   ["review", "Conformance review of your changes vs specs/ADRs/contracts"],
   ["verify", "Run project-declared typecheck/test/build checks (the real gate)"],
+  ["mcp", "Serve the tree to an agent as read-only MCP tools (stdio)"],
   ["eval", "Score behavioural eval suites against their floor (.doctrina/evals)"],
-  ["guard scan", "Scan files, a text or stdin for secrets (error) and personal data (warning)"],
-  ["guard check", "Whether an agent may read or write a path"],
-  ["guard hook", "Answer an agent's PreToolUse call: zones, scope, secrets, human acts"],
+  ["guard scan", "Scan the files a commit would carry, or a text, for secrets and personal data"],
+  ["guard check", "Whether a path is a protected zone (credentials)"],
+  ["guard hook", "Agent pre-tool-use hook: deny protected zones and edits that carry a secret"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],
   ["why", "Explain provenance: a capability's chain, or an anchor's (SC1)"],
   ["handoff", "Markdown handoff note: open work, task state, resume command"],
+  ["workspace init", "Create a multi-repository workspace (a private git repo of context)"],
+  ["workspace add", "Register a repository: in-repo, or shadowed when it cannot carry .doctrina/"],
+  ["workspace attach", "Re-create a shadow project's links in its repository"],
+  ["workspace detach", "Remove a shadow project's links; the shadow stays"],
+  ["workspace list", "Projects with mode, state and open changes"],
+  ["workspace tool", "Declare a tool (MCP server) the work uses: role, read or write"],
+  ["workspace guard", "Pre-call hook: allow, deny or ask an MCP call from the declared access"],
+  ["delivery new", "Open a delivery across repositories; print the orchestration playbook"],
+  ["delivery route", "Choose the projects a delivery touches, dependencies first"],
+  ["delivery list", "Deliveries with status, ref and closed/total changes"],
+  ["delivery status", "Per project: the changes carrying a delivery and their tasks"],
+  ["delivery tick", "List or tick a delivery's Release claims"],
+  ["delivery observe", "Record what was watched after a delivery's release (or why nothing was)"],
+  ["delivery check", "What still keeps a delivery from closing (exit 1 while anything does)"],
+  ["delivery close", "Close a delivery once every project's change is closed"],
   ["templates list", "List the templates shipped by the installed CLI"],
   ["templates check", "Compare the project against the recommended template shape"],
   ["templates update", "Additive fixer for check findings (preview; --write applies)"],
-  ["hooks install", "Install the pre-commit hook, or an agent guard hook (--agent)"],
-  ["mcp", "Serve the tree to an agent as read-only MCP tools (stdio)"],
+  ["hooks install", "Install the pre-commit hook"],
   ["index rebuild", "Regenerate index.json from the artifacts on disk"],
+  ["index merge", "The merge driver git runs for index.json (set up by hooks install)"],
   ["next", "Print the recommended next workflow actions"],
   ["watch", "Re-run validate --fix + next on every change (--once for one pass)"],
   ["metrics", "Local git-derived adoption metrics (no network)"],
@@ -126,6 +148,8 @@ export const OPERATIONS = [
 // `templates check` fails when either is missing.
 export const COMMAND_META = {
   init:         { moment: "Bootstrap",  when: "starting a project that has no AGENTS.md yet", purpose: "scaffold AGENTS.md and .doctrina/" },
+  ui:           { moment: "Bootstrap",  when: "a human wants to drive the project from one window instead of typing commands", purpose: "the interactive console: requests to the agent, commands, the project's state" },
+  onboard:      { moment: "Bootstrap",  when: "the first session in a project, or showing it to someone new", purpose: "walk the whole cycle once, step by step, on this repository" },
   intake:       { moment: "Bootstrap",  when: "you have a full project description and no specs yet", purpose: "store the intent and print the bootstrap playbook" },
   adapter:      { moment: "Bootstrap",  when: "adding or removing an agent's pointer files", purpose: "install/remove agent adapters (additive)" },
 
@@ -138,8 +162,8 @@ export const COMMAND_META = {
   why:          { moment: "Orient",     when: "you need to justify or trace a capability's existence", purpose: "provenance: intent, proof, ADRs, and history" },
   handoff:      { moment: "Orient",     when: "BEFORE compaction or handing over to another session", purpose: "a resume note: open work, task state, next command" },
 
-  triage:       { moment: "Change",     when: "a request arrives — BEFORE scaffolding, especially if it smells like an incident", purpose: "classify the lane (product/runtime/chore) and check the declared runtime surface" },
-  work:         { moment: "Change",     when: "a request arrives that changes behaviour (triage says PRODUCT)", purpose: "scaffold a change and print the playbook to execute" },
+  triage:       { moment: "Change",     when: "diagnosing an incident or a runtime symptom — `work` classifies every other request itself", purpose: "classify the lane (product/runtime/chore) and check the declared runtime surface" },
+  work:         { moment: "Change",     when: "a request changes behaviour — BEFORE editing code; it classifies the lane itself", purpose: "scaffold a change and print the playbook to execute" },
   spec:         { moment: "Change",     when: "a capability needs creating or its headers advancing", purpose: "create, list, and edit capability specs" },
   change:       { moment: "Change",     when: "driving a change through its lifecycle by hand", purpose: "drive a change by hand — check --verbose previews every delta" },
   decision:     { moment: "Change",     when: "the change decides something a later session must not relitigate", purpose: "record, accept, land, scope, and supersede ADRs" },
@@ -154,15 +178,18 @@ export const COMMAND_META = {
   trace:        { moment: "Gate",       when: "checking that product intent still maps to capabilities", purpose: "intent provenance across the tree" },
   review:       { moment: "Gate",       when: "before handing work back, to self-review it", purpose: "conformance of your changes vs specs/ADRs/contracts" },
   verify:       { moment: "Gate",       when: "the real build gate must run", purpose: "the project's declared typecheck/test/build checks" },
-  guard:        { moment: "Gate",       when: "before publishing text or files, and on every agent tool call through the hook", purpose: "secrets, personal data and protected zones; the agent hook" },
-  eval:         { moment: "Gate",       when: "an AGENTS.md rule, playbook or classifier changed and behaviour must still hold", purpose: "score behavioural eval suites against their floor" },
+  mcp:          { moment: "Maintain",   when: "wiring an agent that speaks MCP to read the tree through typed tools", purpose: "serve the tree as read-only MCP tools on stdio" },
+  eval:         { moment: "Maintain",   when: "an AGENTS.md rule, a playbook or the lane classifier changed and behaviour must still hold", purpose: "score behavioural eval suites against their floor" },
+  guard:        { moment: "Gate",       when: "before a commit or a publish, and on every agent tool call through the hook", purpose: "secrets, personal data and protected zones" },
   close:        { moment: "Gate",       when: "a change is implemented and ready to finish", purpose: "the whole closing sequence in one attested pass" },
   doctor:       { moment: "Gate",       when: "something looks wrong and you do not know which gate to ask", purpose: "aggregate diagnostic with per-finding remedies" },
+
+  delivery:     { moment: "Orchestrate", when: "a story or screen must land in more than one repository", purpose: "plan, route, track and close one item of work across repositories" },
+  workspace:    { moment: "Orchestrate", when: "the work spans several repositories, or a repository cannot carry .doctrina/", purpose: "register repositories, in-repo or shadowed, in one versioned workspace" },
 
   templates:    { moment: "Maintain",   when: "customising a scaffold, to see which template file wins", purpose: "where each shipped template resolves from" },
   upgrade:      { moment: "Maintain",   when: "you just updated the doctrina-cli package", purpose: "bring this project up to the installed CLI" },
   index:        { moment: "Maintain",   when: "the index drifted from the tree", purpose: "regenerate index.json from the artifacts on disk" },
-  mcp:          { moment: "Maintain",   when: "connecting an agent that speaks MCP, once per agent", purpose: "read-only MCP tools over stdio" },
   hooks:        { moment: "Maintain",   when: "setting up a repo so drift cannot be committed", purpose: "install the pre-commit gate" },
   watch:        { moment: "Maintain",   when: "you want the tree re-synced on every save", purpose: "re-run validate --fix and next continuously" },
   metrics:      { moment: "Maintain",   when: "reporting adoption over a period", purpose: "local git-derived adoption metrics" },
@@ -172,7 +199,7 @@ export const COMMAND_META = {
 };
 
 // The order moments appear in the generated block.
-export const MOMENTS = ["Bootstrap", "Orient", "Change", "Gate", "Maintain"];
+export const MOMENTS = ["Bootstrap", "Orient", "Change", "Gate", "Orchestrate", "Maintain"];
 
 // The Commands block of `doctrina --help`, generated from OPERATIONS so the
 // printed surface can never omit an operation the catalog knows about.
@@ -185,12 +212,10 @@ export const MOMENTS = ["Bootstrap", "Orient", "Change", "Gate", "Maintain"];
 // replacement.
 export function surfaceHelp() {
   // A name longer than the column puts its text on the next line, aligned,
-  // so the summaries stay one scannable column. The column fits a command
-  // with three subcommands (`contract new|list|check`): every wrapped name
-  // is a line the help spends twice.
-  const line = (op, text) => op.length < 24
-    ? `  ${op.padEnd(25)}${text}`
-    : `  ${op}\n  ${"".padEnd(25)}${text}`;
+  // so the summaries stay one scannable column at 80 characters.
+  const line = (op, text) => op.length < 20
+    ? `  ${op.padEnd(21)}${text}`
+    : `  ${op}\n  ${"".padEnd(21)}${text}`;
   const out = [
     "Start here:",
     line("doctrina init", "set up this repository (asks for a one-line description)"),
@@ -208,7 +233,10 @@ export function surfaceHelp() {
       const ops = live.filter(([op]) => op.split(" ")[0] === cmd);
       const subs = ops.map(([op]) => op.split(" ")[1]).filter(Boolean);
       const text = ops.length === 1 ? ops[0][1] : capitalise(COMMAND_META[cmd].purpose);
-      out.push(line(subs.length > 0 ? `${cmd} ${subs.join("|")}` : cmd, text));
+      const op = subs.length > 0 ? `${cmd} ${subs.join("|")}` : cmd;
+      // A compact moment's long invocation stands alone rather than wrapping
+      // onto a second line (change 0220): `doctrina <cmd> --help` has the rest.
+      out.push(COMPACT_MOMENTS.has(moment) && op.length >= 20 ? `  ${op}` : line(op, text));
     }
   }
   const old = OPERATIONS.filter(([op]) => DEPRECATED[op]);
@@ -333,7 +361,10 @@ export const SURFACE_LINE_BUDGET = 40;
 // each its own line pushed the block past its budget. The budget is the
 // forcing function — a surface that cannot describe itself in 40 lines is
 // too large, and the answer is to cut commands (M8), not to raise it.
-const COMPACT_MOMENTS = new Set(["Maintain"]);
+// "Orchestrate" is compact too (change 0220): an orchestrating session reads
+// the workspace's own AGENTS.md, which carries the delivery playbook in full;
+// inside one repository the commands only need to be discoverable.
+const COMPACT_MOMENTS = new Set(["Orchestrate", "Maintain"]);
 
 // The full managed section, heading included, between the markers.
 //
@@ -341,7 +372,40 @@ const COMPACT_MOMENTS = new Set(["Maintain"]);
 // trigger: an agent scanning it learns WHEN to reach for a command, which
 // a name index never told it. Same shape `context` prints for skills —
 // description plus `when:`, body on demand.
-export function surfaceMarkdown() {
+// TWO PROFILES OF THE SAME CATALOG (change 0251).
+//
+// `full` names every command, by moment. It is what this block has always
+// been, and it costs 37 lines of a file capped at 150 that an agent reads
+// on every turn — for 39 commands, most of which a session never reaches
+// for. `core` names the loop a session actually runs and defers the rest to
+// `doctrina --help`, which is where the playbook a command prints already
+// sends the agent for the next step. A project chooses in
+// `.doctrina/config.json` ("surface"); `init` writes `core` for a new one.
+export const SURFACE_PROFILES = Object.freeze(["full", "core"]);
+export const CORE_SURFACE = Object.freeze(["prime", "work", "context", "close", "next", "validate", "doctor", "handoff"]);
+
+function coreSurfaceMarkdown() {
+  const lines = [
+    "## Doctrina command surface (generated — reach for these, don't hand-author)",
+    "",
+    "The loop a session runs. Each command prints the next step; the CLI",
+    "scaffolds from canonical templates and syncs `index.json`.",
+  ];
+  for (const cmd of CORE_SURFACE) {
+    const meta = COMMAND_META[cmd];
+    const hint = SURFACE_HINTS[cmd] ? ` ${SURFACE_HINTS[cmd]}` : "";
+    lines.push(`- \`doctrina ${cmd}${hint}\` — ${meta.purpose}. *When:* ${meta.when}.`);
+  }
+  lines.push("**Everything else** — specs, changes by hand, decisions, contracts, skills, the single gates, " +
+    "workspaces and deliveries: `doctrina --help` lists every command with its moment, and " +
+    "`doctrina <command> --help` its flags. (`\"surface\": \"full\"` in `.doctrina/config.json`, then " +
+    "`doctrina upgrade --write`, lists them all here.)");
+  return lines.join("\n");
+}
+
+/** @param {string} [profile] "full" (every command) or "core" (the session loop) */
+export function surfaceMarkdown(profile = "full") {
+  if (profile === "core") return coreSurfaceMarkdown();
   // A deprecated operation stays in the catalog — `--help` and the shell
   // completions must still know the name someone types — but leaves this
   // block: it is the list of commands to REACH FOR, and pointing an agent at
@@ -390,8 +454,8 @@ export function surfaceMarkdown() {
 }
 
 // The block as written to AGENTS.md: markers wrapping the generated section.
-export function surfaceBlock() {
-  return `${SURFACE_BEGIN}\n${surfaceMarkdown()}\n${SURFACE_END}`;
+export function surfaceBlock(profile = "full") {
+  return `${SURFACE_BEGIN}\n${surfaceMarkdown(profile)}\n${SURFACE_END}`;
 }
 
 // The block's CANONICAL POSITION, defined once — by the shipped template,
@@ -533,6 +597,113 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.28.0": [
+    "Record a delivery's ## Observability with `doctrina delivery observe <id> \"<monitor or query, window, what it showed>\"` — or `--na \"<reason>\"` when nothing was deployed to watch. Never append it with `cat >>`.",
+    "`doctrina change check <id>` asks what the close asks before its apply (coverage, docs, changelog): fix each `✗ [close]` line it prints, then close.",
+    "Cite a proof as a path in backticks, as in verified by `test/x.test.js`; `change delta` prints the id each appended line gets (`new auth-R3`, `new auth-C4`) — cite those in task cards.",
+  ],
+  "0.27.1": [
+    "`doctrina change check <id>` now asks what the close asks before its apply (coverage, docs, changelog): trust its `ready to close`, and fix each `✗ [close]` line it prints.",
+    "Cite a proof as a path in backticks, as in verified by `test/x.test.js`, or coverage does not read it; `change delta` names a [verified] criterion without one, and `spec set --criterion <n>:verified:<path>` quotes it.",
+    "`change delta` prints the id each appended line gets (`new auth-R3 · event 2`, `new auth-C4`): cite those in task cards. `--append-header \"Implementation: <clause>\"` adds to the note; a new state is `--op \"set-header Implementation: <state> — …\"`.",
+  ],
+  "0.27.0": [
+    "With no `.doctrina/verify.json`, `doctrina change tick <id> --all` leaves \"Automated checks pass\" unticked and the close refuses: declare the gate first (`doctrina verify --init`; with no code it checks the specs).",
+    "Write a spec whole by flag: `doctrina spec new <cap> --purpose … --requirement \"<section>: …\" --criterion … --source \"src/<area>/**\" --status active --implementation …`; `doctrina spec set <cap> --source …` adds the Source header. Never insert headers with sed.",
+    "Task cards by flag: `doctrina change fill <id> --task \"<task> | Files: … | Verify: …\"`; a delivery with no tracker item: `doctrina delivery new \"<title>\" --story \"<the request>\"`.",
+  ],
+  "0.26.0": [
+    "Orchestrating a delivery from the workspace root: `doctrina delivery status <id> --cards` prints each repository's next task card, and `doctrina workspace list --docs` names each project's specs, open changes and decisions (ADR 0041).",
+    "`doctrina work --delivery` prints the short playbook; `doctrina work --resume <id>` prints the whole one.",
+    "Fill a new spec by flag: `doctrina spec new <cap> --purpose \"…\" --requirement \"<section>: <text>\" --criterion \"[unverified] …\" --realizes \"…\"` — do not rewrite the scaffold with a script.",
+  ],
+  "0.25.0": [
+    "Give a verify check `\"capabilities\": [\"<cap>\"]` when it proves one part of the product (a database E2E suite): `doctrina close` runs it only for a change that touches those capabilities or what depends on them, and names the checks it left out (ADR 0040).",
+    "`doctrina verify --only <cap>[,<cap>]` runs the close's cut by hand; a plain `doctrina verify` still runs every check, and a check with no \"capabilities\" runs for every change.",
+    "Split a spec over its 400-line cap as a change: an ADDED delta for the new spec and `remove-requirement` / `remove-criterion` ops (highest number first) in the source; the skill `split-an-oversized-spec` has the steps.",
+  ],
+  "0.24.0": [
+    "`doctrina close` undoes its own apply when verify (or any step before the archive) stops it: the specs, proposal and index are put back and named (ADR 0039). Fix and run `doctrina close <id>` again; only a change applied by hand resumes.",
+    "Prose sections have delta ops: `--append-section \"Out of scope: - …\"` and `--replace-section \"Purpose: …\"`; `--extend-requirement \"<section> <n>: <text>\"` adds to the end of a requirement. Do not edit a spec by hand for these.",
+    "`--append-header` on Source, Depends on or Realizes joins with \", \" and skips an item already listed; `doctrina decision supersede 0003 0005 \"<title>\"` replaces two or more ADRs with one.",
+  ],
+  "0.23.0": [
+    "`doctrina close` asks coverage and the docs gate before it writes anything — a close they would stop refuses with nothing written (ADR 0037); a change with no delta carries the tree's unproven criteria.",
+    "Say where a proof runs: cite it \"— verified by `tests/x.rs` (on windows)\" or \"(needs AEGIS_POSTGRES_URL)\", and give the verify check `\"on\"` / `\"needs\"` (ADR 0038). Never cite a file git ignores.",
+    "Write a change without editing markdown: `doctrina change fill <id> --what \"…\" --scope \"…\" --task \"…\"`; in a delta, `--cite-criterion \"<n>: <path>\"` and `--append-header \"<Name>: <text>\"`. A replace prints the line it takes out — check it is the one you meant.",
+  ],
+  "0.22.9": [
+    "`doctrina close` ticks the Verification boxes its gates prove (\"Automated checks pass\", the criteria box) when verify and coverage pass; `doctrina change tick <id> --all` leaves them for it. Tick by hand only the boxes no gate checks.",
+  ],
+  "0.22.8": [
+    "`doctrina change delta` removes the RANKED GUESS comment of a guessed delta when it writes the first op — do not delete it by hand. The stale-line advice it prints is advice: edit a line that is no longer true, leave one that still is.",
+  ],
+  "0.22.7": [
+    "`doctrina close` asks proof only for the criteria its change writes; an absorbed baseline's `[unverified]` criteria show as carried, never as a failure (ADR 0034). Never flip a mark to get through: `doctrina spec set <cap> --criterion \"<n>:verified:<path to the test>\"` cites the proof, and a bare `<n>:verified` is refused.",
+    "A repository that holds specs but no code declares `doctrina spec set <cap> --implementation \"planned — <where the code lives>\"`; `doctrina intake --converted` refuses while `product.md` is still the template.",
+  ],
+  "0.22.6": [
+    "In a repository that already has code, start with `doctrina intake --from-code`. `doctrina change delta` on a guessed delta confirms its capability (the RANKED GUESS comment goes); a spec line the delta left stale is edited in the spec itself, in the same change.",
+    "A criterion no test proves yet is `[unverified] <signal>` with no citation; every example now shows that. `doctrina spec set <cap> --implementation auto` writes its own note when nothing is proven.",
+  ],
+  "0.22.5": [
+    "`doctrina close` refuses before applying anything while a task or Verification box is unchecked: prove each, tick it, then close. A delivery done locally records why a Release box does not apply: `doctrina delivery tick <id> <n> --na \"<reason>\"`.",
+    "Change a requirement or a criterion in place with `doctrina change delta <id> <cap> --replace-requirement \"<section> <n>: <text>\"` / `--replace-criterion \"<n>: <text>\"`; set headers with `doctrina spec set` (`--status`, `--implementation`, `--realizes`), not by hand.",
+    "When the intake states no success criterion, each spec says `**Realizes:** n/a — <why>` (`spec set <cap> --realizes`); `next` stops asking for `[SC1]` anchors.",
+    "`doctrina verify` fails a test check that ran no test (`# tests 0`): write the test, or declare an `expect` block.",
+  ],
+  "0.22.4": [
+    "Write a criterion `[unverified]` with NO citation until a test proves it — a placeholder (\"verified by `a definir`\", `TBD`, a path that does not exist) is named by `coverage` and `validate` as proving nothing. A person's QA run is `[manual]` citing a manual check of verify.json (`verify:<check>`), counted once `doctrina verify --signoff \"<check>=<note>\"` records it.",
+    "Requirements may be written in Portuguese EARS (`O sistema deve…`, `Quando …, o sistema deve…`, `Enquanto…`, `não deve…`, `Onde …, o sistema pode…`); `validate` reads both languages.",
+    "In a repository with no code, `doctrina verify --init` declares a gate over the specs (validate, clarify): run it, then tick \"Automated checks pass\". `next` and `handoff` name what the archive will refuse.",
+    "`change delta`, `change check` and `apply` warn about a requirement in the wrong EARS shape and about every spec line that still cites a value the delta replaced: rewrite that prose in the same change.",
+  ],
+  // 0.22.3 lets the person trust a folder for Cursor from the console
+  // (/allow 1 → --trust): nothing an agent does differently.
+  "0.22.3": [],
+  "0.22.2": [
+    "Started from the console, a call you are refused is listed for the person to approve with `/allow`: say which command you need and stop, instead of trying alternatives; the `doctrina` on your PATH there is the console's own.",
+    "At a workspace root a command that needs a project says so and names `doctrina delivery new`: do one repository's work in that repository (`cd <repository>`), never `doctrina init` at the root.",
+    "A `[verified]` criterion cites the test or the verify check (`verify:<check>`) that proves it — any other file fails `coverage --strict` as verified by no test; mark it `[inspected]` when reading the file is the proof.",
+  ],
+  // 0.22.1 fixes the release workflow, the typecheck toolchain and a lost
+  // index entry under parallel `work`: nothing an agent does differently.
+  "0.22.1": [],
+  "0.22.0": [
+    "An edit that changes nothing a spec says opens no change: `doctrina work` answers `direct` and exits 0 — edit, run `doctrina verify`, commit. `--force` only when a sentence of a spec does change.",
+    "Run `doctrina hooks install` once in each clone and commit the `.gitattributes` it writes: `index.json` and the ledger then merge across branches. Two open changes with one number: `doctrina change renumber <id>`.",
+    "A requirement that claims something of every input is proven by a property-based test: claim it with `doctrina change delta <id> <cap> --property \"…\"`; an example test cited for `[property]` fails `coverage --strict`. `doctrina coverage --properties` lists the candidates.",
+    "A request \"sent by the Doctrina console <name>\" is done in this repository and your last message is its report — never hand it on. Told other consoles are open, `doctrina ui --send <name> \"<self-contained task>\"` hands one a task and waits for the report.",
+    "A new project's AGENTS.md lists the session loop only (`surface: core`); `doctrina --help` has every command. `doctrina onboard` walks a newcomer through the cycle; `init --preset <dir>` lays an organisation's preset.",
+  ],
+  "0.21.0": [
+    "At a workspace root, `next`, `handoff`, `status`, `validate`, `context`, `doctor` and `metrics` answer for the workspace; never `doctrina init` there or in a shadowed repository's clone — the commands name `doctrina workspace attach` instead.",
+    "A task card carries the delta, the delivery's story and every binding decision, global ones included: as an executor, stop and report when the story or the task contradicts one; a card on placeholder tasks means the planner writes them first (`doctrina work --resume <id>`).",
+    "Run the command lines the CLI prints as printed: paths and titles are quoted for the shell, and tracker text stays data.",
+    "Cursor: the core loop is skills in `.cursor/skills/doctrina-*/`; run `doctrina upgrade --write` to move an older install. With a tool declared the guard fails closed — a refused call means fix the install or ask the human.",
+    "Absorb: after writing specs by hand run `doctrina validate --fix`; a stored code inventory resumes with a bare `doctrina intake`, never `--from-code` again.",
+  ],
+  "0.20.0": [
+    "Work across repositories is a delivery: from the workspace, `doctrina delivery new \"<title>\" --ref <id>`, then follow its playbook — route, one change per repository with `doctrina work \"<title>\" --delivery <id>`, close each, then `doctrina delivery close <id>`.",
+    "Write tasks as self-contained cards (indented `Files:`, `Requirement:`, `Verify:` lines) and hand an executor `doctrina change card <id>`; one writer per repository, and only the planner closes (ADR 0030).",
+    "An existing codebase with no specs: `doctrina intake --from-code`, then the absorb playbook — describe what the code does today and send what it cannot tell to the human as open questions.",
+    "A repository that may not carry `.doctrina/` is a workspace shadow: its `.doctrina/` is a link, hidden from its git — never commit it there; commit the workspace.",
+    "MCP tools declared in the workspace are read-only unless declared `write`: a refused or held call means ask the human, never route around it.",
+  ],
+  "0.19.0": [
+    "A request that changes behaviour is a change opened BEFORE code, whether or not it names Doctrina; say its id in your first sentence to the human, and repeat the `Tell the human:` line `work` and `close` print.",
+    "`doctrina context <cap> --for \"<task>\" --concat` is now lean (no AGENTS.md, ADR digests, the spec sliced to the task) — read it before editing; `prime` is state, not the spec. `--full` gives the whole text.",
+    "Project skills are exported to `.agents/skills/` and `.claude/skills/`, where your agent lists skills — use them; edit `.doctrina/skills/`, never the exports.",
+    "`work` holds (exit 3) a request that repeats an open change or one archived in the last 14 days: resume it, or tell the human it is done and where; `--force` only for genuinely new work.",
+    "Hooks: `doctrina adapter add claude|cursor` merges session/prompt hooks (`prime --hook`, `prime --pulse`) into the agent's settings.",
+  ],
+  "0.18.0": [
+    "`doctrina change delta <id> <capability> --requirement \"<section>: <text>\" --criterion \"<text>\" --bump minor` writes the ops lines for you and dry-runs them against the spec — stop hand-writing ops blocks.",
+    "`close` runs `verify --reuse`: running `doctrina verify` yourself right before `doctrina close` is no longer paid twice, and a batch close runs the suite once. Use `verify --affected` while working when checks declare `\"paths\"`.",
+    "The review inside `close` counts the change's own deltas as spec updates and reports code under other capabilities in ONE line — read it: either this change forgot a delta or other work is lying in the tree.",
+    "`close` ends by listing other open changes that look finished or are a week old; close them with the `doctrina close <id>` it prints. `next` no longer suggests `change archive`.",
+    "A spec can shrink: `remove-requirement <section> <n>` / `remove-criterion <n>`, and `doctrina work --consolidate <cap>` when a spec has grown past what it needs to say.",
+  ],
   "0.17.0": [
     "Preview a close with `doctrina change check <id>` (it exits 1 while a Verification box is open), then run `doctrina close <id>` — do not run `analyze`, `change apply` or `change archive` by hand; a chore closes the same way.",
     "Deprecated names still run with a notice — use the replacement: `analyze` → `change check`, `report` → `status --view report`, `skill sync` → `index rebuild`, `templates check|update` → `upgrade [--write]`. `constitution` and `change diff` are removed (exit 2).",

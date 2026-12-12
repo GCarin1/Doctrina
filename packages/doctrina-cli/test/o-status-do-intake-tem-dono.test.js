@@ -79,6 +79,8 @@ test("the CLI closes the bootstrap, so the playbook need not hand-author a heade
     assert.match(readFileSync(intakeOf(dir), "utf8"), /- \*\*Status:\*\* pending/);
     assert.match(runCli(["next"], dir).stdout, /pending intake awaits conversion/);
 
+    const product = path.join(dir, ".doctrina", "product.md");
+    writeFileSync(product, readFileSync(product, "utf8").replace(/## Vision\n/, "## Vision\n\nA shop.\n"));
     const r = runCli(["intake", "--converted"], dir);
     assert.equal(r.status, EXIT.OK, r.stderr || r.stdout);
     assert.match(readFileSync(intakeOf(dir), "utf8"), /- \*\*Status:\*\* converted/);

@@ -44,8 +44,8 @@ documentado de dados e policy documentada de retenção.
 
 **Status:** adiado indefinidamente.
 
-**Por quê:** Cada idioma adicional adiciona 13 docs (o inventário
-EN atual) que devem ser mantidos em sync. PT foi adicionado
+**Por quê:** Cada idioma adicional adiciona uma cópia inteira dos docs
+EN que deve ser mantida em sync. PT foi adicionado
 porque a língua de trabalho primária do mantenedor é português;
 mais idiomas precisam de um contribuidor disposto a possuir o
 trabalho contínuo de paridade.
@@ -59,10 +59,10 @@ numa região-idioma que justifica uma nova tradução.
 
 **Status:** fora de escopo.
 
-**Por quê:** O ecosystem AGENTS.md e os doze agentes suportados
-(sete com adapters thin-pointer — Claude Code, Cursor, Copilot,
-Gemini CLI, Aider, Windsurf, Continue — e cinco AGENTS.md-native:
-Codex CLI, Amp, Devin, Factory, Jules) cobrem os caminhos
+**Por quê:** O ecosystem AGENTS.md e os 13 agentes suportados
+(7 com adapters thin-pointer — Claude Code, Cursor, Copilot,
+Gemini CLI, Aider, Windsurf, Continue — e 6 AGENTS.md-native:
+Codex CLI, Amp, Devin, Factory, Jules, Kiro) cobrem os caminhos
 majoritários de integração. Uma extensão de IDE específica do Doctrina seria um
 produto separado com seu próprio marketplace, pipeline de build
 e ciclo de manutenção — além do que um framework de CLI deveria
@@ -144,11 +144,11 @@ lá, a suposição fica lintada e os bytes ficam quietos.
   `## Acceptance criteria` do template de spec cobre o caso de
   uso. Gatilho para revisitar: alguém propõe um shape de
   checklist distinto de critérios de aceitação.
-- **Documento de constitution centralizado.** ADRs aceitos
-  (`0001`, `0003`, `0004`) mais a seção de princípios de design
-  do README codificam o mesmo conteúdo. Gatilho: um migrante do
-  Spec Kit reporta que a falta de `constitution.md` confunde a
-  migração; o guia de migração já mapeia esse caso.
+- **Documento de constitution centralizado — entregue na 0.10.0.**
+  Em vez de um `constitution.md` separado (uma segunda casa para
+  fatos que já estão nos ADRs), `doctrina prime --rules` monta a
+  visão sob demanda a partir dos ADRs aceitos mais os não-objetivos
+  do produto. Só leitura; não possui nada próprio.
 
 ## Smells de clarify aceitos
 

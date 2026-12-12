@@ -3,10 +3,11 @@ import path from "node:path";
 import process from "node:process";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read, relPath } from "../lib/fs-ops.js";
-import { parseAcceptanceCriteria, parseRequirements } from "../lib/criteria.js";
+import { parseAcceptanceCriteria } from "../lib/criteria.js";
 import { suggest } from "../lib/suggest.js";
 import { c } from "../lib/colors.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
+import { maskComments } from "../lib/doc-model.js";
 
 // Point reads. An agent that needs ONE requirement re-reads a whole spec —
 // hundreds of lines for a two-line fact. `show` resolves a compact reference
@@ -126,6 +127,50 @@ function showSpecItem(projectRoot, cap, kind, n) {
   return 0;
 }
 
+// Top-level bullets of the "## Requirements (EARS)" section, in file order,
+// each with its `### <grammar>` sub-section name and continuation lines.
+export function parseRequirements(text) {
+  // The scaffolded spec writes the five-line EARS legend as bullets inside
+  // an HTML comment under `## Requirements (EARS)`. Counted as content, the
+  // legend became R1..R5 and the capability's first real requirement was R6
+  // — on every spec `doctrina spec new` had ever created. Comments are
+  // blanked by position (same offsets, same line count), so the numbering
+  // below is over authored bullets only.
+  const lines = maskComments(text).split(/\r?\n/);
+  const out = [];
+  let inSection = false;
+  let sub = "";
+  let cur = null;
+  const flush = () => {
+    if (cur) out.push({ section: cur.section, text: cur.lines.join("\n").trimEnd() });
+    cur = null;
+  };
+  for (const line of lines) {
+    if (/^##\s+/.test(line)) {
+      flush();
+      inSection = /^##\s+Requirements\b/i.test(line);
+      sub = "";
+      continue;
+    }
+    if (!inSection) continue;
+    const subMatch = line.match(/^###\s+(.+)$/);
+    if (subMatch) {
+      flush();
+      sub = subMatch[1].trim();
+      continue;
+    }
+    if (/^-\s+/.test(line)) {
+      flush();
+      cur = { section: sub || "Requirements", lines: [line] };
+    } else if (cur && (line.startsWith("  ") || line.trim() === "")) {
+      cur.lines.push(line);
+    } else {
+      flush();
+    }
+  }
+  flush();
+  return out;
+}
 
 export const help = `
 Usage: doctrina show <ref>

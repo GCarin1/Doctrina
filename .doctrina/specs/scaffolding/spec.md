@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli
-**Source:** `packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js`, `packages/doctrina-cli/src/lib/{adapters,scan,index-json,metrics-model,usage,config}.js`
+**Source:** `packages/doctrina-cli/src/commands/{init,adapter,templates,hooks,index-rebuild,upgrade,watch,metrics,completion}.js`, `packages/doctrina-cli/src/lib/{adapters,scan,index-json,index-merge,merge-setup,metrics-model,usage,config,preset}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.11.0
+**Version:** 0.22.0
 
 ## Purpose
 
@@ -33,6 +33,7 @@ authoring commands, and the conventions every command shares.
 - The system shall write the pre-commit hook so that it invokes the CLI that installed it, by absolute path, and shall honour a `DOCTRINA` environment variable as the override, because `.git/hooks/` is local to the clone and a `doctrina` found on the PATH may be an older release.
 - The system shall write an artifact into the index in the position a full rebuild would give it, comparing the way the directory walk compares, so that the incremental write and the rebuild never disagree.
 - The system shall substitute a project's recorded name into every file it scaffolds for an agent, falling back to the working directory's name only for a tree that recorded none, so that two commands writing from the same templates cannot introduce two different projects.
+- The system shall report, in `metrics`, the share of code commits that carried a change — touched `.doctrina/changes/` or named a change in the subject — counting as code only commits that touch something outside the Doctrina tree, the agents' configuration and prose, keep it in a saved snapshot and its trend, and, from the usage sample, report `context`, `close` and `prime` runs per `work`.
 
 ### Event-driven
 
@@ -41,15 +42,7 @@ authoring commands, and the conventions every command shares.
   template at the project root and the .doctrina/ skeleton from the
   templates directory.
 
-- When `doctrina init --agent <name>` runs, the system shall additionally
-  install the matching adapter from the templates inventory. The
-  recognised values are `claude`, `codex`, `cursor`, `copilot`,
-  `gemini`, `aider`, `windsurf`, `continue`, `amp`, `devin`,
-  `factory`, `jules`, or `all` (install every adapter present
-  under `templates/adapters/`). The last four (amp / devin /
-  factory / jules) are AGENTS.md-native and install no files;
-  the directory exists so the templates inventory is symmetric
-  across supported agents.
+- When `doctrina init --agent <name>` runs, the system shall additionally install the matching adapter from the templates inventory. The recognised values are `claude`, `codex`, `cursor`, `copilot`, `gemini`, `aider`, `windsurf`, `continue`, `amp`, `devin`, `factory`, `jules`, `kiro`, or `all` (install every adapter present under `templates/adapters/`). The last five (amp / devin / factory / jules / kiro) are AGENTS.md-native and install no files; the directory exists so the templates inventory is symmetric across supported agents.
 
 - When `doctrina init --intake <file>` runs and `<file>` resolves to
   a non-empty file, the system shall store the file content verbatim
@@ -191,6 +184,16 @@ authoring commands, and the conventions every command shares.
 - When `doctrina index rebuild --check --staged` runs, the system shall compare the staged index against the staged tree rather than the working tree — reporting every artifact the staged index names that the commit does not carry, and every staged artifact the index does not name — writing nothing, and exiting successfully when no index is staged or the project is not a git repository.
 - When `doctrina init` runs on an interactive terminal with neither a description nor an intake supplied, the system shall ask one question — describe the project — store the answer as the intake with the description derived from it, and close by telling the person to have their agent read AGENTS.md and run `doctrina next`, rather than printing the agent's playbook or asking for the same description again later.
 - When `doctrina init` finishes with a description but no intake, the system shall name the step `doctrina next` names — `doctrina intake --text` with the whole description, or `doctrina work --from-diff` for an existing codebase — and never tell the person to edit AGENTS.md or product.md by hand.
+- When `adapter add claude` or `adapter add cursor` runs, the system shall install the agent's own hooks — the primer at session start and, where the agent can take context per prompt, the pulse beside every prompt — merging them into a settings file the project already has: objects recurse, arrays gain only missing entries, a value the user set stays theirs, and `adapter remove` takes back only its own entries, deleting the file only when nothing of the user's is left.
+- When `doctrina upgrade --write` or `doctrina adapter add <name>` runs where the adapter's retired files are installed, the system shall write each replacement where it is missing, remove each retired file still as the CLI wrote it, and keep and name each one edited since; in a shadowed repository it shall write in the shadow and re-link the repository.
+- When `doctrina hooks install` runs inside a git repository that owns its `.doctrina/`, the system shall add to `.gitattributes` — only where missing — the lines that merge `index.json` through the `doctrina-index` driver and the ledger through `union`, and set that driver in the git config of the clone to the installing CLI by path, before the hook is written and also when an existing hook refuses it.
+- When `doctrina hooks install` runs, the system shall ask git where the hooks of the repository are, so that it works in a worktree and a submodule, and for a project below the root of its repository it shall write the hook to enter the folder of the project first; a folder git does not answer for shall exit 3 with nothing written.
+- When `doctrina upgrade` finds an adapter with a core-loop file on disk and another the CLI ships missing, the system shall report the missing file, and with `--write` write it; an adapter with no core-loop file on disk gains nothing.
+- When `doctrina init` or `doctrina upgrade` runs with `--preset <dir>` naming a folder holding `preset.json`, the system shall lay it over the project additively — copying its `templates/`, `decisions/`, `skills/` and `verify.json` where the project has no such file, setting the config keys the project does not declare, never copying a decision whose number the project uses — naming each file and key copied, set or kept, printing the commands of a copied `verify.json`, and exiting 2 with nothing written when the folder is not a preset.
+- When an adapter writes an agent's hooks, the system shall run Doctrina in them the way it is installed where the adapter runs — `doctrina` for a global install, `npx --no-install doctrina` for the project's own, `npx --yes doctrina-cli@<version>` from npx's cache — replace a Doctrina hook an earlier version wrote instead of adding a second, and make Claude Code's session hook say when the primer did not run.
+- When `doctrina doctor` runs in a project whose agent hooks would not find Doctrina, the system shall say which hook and how to reinstall it.
+- When init runs in a repository that already holds code, the system shall lead its next step with intake --from-code.
+- When the pre-commit hook runs on a commit that stages nothing under `.doctrina/`, the system shall let the commit through, saying the artifacts were not checked, and shall neither rebuild nor restage the index.
 
 ### State-driven
 
@@ -204,6 +207,7 @@ authoring commands, and the conventions every command shares.
 - The system shall not create, populate, or require a usage log in order to report on one, and shall not treat an operation with no samples as a defect.
 - The system shall not treat a value-taking intake flag written without a value as an absent one; it shall report a usage error and scaffold nothing, so a project is never created without the intake its operator asked for.
 - The system shall not instruct an agent to check a condition that `init` does not leave on disk.
+- If a repository holds a manifest but no source file, then `doctrina init` shall not lead with `intake --from-code`.
 
 ### Optional
 
@@ -227,6 +231,19 @@ Project scaffolding is spec-compliant when:
 14. [verified] A partial commit of `.doctrina/` is refused by name while a whole-tree commit passes, and the installed pre-commit hook asks that question after the step that stages the index — verified by `packages/doctrina-cli/test/o-indice-descreve-o-commit.test.js`.
 15. [verified] Adding an adapter after `init` writes the recorded name rather than the directory's, both installation paths agree, and no module resolves the name on its own — verified by `packages/doctrina-cli/test/o-projeto-tem-um-nome-so.test.js`.
 16. [verified] After a description typed at the terminal the closing line sends the person to their agent, without an intake `init` and `next` name the same command, and an intake given as a flag still prints the agent's playbook — verified by `packages/doctrina-cli/test/o-primeiro-uso-tem-uma-instrucao.test.js`.
+17. [verified] `adapter add claude` merges the SessionStart and UserPromptSubmit hooks into an existing `.claude/settings.json` keeping its permissions and its own hook, adds nothing on a second run, and `adapter remove claude` restores the file exactly; the cursor hook file is created and removed whole — verified by `packages/doctrina-cli/test/o-agente-recebe-o-estado-a-cada-prompt.test.js`.
+18. [verified] Of three code commits two carried a change (0.667), docs-only and Doctrina-only commits are not counted, a window with no code reports no rate, the trend follows the rate, and `metrics --commands` prints 0.5 context and 1.0 close per work for its sample — verified by `packages/doctrina-cli/test/a-aderencia-ao-ciclo-e-medida.test.js`.
+19. [verified] `init --help` describes `--overwrite-content` beside `--force`, which re-scaffolds only untouched files — verified by `packages/doctrina-cli/test/o-help-lista-todo-subcomando.test.js`.
+20. [verified] upgrade moves an older Cursor install to skills and keeps an edited command — verified by `packages/doctrina-cli/test/o-cursor-recebe-skills-e-o-guard-falha-fechado.test.js`.
+21. [verified] in a shadowed repository the skills go to the shadow and are linked in, with nothing showing in the repository's git — verified by `packages/doctrina-cli/test/o-cursor-recebe-skills-e-o-guard-falha-fechado.test.js`.
+22. [verified] `hooks install` writes the two `.gitattributes` lines once and the driver into the git config, and two branches that each closed a change then merge with no conflict in the index or the ledger, the merged index being the one a rebuild derives — verified by `packages/doctrina-cli/test/branches-paralelas-se-juntam.test.js`.
+23. [verified] `hooks install` succeeds in a worktree and for a project in a subfolder, whose hook enters that folder and whose commit passes the staged index check; a folder that only holds a directory named `.git` is refused before `.gitattributes` is written — verified by `packages/doctrina-cli/test/a-setima-auditoria-fecha-fim-de-linha-conflito-e-concorrencia.test.js`.
+24. [verified] `init --preset` scaffolds a project carrying the decision, skill, template, checks and config of the preset, with the hub generated from its surface and the index in step; `upgrade --preset` previews with exit 1, keeps the file, config key and ADR number the project has, writes the rest with `--write` and adds nothing the second time; a folder with no `preset.json`, a bad name or an unknown config key is refused — verified by `packages/doctrina-cli/test/um-preset-leva-a-casa-da-organizacao.test.js`.
+25. [verified] `upgrade` previews and `upgrade --write` writes the `doctrina-onboard` skill a cursor install lacks, writes nothing for an adapter the project never added, and `init` points at `doctrina onboard` — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
+26. [verified] A hook runs `doctrina`, `npx --no-install doctrina` or `npx --yes doctrina-cli@<version>` by where the CLI is installed; `adapter add claude` over an earlier hook leaves one primer and the person's own hook; the session hook, run with no doctrina to be found, exits 0 and says the primer did not run; doctor names a hook whose doctrina is neither on the PATH nor in the project — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
+27. [verified] init in a repository with code leads with intake --from-code and with none leads with intake --text; delivery tick --na with no box exits 2 naming the form — verified by `packages/doctrina-cli/test/init-tick-close-dizem-o-que-se-aplica.test.js`.
+28. [verified] With a change open, a commit of one unrelated file goes through untouched, and a commit staging the index alone is refused — verified by `packages/doctrina-cli/test/hook-deixa-passar-commit-avulso.test.js`
+29. [verified] init in a repository with only a package.json leads with the description, not the absorb — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 
 ## Out of scope for this spec
 

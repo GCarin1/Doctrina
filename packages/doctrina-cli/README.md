@@ -3,7 +3,7 @@
 > CLI for the Doctrina framework. The package is published as
 > `doctrina-cli`; the executable it installs is `doctrina`.
 
-**Status:** v0.17.0 — current release. Zero runtime dependencies
+**Status:** v0.28.0 — current release. Zero runtime dependencies
 (Node.js standard library only).
 
 ## Install
@@ -23,14 +23,14 @@ read `AGENTS.md` and run `doctrina next` — it drives the rest. The
 surface, by the moment you reach for it:
 
 ```
-Bootstrap   init · intake · adapter list|add|remove
+Bootstrap   init · ui · onboard · intake · adapter list|add|remove
 Orient      prime · next · status · context · show · search · why · handoff
-Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|abandon|next|approve|unblock|waive
+Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|abandon|renumber|delta|fill|card
             contract new|list|check|pin · decision new|accept|land|supersede|list|scope
-            skill new|list|suggest|reinforce|audit · intent add|list
-Gate        clarify · validate · coverage · trace · review · verify · eval · guard scan|check|hook
-            close · doctor
-Maintain    upgrade · index rebuild · hooks install · mcp · watch · metrics · completion · ci · templates list
+            skill new|list|suggest · intent add|list
+Gate        clarify · validate · coverage · trace · review · verify · guard scan|check|hook · close · doctor
+Orchestrate workspace init|add|attach|detach|list|tool|guard · delivery new|route|list|status|tick|observe|check|close
+Maintain    upgrade · index rebuild|merge · hooks install · mcp · eval · watch · metrics · completion · ci · templates list
 ```
 
 `doctrina --help` prints the same grouping with one line per command, and
@@ -44,7 +44,7 @@ code is in the
 |------|---------|
 | `--project-name <name>` | Override the project name (defaults to cwd basename) |
 | `--project-description <text>` | One-sentence description, with no intake. Without it on a terminal, `init` asks you to describe the project once and keeps the answer as the intake |
-| `--agent <name>` | Install the adapter for one of the twelve supported agents (`claude`, `codex`, `cursor`, `copilot`, `gemini`, `aider`, `windsurf`, `continue`, `amp`, `devin`, `factory`, `jules`) or `all` |
+| `--agent <name>` | Install the adapter for one of the 13 supported agents (`claude`, `codex`, `cursor`, `copilot`, `gemini`, `aider`, `windsurf`, `continue`, `amp`, `devin`, `factory`, `jules`, `kiro`) or `all` |
 | `--date <YYYY-MM-DD>` | Override the system date in artifacts |
 | `--force` | Overwrite existing files |
 | `--non-interactive` | Fail instead of prompting for missing required values |
@@ -57,7 +57,7 @@ code is in the
   `alwaysApply: true` pointing at `AGENTS.md`. `copilot`, `gemini`,
   `aider`, `windsurf`, and `continue` follow the same thin-pointer
   pattern at each agent's native path.
-- `--agent codex` (and `amp`, `devin`, `factory`, `jules`) installs
+- `--agent codex` (and `amp`, `devin`, `factory`, `jules`, `kiro`) installs
   nothing: these agents read `AGENTS.md` natively.
 - `--agent all` installs every adapter.
 
@@ -73,14 +73,17 @@ For each spec delta found under `.doctrina/changes/<id>/specs/`:
 - **REMOVED:** deletes the target spec.
 - **MODIFIED:** when the delta carries a fenced ` ```ops ` block
   (`set-header` / `bump-version` / `set-criterion` / `replace-criterion`
-  / `append-criterion` / `append-requirement` / `replace-requirement`),
+  / `append-criterion` / `append-requirement` / `replace-requirement` /
+  `remove-requirement` / `remove-criterion`),
   applies it mechanically to the target spec — all
   ops or none — and regenerates the index (ADR 0007). Without an ops
   block it prints a manual-merge pointer and does not write: auto-merging
   arbitrary prose is the kind of implicit decision Doctrina avoids.
 
 On any spec write, the index is rebuilt from the tree so it never drifts
-from the applied spec. `doctrina change abandon <id>` is the inverse of
+from the applied spec. `doctrina change delta <id> <capability>` writes the
+ops lines for you (`--requirement`, `--criterion`, `--bump`), dry-run
+against the spec before anything is written. `doctrina change abandon <id>` is the inverse of
 `change new`: it deletes an open change and its index entry and ledgers
 the abandonment. `doctrina close <id>` runs apply together with verify,
 coverage, archive and validate in one attested pass — the definition of

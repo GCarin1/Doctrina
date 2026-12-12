@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** SC1, SC2, SC3
-**Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model,workspaces,models}.js`
+**Source:** `packages/doctrina-cli/src/lib/{doc-model,validation-model}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.16.0
+**Version:** 0.18.0
 
 ## Purpose
 
@@ -56,6 +56,8 @@ treatment cohorts using the same definition in each cohort.
 - The system's own test suite shall read and compare artifacts independently of line terminators, so a checkout that stores them as CRLF runs the same gate as one that stores them as LF.
 - The system shall parse acceptance criteria through exactly one implementation, so that every surface reporting them agrees about what a criterion is.
 - The system shall remove a leading byte-order mark when reading any file, so that no surface treats an encoding artifact as content or as a missing heading.
+- The system shall accept each EARS form in Portuguese beside its English one (o sistema deve, quando, enquanto, não deve, onde … pode) and shall word its EARS warnings in the project's language, or in the spec's own when the project declares none.
+- The system shall name the moved field in an index metadata drift error, give the spec set command in the active-but-planned warning, stop recommending intent anchors once every spec answers Realizes with n/a, and set the Realizes header through spec set.
 
 ### Event-driven
 
@@ -74,8 +76,7 @@ treatment cohorts using the same definition in each cohort.
 - When a spec declares a `### Pipeline` block, the system shall report as an error any step that requires an artifact which no earlier step produces, and any step numbering that does not read in execution order.
 - When a skill's `when:` frontmatter names no concrete keyword, path, command or error string, the system shall warn that nothing can match the trigger.
 - When a capability spec carries an acceptance criterion still in the scaffold's placeholder form, the system shall report it, saying that its cited proof resolves nowhere.
-- When `doctrina validate` runs and config `workspaces` declares aliases, the system shall report as an error each `alias:/path` reference in a living document whose file does not exist in that workspace, and as a warning each workspace whose folder is not on this machine.
-- When `doctrina validate` runs and `.doctrina/models.json` exists, the system shall report as an error a file that is not JSON or whose `tiers` is not a map of non-empty strings.
+- When an ADR's Evidence or Landed cites a path with braces, `doctrina validate` shall check each expanded path, and when the newest ADR is dated before an earlier-numbered one it shall warn; `DOCTRINA_TODAY=<YYYY-MM-DD>` shall set the date the CLI writes.
 
 ### State-driven
 
@@ -104,6 +105,7 @@ treatment cohorts using the same definition in each cohort.
 - The system's tests shall not assert against a fixture transformation without first establishing that the transformation occurred, so a pattern that matches nothing fails rather than passing quietly.
 - The system shall not read a numbered item inside a fenced code block as an acceptance criterion, nor its citations as that criterion's proof.
 - The system shall not read a metadata header out of an HTML comment, in any reader or writer of the document model, because annotation is not something the author wrote.
+- The system shall not warn that a spec passed its size cap without naming the command that consolidates it.
 
 ### Optional
 
@@ -153,14 +155,14 @@ itself delivers). A run is protocol-compliant when:
 
 The validation capability is delivered when:
 
-1. [verified] The protocol is published in both languages —
+1. [inspected] The protocol is published in both languages —
    `docs/en/validation.md` and `docs/pt/validation.md`.
-2. [verified] The protocol defines the seven required metrics with
+2. [inspected] The protocol defines the seven required metrics with
    cohort-identical definitions and pairs every velocity metric with a
    quality metric — the table in `docs/en/validation.md`.
-3. [verified] The four decision triggers are pre-declared with their
+3. [inspected] The four decision triggers are pre-declared with their
    thresholds (Faros 50%, AGENTbench 20%) — `docs/en/validation.md`.
-4. [verified] The recording shape for baseline and treatment cohorts
+4. [inspected] The recording shape for baseline and treatment cohorts
    is documented with a concrete example record —
    `docs/en/validation.md`.
 5. [verified] The tooling half of the protocol ships in the CLI:
@@ -192,8 +194,10 @@ The validation capability is delivered when:
 28. [verified] A spec, and an index.json, saved with a byte-order mark are read exactly as the same files without one — verified by `packages/doctrina-cli/test/a-byte-order-mark-is-not-content.test.js`.
 29. [verified] Marking every always-read artifact in a tree changes no gate's verdict, and a mark in the middle of a file is left alone — verified by `packages/doctrina-cli/test/a-byte-order-mark-is-not-content.test.js`.
 30. [verified] A header inside a comment is collected by neither reader and written over by neither writer, and a real header beside a commented example is the one both return — verified by `packages/doctrina-cli/test/doc-model.test.js`.
-31. [verified] an unresolved workspace reference fails validate, an absent workspace warns, and only declared aliases are read — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
-32. [verified] a malformed `models.json` fails validate — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
+31. [verified] The consolidation command that the size-cap warning names opens a change for that capability — verified by `packages/doctrina-cli/test/uma-spec-tambem-encolhe.test.js`.
+32. [verified] Every Portuguese EARS form passes and a Portuguese requirement that breaks its section's form is flagged in Portuguese, an accented modal (deverá) included; English keywords around Portuguese content pass; the project's language words the warning; validate on a Portuguese project reports no EARS warning for well-formed requirements — verified by `packages/doctrina-cli/test/ears-em-portugues.test.js`.
+33. [verified] The drift error names status index and file values; the planned warning gives spec set --implementation with the capability; next recommends anchors with the n/a way out and stops once spec set --realizes writes n/a — verified by `packages/doctrina-cli/test/tres-mensagens-nomeiam-o-conserto.test.js`.
+34. [verified] Braces in ADR evidence expand, DOCTRINA_TODAY dates a new ADR, and an ADR dated behind its predecessor warns — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 
 ## Out of scope for this spec
 

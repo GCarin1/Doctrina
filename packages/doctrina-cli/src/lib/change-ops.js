@@ -5,6 +5,9 @@
 // to do it (audit finding F7). Creating the folder is an OPERATION over the
 // tree, not a rendering of the `change` command, so both entry points perform
 // it from here.
+import { earsPositions, newEarsFindings, staleProse, suspiciousSwaps } from "./delta-advice.js";
+import { parseAcceptanceCriteria, isVerified } from "./criteria.js";
+import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
 import { exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, write } from "./fs-ops.js";
@@ -15,6 +18,11 @@ import { flagBool, flagString } from "./args.js";
 import { c } from "./colors.js";
 import { ensureDoctrinaProject, isChangeId, resolveWithinProject } from "./project.js";
 import { changeEntry } from "./scan.js";
+import { withProjectLock } from "./lock.js";
+import { parseOp, insertOps, extractOps, applyOps } from "./spec-ops.js";
+import { parseCapabilityFromDelta, parseOperation } from "./doc-model.js";
+import { substitute } from "./templates.js";
+import { EXIT } from "./exit-codes.js";
 export function changeNew(args, flags) {
   const id = args[0];
   const title = args.slice(1).join(" ").trim();
@@ -122,12 +130,259 @@ export function changeNew(args, flags) {
  * @param {string} [date] Fallback for a proposal carrying no Date header.
  */
 export function reindexChange(projectRoot, id, date = today()) {
+  // Read, change, save: under the lock, or another command's entry written
+  // in between is saved over. `work` indexed its change after releasing the
+  // lock it opened it under, and one of eight parallel `work` vanished from
+  // the index on a loaded machine (the entry, not the folder).
+  withProjectLock(projectRoot, () => {
+    const proposalPath = path.join(projectRoot, ".doctrina", "changes", id, "proposal.md");
+    const proposal = isFile(proposalPath) ? read(proposalPath) : "";
+    const index = idx.load(projectRoot);
+    const prev = index.artifacts.changes.find((ch) => ch.id === id) ?? null;
+    index.artifacts.changes = index.artifacts.changes.filter((ch) => ch.id !== id);
+    index.artifacts.changes.push(changeEntry(proposal, id, prev, date));
+    idx.touch(index, date);
+    idx.save(projectRoot, index);
+  });
+}
+
+/**
+ * Add op lines to a change's MODIFIED delta for one capability (change 0205).
+ *
+ * A field review of 0.17 asked for "a command to add a requirement and a
+ * criterion without writing the ops blocks by hand". The grammar is
+ * `apply`'s (ADR 0021): every line is parsed by the same parser, and the
+ * whole block — what was there plus what is added — is dry-run against the
+ * current spec before anything is written, so an op that would not apply is
+ * refused now rather than at the close. Creates the delta from the template
+ * when the change has none for the capability yet; a second `bump-version`
+ * replaces the first instead of bumping twice.
+ *
+ * @param {string} projectRoot
+ * @param {string} id          change id (already refused/resolved by the caller)
+ * @param {string} capability
+ * @param {string[]} lines     op lines, one operation each
+ * @returns {{ code: number, error?: string, hint?: string, details?: string[],
+ *             deltaRel?: string, created?: boolean, block?: string[],
+ *             advice?: { ears: { message: string, text: string, line: number, section?: string, n?: number }[], stale: { line: number, section: string, token: string, text: string }[], swaps?: { verb: string, label: string, old: string, now: string }[], proofs?: { n: number, path: string | null }[] },
+ *             replaced?: { verb: string, label: string, old: string, now: string }[], numbers?: string[] }}
+ */
+export function addDeltaOps(projectRoot, id, capability, lines) {
+  if (lines.length === 0) {
+    return { code: EXIT.USAGE, error: "nothing to add",
+      hint: "pass --requirement \"<section>: <text>\", --criterion \"<text>\", --property \"<text>\", --bump <level> or an op line" };
+  }
+  const bad = lines.map((l) => ({ l, op: parseOp(l) })).filter((x) => x.op.error);
+  if (bad.length > 0) {
+    return { code: EXIT.USAGE, error: "not an operation `apply` can read", details: bad.map((x) => String(x.op.error)) };
+  }
+  const specPath = path.join(projectRoot, ".doctrina", "specs", capability, "spec.md");
+  if (!isFile(specPath)) {
+    return { code: EXIT.USAGE, error: `capability "${capability}" has no spec at ${relPath(projectRoot, specPath)}`,
+      hint: `a NEW capability is an ADDED delta with the full body — \`doctrina spec new ${capability}\`, then write it` };
+  }
+  const deltaPath = path.join(projectRoot, ".doctrina", "changes", id, "specs", capability, "delta.md");
+  const created = !isFile(deltaPath);
+  let text;
+  if (created) {
+    const tpl = read(path.join(locateTemplatesDir(), "change", "spec-delta.md.template"));
+    text = substitute(tpl, { CAPABILITY: capability }).replace(/^\*\*Operation:\*\*.*$/m, "**Operation:** MODIFIED");
+  } else {
+    text = read(deltaPath);
+    const op = parseOperation(text);
+    if (op && op !== "MODIFIED") {
+      return { code: EXIT.PRECONDITION, error: `${relPath(projectRoot, deltaPath)} is an ${op} delta — ops apply only to a MODIFIED one`,
+        hint: op === "ADDED" ? "write the requirement into the ADDED body itself" : "a REMOVED delta deletes the spec; there is nothing to add to" };
+    }
+  }
+  // Writing ops into the scaffolded delta confirms the capability it was
+  // guessed for (change 0295): the RANKED GUESS comment asks to be deleted
+  // "once the capability is confirmed", and agents deleted it by hand.
+  const next = insertOps(text, lines).replace(/<!-- RANKED GUESS —[\s\S]*?-->\r?\n?\r?\n?/, "");
+  const current = read(specPath);
+  const dry = applyOps(current, extractOps(next));
+  if (dry.errors.length > 0) {
+    return { code: EXIT.GATE, error: `the ops block would not apply to ${relPath(projectRoot, specPath)} — nothing written`, details: dry.errors };
+  }
+  mkdirp(path.dirname(deltaPath));
+  write(deltaPath, next, { force: true });
+  addAffectedSpec(projectRoot, id, capability);
+  // What the delta leaves behind, said now rather than after the archive
+  // (change 0280).
+  const advice = deltaAdvice(projectRoot, current, dry.text, dry.replaced);
+  // What each replace op added here takes out, said every time (change
+  // 0311): the number names the target, the old text confirms it.
+  const replaced = applyOps(current, lines.map((l) => parseOp(l))).replaced;
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: extractOps(next).map((o) => o.verb), advice, replaced, numbers: newNumbers(capability, dry.text, lines) };
+}
+
+/**
+ * The number each requirement and criterion this call appends will have
+ * once the delta lands (change 0342, dogfood round 7: an orchestrator
+ * guessed "carrinho-R2" for a card, and the new unwanted one was R3).
+ * @param {string} capability
+ * @param {string} merged the spec as the whole block leaves it
+ * @param {string[]} lines the op lines this call added
+ * @returns {string[]}
+ */
+function newNumbers(capability, merged, lines) {
+  const out = [];
+  const where = earsPositions(merged);
+  const text = merged.split(/\r?\n/);
+  const criteria = parseAcceptanceCriteria(merged);
+  for (const l of lines) {
+    const op = /** @type {{ verb: string, section?: string, value?: string }} */ (parseOp(l));
+    const value = (op.value ?? "").trim();
+    if (op.verb === "append-requirement") {
+      const at = [...where.entries()].filter(([ln]) => text[ln - 1].replace(/^-\s+/, "").trim() === value).pop();
+      if (at) out.push(`${capability}-R${at[1].r} · ${at[1].section ?? op.section} ${at[1].n}: ${value.slice(0, 60)}${value.length > 60 ? "…" : ""}`);
+    } else if (op.verb === "append-criterion") {
+      const row = criteria.filter((r) => r.body.trim() === value).pop();
+      if (row) out.push(`${capability}-C${row.n} · criterion ${row.n}: ${value.slice(0, 60)}${value.length > 60 ? "…" : ""}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * The specs as this change's MODIFIED deltas will leave them, computed in
+ * memory (change 0310): what the close's coverage step will read once the
+ * apply has written them. A delta that is ADDED or REMOVED, or whose ops do
+ * not apply, leaves its capability out — the apply step reports that one.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @returns {Map<string, string>} capability → projected spec text
+ */
+export function projectedSpecs(projectRoot, changeDir) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const deltaPath of walk(path.join(changeDir, "specs"))) {
+    if (!deltaPath.endsWith("delta.md")) continue;
+    const text = read(deltaPath);
+    const operation = parseOperation(text);
+    const cap = parseCapabilityFromDelta(text, deltaPath);
+    if (!cap) continue;
+    // An ADDED delta's body, after its `---`, is the spec the apply writes.
+    if (operation === "ADDED") {
+      const lines = text.split(/\r?\n/);
+      const rule = lines.findIndex((l) => l.trim() === "---");
+      if (rule >= 0) out.set(cap, lines.slice(rule + 1).join("\n").replace(/^\s+/, ""));
+      continue;
+    }
+    if (operation !== "MODIFIED") continue;
+    const specPath = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    if (!isFile(specPath)) continue;
+    const ops = extractOps(text);
+    if (ops.length === 0) continue;
+    const dry = applyOps(out.get(cap) ?? read(specPath), ops);
+    if (dry.errors.length === 0) out.set(cap, dry.text);
+  }
+  return out;
+}
+
+/**
+ * Name `capability` in the proposal's `Affects specs:` header when the
+ * header does not already (change 0207). A change whose delta targets a
+ * capability affects that spec, and a header left empty while the delta
+ * folder said otherwise was the one fact `prime`, `status` and the review
+ * of the proposal disagreed on. A chore's "(none — chore)" is left alone:
+ * that is a declaration, and the structure gate is where a chore carrying a
+ * delta gets questioned.
+ *
+ * @param {string} projectRoot
+ * @param {string} id
+ * @param {string} capability
+ * @returns {boolean} whether the header changed
+ */
+export function addAffectedSpec(projectRoot, id, capability) {
   const proposalPath = path.join(projectRoot, ".doctrina", "changes", id, "proposal.md");
-  const proposal = isFile(proposalPath) ? read(proposalPath) : "";
-  const index = idx.load(projectRoot);
-  const prev = index.artifacts.changes.find((ch) => ch.id === id) ?? null;
-  index.artifacts.changes = index.artifacts.changes.filter((ch) => ch.id !== id);
-  index.artifacts.changes.push(changeEntry(proposal, id, prev, date));
-  idx.touch(index, date);
-  idx.save(projectRoot, index);
+  if (!isFile(proposalPath)) return false;
+  const text = read(proposalPath);
+  const m = text.match(/^(-[ \t]+\*\*Affects specs:\*\*)([^\r\n]*)/m);
+  if (!m) return false;
+  const current = m[2].trim();
+  if (/^\(none/i.test(current)) return false;
+  const named = current.split(",").map((s) => s.trim().replace(/`/g, "")).filter(Boolean);
+  if (named.includes(capability)) return false;
+  const value = [...named, capability].join(", ");
+  write(proposalPath, text.replace(m[0], `${m[1]} ${value}`), { force: true });
+  reindexChange(projectRoot, id);
+  return true;
+}
+
+/**
+ * The advisory findings of a delta about to land (change 0280): requirements
+ * it writes in a shape the EARS check warns about, and prose lines that
+ * still cite a value it replaced.
+ * @param {string} projectRoot
+ * @param {string} before
+ * @param {string} after
+ */
+export function deltaAdvice(projectRoot, before, after, replaced = /** @type {{ verb: string, label: string, old: string, now: string }[]} */ ([])) {
+  let language = null;
+  try { language = loadConfig(projectRoot).language; } catch { /* default */ }
+  return { ears: newEarsFindings(before, after, { language }), stale: staleProse(before, after), swaps: suspiciousSwaps(replaced), proofs: unprovenClaims(projectRoot, before, after) };
+}
+
+/**
+ * The [verified] criteria a delta writes whose proof the close's coverage
+ * will not find (change 0342, dogfood round 7): a path written without
+ * backticks is no citation, and a cited file not on disk yet is a proof
+ * still to write. Said when the delta is written, not at the close.
+ * @param {string} projectRoot
+ * @param {string} before
+ * @param {string} after
+ * @returns {{ n: number, path: string | null }[]}
+ */
+export function unprovenClaims(projectRoot, before, after) {
+  const had = new Set(parseAcceptanceCriteria(before).map((r) => r.body.trim()));
+  const out = [];
+  for (const row of parseAcceptanceCriteria(after)) {
+    if (had.has(row.body.trim()) || !isVerified(row)) continue;
+    if (row.proofPaths.length === 0) { out.push({ n: row.n, path: null }); continue; }
+    const missing = row.proofPaths.find((p) => !exists(path.join(projectRoot, p.replace(/(::|#|:\d).*$/, ""))));
+    if (missing && row.proofPaths.every((p) => !exists(path.join(projectRoot, p.replace(/(::|#|:\d).*$/, ""))))) out.push({ n: row.n, path: missing });
+  }
+  return out;
+}
+
+/**
+ * The advice as the lines a command prints.
+ * @param {{ ears: { message: string, text: string, section?: string, n?: number }[], stale: { line: number, section: string, token: string, now?: string }[], swaps?: { verb: string, label: string, old: string, now: string }[], proofs?: { n: number, path: string | null }[] }} advice
+ * @param {string} specRel
+ */
+export function adviceLines(advice, specRel) {
+  const out = [];
+  const clip = (/** @type {string} */ t) => (t.length > 70 ? t.slice(0, 67) + "…" : t);
+  for (const w of advice.swaps ?? []) out.push(`${specRel}: ${w.verb} ${w.label} takes out "${clip(w.old)}" and writes "${clip(w.now)}" — they share almost no words; check that ${w.label} is the line you mean`);
+  // Named as the delta writes it (change 0342): the line is the delta's,
+  // and the fix is the op that rewrites it, not an edit of the spec.
+  for (const f of advice.ears) {
+    const at = f.section ? `${f.section} ${f.n}` : "a requirement";
+    const fix = f.section ? ` — rewrite it in the delta: \`change delta --replace-requirement "${at}: <text>"\`` : "";
+    out.push(`the delta writes ${at} into ${specRel}: ${f.message} — "${f.text.replace(/^-\s+/, "").slice(0, 80)}"${fix} (the validate of the close warns about it)`);
+  }
+  for (const p of advice.stale) {
+    // The fix that fits where the line sits (change 0319): a requirement or
+    // criterion has a replace op of its own, a prose section has
+    // `--replace-section`; editing the spec line itself stays an option.
+    const where = p.section || "prose";
+    const fix = /^(ubiquitous|event|state|unwanted|optional|requirements)/i.test(where)
+      ? "`change delta --replace-requirement`"
+      : /^acceptance/i.test(where)
+        ? "`change delta --replace-criterion`"
+        : `\`change delta --replace-section "${p.section || "<Heading>"}: <text>"\``;
+    out.push(p.now
+      ? `${specRel}:${p.line} ${where} still says ${p.token}, and the delta writes ${p.now} — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`
+      : `${specRel}:${p.line} ${where} still says "${p.token}", which the delta replaced — edit that line of the spec itself in this change, or rewrite it in the delta with ${fix}`);
+  }
+  for (const p of advice.proofs ?? []) {
+    out.push(p.path === null
+      ? `${specRel}: criterion ${p.n} is [verified] and cites no path in backticks — coverage counts only a path written in backticks, and the close refuses without one; rewrite it with \`change delta --replace-criterion "${p.n}: <text> — verified by <path in backticks>"\``
+      : `${specRel}: criterion ${p.n} cites \`${p.path}\`, which is not on disk yet — write it before the close, whose coverage reads it`);
+  }
+  // Said once, after them: advice, never a gate (round-5 dogfood — an agent
+  // could not tell whether the close would stop on it).
+  if (out.length > 0) out.push("advice only — the close does not stop on these; leave a line that is still true");
+  return out;
 }

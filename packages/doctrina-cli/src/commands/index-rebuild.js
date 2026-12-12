@@ -9,8 +9,11 @@ import { flagBool } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject } from "../lib/exit-codes.js";
+import { planSkillExport, applySkillExport } from "../lib/skill-export.js";
+import { mergeIndex } from "../lib/index-merge.js";
+import { readFileSync, writeFileSync } from "node:fs";
 
-const SUBCOMMANDS = ["rebuild"];
+const SUBCOMMANDS = ["rebuild", "merge"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
@@ -19,6 +22,7 @@ export const flags = { boolean: ["json", "check", "staged"], string: [] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
+  if (sub === "merge") return merge(positional.slice(1));
   if (sub !== "rebuild") {
     console.error(c.red("error:") + ` unknown index subcommand "${sub ?? ""}"`);
     const guess = suggest(sub, SUBCOMMANDS);
@@ -56,6 +60,23 @@ function rebuild(flags) {
     console.log(c.yellow("warn:") + ` ${state.unreadable} — rebuilding from scratch`);
   }
 
+  // The skills, where the agents look for them (change 0212). Exported on
+  // every rebuild; under --check a stale export is a NOTE, never a failure —
+  // the index gate is about the index, and a project upgrading Doctrina must
+  // not go red in CI before its first rebuild.
+  const exportPlan = planSkillExport(projectRoot);
+  const exportChanges = exportPlan.writes.length + exportPlan.removes.length;
+  if (exportChanges > 0) {
+    if (check) {
+      console.log(c.gray("note:  ") + `${exportChanges} skill export${exportChanges === 1 ? " is" : "s are"} out of date — ` +
+        "`doctrina index rebuild` regenerates them");
+    } else {
+      applySkillExport(projectRoot, exportPlan);
+      for (const w of exportPlan.writes) console.log(c.green("export ") + ` ${w.rel}`);
+      for (const r of exportPlan.removes) console.log(c.green("removed") + ` ${r} (its skill is gone)`);
+    }
+  }
+
   if (state.ok) {
     console.log(c.green("ok") + " index.json matches the tree (nothing to do)");
     return 0;
@@ -77,6 +98,43 @@ function rebuild(flags) {
   console.log("");
   console.log(c.green("rebuilt") + ` .doctrina/index.json — ${a.specs.length} specs, ${a.decisions.length} decisions, ` +
     `${a.changes.length} open changes, ${a.changes_archive.length} archived, ${a.skills.length} skills`);
+  return 0;
+}
+
+// The merge driver git calls for `.doctrina/index.json` (change 0242):
+// `doctrina index merge %O %A %B`. It writes the merged index over <ours>
+// and exits 0, which is how a driver tells git there is nothing to resolve.
+// A side that is not JSON is the one case it leaves to git, with exit 1.
+function merge(args) {
+  const [basePath, oursPath, theirsPath] = args;
+  if (!basePath || !oursPath || !theirsPath) {
+    console.error(c.red("error:") + " index merge takes three files: <base> <ours> <theirs>");
+    console.error(c.gray("hint: ") + "git calls it as a merge driver — `doctrina hooks install` sets it up");
+    return 2;
+  }
+  const load = (/** @type {string} */ file, /** @type {string} */ side) => {
+    let text = "";
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      if (side === "base") return {};
+      throw new Error(`cannot read the ${side} index at ${file}`);
+    }
+    if (text.trim() === "") return {};
+    try {
+      return JSON.parse(text);
+    } catch (err) {
+      throw new Error(`the ${side} index is not valid JSON (${err.message})`);
+    }
+  };
+  let merged;
+  try {
+    merged = mergeIndex(load(basePath, "base"), load(oursPath, "ours"), load(theirsPath, "theirs"));
+  } catch (err) {
+    console.error(c.red("error:") + ` ${err.message} — left for a manual merge; \`doctrina index rebuild\` derives it from the tree afterwards`);
+    return 1;
+  }
+  writeFileSync(oursPath, JSON.stringify(merged, null, 2) + "\n");
   return 0;
 }
 
@@ -117,6 +175,12 @@ export const help = `
 Usage: doctrina index <subcommand>
 
 Subcommands:
+  merge <base> <ours> <theirs>
+                    The merge driver git runs for index.json once
+                    \`doctrina hooks install\` has set it up: two branches
+                    that each closed a change merge as lists of artifacts,
+                    so the file never stops a merge with conflict markers.
+                    Writes the result over <ours>.
   rebuild           Regenerate .doctrina/index.json from the artifacts on
                     disk (spec headers, ADR headers, change proposals,
                     archive folders, skill frontmatter). The files are the
@@ -130,6 +194,11 @@ Subcommands:
                     index. A partial commit of .doctrina/ cannot satisfy
                     both, because the index is derived from the whole tree.
                     Exits 0 when nothing relevant is staged.
+
+Every rebuild also exports .doctrina/skills/ as SKILL.md folders where the
+agents discover skills on their own: .agents/skills/ (Cursor, Codex) and,
+with the claude adapter installed, .claude/skills/. The exports are marked
+as generated; edit the source. Under --check a stale export is a note only.
 
 Fields with no on-disk source (project name, framework_version, product
 metadata) are carried over from the existing index.

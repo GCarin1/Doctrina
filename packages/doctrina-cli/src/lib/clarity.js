@@ -48,12 +48,3 @@ export function assessBrief(text, { kind = "prompt" } = {}) {
 
   return { thin: reasons.length > 0, words, reasons };
 }
-
-// The vague and weasel words one requirement carries, lower-cased and
-// de-duplicated — the adversarial review's "vague-requirement" probe
-// (change 0202). A requirement is a promise; "fast" or "might" makes it one
-// nobody can check.
-export function vagueTerms(text) {
-  const hits = [...String(text ?? "").matchAll(WEASEL), ...String(text ?? "").matchAll(VAGUE)].map((m) => m[0].toLowerCase());
-  return [...new Set(hits)];
-}

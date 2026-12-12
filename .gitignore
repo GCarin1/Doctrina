@@ -22,7 +22,3 @@ packages/doctrina-cli/templates/
 # Opt-in local usage log (DOCTRINA_USAGE_LOG). Never committed: it is a
 # measurement of how one person works, not a project artifact.
 .doctrina/usage.jsonl
-
-# Local reference material and study notes. Never committed.
-/repo/
-/estudos/

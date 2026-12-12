@@ -1,7 +1,6 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, mkdirp, read, relPath, walk, write } from "../lib/fs-ops.js";
 import { readTemplate, locateTemplatesDir, substitute } from "../lib/templates.js";
 import * as idx from "../lib/index-json.js";
@@ -9,20 +8,18 @@ import { today } from "../lib/dates.js";
 import { flagBool, flagString, flagGivenWithoutValue } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { suggest } from "../lib/suggest.js";
-import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
+import { skillCandidates } from "../lib/skill-candidates.js";
+import { notADoctrinaProject } from "../lib/exit-codes.js";
 import { parseFrontmatter } from "../lib/doc-model.js";
-import { git, GIT_STATE } from "../lib/git.js";
-import { FIX_SHAPED, FIX_SHAPED_SUBJECT, fold, skillSlug } from "../lib/lexicon.js";
+import { fold, skillSlug } from "../lib/lexicon.js";
 import { artifactNameError } from "../lib/names.js";
-import { lessonReport, lessonScaffold, PROMOTE_AT, reinforce, STALE_DAYS } from "../lib/lessons.js";
-import { gateFrontmatter, parseSkillScore, scoreLine, skillEvalSuite, SKILL_AXES, SKILL_MIN_SCORE, SKILL_NATURES } from "../lib/skill-gate.js";
 
-const SUBCOMMANDS = ["new", "list", "sync", "suggest", "reinforce", "audit"];
+const SUBCOMMANDS = ["new", "list", "sync", "suggest"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "force", "write", "lesson"], string: ["since", "from-error", "domain", "nature", "score"] };
+export const flags = { boolean: ["json", "force", "write"], string: ["since", "from-error"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -37,8 +34,6 @@ export async function run(positional, flags) {
   if (sub === "new") return skillNew(positional.slice(1), flags);
   if (sub === "sync") return skillSync();
   if (sub === "suggest") return skillSuggest(positional.slice(1), flags);
-  if (sub === "reinforce") return skillReinforce(positional.slice(1));
-  if (sub === "audit") return skillReport();
   return skillList();
 }
 
@@ -241,57 +236,8 @@ function skillSuggest(args, flags) {
     return writeErrorDraft(projectRoot, draft, doWrite);
   }
 
+  const candidates = skillCandidates(projectRoot, { since, limit: GIT_LOG_LIMIT });
   const skillsDir = path.join(projectRoot, ".doctrina", "skills");
-  const existingFiles = isDir(skillsDir) ? walk(skillsDir).filter((f) => f.endsWith(".md")) : [];
-  const existing = new Set(existingFiles.map((f) => path.basename(f, ".md")));
-  // A lesson may already be captured under a DIFFERENT slug (0.11.0 field
-  // review item 11: the human names the skill after the lesson, not after the
-  // change id — "tela-preta-crash-de-render..." for change 0049). Two extra
-  // dedup signals: an existing skill whose body cites the candidate's change
-  // id / commit hash, and token-overlap similarity between the slugs.
-  const existingBodies = existingFiles.map((f) => ({ slug: path.basename(f, ".md"), body: read(f) }));
-  const captured = (cand) => {
-    if (existing.has(cand.slug)) return true;
-    for (const sk of existingBodies) {
-      if (cand.id && sk.body.includes(cand.id)) return true;
-      if (cand.from && sk.body.includes(cand.from)) return true;
-      if (slugSimilarity(cand.slug, sk.slug) >= 0.5) return true;
-    }
-    return false;
-  };
-
-  // Two deterministic sources, deduped by slug. `seen` guards against a lesson
-  // appearing twice (e.g. a fix committed and later archived as a change).
-  /** @type {SkillCandidate[]} */
-  const candidates = [];
-  const seen = new Set();
-
-  // Source 1 — archived change proposals with a fix-shaped folder name.
-  const archiveDir = path.join(projectRoot, ".doctrina", "changes", "archive");
-  if (isDir(archiveDir)) {
-    for (const name of readdirSync(archiveDir).sort()) {
-      if (!isDir(path.join(archiveDir, name))) continue;
-      const id = name.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-      if (!FIX_SHAPED.test(id)) continue;
-      const slug = skillSlug(id);
-      if (seen.has(slug)) continue;
-      /** @type {SkillCandidate} */
-      const cand = { id, slug, source: "change", from: name };
-      if (captured(cand)) continue; // captured (any slug) or cited by an existing skill
-      const proposal = path.join(archiveDir, name, "proposal.md");
-      cand.why = isFile(proposal) ? firstWhyLine(read(proposal)) : "";
-      seen.add(slug);
-      candidates.push(cand);
-    }
-  }
-
-  // Source 2 — fix-shaped commits in the git history (ADR 0013). Archive wins a
-  // slug collision: a `## Why` paragraph is a richer seed than a subject line.
-  for (const cand of gitFixCommits(projectRoot, { since, limit: GIT_LOG_LIMIT })) {
-    if (seen.has(cand.slug) || captured(cand)) continue;
-    seen.add(cand.slug);
-    candidates.push(cand);
-  }
 
   if (candidates.length === 0) {
     console.log(c.gray("no uncaptured fix-shaped lessons found in .doctrina/changes/archive/ or the git history"));
@@ -365,80 +311,6 @@ function seedLabel(cand) {
     : `Candidate from change "${cand.id}"`;
 }
 
-// Source 2 for `skill suggest`: fix-shaped commits in the git history (ADR
-// 0013). Deterministic — a regex on the subject, never a read of the diff
-// (ADR 0005 semantic-fidelity ceiling). Returns [] silently when this is not a
-// git repo, git is absent, or the --since ref is unknown, so the command
-// degrades to archive-only rather than erroring.
-function gitFixCommits(projectRoot, { since, limit }) {
-  // US (0x1f) between fields, RS (0x1e) between records — robust against any
-  // newline or punctuation inside a subject or body.
-  const format = "%H%x1f%s%x1f%b%x1e";
-  const args = ["log", "--no-merges", `--format=${format}`];
-  if (since) args.push(`${since}..HEAD`);
-  else args.push("-n", String(limit));
-
-  const r = git(projectRoot, args);
-  if (r.state !== GIT_STATE.OK || !r.stdout) return [];
-
-  /** @type {SkillCandidate[]} */
-  const out = [];
-  const seen = new Set();
-  for (const record of r.stdout.split("\x1e")) {
-    const [sha, subject = "", body = ""] = record.replace(/^\r?\n/, "").split("\x1f");
-    if (!sha || !sha.trim()) continue;
-    if (!FIX_SHAPED_SUBJECT.test(subject)) continue;
-    const slug = commitSlug(subject);
-    if (!slug || seen.has(slug)) continue; // first commit wins a duplicate lesson
-    seen.add(slug);
-    const firstBodyLine = body.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
-    out.push({
-      id: slug,
-      slug,
-      source: "commit",
-      ref: sha.trim().slice(0, 9),
-      why: subject.trim() + (firstBodyLine ? ` — ${firstBodyLine}` : ""),
-    });
-  }
-  return out;
-}
-
-// Derive a skill slug from a commit subject: drop a conventional-commit
-// "type(scope): " prefix and hand the rest to the shared slug, which folds.
-function commitSlug(subject) {
-  return skillSlug(subject.replace(/^[a-z]+(?:\([^)]*\))?!?\s*:\s*/i, ""));
-}
-
-// Token-overlap similarity between two kebab slugs (Jaccard over meaningful
-// tokens). "0049-fix-tela-preta-render" vs "tela-preta-crash-de-render-sem-
-// error-boundary" share tela/preta/render → high overlap even though the
-// human renamed the skill after the lesson. Deterministic; never semantic.
-function slugSimilarity(a, b) {
-  const toks = (s) => new Set(
-    String(s).split("-").filter((t) => t.length >= 3 && !/^\d+$/.test(t) && !SLUG_NOISE.has(t)),
-  );
-  const A = toks(a);
-  const B = toks(b);
-  if (A.size === 0 || B.size === 0) return 0;
-  let inter = 0;
-  for (const t of A) if (B.has(t)) inter += 1;
-  return inter / (A.size + B.size - inter);
-}
-
-// Fix-shaped verbs and connectives carry no lesson identity — without this,
-// every "fix-..." candidate looks 30% similar to every "fix-..." skill.
-const SLUG_NOISE = new Set([
-  "fix", "bug", "hotfix", "patch", "the", "and", "for", "with", "sem", "com",
-  "que", "nao", "por", "para", "una", "uma", "dos", "das",
-]);
-
-function firstWhyLine(proposalText) {
-  const m = proposalText.match(/##\s*Why\s*\r?\n+([^\r\n][^\r\n]*)/i);
-  if (!m) return "";
-  const line = m[1].trim();
-  return /^<!--/.test(line) ? "" : line;
-}
-
 function skillNew(args, flags) {
   const name = args[0];
   const nameError = artifactNameError(name, "skill name");
@@ -458,69 +330,11 @@ function skillNew(args, flags) {
     return 1;
   }
 
-  // A lesson (change 0201) is a skill with `kind: lesson` and a domain: one
-  // rule learned from one failure, loaded with that capability's tasks.
-  const lesson = flagBool(flags, "lesson", false);
-  const domain = flagString(flags, "domain");
-  if (!lesson && domain !== undefined) {
-    console.error(c.red("error:") + " --domain belongs to --lesson (a lesson is attached to a capability)");
-    return 2;
-  }
-  if (lesson && (!domain || !/^[a-z0-9][a-z0-9-]*$/.test(domain))) {
-    console.error(c.red("error:") + " --lesson needs --domain <capability> — the capability whose tasks the lesson bites");
-    return 2;
-  }
-  // The Skill Gate (change 0202): six questions scored 0–2 decide whether
-  // the knowledge earns a skill; the nature shapes its eval suite.
-  const nature = flagString(flags, "nature");
-  const scoreRaw = flagString(flags, "score");
-  if (lesson && (nature !== undefined || scoreRaw !== undefined)) {
-    console.error(c.red("error:") + " --nature and --score gate a skill, not a lesson — a lesson is the cheap form and needs no gate");
-    return 2;
-  }
-  if (nature !== undefined && !SKILL_NATURES.includes(nature)) {
-    console.error(c.red("error:") + ` --nature must be one of ${SKILL_NATURES.join(", ")} (got "${nature}")`);
-    return 2;
-  }
-  let scores = [];
-  let forced = false;
-  if (scoreRaw !== undefined) {
-    const parsed = parseSkillScore(scoreRaw);
-    if (parsed.error) {
-      console.error(c.red("error:") + ` ${parsed.error}`);
-      return 2;
-    }
-    scores = parsed.scores;
-    if (parsed.total < SKILL_MIN_SCORE) {
-      if (!force) {
-        console.error(c.red("refused:") + ` ${name} scores ${scoreLine(scores)} — below the Skill Gate floor of ${SKILL_MIN_SCORE}`);
-        console.error(c.gray("hint: ") + "write it as a lesson (`skill new --lesson --domain <capability>`), a spec requirement, or not at all; --force writes it anyway and records that");
-        return EXIT.GATE;
-      }
-      forced = true;
-    }
-  }
-  const tpl = lesson
-    ? { body: lessonScaffold(name, /** @type {string} */ (domain), today()), source: "built-in" }
-    : readTemplate(projectRoot, "skill.md.template");
-  let body = lesson ? tpl.body : substitute(tpl.body, { SKILL_NAME: name });
-  const gateLines = gateFrontmatter(nature, scores, forced);
-  const eol = body.includes("\r\n") ? "\r\n" : "\n";
-  if (gateLines.length) body = body.replace(/^(name:[^\n]*\n)/m, (m) => m + gateLines.join(eol) + eol);
+  const tpl = readTemplate(projectRoot, "skill.md.template");
+  const body = substitute(tpl.body, { SKILL_NAME: name });
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}` +
-    (tpl.source === "project" ? c.gray(" (project template)") : "") +
-    (scores.length ? c.gray(` (gate ${scoreLine(scores)}${forced ? ", forced" : ""})`) : ""));
-  if (nature !== undefined) {
-    const suitePath = path.join(projectRoot, ".doctrina", "evals", `skill-${name}.json`);
-    if (exists(suitePath) && !force) {
-      console.log(c.gray("kept    ") + `${relPath(projectRoot, suitePath)} (exists)`);
-    } else {
-      mkdirp(path.dirname(suitePath));
-      write(suitePath, JSON.stringify(skillEvalSuite(name, nature), null, 2) + "\n", { force: true });
-      console.log(c.green("created") + ` ${relPath(projectRoot, suitePath)} ` + c.gray("(3 agent cases: fires, stays quiet, holds — rewrite the prompts and patterns)"));
-    }
-  }
+    (tpl.source === "project" ? c.gray(" (project template)") : ""));
 
   const date = today();
   const index = idx.load(projectRoot);
@@ -538,61 +352,6 @@ function skillNew(args, flags) {
   console.log(c.green("indexed") + ` skill "${name}"`);
   console.log("");
   console.log(c.gray("hint: ") + "fill the description and when frontmatter fields, then run `doctrina index rebuild` to update index.json");
-  return 0;
-}
-
-// One more time the same lesson mattered (change 0201). The count is what
-// `skill audit` reads to propose a promotion.
-function skillReinforce(args) {
-  const name = args[0];
-  if (!name) {
-    console.error(c.red("error:") + " skill reinforce requires <name>");
-    return 2;
-  }
-  const projectRoot = process.cwd();
-  ensureDoctrinaProject(projectRoot);
-  const file = path.join(projectRoot, ".doctrina", "skills", `${name}.md`);
-  if (!isFile(file)) {
-    console.error(c.red("error:") + ` no skill "${name}" under .doctrina/skills/`);
-    return 2;
-  }
-  const text = read(file);
-  if ((parseFrontmatter(text, "kind") ?? "").toLowerCase() !== "lesson") {
-    console.error(c.red("error:") + ` "${name}" is a skill, not a lesson (kind: lesson) — only lessons are reinforced`);
-    return 2;
-  }
-  const next = reinforce(text, today());
-  if (next === null) {
-    console.error(c.red("error:") + ` ${relPath(projectRoot, file)} has no frontmatter`);
-    return 1;
-  }
-  write(file, next, { force: true });
-  const count = Number.parseInt(parseFrontmatter(next, "reinforced") ?? "0", 10);
-  console.log(c.green("reinforced") + ` ${name} — ${count} time${count === 1 ? "" : "s"}` +
-    (count >= PROMOTE_AT ? c.yellow(` (a promotion candidate — \`doctrina skill audit\`)`) : ""));
-  return 0;
-}
-
-// What the lessons add up to: promote, merge, retire.
-function skillReport() {
-  const projectRoot = process.cwd();
-  ensureDoctrinaProject(projectRoot);
-  const { lessons, promote, merge, stale } = lessonReport(projectRoot, today());
-  console.log(c.bold("Lessons") + c.gray(` (${lessons.length} in .doctrina/skills/)`));
-  if (lessons.length === 0) {
-    console.log(c.gray("  none yet — `doctrina skill new <name> --lesson --domain <capability>` records one"));
-    return 0;
-  }
-  console.log("");
-  console.log(c.bold("  Promote") + c.gray(` (reinforced ${PROMOTE_AT}+ times — make it a spec requirement, an ADR or a skill, then retire the lesson)`));
-  for (const l of promote) console.log(`    ${l.name}  ${c.gray(`${l.reinforced}× · ${l.domain ?? "no domain"}`)}  ${l.rule}`);
-  if (promote.length === 0) console.log(c.gray("    none"));
-  console.log(c.bold("  Merge") + c.gray(" (same domain, mostly the same words)"));
-  for (const m of merge) console.log(`    ${m.a} + ${m.b}  ${c.gray(`${m.domain} · ${Math.round(m.overlap * 100)}% overlap`)}`);
-  if (merge.length === 0) console.log(c.gray("    none"));
-  console.log(c.bold("  Stale") + c.gray(` (not reinforced in ${STALE_DAYS} days — still true?)`));
-  for (const l of stale) console.log(`    ${l.name}  ${c.gray(`last ${l.last}`)}`);
-  if (stale.length === 0) console.log(c.gray("    none"));
   return 0;
 }
 
@@ -696,23 +455,8 @@ knowledge loaded only when relevant.
 
 Subcommands:
   new <name>    Scaffold a new skill from the template and index
-                it. Name must match [a-z][a-z0-9-]*.
-                --lesson --domain <capability> scaffolds a LESSON instead:
-                one rule learned from one failure (kind: lesson), loaded
-                into that capability's task packs when config "lessons"
-                is true.
-                --score "f,s,k,r,v,c" runs the Skill Gate: six scores 0-2
-                (${SKILL_AXES.join(", ")});
-                below ${SKILL_MIN_SCORE} of 12 the skill is refused (exit 1) unless
-                --force. --nature ${SKILL_NATURES.join("|")} records the
-                nature and scaffolds .doctrina/evals/skill-<name>.json, a
-                3-case agent suite (fires, stays quiet, holds).
-  reinforce <name>
-                Count one more time a lesson mattered (reinforced: +1,
-                last_reinforced: today).
-  audit         Lessons to promote (reinforced 3+ times), to merge (same
-                domain, mostly the same words) and to retire (not
-                reinforced in 90 days). Read-only.
+                it. Name must match [a-z][a-z0-9-]*. --force
+                overwrites an existing skill.
   list          Print one line per skill with name + description.
                 Read-only.
   sync          Copy each skill's frontmatter description into

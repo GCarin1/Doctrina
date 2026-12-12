@@ -6,11 +6,13 @@
   - [Getting started](/en/getting-started.md)
   - [Flow diagram (every command)](/en/flow.md)
   - [Workflow](/en/workflow.md)
+  - [The end-to-end flow (across repositories)](/en/end-to-end-flow.md)
   - [Gating — when to use the pipeline](/en/gating.md)
 
 - Guides
 
   - [Brownfield adoption](/en/brownfield.md)
+  - [Work across repositories (workspace)](/en/workspace.md)
   - [Adoption playbook (multi-agent)](/en/adoption-playbook.md)
   - [Migration from other frameworks](/en/migration.md)
   - [CI integration](/en/ci.md)

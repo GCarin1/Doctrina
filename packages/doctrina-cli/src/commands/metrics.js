@@ -10,9 +10,10 @@ import { EXIT } from "../lib/exit-codes.js";
 import { GIT_STATE, historyState, git } from "../lib/git.js";
 import { notADoctrinaProject } from "../lib/exit-codes.js";
 import { USAGE_ENV, summarise } from "../lib/usage.js";
-import { readTranscript, auditSession } from "../lib/session-audit.js";
 import { OPERATIONS } from "../lib/commands.js";
 import { REEDIT_WINDOW_DAYS, sinceWindow, computeSnapshot, parseLog, readSeries, latestSnapshot, trend, round } from "../lib/metrics-model.js";
+import { workspaceRootAt, workspaceSnapshot } from "../lib/workspace-view.js";
+import { cdThen } from "../lib/shell.js";
 
 // Local-only adoption metrics derived from git history. No network calls,
 // no telemetry: the numbers stay in the repository, versioned like any
@@ -21,10 +22,23 @@ import { REEDIT_WINDOW_DAYS, sinceWindow, computeSnapshot, parseLog, readSeries,
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "save", "commands", "trend"], string: ["since", "session"] };
+export const flags = { boolean: ["json", "save", "commands", "trend"], string: ["since"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
+  // At the workspace root (change 0235): adoption is measured per repository;
+  // the deliveries' own lead time is `delivery list`.
+  const wsRoot = workspaceRootAt(projectRoot);
+  if (wsRoot && !flagBool(flags, "commands", false)) {
+    const snap = workspaceSnapshot(wsRoot);
+    console.log(c.bold("Doctrina metrics") + c.gray(` — workspace "${snap.ws.name}"`));
+    console.log("");
+    console.log(`Deliveries  ${snap.open.length} open · ${snap.deliveries.length - snap.open.length} closed — lead time per delivery: ${c.cyan("doctrina delivery list")}`);
+    console.log("");
+    console.log("Adoption is measured in each repository:");
+    for (const p of snap.projects.filter((x) => x.state !== "missing")) console.log("  " + c.cyan(cdThen(p.project.path, "doctrina metrics")));
+    return EXIT.OK;
+  }
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
   }
@@ -32,9 +46,6 @@ export async function run(_positional, flags) {
   // the command surface are actually reached for (M8). Separate report,
   // separate source, so it never dilutes the adoption metrics.
   if (flagBool(flags, "commands", false)) return commandUsage();
-  // --session reads an agent's transcript rather than git: what a session
-  // read, re-read and wrote, and what it cost (change 0199).
-  if (flags.has("session")) return sessionAudit(projectRoot, flagString(flags, "session"));
   // --trend reads the SERIES of saved snapshots rather than git. The
   // snapshots are a time series versioned in the repository, and for two
   // releases the only thing that read them was a delta against the most
@@ -43,7 +54,7 @@ export async function run(_positional, flags) {
   if (flagBool(flags, "trend", false)) return printTrend(projectRoot);
   // The window is the invocation's: refused the same with or without history.
   const sinceRaw = flagString(flags, "since", "90");
-  const since = sinceWindow(sinceRaw);
+  const since = sinceWindow(sinceRaw ?? "90");
   if (since === null) {
     console.error(c.red("error:") + ` --since expects a day count, a date (YYYY-MM-DD) or "<n> <unit>s ago", got "${sinceRaw}"`);
     console.error(c.gray("hint: ") + "examples: --since 30 · --since 2026-01-01 · --since \"3 months ago\"");
@@ -102,6 +113,9 @@ export async function run(_positional, flags) {
       printDelta("revert rate", previous.revert_rate, snapshot.revert_rate);
       printDelta("fix share", previous.fix_share, snapshot.fix_share);
       printDelta(`${REEDIT_WINDOW_DAYS}-day re-edit rate`, previous.reedit_rate, snapshot.reedit_rate);
+      if (typeof previous.change_adherence === "number" && typeof snapshot.change_adherence === "number") {
+        printDelta("commits with a change", previous.change_adherence, snapshot.change_adherence);
+      }
     }
   }
   return 0;
@@ -144,6 +158,7 @@ const LABELS = {
   revert_rate: "revert rate",
   fix_share: "fix share",
   reedit_rate: `${REEDIT_WINDOW_DAYS}-day re-edit rate`,
+  change_adherence: "commits with a change",
 };
 
 function printReport(s) {
@@ -152,6 +167,10 @@ function printReport(s) {
   console.log(`fix-typed commits      ${pct(s.fix_share)} of commits (Conventional Commits "fix")`);
   console.log(`${s.reedit_window_days}-day re-edit rate     ${pct(s.reedit_rate)} of commits touch a file edited in the prior ${s.reedit_window_days} days`);
   console.log(c.gray("                       (proxy for rework — iterative work also counts)"));
+  if (s.change_adherence !== null && s.change_adherence !== undefined) {
+    console.log(`commits with a change  ${pct(s.change_adherence)} of ${s.code_commits} code commits touched .doctrina/changes/ or named a change`);
+    console.log(c.gray("                       (workflow adherence — a one-line fix may rightly need none)"));
+  }
   if (s.top_churn.length > 0) {
     console.log("");
     console.log("top churn:");
@@ -204,6 +223,20 @@ function commandUsage() {
   for (const [op, n] of used) {
     console.log(`  ${String(n).padStart(5)}  ${c.cyan(op)}`);
   }
+  // The cycle, read off the sample (change 0218): did a change get its read
+  // and its close? A field review found `prime` and `work` used, `context`
+  // and `triage` skipped. Ratios, not verdicts — one context can serve two
+  // works, and a close can be retried.
+  const count = (op) => used.find(([o]) => o === op)?.[1] ?? 0;
+  const works = count("work");
+  if (works > 0) {
+    console.log("");
+    console.log(c.bold("Workflow") + c.gray(` — per \`work\` (${works})`));
+    console.log(`  context  ${(count("context") / works).toFixed(1)}   close  ${(count("close") / works).toFixed(1)}   prime  ${(count("prime") / works).toFixed(1)}`);
+    if (count("context") < works) {
+      console.log(c.gray("  fewer reads than changes: the pack is the spec, `prime` is only the state"));
+    }
+  }
   console.log("");
   console.log(c.gray(`${unused.length} of ${catalog.length} operations never invoked in this sample:`));
   for (let i = 0; i < unused.length; i += 4) {
@@ -220,12 +253,15 @@ export const help = `
 Usage: doctrina metrics [--since <days|date>] [--save] [--commands]
 
 Derive adoption metrics from LOCAL git history: commit count, revert
-count and rate, Conventional-Commit fix share, top-churn files, and a
-${REEDIT_WINDOW_DAYS}-day re-edit proxy rate. No network calls; nothing leaves the repo.
+count and rate, Conventional-Commit fix share, top-churn files, a
+${REEDIT_WINDOW_DAYS}-day re-edit proxy rate, and workflow adherence — the share of
+code commits that carried a change (touched .doctrina/changes/ or named
+one). No network calls; nothing leaves the repo.
 
 Flags:
   --commands         Report which operations were actually invoked, from the
-                     opt-in usage log. Recording is OFF unless DOCTRINA_USAGE_LOG
+                     opt-in usage log, and how many context, close and prime
+                     runs there were per work. Recording is OFF unless DOCTRINA_USAGE_LOG
                      names a file; only the operation is recorded, never
                      arguments, and nothing leaves the machine.
   --since <n|date>   Window: a day count (default 90), a calendar date
@@ -242,35 +278,3 @@ This is the tooling half of the empirical A/B protocol in
 docs/en/validation.md: snapshot before adopting Doctrina, snapshot each
 month after, compare.
 `;
-
-// The session audit (change 0199): metadata only — tool names, paths, counts.
-function sessionAudit(projectRoot, file) {
-  if (!file) {
-    console.error(c.red("error:") + " --session needs the path of an agent transcript (JSON Lines)");
-    return EXIT.USAGE;
-  }
-  const abs = path.resolve(projectRoot, file);
-  const { records, bad, missing } = readTranscript(abs);
-  if (missing) {
-    console.error(c.red("error:") + ` no transcript at ${file}`);
-    return EXIT.USAGE;
-  }
-  const a = auditSession(records);
-  console.log(c.bold("Doctrina session audit") + c.gray(` (${records.length} records${bad ? `, ${bad} unreadable` : ""})`));
-  console.log("");
-  const tools = Object.entries(a.tools).sort((x, y) => y[1] - x[1]);
-  console.log(c.bold("Tool calls") + c.gray(` (${tools.reduce((n, [, v]) => n + v, 0)})`));
-  if (tools.length === 0) console.log(c.gray("  none found — is this an agent transcript?"));
-  for (const [name, n] of tools) console.log(`  ${String(n).padStart(5)}  ${name}`);
-  console.log("");
-  console.log(c.bold("Re-read files") + c.gray(` (${a.reReads.length} of ${Object.keys(a.reads).length} read)`));
-  for (const [p, n] of a.reReads.slice(0, 15)) console.log(`  ${String(n).padStart(5)}x ${relPath(projectRoot, path.resolve(projectRoot, p))}`);
-  console.log("");
-  console.log(c.bold("Written files") + c.gray(` (${Object.keys(a.writes).length})`));
-  for (const p of Object.keys(a.writes).sort().slice(0, 30)) console.log(`         ${relPath(projectRoot, path.resolve(projectRoot, p))}`);
-  console.log("");
-  const t = a.tokens;
-  console.log(c.bold("Tokens") + c.gray(" (as reported by the transcript)"));
-  console.log(`  input ${t.input} · output ${t.output} · cache read ${t.cache_read} · cache write ${t.cache_write}`);
-  return EXIT.OK;
-}

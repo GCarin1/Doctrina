@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,mcp}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,mcp}.js`
+**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`
 **Last updated:** 2026-09-07
-**Version:** 0.14.0
+**Version:** 0.25.0
 
 ## Purpose
 
@@ -38,6 +38,12 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - The system shall separate every heading of a Markdown view from the line before it with a blank line, in every state of the tree, so the document renders where it is pasted.
 - The system shall estimate a context pack's tokens with each line ending counted as one character, so that the same tree yields the same estimate and the same budget verdict on a CRLF checkout as on an LF one.
 - The system shall carry the lane recorded in a change's proposal into its archived index entry, built by one constructor that both `change archive` and `index rebuild` use, so the report's lane mix counts the history by the lane each change was born in and reports as unknown only a change that recorded none.
+- The system shall show, in `prime`'s open work, how long a change has been open once it is 7 days or more.
+- The system shall fingerprint the content of a working tree — tracked, untracked and edited files, ignored ones excluded — without modifying the repository's index, HEAD or files.
+- The system shall print, with `prime --pulse`, one factual line naming the open changes by id — or stating that a request changing behaviour is opened as a change with `doctrina work` — reading only the open changes, and, with `prime --hook <agent>`, the primer and that line in the format the agent's session hook reads, without colour codes and within 9,000 characters.
+- The system shall list, in `prime`, the changes archived in the last 7 days with their archive paths, and shall name the last one in the pulse when no change is open.
+- The system shall end `prime` with the read for the first open change that carries a delta, as the exact `doctrina context <cap> --for "<title>" --concat` command.
+- The system shall slice a spec without its HTML comments, so a bullet inside a comment is never counted or shown as a requirement.
 
 ### Event-driven
 
@@ -58,17 +64,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
   those capabilities — read-only, erroring with the known anchors when
   the anchor does not exist.
 - When `doctrina prime --rules` runs, the system shall print the project's standing rules in full: every accepted ADR by number and title, and every non-goal declared in product.md, assembled read-only from the artifacts that own them; `doctrina constitution`, removed in 0.17.0, shall run nothing and refuse with the usage class, naming `doctrina prime --rules`.
-- When `doctrina context [<capability>]` runs, the system shall
-  print the context pack in the documented read order — AGENTS.md,
-  `product.md`, the capability spec when given (or every active spec
-  when no capability is named, so the current truth is never absent),
-  open changes, ADRs with status `accepted` — with per-file line counts
-  and token estimates (chars/4) plus the pack total, and a separate
-  on-demand list of skills (name, description, and when-trigger only,
-  never the body). The change archive and non-accepted ADRs shall
-  be excluded. With `--concat`, the system shall print the file
-  contents with path separators instead of the list. The command
-  is strictly read-only.
+- When `doctrina context [<capability>]` runs, the system shall print the context pack in the documented read order — `product.md`, the capability spec when given (or every active spec when no capability is named, so the current truth is never absent), open changes, ADRs with status `accepted` — with per-file line counts and token estimates (chars/4) plus the pack total, and a separate on-demand list of skills (name, description, and when-trigger only, never the body); the pack shall be lean unless `--full` is given: AGENTS.md, which every agent loads already, not repeated, each accepted ADR as a digest of its title and the opening of its Decision, and, with `--for`, the task's spec and its dependencies sliced to their headers, Purpose and the requirements and criteria the task matches best, each gap named in place. The change archive and non-accepted ADRs shall be excluded. With `--concat`, the system shall print the contents with path separators instead of the list. The command is strictly read-only.
 - When `doctrina context --budget <n>` runs, the system shall compare
   the pack's token estimate against the budget, report over/under —
   on stderr under `--concat`, keeping stdout pipeable — and exit 1
@@ -100,15 +96,21 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When `doctrina prime` runs without `--rules`, the system shall keep the primer a fixed-size read: the accepted ADRs by title and the number of non-goals, never their full text.
 - When resolving an `<cap>-RN` reference, the system shall number requirements over authored bullets only, skipping any bullet that lies inside an HTML comment.
 - When reading a declared section of `product.md`, the system shall count a paragraph as one item alongside a bullet, and shall never read the template's own instructional comment as a declared item.
-- When `doctrina prime --rules` runs, the system shall print the authority chain, highest first — accepted ADRs, capability specs, contracts, product intent, AGENTS.md and config rules, skills and lessons, the session — so a reader knows which source to fix when two disagree.
-- When `doctrina mcp` runs in a project, the system shall answer Model Context Protocol requests on stdio, list read-only tools for the primer, context, show, search, status, next, why, validate, change check, change next, guard check and text scan, and run each call as the matching CLI command in the project.
-- When `doctrina prime --tour` runs, the system shall print where the artifacts live, every live command grouped by moment with when to reach for it, and the one next step the tree needs.
+- When `doctrina prime` or `doctrina prime --pulse` lists an open change that carries a delivery, the system shall name that delivery beside it.
+- When `doctrina context` assembles the change in focus without `--full`, the system shall leave out the HTML comments of its proposal, tasks and deltas — the templates' authoring instructions — and say so in each item's note.
+- When `doctrina handoff`, `doctrina status` or `doctrina context` runs at a workspace root, the system shall answer for the workspace, as the workspace spec states, instead of refusing as outside a project; and `doctrina prime` in a registered repository shall name its workspace and open deliveries.
+- When `doctrina prime --hook claude` or `doctrina prime --pulse` runs under Cursor — `CURSOR_VERSION` and `CURSOR_PROJECT_DIR` set — the system shall answer in Cursor's hook schema: nothing where the folder's `.cursor/hooks.json` already primes the session, `{"additional_context": …}` where it does not, and `{"continue": true}` for the pulse.
+- When `doctrina onboard` runs, the system shall print the six steps of the cycle — install, describe the project, pick a first task and open it, write the delta and the tasks, implement and prove, close — mark each one done when the tree shows it, and for the first step not done print what to tell the human, where to ask, and the commands to run, exiting 0 and writing nothing.
+- When `doctrina onboard` runs in a directory with no `.doctrina/`, the system shall name `doctrina init` as the first step instead of failing.
+- When the current onboarding step is the first task, the system shall list up to six candidates read from the repository: acceptance criteria that cite no proof or a missing one, then a to-do marker left in a tracked code file.
+- When all six onboarding steps are done, the system shall print the tour for a newcomer: the commands to read the project with and the path of the last archived change.
+- When a change's archive would be refused, the system shall name the blockers in next and list the unchecked Verification items of its proposal in handoff.
+- When `doctrina context --for` reads an open change, the system shall slice an ADDED delta of the change in focus like a spec — headers, Purpose and the items the task matches, the rest named — and shall read each parked change's proposal without the template's HTML comments, as it reads the change in focus.
 
 ### State-driven
 
 - While a pack exceeds its budget, the system shall reduce accepted ADRs to title plus summary, and unnamed capability specs to title plus purpose, least relevant first, before omitting any artifact.
 - While a change is open but not in focus, the system shall carry it in the context pack as a single degradable entry stating its status, its rationale, its task progress and the capabilities its deltas target.
-- While config `voice` is `brief`, the system shall print the primer without the ADR list and the deeper-read pointer and with three next actions.
 
 ### Unwanted-behavior (must-not)
 
@@ -117,7 +119,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - The system shall not render a change's identifier as part of its title in any read-only view; the id and the title are separate fields and are printed as such.
 - The system shall not tell an author to create a section that already exists.
 - If a view cannot read git history, the system shall not name a cause that does not hold, and shall report the one condition the git door actually found — git absent, no repository, or a repository with no commits.
-- The system shall not expose through `doctrina mcp` a tool that writes to the tree or runs a human act, and shall not pass a tool argument that starts with "-".
+- The system shall not store onboarding progress; each run reads it from the tree.
 
 ## Acceptance criteria
 
@@ -145,9 +147,22 @@ The read path is spec-compliant when:
 20. [verified] A CRLF copy of a project estimates the same pack as its LF original, and a budget set exactly at that estimate passes on both — verified by `packages/doctrina-cli/test/o-orcamento-nao-depende-do-fim-de-linha.test.js`.
 21. [verified] In a repository with history, `status --view report` prints what `report` printed, rates included, `status --view agent-changelog` prints what `report --agent-changelog` printed, and `report` still works while warning on stderr — verified by `packages/doctrina-cli/test/o-digest-tem-um-nome-so.test.js`.
 22. [verified] An archived chore keeps its lane in the index whether written by `change archive` or derived by `index rebuild` (the two entries are equal), and the report's Lanes section counts it instead of reporting it unknown — verified by `packages/doctrina-cli/test/a-lane-sobrevive-ao-arquivamento.test.js`.
-23. [verified] `prime --rules` prints the authority chain with accepted ADRs first, specs above skills and lessons, and the session last — verified by `packages/doctrina-cli/test/a-licao-fica-abaixo-da-decisao.test.js`.
-24. [verified] the MCP server initializes, lists read-only tools, runs a call, answers an unknown method with an error, and refuses an argument that starts with "-" — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
-25. [verified] `voice: brief` trims the primer and `prime --tour` lists every moment and no deprecated name — verified by `packages/doctrina-cli/test/a-arvore-se-le-por-ferramentas.test.js`.
+23. [verified] `prime` lists a change opened 20 days ago with `open 20d` — verified by `packages/doctrina-cli/test/o-close-avisa-a-change-esquecida.test.js`.
+24. [verified] The working-tree fingerprint changes with an edit or a new file, not with an ignored file or an excluded top-level entry, and leaves the index empty of staged changes — verified by `packages/doctrina-cli/test/o-verify-verde-nao-roda-duas-vezes.test.js`.
+25. [verified] The working-tree fingerprint is the same whether the tree is reached by its own path or through a symlink to it, as macOS's temporary directory is — verified by `packages/doctrina-cli/test/o-verify-verde-nao-roda-duas-vezes.test.js`.
+26. [verified] `prime --pulse` is one line naming `0001-login` once it is open and the work command before, `prime --hook claude` is plain text without colour codes, `prime --hook cursor` is JSON whose `additional_context` stays within 9,000 characters, and an unknown agent exits 2 — verified by `packages/doctrina-cli/test/o-agente-recebe-o-estado-a-cada-prompt.test.js`.
+27. [verified] `prime` lists a change archived today under Recently closed with its archive path, and the pulse names it as last closed — verified by `packages/doctrina-cli/test/o-trabalho-aparece-para-o-humano.test.js`.
+28. [verified] On this repository `context gates --for "verify reuse fingerprint" --concat` stays within 10k tokens, omits AGENTS.md, digests the ADRs and slices the spec keeping the `verify --reuse` requirement, while `--full` is at least three times larger and includes AGENTS.md; the slice keeps headers, Purpose and an item's continuation lines and names each gap, and a spec the query does not touch stays whole — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`.
+29. [verified] With a change open on `auth`, `prime` prints `Read for <id>: doctrina context auth --for "<title>" --concat` — verified by `packages/doctrina-cli/test/o-prime-entrega-o-comando-de-leitura.test.js`.
+30. [verified] `prime` and the pulse name the delivery an open change carries — verified by `packages/doctrina-cli/test/o-fluxo-da-entrega-nao-tem-furos.test.js`.
+31. [verified] The change in focus is read without the delta template's comment, its ops kept, and `--full` restores the comment — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`.
+32. [verified] `handoff`, `status` and `context` answer at a workspace root and `prime` names the workspace and the open delivery in a repository — verified by `packages/doctrina-cli/test/a-orientacao-funciona-na-raiz-do-workspace.test.js`.
+33. [verified] a scaffolded spec's slice counts no EARS form from the template comment — verified by `packages/doctrina-cli/test/a-segunda-auditoria-fecha-o-fluxo-multi-repo.test.js`.
+34. [verified] under Cursor the Claude-format session hook yields or speaks Cursor's format, and the pulse answers beforeSubmitPrompt — verified by `packages/doctrina-cli/test/a-sexta-auditoria-confere-o-cursor.test.js`.
+35. [verified] Before `init`, `onboard` exits 0 naming the install and writes nothing; after it, the description step names `intake --text` in an empty repository and `intake --from-code` where code exists — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
+36. [verified] The first-task step lists an unproven criterion and a to-do marker from a code file, never prose or a proven criterion, in text and in `--json`; each later step is ticked as the change is opened, planned, ticked and closed, and the closed project prints the newcomer's tour with the archive path — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
+37. [verified] An applied change whose proposal has unmet Verification boxes is shown by next with the archive's blockers, including how to declare a missing gate, and by handoff with each unchecked item — verified by `packages/doctrina-cli/test/next-e-handoff-nomeiam-o-bloqueio.test.js`.
+38. [verified] An ADDED delta of the change in focus is sliced for the task with the matching item kept and the rest named, a parked change's entry carries no authoring comment, and this repository's gates pack for a task stays within 10k tokens — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`
 
 ## Out of scope for this spec
 

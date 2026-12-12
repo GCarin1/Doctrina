@@ -1,4 +1,6 @@
 // @ts-check
+import process from "node:process";
+import { isWorkspaceDir } from "./workspace-locate.js";
 // The exit-code contract (audit item C7).
 //
 // Code 1 used to mean three different things, and an agent driving the
@@ -95,7 +97,18 @@ export class EnvironmentError extends Error {
 // "Not a Doctrina project" is the single most common precondition, raised
 // by nearly every command. One constructor so the message and the code
 // stay identical everywhere.
-export function notADoctrinaProject() {
+//
+// At a workspace root the remedy is not `doctrina init` — a workspace root
+// must never get a `.doctrina/` of its own — but the work it holds: a
+// repository's change is opened in that repository, and work across them is
+// a delivery (console audit, change 0264).
+export function notADoctrinaProject(cwd = process.cwd()) {
+  if (isWorkspaceDir(cwd)) {
+    return new PreconditionError(
+      "this is a workspace root, not a project — work for one repository is done in it; work across them is a delivery (doctrina delivery new \"<title>\")",
+      "cd <repository>",
+    );
+  }
   return new PreconditionError(
     "not a Doctrina project (no .doctrina/ in cwd)",
     "doctrina init",

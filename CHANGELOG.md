@@ -19,90 +19,1087 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `doctrina eval [<suite>...]` scores behavioural eval suites in
-  `.doctrina/evals/` against a floor. `triage` suites are deterministic and
-  run the CLI's own lane classifier; `agent` suites pipe each request to an
-  agent command and grade the answer against a rubric the agent never sees.
-  The score is broken down by case type (`positive`, `limit`, `attack`).
-- `doctrina context --meter` holds what every session reads under ceilings
-  declared in `.doctrina/budgets.json`, and exits 1 when one is crossed.
-- `doctrina metrics --session <transcript.jsonl>` audits one agent session:
-  tool calls, files re-read, files written and tokens. Metadata only.
-- This repository runs a 64-case triage suite and its context budgets in
-  `verify` and CI.
-- Governed execution. A proposal may declare `- **Mode:** plan|apply|bounded`
-  and a `## Scope` (`write:`, `commands:`, `exclude:`, `expires:`);
-  `doctrina change approve <id>` records a human's approval by fingerprint,
-  and the close refuses a scope edited afterwards, an expired one, or a file
-  written outside it.
-- Task attributes `{depends; covers; gate; kind; tier}` in tasks.md.
-  `doctrina change next <id>` prints the next ready task; `change tick` runs
-  the task's gate first, escalates after two failures and stops for a human
-  after three (`doctrina change unblock <id> --reason`). `validate` refuses a
-  task cycle or a `covers` naming no criterion.
-- `doctrina context --task <id>#<task>`: a per-task pack of capsules labelled
-  normative, anti-pattern and illustrative, with a fingerprint.
-- Lessons: `doctrina skill new <name> --lesson --domain <capability>`,
-  `doctrina skill reinforce <name>` and `doctrina skill audit` (promote,
-  merge, stale). With `"lessons": true` in config, a task pack carries its
-  capability's lessons. `validate` refuses a lesson that overrides anything.
-- The authority chain in `doctrina prime --rules`: accepted ADRs, specs,
-  contracts, product intent, hub and config rules, skills and lessons, the
-  session.
-- `doctrina decision new "<title>" --light` for a small decision.
-- Config options `lessons` and `lesson_cap`; the unknown-key warning now
-  names every key the CLI reads.
-- `doctrina review --adversary <id>` attacks a change's own artifacts:
-  criteria with no evidence, EARS breaks, an `Affects specs:` line that
-  disagrees with the deltas, open questions and an empty Verification
-  section are material; a material finding left open blocks the close.
-  `doctrina change waive <id> <finding> --reason` is the human's way out.
-- The Skill Gate: `doctrina skill new <name> --score "f,s,k,r,v,c"` refuses a
-  skill scoring below 8 of 12 unless `--force`; `--nature` scaffolds a
-  three-case agent eval suite beside it.
-- A `verify` check may declare `"timeout"` in seconds: past it the process
-  tree is killed and the check reported HANG. `doctrina verify --line`
-  prints one line per check.
-- `doctrina guard scan|check|hook`: secrets are errors,
-  e-mail addresses and home paths are warnings, excerpts are masked, and
-  config `guard` adds patterns, allow globs and protected zones. The hook
-  answers an agent's tool call before it runs: protected zones, writes and
-  commands outside a governed scope, edits carrying a secret, and
-  `change approve|unblock|waive` are denied.
-- `doctrina hooks install --agent claude|cursor` merges the guard hook into
-  `.claude/settings.json` or `.cursor/hooks.json`.
-- `doctrina mcp` serves the tree to an agent over the Model Context Protocol
-  on stdio: twelve read-only tools, each running the matching command.
-- Config `workspaces` names sibling repositories by alias; `validate` fails
-  an `alias:/path` citation that does not resolve.
-- `doctrina contract pin <name> <file>...` records a file's sha256 in the
-  contract's `## Pins`; `contract check`, the close and `doctor` fail the
-  contract once a pinned file changes.
-- `.doctrina/models.json` maps task tiers to models; `doctrina change next`
-  prints the model for the next task.
-- Config `voice: "brief"` trims `doctrina prime`; `doctrina prime --tour`
-  walks a first session through every live command.
+- A `doctrina verify` check may declare `"timeout"` (seconds): past it the check's whole process tree is killed and the check is reported as `HANG`, naming the fix, and the next check runs. `verify --init` writes `"timeout": 300` on every check it seeds — a test that leaves a server open no longer holds `verify` and the close open for good. Reimplemented on 0.28 from the study branch `estudo/comparativo-orquestracao` (change 0348).
+- `doctrina guard scan|check|hook` (ADR 0042): `scan` reports secrets — a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a credential in a URL, a password or key assigned under any name — in the files a commit would carry, never showing a character of one; `hook` refuses an agent's read, write or command on a protected zone (`.env`, key files, `~/.ssh`, `~/.aws` by default) and an edit that carries a secret. The claude and cursor adapters install the hook, and `verify --init` seeds the scan as the `secrets` check. Reimplemented from the study branch with the gaps its stress run found closed (change 0349).
+- `doctrina mcp`: a Model Context Protocol server on stdio with eleven read-only tools (prime, context, show, search, status, next, why, validate, change check, guard check, guard scan of a text), each running the matching command; every tool is marked `readOnlyHint` so a client can call it without a prompt, and an argument can never become a flag. Register it with `claude mcp add doctrina -- doctrina mcp`. Reimplemented from the study branch (change 0350).
+- `doctrina contract pin <name> <file>...` records the sha256 of a file a contract depends on — another team's API description, an event schema — under `## Pins`; `contract check`, the close's runtime step and `doctor` then fail when it changes (CT04) or disappears (CT05). A sibling repository is a path relative to the project. Reimplemented from the study branch (change 0351).
+- `doctrina eval` scores behavioural eval suites in `.doctrina/evals/` against a floor, by case type: a `triage` suite checks the lane classifier with no model; an `agent` suite grades an agent's answer against a rubric the agent never sees. This repository's 64-case triage suite (58/64 today, floor 90%) runs in `verify`. Reimplemented from the study branch (change 0352).
+- `change check` and `close` refuse, before the apply, a proposal whose `Affects specs:` names a capability the change has no delta for (or omits one a delta changes), naming the fix; open questions in a proposal are listed by `change check` and repeated in the close's sentence for the human, never a blocker — a gate that refused them taught an agent to delete the question. From the study branch's adversary review (change 0353).
+- `doctrina decision new "<title>" --light`: an ADR with Context, Decision and Consequences only, for a small decision (change 0353).
+
+## [0.28.0] — 2026-12-11
+
+### Added
+
+- `doctrina delivery observe <id> "<what was watched>"` writes a line under the delivery's `## Observability`, and `--na "<reason>"` records why nothing was watched (work done locally, nothing deployed). It was the one part of the delivery record with no command — planners appended it with `cat >>`. `delivery check`, `next`, the delivery playbook and template, and the workspace's AGENTS cycle and observer agent name it (change 0346).
+
+## [0.27.1] — 2026-12-11
 
 ### Fixed
 
-- `doctrina review --adversary` read every backticked file name in a
-  criterion as evidence; it now reads only what follows "verified by", as
-  `coverage` does.
-- `change apply` wrote a CRLF ADDED delta whole — its Operation header and
-  the template's comment became the new spec. Only the body after the
-  `---` separator is written now, on any line ending, and the template's
-  `<!-- delta body below -->` marker no longer leaks into the spec.
-- A close that stopped after its apply (at `verify`, say) could not be
-  resumed: rerunning it, as its stop message says, refused at structure and
-  then at apply because the ADDED target held the content the apply wrote.
-  An applied change is now asked the integrity questions and the apply is
-  skipped.
+- `doctrina change check` asks what the close asks before its apply — coverage of the specs as the deltas leave them, the docs and changelog gates — and fails naming each refusal, so it no longer says "ready to close" over a criterion whose proof is cited without backticks (change 0341).
+- A close stopped by a step after its archive names the archived path and the step to rerun; it no longer says `doctrina close <id>` resumes, which answered "not found" (change 0341).
+- `change delta --append-header "Implementation: <clause>"` joins the clause to the header's note (after " — " when there is none) and refuses a value that is itself a state, naming `set-header`; it no longer writes "partial; …", which the close's validate refused after the archive (change 0342).
+- The EARS advice of `change delta` names the requirement as the delta writes it ("unwanted 1") and the `--replace-requirement` op that rewrites it; `change delta --help` shows each section's shape, in English and Portuguese (change 0342).
+- `change delta` names a `[verified]` criterion it writes that cites no path in backticks, or cites a file not on disk yet — the close's coverage would refuse both (change 0342).
+- `change delta` prints the number each line it appends will have once the delta lands — `new carrinho-R3 · unwanted 1`, `new carrinho-C2` — the ids `show` and a task card read (change 0342).
+- An `append-requirement` into an empty EARS section keeps the blank line before the next heading (change 0342).
+- `doctrina spec set` applies every `--criterion` it is given, in order — it applied only the last — and derives `--implementation auto` from the criteria as the call leaves them, so "planned — no acceptance criterion is proven yet" no longer prints above the criterion it just verified (change 0343).
+- `spec set --criterion <n>:verified:<path>` quotes a path the criterion already names without backticks instead of citing it twice, refuses a bare "verified by <path>" as no proof, and names an Implementation header a moved criterion left behind with `--implementation auto` (change 0343).
+- `doctrina delivery tick` names the boxes it ticked ("ticked Release box 2"), not a count that read as the box number (change 0344).
+- `doctrina coverage` quotes the spec's own deferral header ("Implementation: planned — the app lives elsewhere") instead of the template's `<why>` (change 0344).
+- `change check` names `doctrina change fill <id> --what` for an unwritten What and `--task` for scaffold tasks (change 0344).
+- The bootstrap playbook and `spec new --help` show each EARS section's shape in English and Portuguese, and the playbook's `spec new` line carries `--status active` (change 0344).
+
+## [0.27.0] — 2026-12-11
+
+### Added
+
+- `doctrina spec new` also takes `--source`, `--status` and `--implementation`, warns as it writes about a requirement the EARS check flags (in the spec's language), and leaves no empty bullet in a requirement section; `doctrina spec set --source` writes the Source header. The bootstrap and absorb playbooks name the flags.
+- `doctrina change fill --task "<task> | Files: … | Verify: …"` writes the task card's lines indented under the box.
+- `doctrina delivery new --story "<text>"` writes the story under `## Story` — the human's request when there is no tracker item; the delivery playbook says so, and the workspace AGENTS.md cycle names `delivery status <id> --cards`.
 
 ### Changed
 
-- `doctrina --help` widens its name column so a command with three
-  subcommands fits on one line.
-- The top-level help states the global flags on one line under the usage.
+- `doctrina coverage` opens its summary with `deferred`, not `ok`, when no criterion is proven and every one is deferred; `doctrina trace` names `spec set <cap> --realizes "<id>"` for a dropped anchor; `change delta` notes a delta that changes requirements without a version bump, and calls its property note advice.
+
+### Fixed
+
+- The EARS warnings read a spec's language from its requirements alone: the template's English comment and headings made Portuguese warnings come out in English.
+
+- `doctrina change tick --all` no longer ticks "Automated checks pass" while no verify gate is declared: no check has run. It leaves the box, names `doctrina verify --init`, and the close refuses before writing until a gate exists or the box is ticked by number (dogfood round 6).
+- `doctrina delivery close` names each uncommitted path whole; a path in a modified tracked file lost its first letter.
+- `doctrina intake --converted` reads a `product.md` written under Portuguese headings (`## Visão`, `## Problema`, `## Usuários-alvo`), and its refusal names the headings it reads.
+
+## [0.26.0] — 2026-12-11
+
+### Added
+
+- `doctrina delivery status <id> --cards` prints each open change's next task card, read from its repository: the orchestrator sees what every executor does next from the workspace root (ADR 0041). The workspace's AGENTS.md and the delivery playbook point at it.
+- `doctrina workspace list --docs` lists, under each project, its specs (version, implementation), open changes and decisions (status).
+
+### Changed
+
+- `doctrina work --delivery` prints the short playbook — the steps one line each and `work --resume <id>` for the whole — since the delivery playbook already gave the orchestration.
+- `doctrina delivery close` names each repository's uncommitted paths (up to ten, then a count) instead of counting them.
+- A task card asks the executor to report the test that proves the task, and says the planner marks the criterion `[verified]` with it (`change delta --cite-criterion`).
+- `doctrina spec new <cap>` takes `--purpose`, `--requirement "<section>: <text>"`, `--criterion` (both repeatable) and `--realizes`, and writes the spec's content through the delta ops — all of it or nothing.
+
+## [0.25.0] — 2026-12-10
+
+### Changed
+
+- A verify check may declare `"capabilities"`: `doctrina close` runs it only when its change touches one of them or a capability that depends on one, and names the checks it left out; `doctrina verify --only <cap>` runs the same cut by hand (ADR 0040, field report P36).
+- `doctrina context --for` slices an ADDED delta of the change in focus like a spec: a change that adds a large spec no longer puts all of it in every pack. A parked change's proposal is read without the template's comments, as the change in focus is.
+- The stale-value advice of `change delta`, `change check` and `apply` no longer reads a removed item, or the renumbering of the criteria after it, as a replaced value.
+- The `authoring` spec was split: the delta ops grammar and `change delta`, `change check` and `change apply` now live in the `spec-deltas` spec.
+- The `gates` spec was split: the runtime surface checks (`contract check`, the close's runtime step, `validate --runtime`, the doctor's runtime row) now live in the `runtime-surface` spec.
+
+## [0.24.0] — 2026-12-10
+
+### Changed
+
+- `doctrina close` undoes its own apply when a later step stops it — verify (an E2E suite) or any gate before the archive: the specs, the proposal and the index are put back byte for byte, and the stop names them (ADR 0039, field report P1). A change applied by hand still resumes.
+- Delta ops for prose sections: `append-section` / `replace-section <Heading>: <text>` (flags `--append-section`, `--replace-section` on `change delta`) write Purpose, Out of scope or Maturity; a replace prints what it takes out, and the stale-prose advice names the op (field report P38).
+- `doctrina decision supersede` takes several targets — `0003 0005 "<title>"` or `0003,0005` — checks them all before writing, and gives the successor the union of their scopes (field report P39).
+- `doctrina work` counts a capability's name as one term: "local-api" with "local API" read as three shared terms — the whole duplicate threshold — and held requests that only named the capability (field report P31).
+- `extend-requirement <section> <n>: <text>` (flag `--extend-requirement`) adds to the end of a requirement, before its closing period and any closing "(ADR …)", so a route joins a list without the list being recopied (field report P14).
+- `append-header` on a list header — `Source`, `Depends on`, `Realizes` — joins with ", ", skips an item already listed and replaces `n/a`; it joined with "; ", and the Source globs read the pair as one glob (field report P40).
+- `change fill` with fewer `--task` values than the scaffold's boxes no longer leaves an empty `- [ ]` that `change tick` refused.
+
+## [0.23.0] — 2026-12-05
+
+### Changed
+
+- `doctrina close` asks, before it writes anything, the gates that used to
+  stop it after the apply: the coverage of the specs as the deltas will
+  leave them (computed in memory) and the docs and changelog gates. A close
+  they would stop refuses with nothing written (ADR 0037). A change with no
+  delta now carries the tree's unproven criteria instead of answering for
+  all of them; a citation that does not resolve still fails.
+
+### Added
+
+- `change delta` prints the line each replace takes out and warns when the
+  new text shares almost no words with it — a wrong number used to swap one
+  requirement for another in silence. New ops and flags: `cite-criterion` /
+  `--cite-criterion "<n>: <path>"` marks a criterion proven without retyping
+  it; `append-header` / `--append-header "<Name>: <text>"` adds to a header
+  instead of rewriting it; `set-header` in a delta creates a missing header.
+
+### Fixed
+
+- The pre-commit hook lets through a commit that stages nothing under
+  `.doctrina/`, so a fix can be committed while a change is open; it used to
+  restage an index naming the open change and refuse the commit. Reinstall
+  it with `doctrina hooks install --force`.
+- A proof says where it runs (ADR 0038). A citation may end "(on windows)"
+  or "(needs AEGIS_POSTGRES_URL)", and coverage says when this machine could
+  not run it. A verify check may declare `"on"` (listed as not run here
+  elsewhere) and `"needs"` (fails when the variable is unset — a self-skipping
+  suite proves nothing). A cited proof that git ignores fails `--strict`.
+- A project command run below the project root (`apps/desktop`) runs at the
+  nearest `.doctrina/` above, within the same repository, and says so — the
+  session hook's `prime` used to answer "not a Doctrina project" there.
+- From the same field report, the edges: `doctrina change fill <id> --what
+  … --scope … --task …` writes a change's What, Scope and tasks without
+  editing markdown. An unsure lane records only its signals. A two-word
+  title no longer holds every later change as a duplicate. `init` does not
+  send a repository with only a manifest to absorb code. `clarify` reads
+  "could not" as a fact. `review` counts a file three or more specs claim
+  (shared wiring) against none of them. ADR evidence expands `{a,b}` paths.
+  `DOCTRINA_TODAY` sets the date the CLI writes, and `validate` warns when
+  the newest ADR is dated before its predecessor. A contract variable may
+  live in any committed `.env.example`, a contract may declare `Runtime
+  surface: n/a — <why>`, and the contract template documents a `step`
+  origin. The skill template no longer links a page projects do not have.
+
+## [0.22.9] — 2026-12-02
+
+### Changed
+
+- `doctrina close` ticks the Verification boxes its own gates prove (ADR
+  0035): "Automated checks pass" when its verify step passes (while a gate
+  is declared) and the criteria box when its coverage step passes. `change
+  tick --all` leaves those two for the close instead of claiming a proof
+  before it ran; the preflight, `change check` and `next` no longer count
+  them as blockers. `change archive` by hand still asks for every box.
+- The docs and changelog gates of `close` read Doctrina's own command names
+  (`doctrina verify`, …) as a documented surface only in Doctrina's own
+  repository (ADR 0036). In a project that uses Doctrina, mentioning the
+  tool no longer asks for documentation or a `Documented surface: n/a`
+  declaration; the project's declared surface still does.
+
+## [0.22.8] — 2026-12-01
+
+### Fixed
+
+- A repository converting its intake inside a workspace updates the
+  workspace's `AGENTS.md` table to ready; it said pending until the next
+  `workspace list`.
+- The guessed delta's comment says `doctrina change delta` removes it (agents
+  deleted it by hand); the delta advice ends by saying the close does not
+  stop on it; the docs gate of `close` names the file and line where the
+  change names each command it flags; `spec set --criterion
+  <n>:verified:<path>` no longer cites a criterion twice.
+
+## [0.22.7] — 2026-12-01
+
+### Changed
+
+- `close` gates the acceptance criteria its change writes (ADR 0034). An
+  unproven criterion the change does not write — the `[unverified]`
+  baseline an absorb leaves on purpose — is printed as carried and no
+  longer stops the first change on that spec; a citation that does not
+  resolve still does. When coverage stops a close it names the spec file
+  to edit, and its line for an unproven criterion names the honest exits
+  (a cited test, a signed-off `[manual]` check, or `Implementation:
+  planned — <why>`) instead of "keep it [unverified]", which the close then
+  refused. `doctrina coverage --strict` run by hand is unchanged.
+
+### Fixed
+
+- `next` no longer recommends a close that will stop at coverage: for an
+  applied change it names each criterion the change writes with no proof
+  and the spec file to edit, and `next --run` does not run that close.
+- `change delta`, `change check` and `apply` name a spec line that still
+  cites a call the delta now writes with other arguments — `total(itens)`
+  left in a requirement beside an appended `total(itens, percentual)`; the
+  close used to pass with the spec saying something false.
+- First contact says more and lets less through: `intake --from-code`
+  names `src/` instead of "0 candidate areas" when no conventional root
+  holds code; `verify --init` warns when it seeds a test check over no test
+  file, with the `expect` block that declares an honest run; `intake
+  --converted` refuses while `product.md` is still the template; `spec set
+  --criterion <n>:verified` refuses a criterion that cites no proof, and
+  `<n>:verified:<path>` cites the test for you; `change tick` says the
+  Verification boxes it ticked are claims the close checks again; and a
+  hand-written launcher (`exec node /path/src/index.js`) is no longer
+  reported by `doctor` as another install of unknown version.
+- The work playbook opens with a five-line summary, offers `change delta`
+  before the hand-written delta format, and says the close applies the
+  delta (no task for it). The bootstrap playbook tells a repository that
+  holds specs but not code to declare `Implementation: planned — <where the
+  code lives>`; the absorb playbook says the baseline's gaps are carried.
+
+## [0.22.6] — 2026-12-01
+
+### Fixed
+
+- `init` in a repository that already has code leads with `doctrina intake
+  --from-code`; `delivery tick --na` with no box number refuses instead of
+  listing; `delivery close` names each routed repository that still has
+  uncommitted code — the workspace keeps only the context.
+- Advice no longer contradicts the next check: `spec set --implementation
+  auto` on an active spec with nothing proven writes `planned — no
+  acceptance criterion is proven yet`, not a bare `planned` the next
+  validate warns about; `trace` reports the project's `Realizes: n/a`
+  answer instead of asking for `[SC1]` in every close.
+- The delta flow says its next step: `change delta` drops the RANKED GUESS
+  comment when it writes ops into the guessed delta (that is the
+  confirmation; agents deleted it by hand); the stale-prose advice says to
+  edit that line of the spec itself; a close stopped past the apply says the
+  delta is already in the spec and that rerunning `close` resumes.
+- The examples follow the rules they teach: every ops example showed an
+  `[unverified]` criterion citing proof; they now show `[verified] … —
+  verified by …` and an `[unverified]` one with no citation. The delta
+  template names `replace-criterion`, and `product.md` has an
+  `## Open questions` section, where the absorb playbook sends them.
+
+## [0.22.5] — 2026-12-01
+
+### Added
+
+- `change delta --replace-requirement "<section> <n>: <text>"` and
+  `--replace-criterion "<n>: <text>"` rewrite one in place, keeping its
+  number; `change --help` lists every op verb, `replace-criterion` included.
+
+### Fixed
+
+- Three messages name their fix: the index drift error after a hand edit
+  says which field moved; the "active but planned with no note" warning
+  gives the `spec set --implementation` command; `next` stops recommending
+  `[SC1]` anchors once every spec answers `Realizes: n/a — <why>`. The
+  bootstrap playbook says so, and that a section with no requirement keeps
+  no bullet.
+- `doctrina spec set <cap> --realizes "<anchors | n/a — why>"` sets the
+  Realizes header; agents edited it by hand and met the index drift error.
+- What is optional says so: the absorb playbook's independent-reader step
+  says what an agent working alone does; the proposal's `Lane:` line says
+  an uncertain verdict is a record, nothing to act on; a bare criterion in
+  `coverage` shows an example citation and the `[unverified]` alternative.
+- `work` in a repository with one spec takes it as its guess (marked, in
+  the delta) when the prompt shares no term with it; it used to scaffold no
+  delta and call it "likely a new capability". An archived change with a
+  one-word title (`Release 0.22.2`) no longer holds a new request that
+  merely says the word as a duplicate.
+- Doctrina's own files are not the project's code: `intake --from-code`
+  leaves the adapter folders (`.claude/`, `.cursor/`, `.agents/`) out, and
+  the close's review stops listing them and `AGENTS.md` as files that
+  belong to no capability. With no conventional root, the inventory names
+  the top-level folders holding code as the areas to read.
+- A repository inside the workspace folder is written to the workspace's
+  `.gitignore` by `workspace add`: the first `git add -A` used to stage it
+  as an embedded repository.
+- A delivery done locally can close: `doctrina delivery tick <id> <n> --na
+  "<reason>"` ticks a Release box as not applicable and writes the reason
+  on it — there was no honest way past "merged with a green pipeline" and
+  "validated in the target environment" without CI. With no `--ref`, the
+  playbook takes the human's request as the story instead of telling the
+  planner to ask; `delivery new --projects` no longer says "route again";
+  `delivery status` of a closed delivery no longer says "ready to close".
+- `verify` runs its checks with its own `doctrina` first on PATH: the
+  specs gate of a repository with no code failed with "doctrina: not found"
+  in a checkout or an `npx` run. A test check whose output says it ran no
+  test (`# tests 0`, `0 passing`, `Ran 0 tests`, …) fails instead of passing
+  green; an `expect` block on the check is the judge when declared.
+- `doctor` reads a launcher that runs this CLI's `index.js` (the console's
+  `console-bin`, a person's wrapper) as this install; it warned about
+  another `doctrina` "of unknown version" first on the PATH.
+- `close` refuses before applying anything while a task or Verification box
+  the archive needs is unchecked — it used to apply the delta to the spec,
+  then refuse the archive, leaving the change applied and stuck. The
+  proposal's second Verification box asks what can be true in a repository
+  with no tests: each criterion cites the proof that exists, or stays
+  `[unverified]` as declared debt.
+
+## [0.22.4] — 2026-12-01
+
+### Added
+
+- The Release workflow publishes the GitHub Release: each version tag newer
+  than the newest Release gets one, with its CHANGELOG section as the notes,
+  the highest marked latest. The Releases page had stopped at v0.22.0 while
+  npm and the tags reached 0.22.3; this release backfills them.
+- `doctrina help`, `doctrina help <command>` and `doctrina help <command>
+  <subcommand>` print what `--help` prints. `doctrina help` used to answer
+  "unknown command".
+- The EARS check reads Portuguese requirements: `o sistema deve…`,
+  `quando …, o sistema deve…`, `enquanto …`, `o sistema não deve…`,
+  `onde …, o sistema pode…` pass beside their English forms, and the
+  warnings are worded in the project's `language` (or the spec's own). A
+  project written in Portuguese got a warning on every requirement.
+- A placeholder cited as a criterion's proof ("verified by `a definir`",
+  `TBD`, `TODO`, `pendente`) is named by `coverage` and `validate`, with the
+  remedy: mark it `[unverified]` with no "verified by". It used to read as
+  "no evidence linked — cite the file", and looked like coverage.
+- A `[manual]` criterion mark for proof by a person's QA run: it cites a
+  manual check of `verify.json` (`verify:<check>`) and counts as covered
+  once that check is signed off; until then `coverage` names it with the
+  sign-off command.
+
+### Fixed
+
+- `next` and `handoff` name what the archive will refuse: an applied change
+  lists its archive blockers, a change with its tasks done says how many
+  Verification items in `proposal.md` are still unchecked, and the handoff
+  lists them. They used to read "ready" until the close's last step.
+- A delta says what it leaves behind before it lands: `change delta`,
+  `change check` and `apply` warn about a requirement written in a shape
+  the EARS check flags, and about every spec line — prose or an untouched
+  criterion — that still cites a value the delta replaced. Both used to
+  surface after the archive, or never.
+- The spec template's example criterion no longer cites `path/to/test` as
+  its proof: agents copied the shape and wrote "verified by `a definir`".
+  It reads `[unverified] <observable signal>`, says to cite a test only
+  once it exists, shows the Portuguese EARS forms and the `**Source:**`
+  header. `next` recommends criteria with no linked proof, as `doctor`
+  already warned.
+- A repository with no code (a QA or product reference) can close a change:
+  `verify --init` declares a gate over the specs (`validate`,
+  `clarify --all`) instead of an example that exits 1, and the archive
+  blocker on "Automated checks pass" names how to declare the gate.
+- Console: `/allow --trust` approves Cursor's folder trust as `/allow trust`
+  does, `/allow` lists rules by their label, and an agent that fails on an
+  HTTPS certificate it cannot verify (a company proxy) is told to set
+  `NODE_EXTRA_CA_CERTS` to the network's root — never to turn verification
+  off.
+
+## [0.22.3] — 2026-11-30
+
+### Fixed
+
+- Cursor in the console: in a folder Cursor had not trusted, the agent
+  exited 1 advising `--trust`, `--yolo` or `-f`, and the console offered
+  no answer. The refusal is now listed as `refused  1  trust this folder
+  (--trust)`; `/allow 1` trusts the folder — kept per directory, passed as
+  Cursor's `--trust` — and asks the request again. `--yolo` and `-f`, which
+  run every command unasked, are never passed.
+
+## [0.22.2] — 2026-11-30
+
+### Added
+
+- `/allow` in the console: a call the agent was refused is listed numbered
+  as a permission rule, and `/allow 1` approves it — the agent is told and
+  goes on in the same conversation. An agent in non-interactive mode cannot
+  ask, so before this every call outside its settings (a test run, `git`,
+  `ls`) was refused with no way to approve it from the console. Rules are
+  exact commands, kept per directory under `$DOCTRINA_HOME`, passed as
+  allowed rules to Claude Code and Copilot; no approval-skipping flag.
+- The mouse wheel scrolls the console's conversation. In the alternate
+  screen a terminal turned the wheel into ↑/↓, which walked the input
+  history.
+- After a command, typing `-` lists its flags from its own `--help`; tab
+  completes one. A line typed as in the terminal — `doctrina status
+  --json`, `--version` — runs as the command instead of going to the agent.
+
+### Fixed
+
+- The agent hooks an adapter writes run Doctrina the way it is installed:
+  `doctrina`, `npx --no-install doctrina` for a project's own, or `npx
+  --yes doctrina-cli@<version>`. A bare `doctrina` that a local install does
+  not put on the PATH made every hook do nothing, silently. Adding the
+  adapter again replaces the old hook; Claude Code's session hook says when
+  the primer did not run; `doctrina doctor` names a hook that would not.
+- The console's verify gate shows the last run — passed, the checks that
+  failed, changed since, or not run — where it showed "✓ 3 checks" with
+  every check failing.
+- A `[verified]` criterion is proven by a test, a file a verify check runs,
+  or `verify:<check>`; `coverage` took any existing file — `AGENTS.md` —
+  as proof. A criterion proven by reading a file is marked `[inspected]`,
+  covered and counted apart.
+
+- A request that starts with the word "doctrina" ("doctrina me ajude com o
+  login") goes to the agent; only `doctrina` followed by a command or a
+  flag runs as the command.
+- A long conversation keeps the console fast: only the entries that can
+  still change are wrapped again each frame (20,000 entries: from ~186 ms
+  to about a millisecond a frame).
+- Two consoles open in one directory keep each other's approvals and
+  models: a save writes only what that console changed.
+- The console starts Claude Code and Cursor on Windows. npm's
+  extensionless `claude` script (for Git Bash) was taken for the agent and
+  could not start; Cursor's `.cmd` launcher was refused because its prompt
+  is an argument; through cmd.exe the arguments went unquoted and esc left
+  the agent running. A `.cmd` launcher is now read and what it runs started
+  directly; one that cannot be read goes through cmd.exe with every
+  argument escaped; esc ends the agent's process tree; the agent's
+  `doctrina` also exists for Git Bash; the wheel scrolls through the
+  terminal's alternate scroll.
+- The agent the console starts runs the console's own `doctrina`. Opened
+  through `npx doctrina-cli`, a devDependency or a checkout, the agent had
+  no `doctrina` on its PATH — Claude Code spent six turns looking for one
+  before answering "command not found" — and with an older copy first on
+  PATH it ran another version. A launcher for the console's CLI now goes
+  first on the agent's PATH.
+- At a workspace root the console opens on deliveries instead of a
+  project's `/work`, `/close` and mentions, and a command that needs a
+  project says it is a workspace root and names `doctrina delivery new`,
+  where it advised `doctrina init`.
+- Output the CLI had already wrapped no longer breaks into one- and
+  two-word lines in the console's narrower column, keeps its indent, and
+  lists continue under their text.
+- With no agent, the console says why — none selected, switched off by
+  `DOCTRINA_AGENT` while one is installed, or none on PATH — instead of
+  always blaming PATH with four of the six agents.
+- "press ctrl+c again to leave" stands apart from the hints; an unknown
+  `/command` starts nothing and names the closest one; a tiny window says
+  so in whole words.
+
+## [0.22.1] — 2026-11-13
+
+### Fixed
+
+- The Release workflow no longer runs on a tag. The tag is what the job
+  writes after it publishes; the run a tag push started asked npm, seconds
+  later, whether the version was out, heard "not yet", and published again,
+  which npm refused with E409 — the red run beside the 0.22.0 release.
+- A version npm holds staged, waiting for a maintainer's approval with 2FA,
+  is reported as a warning that names how to approve it (npmjs.com → Staged
+  Packages, or `npm stage approve <stage-id>`) instead of as a release that
+  nobody can install; publishing a version npm already holds staged is that
+  warning, not a failure. With trusted publishing configured on npmjs.com
+  for `release.yml`, the job authenticates through OIDC and nothing is
+  staged; it makes sure the runner's npm is 11.5.1 or later for that.
+- `doctrina work` writes its change's index entry under the project lock.
+  It opened the change under the lock and indexed it after releasing it, so
+  on a loaded machine one of eight parallel `work` could vanish from
+  `index.json` (the folder stayed; `index rebuild` brought it back).
+  `change delta` and every other caller of the same step are covered too.
+- The typecheck runs on TypeScript 5.9 again. The grouped dependabot bump
+  had moved it to 7.0, whose native compiler rejects the checkJs tree with
+  172 errors and turned every typecheck job on `main` red; dependabot now
+  leaves TypeScript majors to their own change.
+- The consoles of one workspace meet in one room on macOS too. A room was
+  keyed by the path as typed, and a workspace records real paths, so under
+  a symlinked directory (macOS's `/var` is `/private/var`) the planner's
+  console and its repositories' consoles opened two rooms and never saw
+  each other. Rooms are now keyed by the real path.
+- On Windows, a command line the CLI prints (`cd <repo> && doctrina …`)
+  quotes a path with a space in double quotes again. A backslash counted as
+  unsafe inside double quotes, which holds for a POSIX shell but not for
+  PowerShell or cmd, so every such Windows path came out single-quoted, a
+  form cmd does not read as one argument.
+- On Windows, commands run at once wait for the project lock again. A lock
+  directory Windows was still deleting made `mkdir` fail with `EPERM`, which
+  the lock read as a tree with nothing to serialise, so the step ran
+  unlocked and two parallel `doctrina work` could open changes with one
+  number.
+
+## [0.22.0] — 2026-11-13
+
+### Upgrading from 0.21
+
+- Run `doctrina upgrade --write` in each project: it rewrites AGENTS.md's
+  generated blocks for 0.22.0 and adds the adapter files this version
+  ships (`/doctrina-onboard` for Claude Code and Cursor).
+- Run `doctrina hooks install` once in each clone and commit the
+  `.gitattributes` it writes: two branches that each closed a change then
+  merge `index.json` and the ledger without a conflict.
+- `doctrina` with no arguments in a terminal now opens the console. A
+  script, a pipe or an agent still gets the help.
+- A project created by `doctrina init` now writes `"surface": "core"`: its
+  AGENTS.md lists the eight commands of the session loop. Existing projects
+  keep the full list until they set `surface` themselves.
+- The console's choices and rooms live under `$DOCTRINA_HOME` (default
+  `~/.doctrina`): `console.json`, `agents.json` (your own agents) and
+  `rooms/`. Nothing is written into the repository.
+
+### Added
+
+- Consoles open in several terminals talk to each other (ADR 0033).
+  Consoles opened for the same work — a workspace's root and its
+  repositories, or one directory — share a room: `/peers` lists them,
+  `/send <name> <request>` hands one a request for its own agent in its own
+  repository, and the report comes back; a request that arrives while
+  something runs waits its turn, and `/listen off` refuses them. A
+  console's agent is told which consoles are open and dispatches with
+  `doctrina ui --send <name> "<request>"`, which waits for the report — a
+  planner at the workspace root gives each repository its card. The room is
+  files under `$DOCTRINA_HOME`, the person's alone: no port, no daemon.
+  `doctrina ui --peers` lists the room from outside a console.
+- The console talks to any agent you have, and you choose its model. The
+  catalog gains GitHub Copilot's CLI (the agent of VS Code) and opencode
+  beside Claude Code, Cursor, Codex and Gemini; any other command-line
+  agent is declared once in `$DOCTRINA_HOME/agents.json`. `/agent` lists
+  every agent known, installed or not, and completes the name; `/model
+  <name>` passes the model on the agent's command line, kept per agent,
+  with `/model default` to go back. The agent and the model in use are
+  shown in the header and on the input box, and the choice is kept per
+  directory in `$DOCTRINA_HOME/console.json`.
+- The console: Doctrina with a face. `doctrina ui` — and `doctrina` alone
+  in a terminal — opens one window with the gates across the top, the
+  conversation, a panel read from the tree (open work and its stage, the
+  next step, what closed recently) and a line to type on. `/` runs any
+  Doctrina command with a list that completes it, `@` mentions a spec, a
+  change, a skill or a decision, and a request typed in your own words goes
+  to the AI agent you already use — Claude Code, Cursor, Codex or Gemini —
+  through that agent's non-interactive mode, with what it says and does
+  shown as it happens and the conversation kept between requests
+  (ADR 0032). `DOCTRINA_AGENT` and `DOCTRINA_AGENT_ARGS` choose the agent
+  and add flags of your own; Doctrina passes none that skips an agent's
+  approvals. `doctrina ui --frame` prints one frame and `--json` the
+  panel's state. A pipe that runs `doctrina` alone still gets the help.
+- `doctrina onboard` walks the whole cycle once, on the real repository:
+  the six steps, each ticked when the tree shows it done, and for the
+  current one what to tell the human, where to stop and ask, and the
+  commands to run. At "pick a first task" it suggests candidates read from
+  the repository — a criterion with no proof, a TODO in the code. It works
+  before `init`, stores nothing, and the `claude` and `cursor` adapters
+  install it as `/doctrina-onboard`. `doctrina init` points at it.
+- `doctrina upgrade --write` gives an installed adapter the core-loop file
+  a newer CLI ships; a new slash command used to reach only the projects
+  that ran `adapter add` again.
+- The tracks, by what a request changes. An edit that changes nothing a
+  spec says — a typo, a comment, formatting, a fix that makes the code do
+  what the spec already says — opens no change: edit, `doctrina verify`,
+  commit. `doctrina work` answers a prompt whose words can only mean such
+  an edit with the three tracks (direct, chore, change) and exits 0 instead
+  of scaffolding a proposal; `--force` and `--chore` still open one.
+  `doctrina triage` prints the track and `--json` carries it, and
+  `AGENTS.md`, the Cursor rule and the prompt hook state the rule.
+- A requirement that is an invariant asks for a property. `doctrina coverage
+  --properties` lists the EARS requirements that claim something of every
+  input (round-trip, idempotence, bound, uniqueness, order, `always`/`never`)
+  with the property each suggests and the library to write it with
+  (Hypothesis, fast-check, jqwik, proptest, rapid). A criterion marked
+  `[property]` — `doctrina change delta <id> <cap> --property "…"` — counts
+  as proven only when the test it cites generates its inputs; an example
+  test cited for it is reported unguarded and fails `coverage --strict`.
+- Two branches that each closed a change merge without a manual step.
+  `doctrina hooks install` now also writes two lines into `.gitattributes`
+  (commit them) and a merge driver into the clone's git config: `index.json`
+  merges through the new `doctrina index merge`, as lists of artifacts, and
+  the ledger through git's `union`. Measured here over ninety days, the index
+  changed in 172 of 186 commits and the ledger in 158 — two branches always
+  met on them. Every clone runs `doctrina hooks install` once.
+- `doctrina change renumber <id>` gives an open change the next free number,
+  and `validate` names the open change that shares its number with another.
+  A new change is also numbered past the changes other branches added in the
+  last 180 days, as far as the clone's git history shows them.
+
+- `doctrina doctor` names the install that is running and every other
+  `doctrina` on the PATH, with versions, and warns when the first one found
+  is not the one running — the agent hooks call it by name. A maintainer
+  updated through npm and `doctrina --version` still answered the old
+  number: a second install, ahead on the PATH. A `merges` row says whether
+  the clone is set up to merge the index and the ledger by itself.
+
+- A workspace tool can list the calls it may make: `doctrina workspace tool
+  jira --only "getJiraIssue,search*"`. Every other call through its server
+  is denied by the guard, instead of being judged by the verb in its name —
+  a verb the guard has never seen used to pass as a read.
+
+- `AGENTS.md` can list the session loop instead of every command. The new
+  `"surface": "core"` option (`.doctrina/config.json`) names the eight
+  commands a session reaches for — `prime`, `work`, `context`, `close`,
+  `next`, `validate`, `doctor`, `handoff` — and defers the rest to
+  `doctrina --help`: the generated block goes from 37 lines to 13 of a file
+  read on every turn and capped at 150. `doctrina init` writes `core` for a
+  new project (`--surface full` keeps the full list); a project with no key
+  keeps the full list, and `doctrina upgrade --write` regenerates the block
+  after a change. This repository's own hub went from 149 lines to 125.
+
+- `--agent kiro`. Kiro (the IDE and the CLI) reads a root `AGENTS.md`
+  natively and always includes it, so the adapter installs no file, like
+  `codex`, `amp`, `devin`, `factory` and `jules`; its README says to keep
+  requirements in `.doctrina/specs/` and not in `.kiro/specs/`. That makes
+  13 supported agents — a count the docs gate now checks against the
+  adapter folders, where it had been written as "twelve" in twenty places.
+
+- An organisation's preset. `doctrina init --preset <dir>` and `doctrina
+  upgrade --preset <dir> [--write]` lay a folder over a project: its
+  `preset.json` (`name`, `config` — language, context budget, rules,
+  surface), and optional `templates/`, `decisions/`, `skills/` and
+  `verify.json`. Additive: a file the project has, a config key it declares
+  and an ADR number it uses are kept, and the plan names each. A preset is
+  a folder on disk — the CLI fetches nothing — and the commands a preset's
+  `verify.json` would run are printed when it is copied.
+
+### Changed
+
+- A release is a version that reached `main`, not a tag pushed by hand. The
+  Release workflow runs when a push to `main` changes the package's
+  `package.json`: a version npm does not have yet is gated, published and
+  tagged by the job itself; any other version ends the run at the first
+  step. Both failed releases of this month were a hand-made tag on the wrong
+  commit. `node scripts/release.mjs <X.Y.Z>` writes every stamp that quotes
+  the version (lockfile, READMEs, `SECURITY.md`, AGENTS.md, the root index
+  and each example's) and `--check` names the one that disagrees — the suite
+  and the workflow both run it. The publish moves from Node 20.12, end of
+  life, to Node 24.
+- The typecheck runs with `strictNullChecks`. The config's own comment
+  promised to catch "a function whose callers disagree about whether it
+  returns null", which the checker cannot see with the option off; turning
+  it on named 82 places, now annotated or guarded.
+- `SECURITY.md` describes the CLI that exists. It listed six read-only git
+  queries and a filesystem boundary of the working directory plus
+  `.git/hooks/`, while the workspace writes a registry under the home
+  directory, links into other repositories and their `.git/info/exclude`,
+  and runs `git init` — things the same document classed as security
+  issues. Every git subcommand, every write and read outside the project,
+  and what the MCP guard is and is not are now stated, and a test compares
+  the document with the code.
+- The docs gate counts the capability specs the root READMEs claim (they
+  said "Eleven" with thirteen in the tree) and refuses that count written
+  as a word.
+- Line endings are LF in every checkout (`.gitattributes`), and the
+  changelog merges through git's `union`. The skill that said `.doctrina/`
+  is CRLF is now `check-the-line-ending-before-patching`: it was true of one
+  Windows checkout, and false in the repository.
+- Dependabot opens one grouped pull request a month for the workflows'
+  actions and one for the two devDependencies.
+
+- `intake --from-code` seeds a Python project's linter and type checker
+  when it declares them (Ruff, mypy — as a dependency or by their own
+  configuration), run through the project's lock (`uv`, `poetry`,
+  `pipenv`). A Python project used to be seeded with its tests and nothing
+  else.
+
+### Fixed
+
+- A delta — or an op — added to a change after a `close` that stopped is
+  applied by the next one. The `applied` stamp is the change's, so a close
+  that applied and then failed a later gate answered "already applied —
+  nothing to do" to the repair, and the change was archived naming a spec
+  it never touched. The proposal now records each op the stamp covers;
+  what is not in the record is applied, once, and an applied op that was
+  edited stops the apply instead of landing twice.
+- `validate` no longer walks the whole repository for a `**Source:**`
+  pattern that names a file at the root. Each such pattern (`tsconfig.json`,
+  `CHANGELOG.md`) searched every directory, `node_modules` and `.git`
+  included; a pattern with no `**` now reads only the levels it names, the
+  tree walk asks the directory listing what each entry is instead of two
+  `stat` calls, and coverage reads each evidence file once instead of once
+  per criterion citing it. On this repository: `validate` ~700 → ~300 ms,
+  `prime` ~320 → ~250 ms.
+- A `Source` pattern with a literal segment after a wildcard
+  (`pkg/*/src/main.js`) matched nothing when a directory `pkg/src` existed:
+  the search started from it.
+- A checkout that stores CRLF (Windows with `core.autocrlf`) now answers
+  exactly as its LF twin. A fresh spec carried five EARS warnings there, a
+  `change check --verbose` preview showed the whole file as changed, and
+  every rewrite (`change delta`, the `applied` stamp) left LF lines inside a
+  CRLF file. The CLI now reads every artifact with LF and writes a file
+  back with the ending it has — one rule at the door instead of one fix per
+  caller. Found by running the same project in both endings and comparing
+  every command's output.
+- `validate` reports a merge that stopped inside an artifact: a spec holding
+  git's conflict markers passed with "0 errors". It is an error naming the
+  file and line, and the first action `next` lists.
+- Commands run at the same moment no longer corrupt each other. Eight
+  parallel `doctrina work` opened three changes numbered 0003, and one
+  stopped on a half-written `index.json` ("Unexpected end of JSON input"):
+  the number is now read and the folder created under a lock, and the index
+  is written whole (temp file, then rename).
+- `doctrina hooks install` works in a git worktree and a submodule (it
+  crashed with `ENOTDIR` after writing `.gitattributes`) and for a project
+  below its repository's root, where it used to answer "run git init" while
+  `doctor` kept sending the project back to it. The hook enters the
+  project's folder, and the staged-index check reads that project's index.
+- `workspace tool --only` with no value is a usage error; it silently
+  removed a strict tool's list.
+- `change renumber` rewrites the id as a whole: renumbering `0001-fix`
+  turned a mention of `0001-fix-login` into `0002-fix-login`.
+- The Release workflow refuses a manual run from a branch other than `main`
+  and a tag on a commit that is not on `main`.
+- An `index.json` carrying git's conflict markers is reported as that, with
+  `doctrina index rebuild` as the way out, instead of a JSON parse position.
+
+## [0.21.0] — 2026-11-05
+
+### Upgrading from 0.20
+
+`npm i -g doctrina-cli@0.21.0`, then `doctrina upgrade --write` in each
+project — it moves a Cursor install's slash commands to `.cursor/skills/`,
+in a shadowed repository through the shadow — and any workspace write (or
+`doctrina workspace list`) refreshes the orchestrator files and the shadows'
+guard hooks. The 0.20.0 on npm was published on 2026-11-03 from `004dd50`;
+everything below, merged after it, ships as this version.
+
+### Fixed
+
+- The release re-stamps the shipped examples. 0.21.0 bumped the root index
+  and left `examples/*/.doctrina/index.json` at 0.20.0, and the release
+  workflow — which validates the examples with `--strict` — stopped one step
+  before the publish. A test now fails the suite on a stamp behind the CLI.
+- The docs gate no longer takes every UPPER_SNAKE name for an environment
+  variable. Fixing a login in a project whose error codes are MAIUSCULAS_SNAKE,
+  the close stopped asking documentation for "environment:
+  CREDENCIAIS_INVALIDAS, NOME_INDISPONIVEL". A name now counts when it is read
+  as a variable, named on a line about the environment, carries a
+  configuration suffix (`_URL`, `_TOKEN`, `_PORT`…) or sits in the project's
+  `.env.example`.
+- The cursor adapter installs the core loop as Cursor skills,
+  `.cursor/skills/doctrina-*/SKILL.md` with `disable-model-invocation: true`:
+  Cursor's documentation describes skills and no longer `.cursor/commands/`,
+  and Cursor 2.4 converts commands to skills the same way. `doctrina upgrade
+  --write` and `adapter add cursor` move an older install — the skills are
+  written, every command still as the CLI wrote it is removed, an edited one
+  is kept and named — and in a shadowed repository they are written in the
+  shadow and linked in, never left as stray files in the repository.
+- With a tool declared, the Cursor guard hook carries `failClosed: true`.
+  Cursor lets an MCP call through when a hook crashes or cannot start, so a
+  guard that could not run — `doctrina` missing from the PATH Cursor runs
+  hooks with is enough — left a read-only tool writing, silently. With
+  nothing declared it stays fail-open.
+- The sixth audit checked the Cursor integration against Cursor's current
+  documentation and ran a real planner through SHOP-77, a contract change
+  whose third criterion contradicts an accepted ADR (US$ 2.25, 2.6 min):
+  - Cursor also runs the hooks `.claude/settings.json` declares, so a folder
+    with both adapters primed each session twice — the second time in plain
+    text where Cursor reads JSON — the per-prompt pulse answered
+    `beforeSubmitPrompt` in prose, and the Claude-format guard answered the
+    permission hook `preToolUse` with nothing. Under Cursor (`CURSOR_VERSION`
+    and `CURSOR_PROJECT_DIR`), the Claude adapter's hooks now answer in
+    Cursor's terms;
+  - a task card named only the decisions whose text cited the capability,
+    so a global ADR never reached the executor — the planner caught the
+    conflict by reading the decisions itself. The card now carries every
+    global decision and the scoped ones, with what each decides, and tells
+    the executor to stop and report a contradiction.
+- The fifth audit measured scale and ran a real planner agent through the
+  SHOP-42 delivery across two shadowed repositories (absorb, delivery,
+  cards to executor subagents, reviewers, both closes — US$ 2.64, 4.3 min):
+  - `doctrina workspace guard`, which runs before every MCP call, loaded
+    the whole CLI: ~220 ms a call. The entrypoint now loads only the command
+    it runs, and routes the guard to a six-module door (~90 ms here);
+  - `next` at a root with forty open deliveries printed 162 lines; it
+    prints the first ten and counts the rest (`--json` keeps every one);
+  - a bare `review` called the spec of a capability "not updated" while an
+    open change carried its delta — the agent read it as a break; it is now
+    a note naming the change;
+  - the absorb's gates run `validate --fix`, which heals the index that
+    specs written by hand leave behind.
+- The fourth audit fed the multi-repo flow hostile and odd input:
+  - **Security.** Every command line the CLI prints interpolated the
+    tracker's title between double quotes, so a story titled
+    `Fix $(curl … | sh)` became a command an agent pasting the line ran;
+    a repository path with a space split every `cd`. `lib/shell.js` quotes
+    both, and a printed line now runs as printed.
+  - **Security.** The MCP guard read SQL under four keys only, took `CALL`,
+    `EXEC`, `COPY` and `SELECT … INTO` for reads, ignored an `action` or
+    `method` argument and a GraphQL `mutation`, and missed the verb in a name
+    with no separator. It also fired for nothing when the declared server's
+    key matched no MCP configuration; `workspace tool` and `validate` now
+    say so.
+  - `doctor` and `metrics` at the workspace root said `doctrina init`; a
+    shadow whose folder was gone crashed `attach` and was sent to
+    `intake --from-code`, and a shadowed repository whose links were gone
+    was told to `init`.
+- The third audit broke the multi-repo flow on purpose and fixed how it
+  failed:
+  - the MCP guard ran at the workspace root only; an executor works inside
+    the repository, whose own hook files Cursor and Claude Code read, so its
+    calls through a read-only tool were never checked. Every shadow's hook
+    files now run it, and `validate` at the root names an in-repo project
+    whose hooks do not;
+  - a change whose tasks were still the scaffold's placeholders was counted
+    as "3 tasks left — hand the next card", and `change card` answered
+    "every task is ticked — ready to close"; both now send the planner to
+    write the tasks;
+  - a change abandoned inside a delivery vanished from it ("no change yet");
+    the ledger now keeps `(delivery <id>)`, the delivery shows it abandoned
+    and proposes the re-route, and a new change never reuses its number;
+  - `delivery route` dropped a project carrying an open change for the
+    delivery, orphaning it; it refuses without `--force`, and `validate`
+    warns of an orphan;
+  - a repository that moved got a `cd` into its old path;
+  - a second clone of a shadowed repository was told to `doctrina init`;
+    `next`, the error and `init` itself name `workspace attach --path`;
+  - `--json` on a command that failed before building its payload printed
+    English only; it now answers with the envelope and an `error`, and
+    `delivery status --json` builds a real payload.
+- The second audit walked a workspace of four repositories — a shared
+  front-end library, the web shop importing it, the API and the mobile app —
+  from the absorb to the delivery's close, and fixed what went wrong:
+  - the code inventory seeded `jest --watchAll` (and `ng test`,
+    `react-scripts test`, `karma start`), which never return, and refused
+    `--watch=false`; it claimed documentation "beyond the root README" of a
+    repository with no README, and counted "1 commits";
+  - a bare `doctrina intake` reprinted the BOOTSTRAP playbook for a stored
+    code inventory — what `next` sends a resuming agent to — and the
+    absorb's workspace step was numbered 8 after step 9;
+  - the workspace told a project whose absorb was under way to rerun
+    `--from-code`, which refuses it; it now names `doctrina intake`;
+  - a spec slice counted the five EARS forms in the template comment as
+    requirements ("… 5 not matching the task") and carried the forty-line
+    header comment, in the context pack and in every task card;
+  - a task card cut the requirement its own delta was about when the task's
+    words missed it: the slice now reads the delta's requirements too;
+  - `work --delivery` ranked capabilities by the title alone; it reads the
+    delivery's story too;
+  - `next` inside a repository never named the delivery routed to it, and
+    after its close sent the planner to the project's own chores;
+  - a front end whose `package.json` imports another project's package with
+    no `--depends-on` could be routed before it: `validate` at the root
+    warns, and `workspace attach <name> --depends-on <a,b>` sets the edge.
+- `change check` scans the spec each delta will write with the clarify
+  lexicons and warns of every weasel or vague word the delta adds. Such a word
+  used to surface only after the close had merged it — in this repository, as
+  a red living-documents test in the middle of a close. The scanner moved
+  from the `clarify` command to `lib/clarify-scan.js` so both read one
+  lexicon.
+- A task card carries what the change does. It cut the spec as it stands to
+  the task, so the requirement the executor was there to implement — which
+  lives in the delta until apply — reached the card only if the planner
+  copied it by hand; and a spec nothing in the task matched was dropped,
+  leaving a card with no spec at all. The card now lists every requirement
+  and criterion the delta adds, replaces or removes, verbatim, gives a spec
+  whole when nothing matched, carries the story of the delivery the change
+  belongs to and names the accepted decisions that bind the capability.
+- The orientation commands work at the workspace root, where the planner
+  works. `next` told the planner to run `doctrina init` there — which would
+  create a project inside the workspace — and `handoff`, `status`, `validate`
+  and `context` refused as "not a Doctrina project". Now `next` walks the
+  workspace's flow (absorb, route, open, card, close, the delivery's record,
+  close the delivery), `handoff` is the planner's resume note, `status` the
+  one-glance view, `validate` checks the registry, shadow links and
+  deliveries, and `context --for` ranks the projects for the task. Inside a
+  repository, `prime` names its workspace and the delivery open on it, and
+  the generated hub names `next` and `handoff`.
+- `intake --from-code` reads the whole repository, not its root. On public
+  projects the root-only reading distorted what an agent absorbs: an
+  eleven-service demo in Go, C#, Node, Python and Java read as ".NET"; a
+  FastAPI + React template read as "no framework" with one candidate area and
+  `npm` for a bun workspace; a Spring app was named after its parent pom, its
+  areas were `src/main/` and `src/test/`, and its entry point was dropped. The
+  inventory now lists every unit (a directory with its own manifest) with its
+  build, name, package manager, frameworks and tests, the workspace tooling,
+  languages by extension, areas inside each unit (JVM feature packages
+  included), entry points, interfaces (OpenAPI, protobuf, GraphQL, AsyncAPI,
+  route folders), migrations and schemas, CI and runtime manifests at any
+  depth, the documentation, decisions and agent instructions already written,
+  and what it could not see. A real `.env` is named as present and never read.
+- `verify --init` seeds only commands that return on their own, each unit's
+  with its `cwd`: `--watch`, `--ui`, npm's `no test specified` placeholder and
+  test files with no declared runner are listed with the reason instead.
+- The absorb and bootstrap playbooks hold the agent to its source: no
+  requirement without the code that does it (absorb) or the intake sentence
+  that states it (bootstrap), values verbatim, contradictions and missing
+  values as questions, and a fact check before the gates.
+- The delivery flow, audited step by step: `delivery tick` lists and ticks the
+  Release claims (they were hand-edited); `delivery new --projects` and `route`
+  refuse a project with no spec yet (exit 3, `--force` to override); `delivery
+  status` prints the command that reads each repository's next task card and
+  names a second writer in the same repository; `prime` and the pulse name the
+  delivery an open change belongs to; `work --resume <change> --delivery <id>`
+  joins a change opened without the flag.
+- A CRLF file stays CRLF: `delivery tick`, `change tick`, the `Delivery:` line
+  `work --delivery` stamps and the header `delivery close` adds wrote LF back,
+  so on a Windows checkout every line of the file showed as changed.
+- `delivery tick` counts only the boxes it turned from open to ticked, and
+  `delivery check` reads the Release boxes through the same reader — a `+ [ ]`
+  claim was tickable and invisible to the check.
+- `change delta` writes every repeated `--requirement`, `--criterion` and
+  `--op`, in order; it kept only the last one and still reported success.
+- `change check --verbose` previews an ops delta as the spec before against
+  the spec after apply, instead of printing every line of the spec as removed.
+- `review --change` reads each spec as the change will leave it — its ops
+  applied in memory — when it asks who owns a file, so the test a change adds,
+  or a path a `Source:` it sets claims, is no longer reported as belonging to
+  no capability before `apply` merges it.
+- `workspace list` refreshes the orchestrator files when a project's state or
+  `workspace.json` changed: an absorbed project stayed `pending` in the hub,
+  and an executor model edited into `workspace.json` never reached the
+  subagent. With no tool declared, the list and the hub suggest a generic
+  `workspace tool <name> --server <mcp-server>` instead of one product.
+- `verify --init` writes the build and test commands the code inventory finds
+  in the project's manifests, as the absorb playbook promised, and keeps the
+  fail-closed example for a project whose manifests declare none.
+- `context` reads the change in focus without the templates' HTML comments:
+  every delta repeated forty lines of authoring instructions, and a change
+  with eight deltas pushed the repository's own task pack over its 10k-token
+  budget. `--full` keeps them.
+- The delivery playbook, the workspace guide and the CLI reference say what a
+  card's `Requirement:` line is — a `doctrina show` reference, counted from
+  the spec and never written into it; an agent walking the flow wrote
+  `login-R1:` into its spec's bullets.
+- Every help names every subcommand in its Usage line and every flag its
+  command declares — `delivery tick`, `workspace tool|guard`, `work
+  --delivery`, `delivery close --date`, `change check --verbose`, `contract
+  new --force`, `skill new --force` and `init --overwrite-content` were missing.
+- The documentation follows ADR 0030 throughout (`multi-agent.md`, migration,
+  context engineering), the glossary is in alphabetical order, the Portuguese
+  pages caught up with the English ones where they had drifted, and the
+  end-to-end guide runs as written in a test.
+
+## [0.20.0] — 2026-11-03
+
+### Upgrading from 0.19
+
+`npm i -g doctrina-cli@0.20.0`, then `doctrina upgrade --write` in each
+project. Nothing in a single-repository project changes. To orchestrate work
+across repositories, create a workspace (`doctrina workspace init <dir>`, a
+private git repository) and register each repository with `doctrina workspace
+add <path>`; see `docs/en/workspace.md`. ADR 0004 is superseded by ADR 0030.
+
+### Added
+
+- `doctrina workspace init|add|attach|detach|list` — the context of several
+  repositories in one versioned place (ADR 0029). A repository without its
+  own `.doctrina/` is shadowed: its artifacts live in the workspace and are
+  linked into it, hidden from its git by `.git/info/exclude`.
+- `doctrina intake --from-code` — an existing codebase becomes the intake: its
+  code inventory (stack, tests, CI, candidate areas, build commands, env names
+  without values) and an absorb playbook that describes what the code does today.
+- `doctrina delivery new|route|list|status|check|close` and `work --delivery` —
+  one item of work across repositories, one change per routed repository, its
+  state read from them (ADR 0030, which supersedes ADR 0004).
+- `doctrina change card <id> [<n>]` — one task as a self-contained card for an
+  executor: the task and its `Files:`/`Verify:` lines, the Why, the spec slice.
+
+- `doctrina workspace tool` and `workspace guard` — the workspace declares each
+  MCP tool (server, roles, read or write) and answers the agent's own pre-call
+  hook (Cursor `beforeMCPExecution`, Claude Code `PreToolUse`): a write through a
+  read-only tool is denied, a declared write asks the human (ADR 0031).
+- The workspace generates the orchestrator's files at its root — AGENTS.md, the
+  Cursor rule, hooks, `.claude/agents/doctrina-*.md` subagents and a
+  `.code-workspace` with every repository — and `prime` there is its primer.
+
+- `delivery check` holds a delivery to its own record — the story, every Release
+  box ticked, what was watched after the release — and `delivery list` reports
+  lead time with the median over the closed deliveries.
+
+### Fixed
+
+- A `close` stopped after its apply (killed, or out of time while `verify` ran)
+  can be rerun: an applied change is asked the integrity checks, and `change
+  apply` skips it before consulting the pre-apply gate.
+- A task card and a delivery read on a Windows checkout (CRLF) keep the change's
+  Why and the delivery's title.
+
+## [0.19.0] — 2026-10-30
+
+Driven by a field review of an agent running Doctrina in Cursor: it knew
+the framework was there and still went straight to code when the request
+did not name it; it skipped `context` for `prime`, never saw the
+project's skills, and the work it did vanished into the archive before the
+person who asked could see it.
+
+### Upgrading from 0.18
+
+- Run `doctrina upgrade --write`. It regenerates AGENTS.md's surface and
+  "What changed" blocks and exports `.doctrina/skills/` to
+  `.agents/skills/` (and `.claude/skills/` with the claude adapter).
+- Run `doctrina adapter add <agent>` for each installed agent: it merges
+  the new hooks into `.claude/settings.json` / `.cursor/hooks.json`
+  without touching your own keys. Refresh the Cursor rule, which now
+  carries the change cycle, with `doctrina adapter add cursor --force`.
+- Commit the generated `.agents/skills/` (and `.claude/skills/`), or
+  ignore them: they are regenerated on every `index rebuild`.
+- `context` is lean by default — scripts that relied on AGENTS.md or whole
+  ADRs in the pack pass `--full`.
+- `work` now holds (exit 3) a request that repeats a recent change; pass
+  `--force` where a script opens look-alike changes on purpose.
+
+### Changed
+
+- `metrics` reports workflow adherence — the share of code commits that
+  carried a change — kept by `--save` and followed by `--trend`;
+  `metrics --commands` adds `context`, `close` and `prime` runs per `work`
+  (change 0218).
+- `prime` ends with the exact read for the open change (`doctrina context
+  <cap> --for "<title>" --concat`), and the work playbook's first step
+  carries `--for` with the prompt (change 0217).
+- `context` is lean by default: AGENTS.md is not repeated, accepted ADRs are
+  digests (title + Decision opening; `show NNNN` for the rest), and with
+  `--for` the task's spec and its dependencies are sliced to the matching
+  requirements and criteria. `context gates --for "verify reuse
+  fingerprint" --concat` went from ~40k to ~5.5k tokens here; `--full`
+  restores the whole text (change 0216).
+
+### Added
+
+- `work` holds a request that mostly repeats an open change, or one
+  archived in the last 14 days (exit 3), naming it — resume it, or report it
+  done where it is archived; `--force` opens it anyway (change 0215).
+- The work is visible to the person who asked for it: `work` and `close`
+  end with a "Tell the human:" line naming the change and its folder or
+  archive path, `prime` lists the changes closed in the last 7 days, and
+  the pulse names the last one (change 0214).
+- The change cycle reaches the agent whether or not the request names
+  Doctrina: AGENTS.md's day-to-day line and the always-applied Cursor rule
+  state it — open the change before code, one change per activity, the id
+  in the first sentence to the human, `context --for` (not `prime`) for the
+  spec, the exported skills, the archive path after `close`. The surface
+  says `work` classifies the lane itself; `triage` is for incidents
+  (change 0213).
+- `index rebuild` (and `upgrade --write`, `adapter add`) exports
+  `.doctrina/skills/` as `SKILL.md` folders where the agents discover skills:
+  `.agents/skills/` (Cursor, Codex) and, with the claude adapter,
+  `.claude/skills/`; the `when:` goes into the description. Generated,
+  marked, pruned with their source (change 0212).
+- `doctrina adapter add claude|cursor` installs the agent's own hooks: the
+  primer at session start (`prime --hook claude|cursor`) and, in Claude Code,
+  one factual line beside every prompt (`prime --pulse`). The settings files
+  are merged, never overwritten; `adapter remove` takes back only Doctrina's
+  entries (change 0211).
+
+## [0.18.0] — 2026-10-25
+
+Driven by a field review of 0.17 from a project that ran 85 changes
+through it: the close was too slow for a small change, its warnings had
+turned into noise, a shipped change was left open with nothing saying so,
+and specs only ever grew.
+
+### Upgrading from 0.17
+
+- Run `doctrina upgrade --write`. It regenerates the AGENTS.md command
+  surface (`change … |delta`) and "What changed" blocks and re-stamps the
+  index.
+- Nothing is removed and no artifact shape changes. A project that keeps
+  its own copy of `.doctrina/templates/` gets the new consolidation
+  playbook from the bundled templates until it copies it in.
+- To use `verify --affected`, add `"paths"` (git pathspecs) to the checks
+  in `.doctrina/verify.json` that cover part of the tree; checks without
+  it keep running every time.
+- Regenerate shell completion (`doctrina completion <shell>`).
+
+### Added
+
+- A spec can shrink: `remove-requirement <section> <n>` and
+  `remove-criterion <n>` ops (criteria after it renumber), and
+  `work --consolidate <cap>`, which opens a change pinned to the capability
+  with the spec's measured shape and a consolidation playbook. `validate`'s
+  400-line warning names it (change 0206).
+- `change delta <id> <capability>` writes `append-requirement`,
+  `append-criterion`, `bump-version` (or any op line) into the change's
+  MODIFIED delta, through the grammar `apply` reads and dry-run against the
+  spec before anything is written (change 0205).
+- `verify --affected` runs a check that declares `paths` only when the
+  uncommitted work touches one of them — the inner loop of a change; checks
+  with no `paths` always run, and `close` always runs the whole suite
+  (change 0204).
+- `verify --reuse` skips the checks when the last fully green run covered
+  byte-identical code (working tree minus `.doctrina/`, plus `verify.json`
+  and the CLI version); `close` runs verify this way. The suite an agent
+  just ran by hand is not repeated by the close, and a batch close runs it
+  once instead of once per id. A plain `verify` always runs (change 0203).
+
+### Fixed
+
+- The batch-close skills test fills a CRLF proposal too, as Windows
+  scaffolds it (change 0210).
+- The `verify --reuse` fingerprint answers for a tree reached through a
+  symlink — macOS's temporary directory is one — instead of giving up and
+  reusing nothing (change 0209).
+- `work` names the capability of a ranked delta in the proposal's
+  `Affects specs:` (only a pinned one did), and `change delta` adds the
+  capability it writes to (change 0207).
+- `replace-criterion` replaces a criterion wrapped over several lines
+  whole; it kept the old criterion's continuation lines under the new one
+  (change 0206).
+- `close` no longer prints the whole `skill suggest` listing after every
+  close (per id, in a batch): once per run, it names the candidate a
+  just-closed fix-shaped change produced and counts the rest. The docs step
+  prints "touches no documented surface" once, not twice (change 0202).
+- `close` ends by listing the other open changes: one that looks finished
+  (applied, or every task ticked) but was never closed, and one open 7 days
+  or more, each get a line; `prime` shows the age. `next` points an applied
+  or delta-less change at `doctrina close <id>` instead of `change archive`
+  / `change apply`, and `next --run` can run that close (change 0201).
+- The review inside `close` stops warning about the spec the change is
+  updating, and reports code under capabilities the change carries no delta
+  for in one line instead of one break each (`review --change <id>`). A file
+  claimed by a `**Source:**` belongs only to its declarer: a spec mentioning
+  the same basename no longer "owns" it too, and the churn note names only
+  the capabilities the change updates (change 0200).
+- A `**Source:**` glob written as a directory (`src/health/`) claims
+  everything under it, as `src/health/**` does. It used to match only the
+  literal path, so `validate` called it dead and `review` treated every file
+  under it as ownerless (change 0199).
 
 ## [0.17.0] — 2026-09-24
 

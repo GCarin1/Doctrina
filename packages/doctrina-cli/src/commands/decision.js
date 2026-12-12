@@ -45,32 +45,7 @@ export async function run(positional, cmdFlags) {
   }
 }
 
-const LIGHT_ADR = [
-  "# ADR {{DECISION_NUMBER}} — {{DECISION_TITLE}}",
-  "",
-  "- **Status:** proposed",
-  "- **Date:** {{DATE}}",
-  "- **Deciders:**",
-  "- **Supersedes:** —",
-  "- **Superseded by:** —",
-  "- **Evidence:** —",
-  "- **Landed:** —",
-  "",
-  "## Context",
-  "",
-  "<!-- Two or three sentences: what forced the choice now. -->",
-  "",
-  "## Decision",
-  "",
-  "<!-- One paragraph, active voice. -->",
-  "",
-  "## Consequences",
-  "",
-  "<!-- What gets easier and what gets harder. -->",
-  "",
-].join("\n");
-
-function decisionNew(args, flags) {
+function decisionNew(args, flags = new Map()) {
   const title = args.join(" ").trim();
   if (!title) {
     console.error(c.red("error:") + " decision new requires \"<title>\"");
@@ -89,11 +64,10 @@ function decisionNew(args, flags) {
     return 1;
   }
 
-  // --light (change 0201): a decision small enough that alternatives and a
-  // four-part consequences list are ceremony. It is still an ADR — numbered,
-  // immutable once accepted, superseded rather than edited — with three
-  // short sections instead of five.
-  const tpl = flagBool(flags, "light", false) ? LIGHT_ADR : readTemplate(projectRoot, "decision.md.template").body;
+  // --light (change 0353, from the study branch's 0201): a small decision —
+  // Context, Decision, Consequences — still numbered and immutable once
+  // accepted. Small decisions went unrecorded when each cost five sections.
+  const tpl = readTemplate(projectRoot, flagBool(flags, "light", false) ? "decision-light.md.template" : "decision.md.template").body;
   const body = substitute(tpl, {
     DECISION_NUMBER: next,
     DECISION_TITLE: title,
@@ -115,53 +89,62 @@ function decisionNew(args, flags) {
 }
 
 function decisionSupersede(args) {
-  const target = args[0];
-  if (!target) {
+  // Every leading number is a target (change 0320, field report P39: one
+  // decision that replaced two needed two supersedes and two ADRs): `0003
+  // 0005 "<title>"` or `0003,0005 "<title>"`. The title is what follows.
+  const targets = [];
+  let at = 0;
+  while (at < args.length && /^\d+(,\d+)*$/.test(String(args[at]).trim())) {
+    for (const n of String(args[at]).split(",")) targets.push(padNumber(parseInt(n, 10)));
+    at++;
+  }
+  if (targets.length === 0) {
     console.error(c.red("error:") + " decision supersede requires the target ADR number (e.g. 0003)");
+    console.error(c.gray("hint: ") + "the grammar is `doctrina decision supersede <number>[ <number>...] \"<title>\"` — the targets first, then the new ADR's title");
     return 2;
   }
   const projectRoot = process.cwd();
   ensureDoctrinaProject(projectRoot);
 
-  const padded = padNumber(parseInt(target, 10));
   const adrDir = path.join(projectRoot, ".doctrina", "decisions");
   const files = walk(adrDir);
-  const oldFile = files.find((f) => path.basename(f).startsWith(`${padded}-`));
-  if (!oldFile) {
-    console.error(c.red("error:") + ` no ADR found with number ${padded} in ${relPath(projectRoot, adrDir)}`);
-    return EXIT.USAGE;
-  }
-  const oldText = read(oldFile);
-  const oldStatusValue = getHeader(oldText, "Status");
-  if (oldStatusValue === null) {
-    console.error(c.red("error:") + ` ADR at ${relPath(projectRoot, oldFile)} has no Status: header`);
-    return 1;
-  }
-  const oldStatus = oldStatusValue;
-  if (oldStatus.toLowerCase().startsWith("superseded")) {
-    console.error(c.red("error:") + ` ADR ${padded} is already superseded`);
-    return 1;
-  }
-  // Only a decision that HELD can be superseded (change 0109). A proposed
-  // ADR was never a rule; superseding it builds a chain of decisions that
-  // never applied. A proposal that fell is edited to `rejected`, or deleted.
-  if (oldStatus.trim().toLowerCase() !== "accepted") {
-    console.error(c.red("error:") + ` ADR ${padded} is "${oldStatus.trim()}", not "accepted" — only an accepted decision is superseded`);
-    console.error(c.gray("hint: ") + "a proposal that fell is not superseded: set its Status: to rejected, or delete the file");
-    return 1;
+  // Every target is checked before anything is written: a refusal on the
+  // second leaves the first as it was.
+  /** @type {{ padded: string, file: string, text: string }[]} */
+  const olds = [];
+  for (const padded of [...new Set(targets)]) {
+    const oldFile = files.find((f) => path.basename(f).startsWith(`${padded}-`));
+    if (!oldFile) {
+      console.error(c.red("error:") + ` no ADR found with number ${padded} in ${relPath(projectRoot, adrDir)} — nothing was written`);
+      console.error(c.gray("hint: ") + "the grammar is `doctrina decision supersede <number>[ <number>...] \"<title>\"` — every leading number is a target, so a title that is only a number is read as one");
+      return EXIT.USAGE;
+    }
+    const oldText = read(oldFile);
+    const oldStatus = getHeader(oldText, "Status");
+    if (oldStatus === null) {
+      console.error(c.red("error:") + ` ADR at ${relPath(projectRoot, oldFile)} has no Status: header — nothing was written`);
+      return 1;
+    }
+    if (oldStatus.toLowerCase().startsWith("superseded")) {
+      console.error(c.red("error:") + ` ADR ${padded} is already superseded — nothing was written`);
+      return 1;
+    }
+    // Only a decision that HELD can be superseded (change 0109). A proposed
+    // ADR was never a rule; superseding it builds a chain of decisions that
+    // never applied. A proposal that fell is edited to `rejected`, or deleted.
+    if (oldStatus.trim().toLowerCase() !== "accepted") {
+      console.error(c.red("error:") + ` ADR ${padded} is "${oldStatus.trim()}", not "accepted" — only an accepted decision is superseded; nothing was written`);
+      console.error(c.gray("hint: ") + "a proposal that fell is not superseded: set its Status: to rejected, or delete the file");
+      return 1;
+    }
+    olds.push({ padded, file: oldFile, text: oldText });
   }
 
-  // Title for new ADR is read from argv after the target number, or prompted.
-  const title = args.slice(1).join(" ").trim();
+  // Title for new ADR is read from argv after the target numbers.
+  const title = args.slice(at).join(" ").trim();
   if (!title) {
-    console.error(c.red("error:") + " supply the new ADR title as the second argument");
-    return 2;
-  }
-  // A title that is only digits is the argument order swapped, not a
-  // decision (change 0109): `supersede 0001 0002` made an ADR titled "0002".
-  if (/^\d+$/.test(title)) {
-    console.error(c.red("error:") + ` "${title}" is a number, not a title`);
-    console.error(c.gray("hint: ") + "the grammar is `doctrina decision supersede <number> \"<title>\"` — the target first, then the new ADR's title");
+    console.error(c.red("error:") + " supply the new ADR title after the target number" + (targets.length > 1 ? "s" : ""));
+    console.error(c.gray("hint: ") + "the grammar is `doctrina decision supersede <number>[ <number>...] \"<title>\"` — every leading number is a target, so a title that is only a number is read as one");
     return 2;
   }
 
@@ -179,16 +162,19 @@ function decisionSupersede(args) {
     DECISION_SLUG: slug,
     DATE: date,
   });
+  const padded = olds.map((o) => o.padded).join(", ");
   // Inject Supersedes link
   body = body.replace(/(\*\*Supersedes:\*\*)\s+—/, `$1 ${padded}`);
-  // Carry the predecessor's Scope. A successor built from the bare template
+  // Carry the predecessors' Scope. A successor built from the bare template
   // had none, so it was GLOBAL: refining a decision that governed one
   // capability, then accepting the refinement, loaded it into every
   // capability's pack — ones the original never governed — and nothing said
   // so. A replacement decides the same subject; its scope starts where the
-  // predecessor's was, written into the file where the author can widen it
-  // on purpose (ADR 0022: a pack is retrieval, not a dump).
-  const inheritedScope = parseAdrScope(oldText);
+  // predecessors' was (their union), written into the file where the author
+  // can widen it on purpose (ADR 0022: a pack is retrieval, not a dump). A
+  // predecessor with no scope was global, so the successor is too.
+  const scopes = olds.map((o) => parseAdrScope(o.text));
+  const inheritedScope = scopes.some((sc) => sc.length === 0) ? [] : [...new Set(scopes.flat())];
   if (inheritedScope.length > 0) body = insertScopeHeader(body, inheritedScope) ?? body;
   write(newPath, body, { force: false });
   console.log(c.green("created") + ` ${relPath(projectRoot, newPath)}`);
@@ -196,21 +182,21 @@ function decisionSupersede(args) {
     console.log(c.gray("scope: ") + `inherited from ${padded} — ${inheritedScope.join(", ")} (edit the Scope: header to change it)`);
   }
 
-  // Mutate ONLY the Status: and Superseded by: headers of the old ADR.
+  // Mutate ONLY the Status: and Superseded by: headers of each old ADR.
   // Both go through the document model, so an ADR written with a slightly
   // off header form is still updated rather than silently skipped (M3).
-  const withStatus = setHeader(oldText, "Status", `superseded by ${next}`) ?? oldText;
-  const updated = setHeader(withStatus, "Superseded by", String(next)) ?? withStatus;
-  write(oldFile, updated, { force: true });
-  console.log(c.green("updated") + ` ${relPath(projectRoot, oldFile)} status -> superseded by ${next}`);
-
-  // Update index
   const index = idx.load(projectRoot);
   idx.addDecision(index, decisionEntry(body, filename, null, date));
-  idx.updateDecision(index, padded, () => ({
-    status: `superseded by ${next}`,
-    superseded_by: next,
-  }));
+  for (const old of olds) {
+    const withStatus = setHeader(old.text, "Status", `superseded by ${next}`) ?? old.text;
+    const updated = setHeader(withStatus, "Superseded by", String(next)) ?? withStatus;
+    write(old.file, updated, { force: true });
+    console.log(c.green("updated") + ` ${relPath(projectRoot, old.file)} status -> superseded by ${next}`);
+    idx.updateDecision(index, old.padded, () => ({
+      status: `superseded by ${next}`,
+      superseded_by: next,
+    }));
+  }
   idx.touch(index, date);
   idx.save(projectRoot, index);
   console.log(c.green("indexed") + ` supersession recorded`);
@@ -545,8 +531,8 @@ Usage: doctrina decision <subcommand> [args]
 
 Subcommands:
   new "<title>" [--light]              Create the next sequentially numbered ADR
-                                       (--light: Context, Decision, Consequences
-                                       only — for a small decision)
+                                       (--light: Context, Decision and
+                                       Consequences only, for a small decision)
   accept <number>                      Flip a proposed ADR to accepted (rewrites
                                        only the Status: header) and update the index
   land <number> [path ...]             Stamp an accepted ADR as implemented:
@@ -554,8 +540,9 @@ Subcommands:
                                        date plus any cited proof paths. The decision
                                        body stays immutable. Satisfies the accepted-
                                        ADR evidence check without a supersede.
-  supersede <number> "<new title>"     Create a new ADR that supersedes the target
-                                       and rewrite the target's Status: header
+  supersede <number>... "<new title>"  Create a new ADR that supersedes the target(s)
+                                       (several numbers: one ADR replaces them all)
+                                       and rewrite each target's Status: header
   list                                 One line per ADR: number, status, date,
                                        title. Read-only.
   scope [<number>] [--write]           Show which capabilities each ADR governs

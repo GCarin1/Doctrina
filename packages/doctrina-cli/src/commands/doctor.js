@@ -8,15 +8,23 @@ import { c } from "../lib/colors.js";
 import { flagBool } from "../lib/args.js";
 import { collectRuntimeFindings, checkLocalEnv } from "../lib/runtime.js";
 import { sequence, stepRerun } from "../lib/gates.js";
-import { notADoctrinaProject } from "../lib/exit-codes.js";
+import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { agentsMdBudget, collectValidation } from "../lib/validation-model.js";
 import { collectIndexDrift } from "../lib/scan.js";
 import { collectReproducibility } from "../lib/reproducibility.js";
-import { CONFIG_KEYS, configRows, loadConfig } from "../lib/config.js";
+import { configRows, loadConfig } from "../lib/config.js";
 import { USAGE_ENV, summarise } from "../lib/usage.js";
 import { OPERATIONS } from "../lib/commands.js";
 
 import { coverageLabel } from "../lib/views.js";
+import { workspaceFindings, workspaceRootAt, workspaceSnapshot } from "../lib/workspace-view.js";
+import { cdThen } from "../lib/shell.js";
+import { cliVersion } from "../lib/version.js";
+import { installsOnPath, runningPackageDir } from "../lib/install.js";
+import { missingAttributes, configuredDriver } from "../lib/merge-setup.js";
+import { isRepo } from "../lib/git.js";
+import { shadowRootOf } from "../lib/workspace.js";
+import { hookRunnerProblem } from "../lib/adapters.js";
 
 // How many never-invoked operations the usage row names before pointing at
 // `metrics --commands` for the rest. The spec states this number, so it is
@@ -43,6 +51,24 @@ export const flags = { boolean: ["json", "env"], string: [] };
 
 export async function run(_positional, _flags) {
   const projectRoot = process.cwd();
+  // At the workspace root (fourth audit, change 0235): the planner reaches
+  // for doctor when something looks wrong, and was told to `doctrina init`
+  // — a project inside the workspace. The root's diagnosis is the
+  // workspace's own integrity; each repository diagnoses itself.
+  const wsRoot = workspaceRootAt(projectRoot);
+  if (wsRoot) {
+    const snap = workspaceSnapshot(wsRoot);
+    const { errors, warnings } = workspaceFindings(snap);
+    console.log(c.bold("Doctrina doctor") + c.gray(` — workspace "${snap.ws.name}" (read-only):`));
+    console.log("");
+    for (const e of errors) console.log(`  ${c.red("error")} ${e}`);
+    for (const w of warnings) console.log(`  ${c.yellow("warn ")} ${w}`);
+    if (errors.length + warnings.length === 0) console.log(`  ${c.green("ok   ")} the workspace is consistent`);
+    console.log("");
+    console.log("Each repository diagnoses itself:");
+    for (const p of snap.projects.filter((x) => x.state !== "missing")) console.log("  " + c.cyan(cdThen(p.project.path, "doctrina doctor")));
+    return errors.length > 0 ? EXIT.GATE : EXIT.OK;
+  }
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
   }
@@ -256,9 +282,9 @@ export async function run(_positional, _flags) {
           " (run `doctrina verify` to execute)";
         if (stale > 0) {
           const parts = [];
-          if (so.expired) parts.push(`${so.expired} expired`);
-          if (so.unverifiable) parts.push(`${so.unverifiable} unverifiable`);
-          if (so.pending) parts.push(`${so.pending} unsigned`);
+          if (so?.expired) parts.push(`${so.expired} expired`);
+          if (so?.unverifiable) parts.push(`${so.unverifiable} unverifiable`);
+          if (so?.pending) parts.push(`${so.pending} unsigned`);
           row("warn", "verify config", `${detail} — ${parts.join(", ")}`,
             "doctrina verify   (each names the re-sign command)");
           warningsTotal += 1;
@@ -286,7 +312,7 @@ export async function run(_positional, _flags) {
       if (cfg.errors.length > 0) {
         row("fail", "config", cfg.errors[0], "fix .doctrina/config.json, then `doctrina validate`");
       } else if (cfg.unknown.length > 0) {
-        row("warn", "config", `${summary}; unknown key${cfg.unknown.length === 1 ? "" : "s"} ${cfg.unknown.map((k) => `"${k}"`).join(", ")} ignored`, `the keys are ${CONFIG_KEYS.join(", ")}`);
+        row("warn", "config", `${summary}; unknown key${cfg.unknown.length === 1 ? "" : "s"} ${cfg.unknown.map((k) => `"${k}"`).join(", ")} ignored`, "the keys are language, context_budget, rules, surface");
         warningsTotal += 1;
       } else {
         row("ok", "config", summary);
@@ -294,6 +320,46 @@ export async function run(_positional, _flags) {
       for (const r of rows) {
         console.log(`        ${" ".repeat(16)} ${c.gray("·")} ${r.option.padEnd(15)} ${r.value.padEnd(22)} ${c.gray(r.source)}`);
       }
+    },
+
+    // 9b. The CLI that is running, and the one a bare `doctrina` finds.
+    cli: () => {
+      const version = cliVersion();
+      const installs = installsOnPath();
+      const first = installs[0];
+      const here = runningPackageDir();
+      const others = installs.filter((i) => !i.running);
+      const label = (/** @type {{ bin: string, version: string | null }} */ i) => `${i.bin} (${i.version ?? "version unknown"})`;
+      // Whether this project's agent hooks would run Doctrina here (change 0269).
+      const hookProblem = hookRunnerProblem(projectRoot, () => first !== undefined);
+      if (first && !first.running) {
+        row("warn", "cli", `${version} is running from ${here}, but \`doctrina\` on the PATH is ${label(first)} — the hooks and every bare \`doctrina\` run that one`,
+          `remove or update the other install (npm uninstall -g doctrina-cli under the Node that owns it), or put this one first on the PATH`);
+        warningsTotal += 1;
+      } else if (others.length > 0) {
+        row("warn", "cli", `${version} at ${first.bin}; ${others.length} more on the PATH: ${others.map(label).join(", ")}`,
+          "remove the copies you do not use — a shell whose PATH orders them differently runs another version");
+        warningsTotal += 1;
+      } else if (hookProblem) {
+        row("warn", "cli", hookProblem, `doctrina adapter --agent <name>   (rewrites the hooks for how doctrina is installed here)`);
+        warningsTotal += 1;
+      } else {
+        row("ok", "cli", first ? `${version} at ${first.bin} — the only one on the PATH` : `${version}, run from ${here} (no \`doctrina\` on the PATH)`);
+      }
+    },
+
+    // 9c. Whether two branches that each close a change merge by themselves.
+    merges: () => {
+      if (!isRepo(projectRoot) || shadowRootOf(projectRoot) !== null) return;
+      const attributes = missingAttributes(projectRoot).length === 0;
+      const driver = configuredDriver(projectRoot) !== null;
+      if (attributes && driver) {
+        row("ok", "merges", "index.json and the ledger merge by themselves (driver and .gitattributes in place)");
+        return;
+      }
+      const missing = !attributes && !driver ? "nothing is set up" : !attributes ? ".gitattributes lacks the two lines" : "this clone has no merge driver";
+      row("warn", "merges", `${missing} — two branches that each close a change stop on index.json and the ledger`, "doctrina hooks install   (once per clone; commit .gitattributes)");
+      warningsTotal += 1;
     },
 
     // 10. Which of the catalog's operations have never been reached for —
@@ -370,6 +436,12 @@ exact remediation command.
   --env    also check the local .env against the declared names and
            enums. Reports membership only; a rejected value is never
            printed, so this is safe to run and to paste.
+
+Two rows read the machine and the clone, not the artifacts: \`cli\` names
+the install that is running and any other \`doctrina\` the PATH holds — the
+agent hooks call it by name, so the first one found is the one they run —
+and \`merges\` says whether \`doctrina hooks install\` has set this clone up
+to merge index.json and the ledger without a manual step.
 
 A driver over the same collections the gates themselves render; it adds
 no checks of its own, so it can never disagree with the gates it fronts,

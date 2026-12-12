@@ -14,7 +14,7 @@
 
 > Spec-driven, AGENTS.md-native framework for multi-agent AI development.
 
-**Status:** v0.17.0 — released.
+**Status:** v0.28.0 — released.
 **Read this in [Portuguese](./README.pt.md).**
 
 ## Install
@@ -27,6 +27,15 @@ cd your-repo && doctrina init   # AGENTS.md + .doctrina/, asks for a project des
 From there your agent drives: `doctrina prime` at the start of a session,
 `doctrina work "<prompt>"` for each request, `doctrina close <id>` to finish
 it. Full walkthrough: [Getting started](./docs/en/getting-started.md).
+
+Prefer one window to forty commands? Run `doctrina` alone in a terminal:
+the console shows the gates and the open work, runs any command after `/`,
+and sends a request typed in your own words to the agent you already use —
+Claude Code, Cursor, GitHub Copilot, Codex, Gemini, or your own — on the
+model you choose. Consoles open in several terminals see each other and
+hand one another requests ([`doctrina ui`](./docs/en/cli-reference.md#doctrina-ui)).
+
+![The Doctrina console: gates across the top, the conversation with the agent, and the open work beside it](./docs/assets/console.png)
 
 ---
 
@@ -63,7 +72,8 @@ The bottleneck of AI-assisted development is not code generation — it is the
 reliable transfer of intent and the persistence of context across sessions
 and agents. Doctrina treats specifications as the single source of truth, keeps
 architectural decisions as immutable ADRs, and orchestrates work through a
-single linear coordinator instead of competing parallel agents.
+single planner — one writer per repository at a time — instead of competing
+parallel agents.
 
 The name comes from the Latin word for *doctrine* — the foundational text that
 governs how a body of agents acts.
@@ -83,9 +93,10 @@ governs how a body of agents acts.
    longer fits.
 3. **Status, not folder migration.** Items are retired by status + link, not by
    moving files (with the exception of transient changes that archive).
-4. **Single linear orchestrator by default.** Multi-agent parallelism is the
-   wrong default for code writing — it produces conflicting implicit decisions.
-   Subagents are used only for isolated read-only investigation.
+4. **One planner, one writer per repository.** Parallel writers on the same
+   artifacts produce conflicting implicit decisions. One planner routes and
+   closes; executors take one self-contained task card at a time; different
+   repositories may move in parallel (ADR 0030, which supersedes ADR 0004).
 5. **Value-gated pipeline.** The full ceremony runs only when ambiguity costs
    real time. One-line fixes skip it.
 6. **Portability over invention.** Doctrina builds on the open AGENTS.md
@@ -99,19 +110,19 @@ governs how a body of agents acts.
   the hub, so the hub can never lag the CLI.
 - A `.doctrina/` skeleton with `product.md`, `specs/`, `changes/`, `decisions/`,
   `skills/`, `templates/`, and `index.json`.
-- The `doctrina` CLI (Node.js, zero runtime dependencies) with 40 commands
-  and 71 operations covering init, intake, adapter, work, prime, spec,
+- The `doctrina` CLI (Node.js, zero runtime dependencies) with 44 commands
+  and 87 operations covering init, intake, adapter, workspace, delivery, work, prime, spec,
   change, decision, contract, skill, intent, clarify, context,
-  show, search, validate, coverage, trace, review, verify, eval, guard, close, doctor,
-  status, why, handoff, mcp, watch, templates, hooks, index, next,
+  show, search, validate, coverage, trace, review, verify, close, doctor,
+  status, why, handoff, watch, templates, hooks, index, next,
   metrics, report, completion, and upgrade. Both counts are checked
   against the catalog by `scripts/check-docs.js` — as is every count
   stated anywhere in this repository's documentation — so no line here
   can drift.
-- Adapters for 12 AGENTS.md-aware agents (Claude Code, OpenAI Codex CLI,
+- Adapters for 13 AGENTS.md-aware agents (Claude Code, OpenAI Codex CLI,
   Cursor, GitHub Copilot, Gemini CLI, Aider, Windsurf, Continue, Amp, Devin,
-  Factory, Jules).
-- Eleven capability specs and the ADRs 0001–0034 that describe the framework
+  Factory, Jules, Kiro).
+- 18 capability specs and the ADRs 0001–0042 that describe the framework
   (the range is checked against the decisions on disk)
   (including ADR 0006, intent provenance; ADR 0018, the exit-code contract;
   ADR 0021, the one document model; and ADR 0022, context assembly as
@@ -125,8 +136,8 @@ governs how a body of agents acts.
 
 - A `memory/` folder. Deferred until measured pain justifies the complexity.
   See [`.doctrina/decisions/0003-defer-memory-folder.md`](./.doctrina/decisions/0003-defer-memory-folder.md).
-- Multi-agent parallel writers. See
-  [`.doctrina/decisions/0004-single-linear-orchestrator.md`](./.doctrina/decisions/0004-single-linear-orchestrator.md).
+- Two writers in the same repository at once. See
+  [`.doctrina/decisions/0030-um-planejador-orquestra-um-escritor-por-repositorio-executores-recebem-cartoes-autocontidos.md`](./.doctrina/decisions/0030-um-planejador-orquestra-um-escritor-por-repositorio-executores-recebem-cartoes-autocontidos.md).
 - A database, vector store, or RAG layer.
 - Documentation generators that produce content the humans never read.
 - Telemetry, analytics, or network calls. See `SECURITY.md`.
@@ -161,13 +172,15 @@ User-facing documentation lives under [`docs/`](./docs/):
 - [Getting started](./docs/en/getting-started.md) — install, init, first feature.
 - [Workflow](./docs/en/workflow.md) — propose → apply → archive.
 - [CLI reference](./docs/en/cli-reference.md) — every command and flag.
-- [Adapters](./docs/en/adapters.md) — Claude Code, Codex CLI, Cursor, Copilot, Gemini CLI, Aider, Windsurf, Continue, Amp, Devin, Factory, Jules.
+- [Adapters](./docs/en/adapters.md) — Claude Code, Codex CLI, Cursor, Copilot, Gemini CLI, Aider, Windsurf, Continue, Amp, Devin, Factory, Jules, Kiro.
 - [Local LLMs](./docs/en/local-llms.md) — wire Doctrina to LLaMA, Mistral, Qwen, DeepSeek, or any OpenAI-compatible endpoint.
 - [Multi-agent model](./docs/en/multi-agent.md) — how Doctrina coordinates tools, phases, and humans without parallel writers.
 - [Skills](./docs/en/skills.md) — on-demand procedural memory: specialised "how to do X" knowledge loaded only when relevant.
 - [Context engineering](./docs/en/context-engineering.md) — why context shape predicts agent performance more than agent count.
 - [Gating](./docs/en/gating.md) — when the full pipeline is worth it.
 - [Brownfield adoption](./docs/en/brownfield.md) — operational guide for installing Doctrina into an existing codebase.
+- [The end-to-end flow](./docs/en/end-to-end-flow.md) — one item of work across repositories, step by step, tool-agnostic.
+- [Work across repositories](./docs/en/workspace.md) — the workspace, deliveries, the planner and its executors, and the MCP guard.
 - [Comparison](./docs/en/comparison.md) — honest positioning vs Spec Kit, Kiro, OpenSpec, BMAD, SpecWeave.
 - [Migration](./docs/en/migration.md) — practical mappings from Spec Kit, OpenSpec, BMAD, Kiro, SpecWeave.
 - [Benchmarks](./docs/en/benchmarks.md) — synthetic numbers for `validate` and `clarify` across project sizes.

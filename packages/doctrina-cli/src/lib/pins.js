@@ -1,24 +1,24 @@
 // @ts-check
-// Contract pins (change 0204).
+// Contract pins (change 0351; ported from the study branch
+// estudo/comparativo-orquestracao, its change 0204).
 //
 // A contract that depends on a file another team owns — the API description
 // a frontend calls, the event schema a consumer reads — records the sha256
 // of the version it was written against, in a `## Pins` section:
 //
-//   - `api:/openapi.yaml` sha256:<64 hex> (2026-12-11)
+//   - `../api/openapi.yaml` sha256:<64 hex> (2026-12-12)
 //
 // `contract check`, the close's runtime step and `doctor` all read the
-// section through `checkPins`: a pinned file that changed, or vanished, is an
-// error until someone reviews the new version and pins it again. A path may
-// be project-relative or a workspace alias reference.
+// section through `checkPins`, inside the contract's structural checks: a
+// pinned file that changed, or vanished, is an error until someone reviews
+// the new version and pins it again. A path is relative to the project, so
+// a sibling repository is `../<repo>/<file>`.
 
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getSection } from "./doc-model.js";
-import { isDir, isFile } from "./fs-ops.js";
-import { loadOptions } from "./config.js";
-import { resolveAlias } from "./workspaces.js";
+import { isFile } from "./fs-ops.js";
 
 const PIN_LINE = /^\s*-\s*`([^`]+)`\s+sha256:([0-9a-f]{64})(?:\s+\(([0-9-]+)\))?/i;
 
@@ -26,13 +26,8 @@ const PIN_LINE = /^\s*-\s*`([^`]+)`\s+sha256:([0-9a-f]{64})(?:\s+\(([0-9-]+)\))?
 export function parsePins(text) {
   const body = getSection(text, "Pins");
   if (!body) return [];
-  return String(body).split(/\r?\n/).map((l) => l.match(PIN_LINE)).filter(Boolean)
+  return String(body).split(/\r?\n/).map((l) => l.match(PIN_LINE)).filter((m) => m !== null)
     .map((m) => ({ path: m[1], sha256: m[2].toLowerCase(), date: m[3] ?? null }));
-}
-
-/** The absolute path a pin names: a workspace reference, or project-relative. */
-export function pinTarget(projectRoot, p) {
-  return resolveAlias(projectRoot, p, loadOptions(projectRoot).workspaces) ?? path.resolve(projectRoot, p);
 }
 
 /** sha256 of a file's bytes, or null when it is not a file. */
@@ -42,22 +37,15 @@ export function hashFile(abs) {
 }
 
 /**
- * Findings in the runtime module's shape: CT04 drift, CT05 missing.
- * @returns {Array<{ code: string, level: "error" | "warn", message: string, remedy: string }>}
+ * Findings in the runtime module's shape: CT04 changed, CT05 missing.
+ * @param {string} projectRoot
+ * @param {string} text
  */
 export function checkPins(projectRoot, text) {
   /** @type {Array<{ code: string, level: "error" | "warn", message: string, remedy: string }>} */
   const out = [];
-  const { workspaces } = loadOptions(projectRoot);
   for (const pin of parsePins(text)) {
-    // A pin into a workspace this machine does not have cannot be checked,
-    // which is not the same as having drifted.
-    const alias = pin.path.match(/^([a-z][a-z0-9-]*):\//i)?.[1];
-    if (alias && alias in workspaces && !isDir(path.resolve(projectRoot, workspaces[alias]))) {
-      out.push({ code: "CT05", level: "warn", message: `pinned file ${pin.path} is in workspace "${alias}", which is not on this machine — not checked`, remedy: `clone ${workspaces[alias]} beside the project to check it` });
-      continue;
-    }
-    const now = hashFile(pinTarget(projectRoot, pin.path));
+    const now = hashFile(path.resolve(projectRoot, pin.path));
     if (now === null) {
       out.push({ code: "CT05", level: "error", message: `pinned file ${pin.path} does not exist`, remedy: `restore it, or remove its line from ## Pins` });
     } else if (now !== pin.sha256) {

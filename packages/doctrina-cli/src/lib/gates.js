@@ -1,13 +1,11 @@
 // @ts-check
-import { checklistProgress, getSection } from "./doc-model.js";
+import { checklistProgress, getSection, parseChecklist } from "./doc-model.js";
 import path from "node:path";
 import { appendFileSync, writeFileSync } from "node:fs";
-import { exists, isFile, mkdirp, read } from "./fs-ops.js";
+import { exists, isFile, mkdirp, read, write } from "./fs-ops.js";
 import { today } from "./dates.js";
 import { collectAnalysis } from "./analysis.js";
 import { appendLedgerLine, forcedLine } from "./ledger.js";
-import { governanceBlockers } from "./governance.js";
-import { openMaterialFindings } from "./adversary.js";
 
 // The gate-to-transition map (audit item C6).
 //
@@ -66,10 +64,14 @@ export const GATES = {
   verification: {
     label: "verification",
     rerun: (id) => `doctrina change tick ${id}`,
-    blockers(projectRoot, changeDir) {
+    // `closeAttests` (change 0307, ADR 0035): the close ticks the boxes its
+    // own gates prove, so a box it will tick is not a blocker for the close,
+    // for `change check` previewing it, or for `next`. `change archive` by
+    // hand runs no gate, and asks for every box.
+    blockers(projectRoot, changeDir, { closeAttests = false } = {}) {
       const out = [];
       // Same counter as every other surface (change 0067).
-      const countUnchecked = (text, section = null) =>
+      const countUnchecked = (text, section = /** @type {string | null} */ (null)) =>
         checklistProgress(text, { section }).total - checklistProgress(text, { section }).done;
 
       const tasksPath = path.join(changeDir, "tasks.md");
@@ -79,32 +81,67 @@ export const GATES = {
       }
       const proposalPath = path.join(changeDir, "proposal.md");
       if (isFile(proposalPath)) {
-        const n = countUnchecked(read(proposalPath), "Verification");
-        if (n > 0) out.push(`${n} unmet verification item${n === 1 ? "" : "s"} in proposal.md (## Verification)`);
+        const attested = closeAttests
+          ? parseChecklist(read(proposalPath), { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text)).length
+          : 0;
+        const n = countUnchecked(read(proposalPath), "Verification") - attested;
+        if (n > 0) {
+          // The box an agent cannot honestly tick while no gate is declared
+          // (change 0277): name the way to declare one, code or no code.
+          const section = getSection(read(proposalPath), "Verification") ?? "";
+          const automated = /^\s*-\s+\[ \]\s+Automated checks/im.test(section) && !isFile(path.join(projectRoot, ".doctrina", "verify.json"));
+          out.push(`${n} unmet verification item${n === 1 ? "" : "s"} in proposal.md (## Verification)`
+            + (automated ? " — \"Automated checks pass\" needs a declared gate: `doctrina verify --init` (in a repository with no code it checks the specs), run `doctrina verify`, then tick the box" : ""));
+        }
       }
       return out;
     },
   },
-
-  // Governance (change 0200): the change stays inside what a human agreed
-  // to. A scope edited after approval, an expired scope, a bounded change
-  // nobody approved, a file written outside the scope (or anywhere outside
-  // `.doctrina/` in plan mode), a task graph that cannot be ordered, or a
-  // human gate the CLI set after repeated gate failures. A change that
-  // declares no Mode and no Scope meets none of these and passes.
-  governance: {
-    label: "governance",
-    rerun: (id) => `doctrina change check ${id}`,
-    blockers(projectRoot, changeDir) {
-      const id = path.basename(changeDir);
-      // A material adversary finding nobody fixed or waived (change 0202).
-      // Only a recorded review counts: a change never attacked has none.
-      const open = openMaterialFindings(changeDir).map((f) =>
-        `adversary finding ${f.id} (${f.category}) is open: ${f.message} — fix it and re-run \`doctrina review --adversary ${id}\`, or a human runs \`doctrina change waive ${id} ${f.id} --reason "<why>"\``);
-      return [...governanceBlockers(projectRoot, changeDir), ...open];
-    },
-  },
 };
+
+// The Verification boxes a close proves itself (change 0307, ADR 0035).
+// `change tick --all` ticked "Automated checks pass" before verify ran, and
+// four dogfood runs read that as a claim made before its proof. The close
+// runs verify and coverage anyway: the box each answers is ticked by the
+// close when that gate passes. "Automated checks pass" only while a gate is
+// declared — with no verify.json the close skips verify and cannot attest it.
+const ATTESTED = [
+  { gate: "verify", text: /^Automated checks pass\b/i },
+  { gate: "coverage", text: /^(?:Each criterion this change writes cites the proof|Each affected criterion cites the proof|The affected spec's acceptance criteria are met and cite their evidence)\b/i },
+];
+
+/**
+ * The close gate that proves a Verification box, or null.
+ * @param {string} projectRoot
+ * @param {string} text the box's text
+ * @returns {"verify" | "coverage" | null}
+ */
+export function attestingGate(projectRoot, text) {
+  const hit = ATTESTED.find((a) => a.text.test(String(text).trim()));
+  if (!hit) return null;
+  if (hit.gate === "verify" && !isFile(path.join(projectRoot, ".doctrina", "verify.json"))) return null;
+  return /** @type {"verify" | "coverage"} */ (hit.gate);
+}
+
+/**
+ * Tick the unchecked Verification boxes a gate that just passed proves.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @param {"verify" | "coverage"} gate
+ * @returns {string[]} the texts of the boxes ticked
+ */
+export function tickAttested(projectRoot, changeDir, gate) {
+  const proposalPath = path.join(changeDir, "proposal.md");
+  if (!isFile(proposalPath)) return [];
+  const before = read(proposalPath);
+  const boxes = parseChecklist(before, { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text) === gate);
+  if (boxes.length === 0) return [];
+  const eol = before.includes("\r\n") ? "\r\n" : "\n";
+  const lines = before.split(/\r?\n/);
+  for (const b of boxes) lines[b.line] = lines[b.line].replace(/\[ \]/, "[x]");
+  write(proposalPath, lines.join(eol), { force: true });
+  return boxes.map((b) => b.text);
+}
 
 // Which gates guard each lifecycle transition. The single declaration.
 //
@@ -127,7 +164,7 @@ export const GATES = {
 // `## What` could still be archived and stamped "applied".
 export const TRANSITIONS = {
   apply: { label: "change apply", gates: ["structure"] },
-  archive: { label: "change archive", gates: ["integrity", "verification", "governance"] },
+  archive: { label: "change archive", gates: ["integrity", "verification"] },
 };
 
 // ---------------------------------------------------------------------------
@@ -245,6 +282,12 @@ export const SEQUENCES = {
     // the CLI's source, which is how a pt-BR project sat red under `clarify`
     // with no clue why (change 0047). Advisory: a default is not a fault.
     { id: "config", label: "config", level: "advisory", argv: null, rerun: "edit .doctrina/config.json" },
+    // Which `doctrina` the terminal runs, and how the repository merges
+    // (changes 0242, 0243). Readouts of the machine and the clone, not of the
+    // artifacts: the hooks call `doctrina` by name, so a second install ahead
+    // on the PATH is the one they run.
+    { id: "cli", label: "cli", level: "advisory", argv: null, rerun: "doctrina --version" },
+    { id: "merges", label: "merges", level: "advisory", argv: null, rerun: "doctrina hooks install" },
     // Also a readout, and also advisory. It appears only when the operator
     // has switched the usage log on: an instrument that is off has nothing
     // to say, and a row saying so every run would train the reader to skip
@@ -344,12 +387,12 @@ export function stepRerun(step, changeId = "<id>") {
 
 // Evaluate a transition's gates. Returns { ok, blockers, gates } where
 // blockers is a flat list of human-readable reasons.
-export function checkTransition(projectRoot, changeDir, transition) {
+export function checkTransition(projectRoot, changeDir, transition, opts = {}) {
   const t = TRANSITIONS[transition];
   if (!t) throw new Error(`unknown transition "${transition}"`);
   const blockers = [];
   for (const name of t.gates) {
-    for (const b of GATES[name].blockers(projectRoot, changeDir)) {
+    for (const b of GATES[name].blockers(projectRoot, changeDir, opts)) {
       blockers.push({ gate: name, message: b });
     }
   }

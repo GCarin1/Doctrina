@@ -1,8 +1,6 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { BUDGETS_REL, measureAll } from "../lib/meter.js";
-import { buildTaskPack } from "../lib/task-pack.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read, relPath, walk } from "../lib/fs-ops.js";
 import { listHeader, parseDependsOn, parseAdrScope, adrSummary, knownCapabilities } from "../lib/scan.js";
@@ -16,6 +14,9 @@ import { GIT_STATE, historyState, changedFiles } from "../lib/git.js";
 import { terms as queryTerms, relevance } from "../lib/lexicon.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import * as idx from "../lib/index-json.js";
+import { adrDigest, sliceSpec, withoutComments } from "../lib/context-slice.js";
+import { contextRouting, workspaceActions, workspaceFindings, workspaceHandoff, workspaceRootAt, workspaceSnapshot, workspaceStatus } from "../lib/workspace-view.js";
+import { cdThen, qarg } from "../lib/shell.js";
 
 // Materialise the AGENTS.md read order as a command: print the exact
 // context pack for a task, in the order an agent should read it. This is
@@ -74,26 +75,36 @@ export const TIER = { CORE: 0, SPEC: 1, CHANGE: 2, DEPENDENCY: 3, DECISION: 4 };
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "concat", "meter"], string: ["budget", "diff", "for", "task"] };
+export const flags = { boolean: ["json", "concat", "full"], string: ["budget", "diff", "for"] };
 
 export async function run(positional, cmdFlags) {
   const capability = positional[0] ?? null;
   const concat = flagBool(cmdFlags, "concat", false);
+  // --full: the whole text of everything, as before change 0216 — AGENTS.md
+  // repeated, every spec and ADR whole. The lean pack is the default.
+  const full = flagBool(cmdFlags, "full", false);
   const budgetRaw = flagString(cmdFlags, "budget");
   const diffRef = flagString(cmdFlags, "diff");
   const query = flagString(cmdFlags, "for");
   const projectRoot = process.cwd();
+  // At a workspace root there is no one spec tree to read: the pack is per
+  // repository. Name which repositories the task is about, and the command
+  // that reads each one's pack (change 0230).
+  const wsRoot = workspaceRootAt(projectRoot);
+  if (wsRoot) {
+    const ranked = contextRouting(workspaceSnapshot(wsRoot), query ?? capability ?? "");
+    console.log(c.bold("The context pack is read inside a repository.") + c.gray(query ? ` Projects for "${query}":` : " Projects:"));
+    for (const r of ranked) {
+      const mark = r.state === "ready" ? "" : c.yellow(` (${r.state})`);
+      console.log(`  ${r.name.padEnd(16)} ${query ? c.gray(`${r.score} shared term${r.score === 1 ? "" : "s"}${r.shared.length ? ` (${r.shared.slice(0, 5).join(", ")})` : ""}`) : ""}${mark}`);
+      console.log(`    ${c.cyan(cdThen(r.path, `doctrina context ${capability ?? "<capability>"}${query ? ` --for ${qarg(query)}` : ""} --concat`))}`);
+    }
+    if (ranked.length === 0) console.log(c.gray("  none registered — `doctrina workspace add <path>`"));
+    return 0;
+  }
   if (!exists(path.join(projectRoot, ".doctrina"))) {
     throw notADoctrinaProject();
   }
-
-  // --meter measures the declared budget scenarios instead of assembling a
-  // pack (change 0199): the gate on everything read every turn.
-  if (flagBool(cmdFlags, "meter", false)) return renderMeter(projectRoot);
-
-  // --task assembles the per-task pack instead (change 0200): labelled
-  // capsules for one task of a change, with a fingerprint.
-  if (cmdFlags.has("task")) return renderTaskPack(projectRoot, flagString(cmdFlags, "task"));
 
   if (capability && !/^[a-z][a-z0-9-]*$/.test(capability)) {
     console.error(c.red("error:") + ` invalid capability "${capability}" (lowercase letters, digits, hyphens)`);
@@ -172,6 +183,8 @@ export async function run(positional, cmdFlags) {
       tier: TIER.CORE,
       rank: [],
       degraded: false,
+      /** @type {string | null} */ slice: null,
+      /** @type {string | null} */ digest: null,
       ...extra,
     };
     pack.push(item);
@@ -180,7 +193,10 @@ export async function run(positional, cmdFlags) {
 
   // 1-2. Root rules and product truth — always first. Displayed paths are
   // POSIX strings (path.join would emit backslashes on Windows).
-  if (wanted("AGENTS.md")) pushFile("AGENTS.md", "root rules");
+  // AGENTS.md is not repeated by default (change 0216): every agent this
+  // pack is for loads it already — natively, or through its adapter — and
+  // it cost ~2.5k tokens per pack to say it twice.
+  if (wanted("AGENTS.md") && full) pushFile("AGENTS.md", "root rules");
   if (wanted(".doctrina/product.md")) pushFile(".doctrina/product.md", "product truth");
 
   // 3. The capability spec(s) — the current truth. With a named capability,
@@ -251,6 +267,21 @@ export async function run(positional, cmdFlags) {
     }
   }
 
+  // A spec read for a task — the task's own, and the ones it depends on — is
+  // cut to what the task is about (change
+  // 0216): headers, Purpose, and the requirements and criteria the query
+  // matches, the rest named by count. No query, or nothing matched: whole.
+  if (!full && terms.length > 0) {
+    for (const item of pack) {
+      if ((item.tier !== TIER.CORE && item.tier !== TIER.DEPENDENCY) || !item.rel.startsWith(".doctrina/specs/")) continue;
+      const sliced = sliceSpec(read(path.join(projectRoot, item.rel)), terms, item.rel);
+      if (!sliced) continue;
+      item.slice = sliced.text;
+      item.tokens = estimateTokens(sliced.text);
+      item.note = `${item.note} — sliced: ${sliced.kept} of ${sliced.total} items match`;
+    }
+  }
+
   // 4. Open changes (their proposal, tasks, and deltas) — never
   //    diff-filtered: work in flight is the one thing a resuming agent
   //    cannot reconstruct from anywhere else, so it is always present.
@@ -305,7 +336,26 @@ export async function run(positional, cmdFlags) {
     for (const ch of open) {
       if (ch.id === focusId) {
         // The change being worked on: every file, whole, in CORE.
-        for (const f of ch.files) pushFile(relPath(projectRoot, f), `open change: ${ch.id}`);
+        for (const f of ch.files) {
+          const item = pushFile(relPath(projectRoot, f), `open change: ${ch.id}`);
+          // Read, not written: the templates' authoring comments stay out
+          // unless --full (change 0228).
+          const bare = item && !full ? withoutComments(read(f)) : null;
+          // An ADDED delta is a whole spec (change 0327): a split that moved
+          // forty requirements put all of them in every pack of the source
+          // capability. Read for a task, it is cut like a spec.
+          const added = item && !full && terms.length > 0 && /^\*\*Operation:\*\*\s*ADDED\b/m.test(read(f))
+            ? sliceSpec(bare ?? read(f), terms, relPath(projectRoot, f)) : null;
+          if (item && added) {
+            item.slice = added.text;
+            item.tokens = estimateTokens(added.text);
+            item.note = `${item.note} — sliced: ${added.kept} of ${added.total} items match`;
+          } else if (item && bare !== null) {
+            item.slice = bare;
+            item.tokens = estimateTokens(bare);
+            item.note = `${item.note} — comments left out`;
+          }
+        }
         continue;
       }
       // A PARKED change is ONE entry in a queue, not three documents. It
@@ -317,12 +367,20 @@ export async function run(positional, cmdFlags) {
       // carries the rest.
       const anchor = ch.files.find((f) => path.basename(f) === "proposal.md") ?? ch.files[0];
       const rel = relPath(projectRoot, anchor);
-      pushFile(rel, `open change: ${ch.id} (parked)`, {
+      const parked = pushFile(rel, `open change: ${ch.id} (parked)`, {
         tier: TIER.CHANGE,
         rank: ch.rank,
         title: ch.id,
         summary: parkedSummary(projectRoot, ch),
       });
+      // Read without its authoring comments, as the change in focus is
+      // (change 0327): within budget a parked proposal printed whole, and
+      // the template's comments were most of it.
+      const bareParked = parked && !full ? withoutComments(read(anchor)) : null;
+      if (parked && bareParked !== null) {
+        parked.slice = bareParked;
+        parked.tokens = estimateTokens(bareParked);
+      }
     }
   }
 
@@ -357,7 +415,7 @@ export async function run(positional, cmdFlags) {
 
     const id = path.basename(f).match(/^(\d{4})-/)?.[1] ?? "0000";
     const title = getTitle(text) ?? path.basename(f, ".md");
-    pushFile(rel, global ? "accepted ADR" : `accepted ADR (${scope.join(", ")})`, {
+    const adrItem = pushFile(rel, global ? "accepted ADR" : `accepted ADR (${scope.join(", ")})`, {
       tier: TIER.DECISION,
       // Best-first, deterministic: an ADR that NAMES this capability outranks
       // an unscoped one — which is DECLARED to belong in every pack — which in
@@ -370,6 +428,13 @@ export async function run(positional, cmdFlags) {
       title,
       summary: adrSummary(text),
     });
+    // A decision as a digest by default (change 0216): its title and the
+    // opening of its Decision — what tells a reader whether it binds the
+    // task. Sixteen whole ADRs were ~22k tokens of the `gates` pack.
+    if (adrItem && !full) {
+      adrItem.digest = adrDigest(text, title, id);
+      adrItem.tokens = estimateTokens(adrItem.digest);
+    }
   }
 
   // 6. Skills are on-demand: list name + description + trigger, never the
@@ -416,7 +481,8 @@ export async function run(positional, cmdFlags) {
     for (const item of kept) {
       console.log(`===== ${item.rel} (${item.note}) =====`);
       console.log("");
-      console.log(item.degraded ? degradedBody(item) : read(path.join(projectRoot, item.rel)).trimEnd());
+      console.log(item.degraded ? degradedBody(item)
+        : item.slice ?? item.digest ?? read(path.join(projectRoot, item.rel)).trimEnd());
       console.log("");
     }
     // Keep the pack pipeable: the budget verdict goes to stderr.
@@ -427,7 +493,7 @@ export async function run(positional, cmdFlags) {
     console.log(c.bold("Context pack") + (capability ? c.gray(` (capability: ${capability})`) : "") + forNote + scope + c.gray(" — read in this order:"));
     console.log("");
     kept.forEach((item, i) => {
-      const mark = item.degraded ? c.yellow(" summary") : "        ";
+      const mark = item.degraded ? c.yellow(" summary") : item.slice ? c.yellow("  sliced") : item.digest ? c.yellow("  digest") : "        ";
       console.log(`${String(i + 1).padStart(2)}. ${c.cyan(item.rel.padEnd(56))} ${String(item.lines).padStart(4)} lines ${c.gray(`~${String(item.tokens).padStart(5)} tok`)}${mark}  ${c.gray(item.note)}`);
     });
     console.log("");
@@ -719,13 +785,24 @@ function changedPaths(projectRoot, ref) {
 
 export const help = `
 Usage: doctrina context [<capability>] [--for "<task>"] [--concat]
-                        [--budget <tokens>] [--diff <ref>]
+                        [--budget <tokens>] [--diff <ref>] [--full]
 
 Print the exact context pack for a task, in the documented read
-order: AGENTS.md, product.md, the capability spec (when given —
-otherwise every active spec), open changes, accepted ADRs. Skills are
+order: product.md, the capability spec (when given — otherwise every
+active spec), open changes, accepted ADRs. Skills are
 listed name + description + when-trigger only — they are on-demand by
 design. The change archive is excluded.
+
+At a workspace root, where no one spec tree exists, it ranks the
+registered projects against --for and prints the command that reads
+each one's pack inside its repository.
+
+The pack is LEAN by default: AGENTS.md is not repeated (your agent
+loads it every turn), an accepted ADR is a digest — its title and the
+opening of its Decision; \`doctrina show NNNN\` reads the rest — and
+with --for the task's spec is sliced to its headers, Purpose and the
+requirements and criteria the task matches, the others named by count.
+--full restores every text whole.
 
 Assembly is retrieval, not a dump. A token budget ALWAYS applies
 (default ${DEFAULT_BUDGET}; set "context_budget": <n> in
@@ -741,6 +818,8 @@ Flags:
                     the list — ready to pipe into an agent. The budget
                     verdict goes to stderr, keeping stdout pure.
   --budget <n>      Token ceiling for this call, overriding the project's.
+  --full            Every artifact whole: AGENTS.md included, specs not
+                    sliced, ADRs not digested (the pre-0.19 pack).
   --diff <ref>      Scope the stable artifacts (AGENTS.md, product.md,
                     specs, ADRs) to those changed since the git ref; open
                     changes are always included. The resume-session read.
@@ -748,46 +827,3 @@ Flags:
 Read-only. Exits 1 only when the pack's core alone exceeds the budget —
 which the report explains rather than silently exceeding.
 `;
-
-// The budget meter (change 0199). One row per declared scenario; any row over
-// its ceiling, or that could not be measured, fails the gate.
-function renderMeter(projectRoot) {
-  const { declared, errors, rows } = measureAll(projectRoot);
-  if (errors.length) {
-    for (const e of errors) console.error(c.red("error:") + ` ${e}`);
-    return EXIT.GATE;
-  }
-  console.log(c.bold("Context meter") + c.gray(declared ? ` (${BUDGETS_REL})` : " (no budgets declared — measuring the defaults, not gating)"));
-  let failed = false;
-  for (const r of rows) {
-    const verdict = r.error ? c.red("ERROR") : r.over ? c.red("OVER ") : c.green("ok   ");
-    const ceiling = r.max === null ? "" : ` / ${r.max}`;
-    console.log(`  ${verdict} ${r.name.padEnd(22)} ${String(r.tokens).padStart(7)}${ceiling} tokens`);
-    if (r.error) console.log(c.gray(`        ${r.error}`));
-    if (r.detail.length > 1) for (const d of r.detail) console.log(c.gray(`        ${d.label}: ${d.tokens}`));
-    if (declared && (r.error || r.over)) failed = true;
-  }
-  if (!declared) console.log(c.gray(`hint: declare ceilings in ${BUDGETS_REL} to make this a gate`));
-  return failed ? EXIT.GATE : EXIT.OK;
-}
-
-function renderTaskPack(projectRoot, ref) {
-  if (!ref) {
-    console.error(c.red("error:") + " --task needs <change-id>#<task> (e.g. 0042-export#T2)");
-    return EXIT.USAGE;
-  }
-  const pack = buildTaskPack(projectRoot, ref);
-  if ("error" in pack) {
-    console.error(c.red("error:") + ` ${pack.error}`);
-    return EXIT.USAGE;
-  }
-  const { capsules, hash, tokens, changeId, task } = pack;
-  console.log(c.bold(`Task pack — ${changeId}#${task.id ?? task.ordinal}`) + c.gray(` (${capsules.length} capsules, ~${tokens} tokens, fingerprint ${hash})`));
-  console.log(c.gray("normative: must hold · anti-pattern: must not appear · illustrative: shows a shape, binds nothing"));
-  for (const cap of capsules) {
-    console.log("");
-    console.log(c.bold(`[${cap.kind}] ${cap.label}`));
-    console.log(cap.text);
-  }
-  return EXIT.OK;
-}

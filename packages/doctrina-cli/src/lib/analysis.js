@@ -57,7 +57,9 @@ export function collectAnalysis(projectRoot, changeDir) {
     if (hollow.length > 0) {
       results.push(fail(
         `proposal.md has ${hollow.length} unwritten section${hollow.length === 1 ? "" : "s"} ` +
-        `(${hollow.join(", ")}) — a heading that survived is not a section that was written`,
+        `(${hollow.join(", ")}) — a heading that survived is not a section that was written` +
+        (hollow.some((h) => /^what$/i.test(h)) ? `: \`doctrina change fill ${path.basename(changeDir)} --what "<text>"\`` : "") +
+        (hollow.some((h) => /^why$/i.test(h)) ? `${hollow.length > 1 ? "; " : ": "}write ## Why in proposal.md` : ""),
       ));
     } else {
       results.push(pass("proposal.md states why and what"));
@@ -79,7 +81,7 @@ export function collectAnalysis(projectRoot, changeDir) {
     // not help, `change tick` refuses those too.
     const placeholders = checklistProgress(text).placeholders;
     if (placeholders > 0) {
-      results.push(fail(`tasks.md still carries ${placeholders} scaffold placeholder task${placeholders === 1 ? "" : "s"} ("- [ ]" with no text) — plan the change before implementing: replace them with real tasks (or delete the lines)`));
+      results.push(fail(`tasks.md still carries ${placeholders} scaffold placeholder task${placeholders === 1 ? "" : "s"} ("- [ ]" with no text) — plan the change before implementing: \`doctrina change fill ${path.basename(changeDir)} --task "<task>"\` replaces them (or delete the lines)`));
     }
     if (/^\s*-\s*\[\s\]/m.test(text)) results.push(pass("tasks.md has at least one unchecked task"));
     else results.push(info("tasks.md has no unchecked tasks (already done?)"));

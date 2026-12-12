@@ -26,17 +26,15 @@ import { checklistProgress, kindFromPath, maskComments, nonConformingHeaders, re
 import { checkEars, isEarsSpec } from "./ears.js";
 import { parseAdrScope, parseSourceGlobs, parseDependsOn, specHeader, listHeader, deriveIndex, indexesMatch, stableStringify } from "./scan.js";
 import { COMMAND_NAMES, referencedCommands, DEPRECATED } from "./commands.js";
-import { parseAcceptanceCriteria, isVerified } from "./criteria.js";
+import { parseAcceptanceCriteria, isVerified, placeholderEvidence } from "./criteria.js";
 import { parsePipeline, checkPipeline } from "./pipeline.js";
 import { declaredBudget, collectRuntimeFindings, filesMatching } from "./runtime.js";
 import { derivedImplementations, implementationMismatch } from "./coverage-model.js";
 import { headerValueError, criterionMarkError } from "./spec-ops.js";
 import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
-import { CONFIG_KEYS, loadConfig, loadOptions, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
-import { parseMode, parseScope, parseTasks, taskGraphErrors } from "./governance.js";
-import { lessonFindings } from "./lessons.js";
-import { workspaceFindings } from "./workspaces.js";
-import { modelFindings } from "./models.js";
+import { sharedNumbers } from "./change-numbers.js";
+import { conflictedArtifacts } from "./conflict-markers.js";
+import { loadConfig, SOURCES, CONFIG_REL, RULES_REL } from "./config.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
 // documents at least this many real commands; below it, the file defers to
@@ -81,6 +79,12 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   const fixes = [];
   const errors = [];
   const warnings = [];
+
+  // 0. A merge that stopped inside an artifact (change 0250). First, because
+  //    every check below would read the file with both halves in it.
+  for (const { file, line } of conflictedArtifacts(projectRoot)) {
+    errors.push(`${relPath(projectRoot, file)}:${line} carries git's merge conflict markers — a merge stopped here and the file was saved as it stood; keep what both branches meant, delete the three marker lines, then \`doctrina validate\``);
+  }
 
   // 1. AGENTS.md
   const agentsMd = path.join(projectRoot, "AGENTS.md");
@@ -291,12 +295,16 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   // both allocating the same number) becomes a loud error rather than one ADR
   // silently shadowing the other (C2).
   const adrByNumber = new Map();
+  /** @type {{ num: string, date: string, rel: string }[]} the ADRs' dates, for the order check below */
+  const adrDates = [];
   if (isDir(adrDir)) {
     for (const f of walk(adrDir)) {
       if (!f.endsWith(".md")) continue;
       const base = path.basename(f);
       const numMatch = base.match(/^(\d{4})-/);
       const num = numMatch ? numMatch[1] : null;
+      const dated = num ? /^-\s+\*\*Date:\*\*\s+(\d{4}-\d{2}-\d{2})\b/m.exec(read(f)) : null;
+      if (num && dated) adrDates.push({ num, date: dated[1], rel: relPath(projectRoot, f) });
       if (num) {
         if (!adrByNumber.has(num)) adrByNumber.set(num, []);
         adrByNumber.get(num).push(relPath(projectRoot, f));
@@ -337,7 +345,10 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
       };
       for (const [field, value] of [["Evidence", evidence], ["Landed", landed]]) {
         if (value === null || isBare(value)) continue;
-        for (const token of extractBacktickPaths(value)) {
+        // `src/{db,server}.rs` is how a person writes two files (field report
+        // P27, written that way three times by the same author): each
+        // alternative is a citation, and each is checked.
+        for (const token of extractBacktickPaths(value).flatMap(expandBraces)) {
           const candidates = [path.resolve(path.dirname(f), token), path.resolve(projectRoot, token)];
           if (!candidates.some(exists)) {
             warnings.push(
@@ -356,6 +367,19 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
             `waiting to be superseded`,
         );
       }
+    }
+
+    // 5d. An ADR dated before an earlier-numbered one (field report P33):
+    //     the number is the order of decisions, so the date says the clock
+    //     that wrote it was behind — `DOCTRINA_TODAY=<YYYY-MM-DD>` sets the
+    //     date the CLI writes when the machine's clock is wrong.
+    //     Only the newest ADR is asked: an older one is immutable, and its
+    //     date is history nobody can correct.
+    const byNum = [...adrDates].sort((a, b) => a.num.localeCompare(b.num));
+    const newest = byNum.at(-1);
+    const before = byNum.slice(0, -1).reduce((/** @type {typeof newest} */ m, x) => (!m || x.date > m.date ? x : m), undefined);
+    if (newest && before && newest.date < before.date) {
+      warnings.push(`${newest.rel}: dated ${newest.date}, before ADR ${before.num} (${before.date}) — the clock that wrote it was behind; set the Date to the day it was decided (DOCTRINA_TODAY=<YYYY-MM-DD> fixes what the CLI writes)`);
     }
 
     // 5c. Duplicate ADR numbers (C2).
@@ -430,25 +454,6 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
     }
   }
 
-  // Lessons (change 0201): one that claims to override an ADR is an error —
-  // lessons sit at the bottom of the authority chain (ADR 0031); a domain
-  // past its cap, or a lesson with no domain, is a warning.
-  {
-    const lf = lessonFindings(projectRoot, { cap: loadOptions(projectRoot).lesson_cap });
-    errors.push(...lf.errors);
-    warnings.push(...lf.warnings);
-  }
-
-  // 6c. Workspace references (change 0204): every `alias:/path` citing a
-  //     declared workspace resolves; a workspace absent here is a warning.
-  //     And `.doctrina/models.json`, when present, is well-formed.
-  {
-    const wf = workspaceFindings(projectRoot);
-    errors.push(...wf.errors);
-    warnings.push(...wf.warnings);
-    errors.push(...modelFindings(projectRoot));
-  }
-
   // 7. Every open change has a proposal, and its delta files carry a
   //    well-formed **Operation:** header. The delta used to be the one
   //    100% hand-authored file with no early check: a missing header passed
@@ -478,21 +483,6 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
               `the change was opened but never planned (replace them with real tasks; \`change check\` and the close refuse them)`,
           );
         }
-      }
-      // The task graph and the governance headers (change 0200): a cycle, a
-      // dependency on a task nobody declares, a `covers` naming no criterion,
-      // or a Mode/Scope line the gate cannot read would otherwise surface
-      // only at close, after the work was done in the wrong order.
-      if (isFile(tasksPath)) {
-        for (const e of taskGraphErrors(projectRoot, parseTasks(read(tasksPath)))) {
-          errors.push(`open change "${entry}": ${e}`);
-        }
-      }
-      if (isFile(proposal)) {
-        const ptext = read(proposal);
-        const modeError = parseMode(ptext).error;
-        if (modeError) errors.push(`open change "${entry}": ${modeError}`);
-        for (const e of parseScope(ptext).errors) errors.push(`open change "${entry}": ${e}`);
       }
       // A ghost in `Affects specs:` (change 0108). The header names the
       // capabilities a change touches, and a name with no spec behind it
@@ -543,16 +533,18 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
     // The coverage arithmetic, read once for the whole tree: every spec's
     // Implementation header is checked against it below (8d).
     const derived = derivedImplementations(projectRoot);
+    // The project's language words the EARS warnings; null reads each spec.
+    const earsLanguage = loadConfig(projectRoot).language;
     for (const cap of readdirSync(specsDir)) {
       const specPath = path.join(specsDir, cap, "spec.md");
       if (isFile(specPath)) {
         const lines = lineCount(specPath);
-        if (lines > 400) warnings.push(`${relPath(projectRoot, specPath)} is ${lines} lines (>400 soft cap)`);
+        if (lines > 400) warnings.push(`${relPath(projectRoot, specPath)} is ${lines} lines (>400 soft cap) — consolidate it: \`doctrina work --consolidate ${path.basename(path.dirname(specPath))}\``);
 
         // 8b. EARS grammar shape — section-appropriate When/While/Where/shall.
         const text = read(specPath);
         if (isEarsSpec(text)) {
-          for (const f of checkEars(text)) {
+          for (const f of checkEars(text, { language: earsLanguage })) {
             warnings.push(`${relPath(projectRoot, specPath)}:${f.line} ${f.message}`);
           }
         }
@@ -564,7 +556,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
         //     the order and the artifact each step hands on; the invariant is
         //     that a step may only require what an EARLIER step produced.
         //     Opt-in: a spec without the block is never checked.
-        for (const f of checkPipeline(parsePipeline(text))) {
+        for (const f of checkPipeline(parsePipeline(text) ?? [])) {
           errors.push(`${relPath(projectRoot, specPath)}:${f.line} ${f.message} [${f.code}] — ${f.remedy}`);
         }
 
@@ -633,7 +625,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
               `${relPath(projectRoot, specPath)}: Status is "active" but Implementation is ` +
                 `"planned" with no note — an active spec with no built capability is an ` +
                 `inventory claim (advance Implementation, set Status: draft, or add a note ` +
-                `after the value: "planned — <why deferred>")`,
+                `after the value: \`doctrina spec set ${cap} --implementation "planned — <why deferred>"\`)`,
             );
           }
 
@@ -646,9 +638,9 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
           //     gate proposes, a human or `spec set --implementation auto`
           //     applies. A note after the state word silences it, as it does
           //     the coverage gate itself.
-          const mismatch = implementationMismatch(implRaw, derived.get(cap)?.derived ?? null);
-          if (mismatch) {
-            const row = derived.get(cap);
+          const row = derived.get(cap);
+          const mismatch = implementationMismatch(implRaw, row?.derived ?? null);
+          if (mismatch && row) {
             const stillMarked = (row.unverified ?? 0) > 0
               ? ` and ${row.unverified} of them ${row.unverified === 1 ? "is" : "are"} still marked [unverified]`
               : "";
@@ -706,9 +698,10 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
           if (!placeholder) continue;
           warnings.push(
             `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} is still the ` +
-              `scaffold's placeholder — write the observable signal and cite proof that exists, ` +
-              `or delete the criterion (it resolves nowhere, so \`coverage\` reports it dangling ` +
-              `in the close of whatever change touches this capability next)`,
+              `scaffold's placeholder — write the observable signal and leave it [unverified] with ` +
+              `no citation until a test or check proves it, or delete the criterion (a placeholder ` +
+              `citation resolves nowhere, so \`coverage\` reports it dangling in the close of ` +
+              `whatever change touches this capability next)`,
           );
         }
 
@@ -755,6 +748,16 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
         //     through the shared multi-line parser, so a proof cited on a
         //     continuation line still counts (no false positive).
         for (const crit of parseAcceptanceCriteria(text)) {
+          // A placeholder where the proof goes (change 0275), whatever the mark.
+          const placeholder = crit.proofPaths.length === 0 ? placeholderEvidence(crit.body) : "";
+          if (placeholder) {
+            warnings.push(
+              `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} cites "${placeholder}" as its proof — ` +
+                `a placeholder proves nothing: mark it [unverified] and drop the "verified by" until a test or check exists ` +
+                `(\`doctrina spec set ${cap} --criterion ${crit.n}:unverified\`)`,
+            );
+            continue;
+          }
           if (isVerified(crit) && crit.proofPaths.length === 0) {
             warnings.push(
               `${relPath(projectRoot, specPath)}: acceptance criterion #${crit.n} is marked ` +
@@ -845,6 +848,15 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
         }
       }
     }
+  }
+
+  // 8l. An open change that shares its number (change 0242). Two branches
+  //     that each opened a change read the same disk and took the same
+  //     number; merged, one number answers for two changes — in a commit
+  //     message, on a task card, in `doctrina close 0042`. Open, it can
+  //     still be given its own.
+  for (const { id, shares } of sharedNumbers(projectRoot)) {
+    warnings.push(`.doctrina/changes/${id} shares its number with ${shares} — two branches opened them apart; \`doctrina change renumber ${id}\` gives it the next free number`);
   }
 
   // 8m. A spec that is not where the tree reads specs from (change 0113).
@@ -1091,7 +1103,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   for (const line of ruleFindings.errors) errors.push(line);
   for (const line of ruleFindings.warnings) warnings.push(line);
   for (const key of loadConfig(projectRoot).unknown) {
-    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are ${CONFIG_KEYS.join(", ")} (a typo here is a setting that never applied)`);
+    warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are language, context_budget, rules, surface (a typo here is a setting that never applied)`);
   }
 
   // 18. --runtime folds the RUNTIME gate into the structural one, so a
@@ -1187,7 +1199,7 @@ const RULES_MAX_HITS_PER_RULE = 10;
 
 function checkProjectRules(projectRoot) {
   const cfg = loadConfig(projectRoot);
-  const out = [...cfg.errors, ...loadOptions(projectRoot).errors];
+  const out = [...cfg.errors];
   const warn = [];
   const where = cfg.sources.rules === SOURCES.config ? CONFIG_REL : RULES_REL;
   const compiled = [];
@@ -1297,7 +1309,14 @@ function metadataDrift(current, derived) {
     const der = new Map((derived.artifacts?.[cat] ?? []).map((e) => [e.id, e]));
     for (const [id, entry] of cur) {
       if (der.has(id) && stableStringify(entry) !== stableStringify(der.get(id))) {
-        lines.push(`index.json: ${cat} "${id}" metadata differs from its file`);
+        // Which field moved (change 0287): an agent that edited a spec's
+        // header by hand read "metadata differs" and ran --fix blind.
+        const fresh = /** @type {Record<string, unknown>} */ (der.get(id));
+        const old = /** @type {Record<string, unknown>} */ (entry);
+        const moved = [...new Set([...Object.keys(old), ...Object.keys(fresh)])]
+          .filter((k) => stableStringify(old[k]) !== stableStringify(fresh[k]))
+          .map((k) => `${k}: index ${JSON.stringify(old[k] ?? null)}, file ${JSON.stringify(fresh[k] ?? null)}`);
+        lines.push(`index.json: ${cat} "${id}" metadata differs from its file${moved.length > 0 ? ` (${moved.slice(0, 3).join("; ")})` : ""}`);
       }
     }
   }
@@ -1320,6 +1339,7 @@ function findNestedAgentsMd(projectRoot) {
     .filter(isDir);
   while (stack.length) {
     const dir = stack.pop();
+    if (dir === undefined) break;
     for (const entry of readdirSync(dir)) {
       const full = path.join(dir, entry);
       if (isDir(full)) {
@@ -1353,6 +1373,18 @@ function extractBacktickPaths(text) {
     if (isLikelyPath(token)) out.add(stripFragment(token));
   }
   return [...out];
+}
+
+/**
+ * `a/{b,c}.rs` → [`a/b.rs`, `a/c.rs`]; one level of braces, the first group
+ * expanded and the rest recursively. A token without braces is itself.
+ * @param {string} token
+ * @returns {string[]}
+ */
+export function expandBraces(token) {
+  const m = /\{([^{}]*,[^{}]*)\}/.exec(token);
+  if (!m) return [token];
+  return m[1].split(",").flatMap((alt) => expandBraces(token.slice(0, m.index) + alt.trim() + token.slice(m.index + m[0].length)));
 }
 
 function stripFragment(s) {

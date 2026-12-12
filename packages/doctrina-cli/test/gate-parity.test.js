@@ -286,7 +286,7 @@ test("every gate a transition names exists in the gate map", () => {
   for (const [name, t] of Object.entries(TRANSITIONS)) {
     assert.ok(Array.isArray(t.gates) && t.gates.length > 0, `${name} declares no gates`);
   }
-  // archive must keep all three: the structural questions that survive an
-  // apply, the verification ones, and governance — the scope a human agreed to.
-  assert.deepEqual(TRANSITIONS.archive.gates, ["integrity", "verification", "governance"]);
+  // archive must keep BOTH: the structural questions that survive an apply,
+  // and the verification ones.
+  assert.deepEqual(TRANSITIONS.archive.gates, ["integrity", "verification"]);
 });

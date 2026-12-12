@@ -1,9 +1,12 @@
 // @ts-check
 import path from "node:path";
+import { PROPERTY_MARKER, propertyLibraryIn } from "./properties.js";
 import { readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "./fs-ops.js";
-import { specHeader } from "./scan.js";
-import { parseAcceptanceCriteria } from "./criteria.js";
+import { changeDeltaOps, specHeader } from "./scan.js";
+import { parseAcceptanceCriteria, placeholderEvidence } from "./criteria.js";
+import { loadSignoffs, signoffState } from "./signoff.js";
+import { git, isRepo } from "./git.js";
 
 // The coverage MODEL: how a spec's acceptance criteria are classified, what
 // the tree's coverage adds up to, and the implementation state that
@@ -27,29 +30,172 @@ import { parseAcceptanceCriteria } from "./criteria.js";
 // never a --strict failure. Declared debt and hidden debt stop being punished
 // identically (0.11.0 field review item 4: one deferred capability poisoned
 // the close of every unrelated change).
-export function collect(projectRoot, { only = null } = {}) {
+//
+// `carry` (change 0299): the criteria a closing change WRITES, per touched
+// capability. A criterion the change does not touch, unproven before it
+// (bare or manual awaiting sign-off), is carried debt — remapped to
+// "deferred" with `carried: true`, visible and never this close's failure.
+// An absorb leaves its baseline criteria [unverified] on purpose; the first
+// change on that spec could not close until it proved criteria it never
+// went near. A citation that does not resolve stays gated wherever it sits.
+//
+// `texts` (change 0310): spec texts to read instead of the files — the specs
+// as a change's deltas will leave them, so the close can ask its coverage
+// question before it writes. `carryAll`: a change with no delta writes no
+// criterion, so every unproven one is carried (change 0310).
+export function collect(projectRoot, {
+  only = /** @type {Set<string> | null} */ (null),
+  carry = /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */ (null),
+  texts = /** @type {Map<string, string> | null} */ (null),
+  carryAll = false,
+} = {}) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   const reports = [];
+  /** @type {Map<string, boolean>} evidence file → is its suite skipped */
+  const skippedOf = new Map();
   if (isDir(specsDir)) {
-    for (const cap of readdirSync(specsDir).sort()) {
+    const caps = new Set(readdirSync(specsDir));
+    for (const cap of texts?.keys() ?? []) caps.add(cap);
+    for (const cap of [...caps].sort()) {
       if (only && !only.has(cap)) continue;
       const specPath = path.join(specsDir, cap, "spec.md");
-      if (!isFile(specPath)) continue;
-      const text = read(specPath);
+      if (!isFile(specPath) && !texts?.has(cap)) continue;
+      const text = texts?.get(cap) ?? read(specPath);
       const criteria = parseAcceptanceCriteria(text).map((row) => row.body);
       if (criteria.length === 0) continue;
       const deferred = isDeclaredDeferral(text);
+      const own = carryAll ? { texts: new Set(), numbers: new Set() } : carry?.get(cap) ?? null;
       const rows = criteria.map((crit, i) => {
-        const row = classify(crit, i + 1, projectRoot, path.dirname(specPath));
+        const row = classify(crit, i + 1, projectRoot, path.dirname(specPath), skippedOf);
         if (deferred && row.kind !== "covered") {
           return { ...row, kind: "deferred", was: row.kind };
         }
+        if (own && (row.kind === "bare" || row.kind === "manual")
+          && !own.numbers.has(i + 1) && !own.texts.has(criterionKey(crit))) {
+          return { ...row, kind: "deferred", carried: true, was: row.kind };
+        }
         return row;
       });
+      // Where the proof runs (change 0313, field report P15, P28, P35): a
+      // citation may say "(on windows)" or "(needs AEGIS_POSTGRES_URL)".
+      // Still covered — the CI that runs it is the proof — but said, so a
+      // proof this machine cannot run never reads as one it ran.
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].kind !== "covered") continue;
+        const where = proofConditions(criteria[i]);
+        if (where.on || where.needs.length > 0) rows[i] = { ...rows[i], ...where };
+      }
       reports.push({ cap, specPath, rows, deferred });
     }
   }
+  return ignoredProof(projectRoot, reports);
+}
+
+/**
+ * A covered criterion whose cited proof git ignores is not proven (change
+ * 0313, field report P26): no commit carries the file, so CI never sees it —
+ * a YARA sample under an ignored `samples/` passed locally and broke CI. The
+ * row becomes "unguarded", which fails --strict and names the file.
+ * @param {string} projectRoot
+ * @param {any[]} reports
+ */
+function ignoredProof(projectRoot, reports) {
+  const tokens = [...new Set(reports.flatMap((rep) => rep.rows.filter((/** @type {any} */ r) => r.kind === "covered").flatMap((/** @type {any} */ r) => r.cited ?? r.evidence ?? [])))];
+  if (tokens.length === 0 || !isRepo(projectRoot)) return reports;
+  const ignored = new Set(git(projectRoot, ["check-ignore", "--", ...tokens]).lines.map((l) => l.trim()));
+  if (ignored.size === 0) return reports;
+  for (const rep of reports) {
+    rep.rows = rep.rows.map((/** @type {any} */ r) => {
+      const hit = r.kind === "covered" ? (r.cited ?? r.evidence ?? []).filter((/** @type {string} */ t) => ignored.has(t)) : [];
+      return hit.length === 0 ? r : {
+        kind: "unguarded", n: r.n, label: "its proof is ignored by git",
+        reason: `${hit.map((/** @type {string} */ t) => `\`${t}\``).join(", ")} ${hit.length === 1 ? "is" : "are"} ignored (.gitignore): no commit carries ${hit.length === 1 ? "it" : "them"}, so CI never runs ${hit.length === 1 ? "it" : "them"} — stop ignoring the file, or cite one that is committed`,
+      };
+    });
+  }
   return reports;
+}
+
+/**
+ * Where a criterion's proof can run: "(on windows|linux|macos)" and
+ * "(needs ENV_VAR[, ENV_VAR])" written after its citation (change 0313).
+ * @param {string} criterion
+ * @returns {{ on: string | null, needs: string[] }}
+ */
+export function proofConditions(criterion) {
+  const on = /\(on (windows|linux|macos)\)/i.exec(criterion)?.[1]?.toLowerCase() ?? null;
+  const needs = (/\(needs ([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)\)/.exec(criterion)?.[1] ?? "")
+    .split(",").map((x) => x.trim()).filter(Boolean);
+  return { on, needs };
+}
+
+/** This machine's platform, in the words a criterion uses. */
+export const HERE = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux";
+
+/** A criterion's text as a delta op and the spec both carry it: no number, one space. */
+// Its mark and its "verified by" tail are left out: a criterion the change
+// wrote [unverified] and flipped to [verified] once its test landed is still
+// the one it wrote.
+export function criterionKey(/** @type {string} */ text) {
+  return String(text)
+    .replace(/^\s*\d+\.\s+/, "")
+    .replace(/^\s*\[[^\]]*\]\s*/, "")
+    .replace(/\s+[—–-]+\s+verified by\b[\s\S]*$/i, "")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * The criteria a change's deltas write, per capability — what its close
+ * gates (change 0299). A delta with no ops block replaces or adds the whole
+ * spec: every criterion is its own, so the capability is left out and
+ * nothing is carried.
+ * @param {{ cap: string, ops: { verb: string | null, n?: number, value?: string }[] }[]} deltas
+ */
+export function criteriaWritten(deltas) {
+  /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }>} */
+  const out = new Map();
+  /** @type {Set<string>} */
+  const whole = new Set();
+  for (const { cap, ops } of deltas) {
+    if (ops.length === 0) { whole.add(cap); continue; }
+    const own = out.get(cap) ?? { texts: new Set(), numbers: new Set() };
+    for (const op of ops) {
+      if ((op.verb === "append-criterion" || op.verb === "replace-criterion") && op.value) own.texts.add(criterionKey(op.value));
+      if (op.verb === "set-criterion" && op.n) own.numbers.add(op.n);
+    }
+    out.set(cap, own);
+  }
+  for (const cap of whole) out.delete(cap);
+  return out;
+}
+
+/**
+ * What the coverage step of `close <id>` will refuse (change 0300): each
+ * criterion of the capabilities the change touches that is gated and not
+ * covered, once the criteria the change does not write are carried. Empty
+ * for a change with no delta — its close gates the whole tree, which
+ * `next` reports on its own line.
+ * @param {string} projectRoot
+ * @param {string} changeDir
+ * @returns {{ cap: string, n: number, kind: string, spec: string }[]}
+ */
+export function closeCoverageGaps(projectRoot, changeDir, { texts = /** @type {Map<string, string> | null} */ (null) } = {}) {
+  const deltas = changeDeltaOps(changeDir);
+  // No delta: the close carries every unproven criterion (change 0310) and
+  // fails only on a citation that does not resolve, anywhere in the tree.
+  // Given projected texts (the close's preflight), only what was projected
+  // is asked: a REMOVED or unappliable delta is the apply step's to report.
+  const only = deltas.length === 0 ? null
+    : new Set(deltas.map((d) => d.cap).filter((cap) => !texts || texts.has(cap)));
+  const carry = criteriaWritten(deltas);
+  const out = [];
+  for (const rep of collect(projectRoot, { only, carry: carry.size > 0 ? carry : null, texts, carryAll: deltas.length === 0 })) {
+    for (const r of rep.rows) {
+      if (r.kind === "covered" || r.kind === "deferred") continue;
+      out.push({ cap: rep.cap, n: r.n, kind: r.kind, spec: path.relative(projectRoot, rep.specPath).split(path.sep).join("/") });
+    }
+  }
+  return out;
 }
 
 // The declared-deferral escape hatch, matching validate's two-axis check:
@@ -145,9 +291,9 @@ export function deriveImplementation(row) {
  *
  * @returns {Map<string, {derived: string, covered: number, total: number, deferred: boolean, unverified: number}>}
  */
-export function derivedImplementations(projectRoot, { only = null } = {}) {
+export function derivedImplementations(projectRoot, { only = /** @type {Set<string> | null} */ (null), texts = /** @type {Map<string, string> | null} */ (null) } = {}) {
   const out = new Map();
-  for (const rep of collect(projectRoot, { only })) {
+  for (const rep of collect(projectRoot, { only, texts })) {
     const row = {
       total: rep.rows.length,
       covered: rep.rows.filter((r) => r.kind === "covered").length,
@@ -227,6 +373,69 @@ function citedVerifyChecks(criterion) {
   return [...out];
 }
 
+// The marks that claim a test proves the criterion (change 0269).
+const TESTED_MARKER = /^(?:verified|property)\b/;
+
+/** Every verify check of the project, by name, with the command it runs. */
+function verifyChecksOf(projectRoot) {
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  const configPath = path.join(projectRoot, ".doctrina", "verify.json");
+  if (!isFile(configPath)) return map;
+  try {
+    const config = JSON.parse(read(configPath));
+    for (const ch of Array.isArray(config?.checks) ? config.checks : []) {
+      if (ch?.name) map.set(ch.name, String(ch.command ?? ch.run ?? ""));
+    }
+  } catch { /* an unreadable verify.json names no check */ }
+  return map;
+}
+
+/** The manual checks verify.json declares, by name. */
+function manualChecksOf(projectRoot) {
+  /** @type {Map<string, any>} */
+  const map = new Map();
+  const configPath = path.join(projectRoot, ".doctrina", "verify.json");
+  if (!isFile(configPath)) return map;
+  try {
+    const config = JSON.parse(read(configPath));
+    for (const ch of Array.isArray(config?.checks) ? config.checks : []) {
+      if (ch?.name && ch.type === "manual") map.set(ch.name, ch);
+    }
+  } catch { /* an unreadable verify.json names no check */ }
+  return map;
+}
+
+/**
+ * A [manual] criterion: covered once every manual check it names carries a
+ * sign-off; otherwise a named gap with the command that closes it.
+ * @param {string} criterion
+ * @param {number} n
+ * @param {string} projectRoot
+ */
+function classifyManual(criterion, n, projectRoot) {
+  const manual = manualChecksOf(projectRoot);
+  const named = citedVerifyChecks(criterion);
+  const declared = named.filter((x) => manual.has(x));
+  if (declared.length === 0) {
+    return {
+      kind: "manual", n, signed: false,
+      reason: named.length > 0
+        ? `${named.map((x) => `verify:${x}`).join(", ")} is not a manual check in .doctrina/verify.json — declare it ({"name": "${named[0]}", "type": "manual", "rubric": "…"})`
+        : "cites no manual check — declare one in .doctrina/verify.json ({\"name\": \"qa\", \"type\": \"manual\", \"rubric\": \"…\"}) and cite `verify:qa`",
+    };
+  }
+  const signoffs = loadSignoffs(projectRoot);
+  const unsigned = declared.filter((x) => {
+    const st = signoffState(projectRoot, manual.get(x), signoffs[x]).state;
+    return st === "pending" || st === "expired";
+  });
+  if (unsigned.length > 0) {
+    return { kind: "manual", n, signed: false, reason: `not signed off since the QA run — \`doctrina verify --signoff "${unsigned[0]}=<what the QA run covered>"\` once it passes` };
+  }
+  return { kind: "covered", n, evidence: [], unverified: false, missing: [], manual: true };
+}
+
 function guardedVerifyChecks(projectRoot) {
   const configPath = path.join(projectRoot, ".doctrina", "verify.json");
   if (!isFile(configPath)) return null;
@@ -296,12 +505,12 @@ function classifyOrchestration(criterion, n, projectRoot) {
 // gets.
 const EVIDENCE_MARKER = /\b(?:verified|proven|evidenced|demonstrated)\s+by\b|\bverificad[oa]\s+por\b/i;
 
-export function evidenceClause(criterion) {
+function evidenceClause(criterion) {
   const m = EVIDENCE_MARKER.exec(criterion);
   return m ? criterion.slice(m.index) : null;
 }
 
-function classify(criterion, n, projectRoot, specDir) {
+function classify(criterion, n, projectRoot, specDir, skippedOf = /** @type {Map<string, boolean>} */ (new Map())) {
   // An orchestration criterion is judged on its GUARD, not on whether a
   // cited file exists — the whole point is that existence proves nothing here.
   const marker = criterion.match(/^\[([^\]]+)\]/)?.[1]?.toLowerCase() ?? "";
@@ -309,8 +518,22 @@ function classify(criterion, n, projectRoot, specDir) {
     return classifyOrchestration(criterion, n, projectRoot);
   }
 
+  // A manual QA proof (change 0279): judged by a person, recorded as the
+  // sign-off of a manual verify check — never a file that exists.
+  if (/^manual\b/.test(marker)) return classifyManual(criterion, n, projectRoot);
+
   const cited = extractBacktickPaths(criterion);
-  if (cited.length === 0) return { kind: "bare", n };
+  const checks = verifyChecksOf(projectRoot);
+  // A [verified] criterion proven by the verify checks it names is covered,
+  // whatever else its prose mentions (`.doctrina/`, a command).
+  if (TESTED_MARKER.test(marker)) {
+    const named = citedVerifyChecks(criterion);
+    if (named.length > 0 && named.every((x) => checks.has(x))) return { kind: "covered", n, evidence: [], unverified: false, missing: [] };
+  }
+  if (cited.length === 0) {
+    const placeholder = placeholderEvidence(criterion);
+    return placeholder ? { kind: "bare", n, placeholder } : { kind: "bare", n };
+  }
   const missing = [];
   const resolved = [];
   // The author's own mark, carried on the row (change 0105): a criterion
@@ -349,10 +572,48 @@ function classify(criterion, n, projectRoot, specDir) {
       continue;
     }
     const isTest = looksLikeTestFile(token);
-    const skipped = isTest && isFile(hit) ? testSuiteIsSkipped(read(hit)) : false;
-    resolved.push({ token, isTest, skipped });
+    // One read per evidence file, not one per criterion that cites it
+    // (change 0249): a suite that proves forty criteria was read and
+    // scanned forty times, on every `prime`, `status` and `validate`.
+    let skipped = false;
+    if (isTest && isFile(hit)) {
+      if (!skippedOf.has(hit)) skippedOf.set(hit, testSuiteIsSkipped(read(hit)));
+      skipped = skippedOf.get(hit) === true;
+    }
+    resolved.push({ token, isTest, skipped, hit });
   }
   if (resolved.length === 0) return { kind: "dangling", n, missing };
+  // A `[property]` criterion claims something of EVERY input (change 0254):
+  // the test it cites must be one that generates its inputs. An example
+  // test proves three cases; calling that proof of a universal claim is the
+  // false confidence this gate exists against.
+  if (PROPERTY_MARKER.test(marker)) {
+    const generating = resolved.find((r) => r.isTest && !r.skipped && propertyLibraryIn(read(r.hit)) !== null);
+    if (!generating) {
+      return {
+        kind: "unguarded", n, label: "property claim is proven by no property",
+        reason: `${resolved.map((r) => `\`${r.token}\``).join(", ")} generates no input — a [property] criterion is proven by a property-based test (Hypothesis \`@given\`, fast-check \`fc.property\`, jqwik \`@Property\`, proptest), or it is an example and its mark is [verified]`,
+      };
+    }
+  }
+  // A [verified] criterion is proven by a test (change 0269). Any file that
+  // existed counted — "verified by `AGENTS.md`" read 100% under --strict
+  // with nothing run. What proves it now: a test, a file a verify check
+  // runs, or a verify check named. When reading the file IS the proof — a
+  // package manifest, a template, a page of docs — the mark says so:
+  // [inspected], counted as covered and shown apart.
+  if (TESTED_MARKER.test(marker)) {
+    // A skipped test is still a test: the criterion is then conditional, below.
+    const tested = resolved.some((r) => r.isTest)
+      || resolved.some((r) => [...checks.values()].some((command) => command.includes(r.token)))
+      || citedVerifyChecks(criterion).some((x) => checks.has(x));
+    if (!tested) {
+      return {
+        kind: "unguarded", n, label: "verified by no test",
+        reason: `${resolved.map((r) => `\`${r.token}\``).join(", ")} ${resolved.length === 1 ? "is" : "are"} not a test — cite the test or the verify check (\`verify:<check>\`) that proves it, or mark it [inspected] when reading the file is the proof`,
+      };
+    }
+  }
   // Runnable evidence: the resolving test-shaped citations, recorded so
   // `coverage --run` can execute them (existence → passing proof).
   const evidence = resolved.filter((r) => r.isTest && !r.skipped).map((r) => r.token);
@@ -374,7 +635,7 @@ function classify(criterion, n, projectRoot, specDir) {
       !mentions.some((d) => m.startsWith(`${d} `))
       && /[\\/]/.test(m) && !/[\\/]$/.test(m)
       && isClaimed(m));
-    return { kind: "covered", n, evidence, unverified, missing: claims };
+    return { kind: "covered", n, evidence, cited: resolved.map((r) => r.token), unverified, missing: claims, inspected: /^inspected\b/.test(marker) };
   }
   return { kind: "conditional", n, skipped: resolved.map((r) => r.token), evidence: [], unverified, missing };
 }
@@ -385,6 +646,8 @@ function looksLikeTestFile(token) {
   if (/(?:^|\/)(?:tests?|__tests__|specs?|e2e)\//i.test(token)) return true;
   if (/(?:\.|_|-)(?:test|spec|e2e)\.[a-z0-9]+$/i.test(token)) return true;
   if (/(?:^|\/)test_[^/]+\.py$/i.test(token)) return true;
+  // An end-to-end harness named for it: `scripts/e2e-packed.mjs`.
+  if (/(?:^|\/)e2e[-_][^/]+\.[a-z0-9]+$/i.test(token)) return true;
   return false;
 }
 

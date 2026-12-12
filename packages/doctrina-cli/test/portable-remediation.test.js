@@ -91,7 +91,7 @@ test("the close's docs refusal prints the project's own remedy", () => {
     // Point the scaffold's placeholder criterion at a file that exists, so
     // the close reaches the docs step instead of stopping at coverage.
     const specPath = path.join(dir, ".doctrina", "specs", "billing", "spec.md");
-    writeFileSync(specPath, readFileSync(specPath, "utf8").replace("path/to/test", "docs/manual/cli.md"));
+    writeFileSync(specPath, readFileSync(specPath, "utf8").replace("1. [unverified] <observable signal>", "1. [inspected] the manual is written — verified by `docs/manual/cli.md`"));
 
     const changeDir = path.join(dir, ".doctrina", "changes", "0001-x");
     mkdirSync(changeDir, { recursive: true });
@@ -105,8 +105,10 @@ test("the close's docs refusal prints the project's own remedy", () => {
 
     const res = run(dir, ["close", "0001-x"]);
     const out = res.stdout + res.stderr;
-    assert.match(out, /stopped at "docs"/, out);
-    assert.match(out, /hint: document it in docs\/manual\//, out);
+    // Change 0310: asked before the apply, with the same project remedy.
+    assert.match(out, /close stopped before applying anything — it would stop after the apply/, out);
+    assert.match(out, /the docs gate would stop it/, out);
+    assert.match(out, /document it in docs\/manual\//, out);
     assert.doesNotMatch(out, /docs\/en|docs\/pt|keep-docs-en-pt-parity/, out);
     assert.doesNotMatch(out, /EN \+ PT/, out);
   } finally {

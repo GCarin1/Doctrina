@@ -1,13 +1,18 @@
 // @ts-check
 import path from "node:path";
+import { conflictedArtifacts } from "./conflict-markers.js";
 import { readdirSync } from "node:fs";
 import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import * as idx from "./index-json.js";
 import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
+import { checklistProgress } from "./doc-model.js";
+import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
-import { summarize as coverageSummary } from "./coverage-model.js";
+import { closeCoverageGaps, summarize as coverageSummary } from "./coverage-model.js";
 import { summarize as traceSummary } from "./trace-model.js";
+import { projectWorkspaceLine } from "./workspace-view.js";
+import { cdThen, qarg } from "./shell.js";
 
 // What comes next, as DATA (change 0032).
 //
@@ -95,6 +100,24 @@ export function computeActions(projectRoot, gates = {}) {
   /** @type {Action[]} */
   const actions = [];
 
+  // A MERGE THAT STOPPED INSIDE AN ARTIFACT comes before everything (change
+  // 0250): every action below is computed from files that hold both halves
+  // of a conflict, and the next thing an agent does with a spec is read it.
+  try {
+    const conflicted = conflictedArtifacts(projectRoot);
+    if (conflicted.length > 0) {
+      const first = path.relative(projectRoot, conflicted[0].file).split(path.sep).join("/");
+      actions.push(action({
+        id: "merge-conflict",
+        command: "validate",
+        gate: "structure",
+        runnable: false,
+        why: `${conflicted.length} artifact${conflicted.length === 1 ? " carries" : "s carry"} git's merge conflict markers (first: ${first}:${conflicted[0].line})`,
+        text: `resolve the merge conflict in ${first} (line ${conflicted[0].line})${conflicted.length > 1 ? ` and ${conflicted.length - 1} more` : ""} — keep what both branches meant and delete the marker lines; \`doctrina validate\` names each file`,
+      }));
+    }
+  } catch { /* an unreadable tree is reported by the checks below */ }
+
   // RUNTIME FIRST (change 0029). A declared wiring that does not hold is
   // not a queue item — it is the reason the last run lied. After a job goes
   // green having executed nothing, "open a change on the observability
@@ -151,7 +174,7 @@ export function computeActions(projectRoot, gates = {}) {
       severity: "blocking",
       why: "no capability is specced yet, so nothing states what this project must do",
       text: 'doctrina intake --text "<what this project is>" — no capability is specced yet; ' +
-        "for an existing codebase, `doctrina work --from-diff` backfills from the code instead",
+        "for an existing codebase, `doctrina intake --from-code` takes its inventory as the intake (`doctrina work --from-diff` backfills one change from code already written)",
     }));
   }
 
@@ -199,20 +222,47 @@ export function computeActions(projectRoot, gates = {}) {
       }
       const status = listHeader(read(proposalPath), "Status") ?? "proposed";
       if (status === "applied") {
+        // The close, not the archive (change 0201). 0.17 retired the
+        // hand-driven tail — `close` skips the apply it already did and
+        // still runs verify, coverage and the docs gate — but this line kept
+        // teaching `change archive`, the one path past every one of them.
+        // What the archive will refuse, named here (change 0281): the
+        // close found it only at its last step.
+        const blocked = safely(() => checkTransition(projectRoot, path.join(changesDir, id), "archive", { closeAttests: true }).blockers) ?? [];
+        // And what its coverage step refuses (change 0300): `next` sent an
+        // agent to a close that stopped at coverage, then sent it again.
+        const gaps = safely(() => closeCoverageGaps(projectRoot, path.join(changesDir, id))) ?? [];
+        const reasons = blocked.map((b) => b.message);
+        if (gaps.length > 0) {
+          const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
+          reasons.push(`its coverage step stops at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — the criteria it writes need a cited proof (a test, a signed-off [manual] check), or the spec declares "Implementation: planned — <why>"; edit ${files}`);
+        }
         actions.push(action({
           id: "change-archive-pending",
-          command: "change archive",
+          command: "close",
           args: [id],
           gate: "archive",
-          runnable: true,
-          why: "applied but not archived",
+          runnable: gaps.length === 0,
+          why: reasons.length > 0
+            ? `applied but not archived — ${blocked.length > 0 ? "the archive refuses it: " : ""}${reasons.join("; ")}`
+            : "applied but not archived",
         }));
         continue;
       }
       const tasksPath = path.join(changesDir, id, "tasks.md");
-      const unchecked = isFile(tasksPath)
-        ? (read(tasksPath).match(/^-\s+\[ \]/gm) ?? []).length
-        : 0;
+      const progress = isFile(tasksPath) ? checklistProgress(read(tasksPath)) : { total: 0, done: 0, open: [], placeholders: 0 };
+      const unchecked = progress.total - progress.done;
+      if (progress.placeholders > 0) {
+        // Scaffold boxes are not open work (third audit, change 0234): "complete 3
+        // open tasks" sent an agent to do work no one had written down.
+        actions.push(action({
+          id: "change-tasks-unwritten",
+          command: "work",
+          args: ["--resume", id],
+          why: `write the ${unchecked} open task${unchecked === 1 ? "" : "s"} in .doctrina/changes/${id}/tasks.md first — ${progress.placeholders === unchecked ? (unchecked === 1 ? "it is" : "all are") : `${progress.placeholders} are`} still the scaffold's placeholder${progress.placeholders === 1 ? "" : "s"}, and the delta with them`,
+        }));
+        continue;
+      }
       if (unchecked > 0) {
         // Deliberately NOT runnable, and deliberately without a command:
         // the only thing that clears this is doing the work. `change tick`
@@ -232,20 +282,47 @@ export function computeActions(projectRoot, gates = {}) {
           args: [id],
           gate: "structure",
           runnable: true,
-          why: `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready`,
+          why: `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready${verificationNote(proposalPath)}`,
           text: `doctrina change check ${id}, then doctrina close ${id} — ` +
-            `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready`,
+            `tasks done, ${deltas.length} delta${deltas.length === 1 ? "" : "s"} ready${verificationNote(proposalPath)}`,
         }));
       } else {
         actions.push(action({
           id: "change-deltas-missing",
-          command: "change apply",
+          command: "close",
           args: [id],
-          why: `add spec deltas under .doctrina/changes/${id}/specs/, or apply as metadata-only`,
+          why: `add spec deltas under .doctrina/changes/${id}/specs/, or close it as metadata-only`,
           text: `add spec deltas under .doctrina/changes/${id}/specs/, ` +
-            `or apply as metadata-only: doctrina change apply ${id}`,
+            `or close it as metadata-only: doctrina close ${id}`,
         }));
       }
+    }
+  }
+
+  // A delivery open on this repository (second audit, change 0233). `prime`
+  // named it, `next` did not: after the close of this repository's part,
+  // "Next: doctrina next" answered with this project's own chores, and the
+  // planner lost the delivery that was still going on at the workspace.
+  let inWorkspace = null;
+  try {
+    inWorkspace = projectWorkspaceLine(projectRoot);
+  } catch {
+    inWorkspace = null;
+  }
+  for (const d of inWorkspace?.deliveries ?? []) {
+    if (d.changes.length === 0) {
+      actions.push(action({
+        id: "delivery-change-missing",
+        why: `delivery ${d.id} is routed to this repository and has no change here yet`,
+        text: `doctrina work ${qarg(d.title)} --delivery ${d.id} — delivery ${d.id} is routed to this repository and has no change here yet`,
+      }));
+    } else if (d.open === 0) {
+      actions.push(action({
+        id: "delivery-continues-at-workspace",
+        severity: "advisory",
+        why: `this repository's part of delivery ${d.id} is closed; the delivery goes on at the workspace`,
+        text: `${cdThen(inWorkspace?.dir ?? "", "doctrina next")} — this repository's part of delivery ${d.id} is closed; the delivery goes on at the workspace`,
+      }));
     }
   }
 
@@ -328,6 +405,19 @@ export function computeActions(projectRoot, gates = {}) {
         gate: "coverage",
         why: `${cov.totalDangling} acceptance criterion(s) cite evidence missing on disk`,
       }));
+    } else if (cov.totalCriteria > 0 && cov.totalCovered + cov.totalDeferred < cov.totalCriteria) {
+      // Where doctor warns, next recommends (change 0278): criteria with no
+      // linked proof are debt doctor reports as coverage below 100%. The
+      // template no longer cites a placeholder, so this is no longer hidden
+      // behind a "dangling" one.
+      const open = cov.totalCriteria - cov.totalCovered - cov.totalDeferred;
+      actions.push(action({
+        id: "coverage-unproven",
+        command: "coverage",
+        gate: "coverage",
+        severity: "advisory",
+        why: `${open} acceptance criterion(s) have no linked proof yet — cite the test that proves each; until then they are visible debt, and a close gates only the criteria its change writes`,
+      }));
     } else if (cov.totalCriteria === 0) {
       actions.push(action({
         id: "coverage-none",
@@ -350,7 +440,11 @@ export function computeActions(projectRoot, gates = {}) {
         gate: "trace",
         why: `${tr.dropped} product intent anchor(s) are realized by no spec`,
       }));
-    } else if (tr.anchors === 0) {
+    } else if (tr.anchors === 0 && !everySpecAnswersRealizes(projectRoot)) {
+      // Answerable (change 0287): an intake that states no success
+      // criterion leaves nothing to tag, and the recommendation stayed first
+      // in every next and prime. Once each spec says "Realizes: n/a — <why>",
+      // the question has its answer.
       actions.push(action({
         id: "trace-no-anchors",
         command: null,
@@ -358,7 +452,8 @@ export function computeActions(projectRoot, gates = {}) {
         severity: "advisory",
         why: "no intent anchors declared in product.md, so nothing traces to product intent",
         text: 'tag product.md success criteria as "- [SC1] ..." and cite them with ' +
-          "**Realizes:** in each spec — nothing traces to product intent yet",
+          "**Realizes:** in each spec — nothing traces to product intent yet (when the intake " +
+          'states no success criterion, write "**Realizes:** n/a — <why>" in each spec)',
       }));
     }
   }
@@ -487,4 +582,31 @@ function activeButUnbuilt(projectRoot) {
     if (impl.toLowerCase() === "planned") out.push(entry.name);
   }
   return out.sort();
+}
+
+/**
+ * The proposal's unmet Verification boxes, as a clause (change 0281): the
+ * archive refuses them, so "ready" has to say so.
+ * @param {string} proposalPath
+ */
+function verificationNote(proposalPath) {
+  if (!isFile(proposalPath)) return "";
+  const v = checklistProgress(read(proposalPath), { section: "Verification" });
+  const open = v.total - v.done;
+  return open > 0 ? ` — and ${open} Verification item${open === 1 ? "" : "s"} in proposal.md to prove and tick before the archive` : "";
+}
+
+/**
+ * Every spec answers Realizes with "n/a — <why>" (change 0287): there is
+ * no product anchor to trace to, on purpose.
+ * @param {string} projectRoot
+ */
+function everySpecAnswersRealizes(projectRoot) {
+  const caps = specCapabilities(projectRoot);
+  if (caps.length === 0) return false;
+  return caps.every((cap) => {
+    const p = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    const v = isFile(p) ? (specHeader(read(p), "Realizes") ?? "") : "";
+    return /^n\/a\b/i.test(v.trim());
+  });
 }

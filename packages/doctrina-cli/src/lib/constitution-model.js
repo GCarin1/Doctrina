@@ -100,16 +100,3 @@ export function productSection(projectRoot, name) {
   flush();
   return out;
 }
-
-// The authority chain (ADR 0031): when two sources disagree, the higher one
-// wins and the lower one is the thing to fix. One list, printed by
-// `prime --rules`, so an agent never has to guess which file outranks which.
-export const AUTHORITY_CHAIN = Object.freeze([
-  ["accepted ADRs", ".doctrina/decisions/ — supersede to change"],
-  ["capability specs", ".doctrina/specs/<cap>/spec.md — change through a delta"],
-  ["contracts", ".doctrina/contracts/ — the integration surface"],
-  ["product intent", ".doctrina/product.md"],
-  ["AGENTS.md and config rules", "the hub and .doctrina/config.json"],
-  ["skills and lessons", ".doctrina/skills/ — procedure and memory, never a decision"],
-  ["the session", "chat, handoff notes, an agent's own memory"],
-]);

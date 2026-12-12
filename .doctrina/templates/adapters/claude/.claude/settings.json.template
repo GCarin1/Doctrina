@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "{{DOCTRINA_RUN}} prime --hook claude 2>/dev/null || echo 'Doctrina: the session primer did not run ({{DOCTRINA_RUN}} prime --hook claude failed here). Run it in a terminal to see why; doctrina doctor checks the hooks.'" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          { "type": "command", "command": "{{DOCTRINA_RUN}} guard hook --agent claude" }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "{{DOCTRINA_RUN}} prime --pulse 2>/dev/null || true" }
+        ]
+      }
+    ]
+  }
+}

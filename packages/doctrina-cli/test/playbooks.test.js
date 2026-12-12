@@ -49,6 +49,15 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // names `doctrina intake --converted`, the command that writes it. The
 // bootstrap golden was re-captured; every other line in it is the original.
 //
+// Change 0319 rewrote two lines of step 3: prose sections were "a by-hand
+// merge", and they now have an op — the step names `replace-section`. The
+// work, pinned, thin and ANSI goldens were re-captured for those two lines.
+//
+// Change 0336 rewrote step 3 of the BOOTSTRAP playbook: it said to replace
+// the scaffold's placeholders by hand, and dogfood runs rewrote specs with
+// sed; it now names `spec new` with its content flags. The bootstrap golden
+// was re-captured for those lines.
+//
 // And change 0180 rewrote the CHORE playbook's closing steps: it told the
 // agent to `change apply`, `change archive` and `validate` by hand, skipping
 // the close — the definition of done — and with it review, the docs and
@@ -71,6 +80,23 @@ import { expandMarkup, renderPlaybook, PLAYBOOKS } from "../src/lib/playbook.js"
 // playbook no longer says "closing steps included". The work, pinned, thin
 // and ANSI goldens were re-captured for that one line.
 
+// And change 0229 added two steps to the BOOTSTRAP playbook — no requirement
+// the intake does not state, and a re-read that checks nothing was dropped or
+// added — so the steps after them renumber. The bootstrap golden was
+// re-captured with the test's own invocation; the lines around the two new
+// steps are the original.
+//
+// And change 0303 put a five-line "In short" summary above the work
+// playbook's steps, moved `change delta` ahead of the hand-written delta in
+// step 3, said in step 4 that no task applies the delta, and gave the
+// bootstrap playbook the line a specs-only repository needs. The goldens
+// were re-captured with the test's own invocations.
+//
+// Change 0344 gave step 3 of the BOOTSTRAP playbook each EARS section's
+// shape, in English and Portuguese, and `--status active` on the `spec new`
+// line (dogfood round 7: specs were written without "deve" and rewritten
+// with --force, then activated one `spec set` at a time). The bootstrap
+// golden was re-captured with the test's own invocation.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cliEntry = path.resolve(here, "..", "src", "index.js");
 // The recorded expectation, with its line terminators normalised.

@@ -42,7 +42,7 @@ const quick = process.argv.includes("--quick");
 
 const ADAPTERS = [
   "claude", "codex", "cursor", "copilot", "gemini", "aider",
-  "windsurf", "continue", "amp", "devin", "factory", "jules",
+  "windsurf", "continue", "amp", "devin", "factory", "jules", "kiro",
 ];
 
 let failures = 0;
@@ -136,7 +136,7 @@ if (pack.status !== 0) {
   console.error("npm pack failed:\n" + pack.out);
   process.exit(1);
 }
-const tarball = pack.stdout.trim().split(/\r?\n/).filter(Boolean).pop();
+const tarball = pack.stdout.trim().split(/\r?\n/).filter(Boolean).pop() ?? "";
 const tarballPath = path.join(scratch, path.basename(tarball));
 assert(existsSync(tarballPath), `packed ${path.basename(tarballPath)}`);
 
@@ -227,7 +227,7 @@ writeFileSync(deltaPath, [
   "set-header Implementation: implemented",
   "set-header Realizes: n/a — fixture capability",
   "append-requirement event: When a refund is requested, the system shall record it.",
-  "replace-criterion 1: [verified] Refunds are recorded — verified by `.doctrina/index.json`.",
+  "replace-criterion 1: [inspected] Refunds are recorded — verified by `.doctrina/index.json`.",
   "```",
   "",
 ].join("\n"));
@@ -251,6 +251,9 @@ writeFileSync(proposalPath, readFileSync(proposalPath, "utf8")
   .replace(/^(##[ \t]+What[ \t]*)$/m, "$1\n\nA refunds endpoint and its spec delta."));
 const planned = doctrina(["analyze", changeId], proj);
 assert(planned.status === 0, "analyze passes once the proposal states why and what", planned.out);
+// "Automated checks pass" is the close's to tick once a gate is declared
+// (change 0334): with none, --all leaves it and the close refuses.
+writeFileSync(path.join(proj, ".doctrina", "verify.json"), JSON.stringify({ checks: [{ name: "fixture", run: "node -e \"\"" }] }, null, 2) + "\n");
 assert(doctrina(["change", "tick", changeId, "--all"], proj).status === 0, "change tick --all");
 
 const check = doctrina(["change", "check", changeId], proj);
@@ -281,6 +284,12 @@ for (const [label, args] of [
   const r = doctrina(args, proj);
   assert(r.status === 0, `${label} after the lifecycle`, r.out);
 }
+
+// The console is five modules that load each other: a packed install has to
+// carry every one, and a pipe gets its one frame (change 0257).
+const frame = doctrina(["ui", "--frame", "--cols", "96", "--rows", "20"], proj);
+assert(frame.status === 0 && /◆ Doctrina/.test(frame.out) && /RECENTLY CLOSED/.test(frame.out),
+  "ui --frame paints the console from a packed install", frame.out);
 
 // ---------------------------------------------------- C1: content safety
 

@@ -1,7 +1,7 @@
 # ADR 0007 — Structured spec deltas — mechanically applicable ops
 
 - **Status:** accepted
-- **Scope:** cli, core, authoring
+- **Scope:** cli, core, authoring, spec-deltas
 - **Date:** 2026-06-22
 - **Deciders:**
 - **Supersedes:** —

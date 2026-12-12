@@ -7,9 +7,8 @@
     },
     {
       "name": "test",
-      "run": "node --test",
+      "run": "node --test --test-timeout=180000",
       "cwd": "packages/doctrina-cli",
-      "timeout": 1500,
       "expect": {
         "require_output_matches": "pass [1-9]"
       }
@@ -41,14 +40,6 @@
     {
       "name": "eval",
       "run": "node packages/doctrina-cli/src/index.js eval"
-    },
-    {
-      "name": "context-meter",
-      "run": "node packages/doctrina-cli/src/index.js context --meter"
-    },
-    {
-      "name": "guard",
-      "run": "node packages/doctrina-cli/src/index.js guard scan"
     }
   ]
 }
