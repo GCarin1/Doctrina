@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.28.0",
-  "last_updated": "2026-12-11",
+  "last_updated": "2026-12-12",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -156,6 +156,23 @@
         ],
         "source": [
           "packages/doctrina-cli/src/lib/runtime.js"
+        ]
+      },
+      {
+        "id": "safeguards",
+        "path": ".doctrina/specs/safeguards/spec.md",
+        "status": "active",
+        "version": "0.2.0",
+        "last_updated": "2026-12-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "gates",
+          "scaffolding"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/commands/verify.js",
+          "packages/doctrina-cli/src/commands/guard.js",
+          "packages/doctrina-cli/src/lib/secret-guard.js"
         ]
       },
       {
@@ -776,6 +793,14 @@
           "delivery"
         ],
         "summary": "The root reads into the repositories; it never copies from them."
+      },
+      {
+        "id": "0042",
+        "path": ".doctrina/decisions/0042-the-secret-guard-is-installed-by-the-scaffold-and-answers-before-the-tool-runs.md",
+        "title": "the secret guard is installed by the scaffold and answers before the tool runs",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "The guard is part of the scaffold a project already runs, not an option"
       }
     ],
     "changes": [],
@@ -5895,6 +5920,34 @@
         "applied": "2026-12-11",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0348-verify-check-timeout",
+        "title": "a verify check that hangs is killed and reported",
+        "path": ".doctrina/changes/archive/2026-12-12-0348-verify-check-timeout",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "runtime (confident; signals: runner, timeout) — opened anyway (--force)"
+      },
+      {
+        "id": "0349-secret-guard",
+        "title": "the guard scans for secrets and refuses protected zones by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0349-secret-guard",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: secrets) — opened anyway (--force)"
       }
     ],
     "skills": [

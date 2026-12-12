@@ -2121,6 +2121,54 @@ anything under `docs/`, which matches the `docs` capability because the
 directory is named after it — silenced it for every other file in the
 change.
 
+## `doctrina guard scan` / `check` / `hook`
+
+Secrets, personal data and protected zones — in the files a commit would
+carry, in a text, for a path, and for an agent's next tool call.
+
+```
+doctrina guard scan                     # every tracked and unignored file
+doctrina guard scan --text "$MESSAGE"   # a commit message, a PR body
+doctrina guard check .env               # exit 1: a protected zone
+```
+
+`scan` reads the files git would commit (tracked and unignored — a
+git-ignored `.env` is not something a commit carries) and reports a
+**secret** — a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a
+credential in a URL, a password or key assigned in code under any name
+(`awsSecretKey`, `db_password`) — as an error (exit 1), and an e-mail
+address or a home path with a user name as a warning (`--strict` fails on
+those too). An excerpt shows the public prefix of a token format and the
+length, never a character of the secret. A value that is plainly a
+placeholder (`AKIA0000…`, a vendor's `…EXAMPLE`) is not a finding.
+`verify --init` seeds `guard scan` as the `secrets` check.
+
+`hook` reads an agent's pre-tool-use payload on stdin and answers in its
+format (`--agent claude|cursor`): it denies reading, writing or naming in a
+command a protected zone — including `cat ./.env`, `grep … .e*` and
+`curl -d @.env` — and an edit or command that carries a secret. A payload
+it cannot read is allowed, never a crash. The claude and cursor adapters
+write it into `.claude/settings.json` (`PreToolUse`) and
+`.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). It loads
+node's own modules only: it answers in about 40 ms.
+
+Protected zones by default: `.env` and `.env.*` (not `.env.example` or
+`.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and
+`.netrc` in the repository, and `~/.ssh`, `~/.aws`, `~/.gnupg`,
+`~/.config/gcloud`, `~/.docker/config.json` and `~/.kube/config` outside it.
+
+| Option | Purpose |
+|--------|---------|
+| `--strict` | `scan`: warnings fail too. |
+| `--text "<text>"` / `--stdin` | `scan`: scan a text instead of files. |
+| `--write` | `check`: ask about a write instead of a read. |
+| `--agent claude\|cursor` | `hook`: the agent whose payload arrives (default `claude`). |
+
+Config, every key optional — `.doctrina/config.json`:
+`"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
+"allow": ["<glob never scanned>"], "zones": ["<protected glob>"] }`; a
+pattern that does not compile is refused (exit 2).
+
 ## `doctrina verify`
 
 Run the project-declared build/verify checks — the real "does the code
@@ -2259,6 +2307,20 @@ regular expression fails at **config time** with exit 2, never silently.
 
 An `expect` guard is also what an `[orchestration]` acceptance criterion
 cites as its proof — see [`doctrina coverage`](#doctrina-coverage).
+
+**Timeouts.** A check may declare `"timeout": <seconds>`. A check still
+running past it is killed with its whole process tree (the process group;
+`taskkill /T` on Windows) and reported as `HANG`, with the fix — close the
+server, socket or timer the test leaves open, or raise the timeout if the
+check is only slow — and the next check runs; a hang fails the gate like a
+failure. A timeout that is not a number above 0 is refused with exit 2
+before any check runs. `verify --init` writes `"timeout": 300` on every
+check it seeds: a test that leaves a server open no longer holds `verify`
+and `close` open for good.
+
+```
+{ "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+```
 
 | Flag | Purpose |
 |------|---------|

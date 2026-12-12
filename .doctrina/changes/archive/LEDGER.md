@@ -358,3 +358,5 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0345-release-0-27-1 — release 0.27.1 (specs: gates MODIFIED)
 - 2026-12-11 — 0346-delivery-observe — delivery observe writes the Observability record (specs: delivery MODIFIED)
 - 2026-12-11 — 0347-release-0-28-0 — release 0.28.0
+- 2026-12-12 — 0348-verify-check-timeout — a verify check that hangs is killed and reported (specs: safeguards ADDED)
+- 2026-12-12 — 0349-secret-guard — the guard scans for secrets and refuses protected zones by default (specs: safeguards MODIFIED)

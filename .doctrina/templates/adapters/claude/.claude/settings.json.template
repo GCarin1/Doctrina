@@ -7,6 +7,14 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          { "type": "command", "command": "{{DOCTRINA_RUN}} guard hook --agent claude" }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

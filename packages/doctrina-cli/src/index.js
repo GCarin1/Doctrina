@@ -27,6 +27,7 @@ const COMMANDS = {
   decision: () => import("./commands/decision.js"),
   validate: () => import("./commands/validate.js"),
   hooks: () => import("./commands/hooks.js"),
+  guard: () => import("./commands/guard.js"),
   analyze: () => import("./commands/analyze.js"),
   clarify: () => import("./commands/clarify.js"),
   templates: () => import("./commands/templates.js"),
@@ -121,6 +122,14 @@ async function main(argv) {
     const hook = at >= 0 ? argv[at + 1] : argv.find((a) => a.startsWith("--hook="))?.slice("--hook=".length);
     const { runGuard } = await import("./lib/workspace-guard.js");
     return runGuard(hook);
+  }
+  // The secret guard's hook door (change 0349): it answers before every tool
+  // call an agent makes, so it loads its own module only.
+  if (argv[0] === "guard" && argv[1] === "hook" && !argv.some((a) => /^(--help|-h|--json|--debug)$/.test(a))) {
+    const at = argv.indexOf("--agent");
+    const agent = at >= 0 ? argv[at + 1] : argv.find((a) => a.startsWith("--agent="))?.slice("--agent=".length);
+    const { runSecretHook } = await import("./lib/secret-guard.js");
+    return runSecretHook(agent ?? "claude");
   }
   // `--version` is only "print the CLI version" when NO command is given.
   // With a command it is that command's flag to consume — the old global

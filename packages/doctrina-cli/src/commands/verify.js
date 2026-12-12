@@ -45,6 +45,12 @@ const TEST_RUN = /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test\b|\s--test\b|\bpytes
 const EMPTY_TEST_RUN = /^\s*(?:#|ℹ)\s*tests 0\s*$|\b0 passing\b|^No tests found|\bno tests? (?:to run|ran|were run)\b|\bRan 0 tests\b|\bcollected 0 items\b|\b0 tests? (?:passed|run|executed)\b/im;
 
 
+// The bound `verify --init` writes on every check it seeds (change 0348):
+// a runner left waiting on a port or a prompt held the gate open for good,
+// and a bound only an expert declares is one nobody declares (the branch
+// comparison of round 8: opt-in timeouts were never written).
+const DEFAULT_TIMEOUT = 300;
+
 const STARTER = {
   $comment:
     "doctrina verify runs each check below, in order, through your shell. " +
@@ -55,7 +61,7 @@ const STARTER = {
     "{\"require_output_matches\": \"<regex>\"} — so that a run which exits 0 " +
     "having executed NOTHING fails the gate instead of passing it.",
   checks: [
-    { name: "example", run: "exit 1" },
+    { name: "example", run: "exit 1", timeout: DEFAULT_TIMEOUT },
   ],
 };
 
@@ -117,15 +123,18 @@ export async function run(_positional, flags) {
     // candidate the starter stays fail-closed: a gate nobody declared must
     // not pass.
     // A check that belongs to one unit of a monorepo runs there (`cwd`).
-    const seeded = inventory(projectRoot).checks.map((ch) => ({ name: ch.name, run: ch.command, ...(ch.cwd ? { cwd: ch.cwd } : {}) }));
+    const seeded = inventory(projectRoot).checks.map((ch) => ({ name: ch.name, run: ch.command, ...(ch.cwd ? { cwd: ch.cwd } : {}), timeout: DEFAULT_TIMEOUT }));
     const inv = inventory(projectRoot);
     const noCode = seeded.length === 0 && holdsNoCode(inv);
     const runner = doctrinaRunner(projectRoot);
+    // The secrets scan rides every seeded gate (change 0349): a key pasted
+    // into a fixture or a config file fails the gate before it is committed.
+    const secrets = { name: "secrets", run: `${runner} guard scan`, timeout: DEFAULT_TIMEOUT };
     const config = seeded.length > 0
-      ? { ...STARTER, $comment: SEEDED_COMMENT, checks: seeded }
+      ? { ...STARTER, $comment: SEEDED_COMMENT, checks: [...seeded, secrets] }
       : noCode
-        ? { $comment: NO_CODE_COMMENT, checks: [{ name: "specs", run: `${runner} validate` }, { name: "clarity", run: `${runner} clarify --all` }] }
-        : STARTER;
+        ? { $comment: NO_CODE_COMMENT, checks: [{ name: "specs", run: `${runner} validate`, timeout: DEFAULT_TIMEOUT }, { name: "clarity", run: `${runner} clarify --all`, timeout: DEFAULT_TIMEOUT }, secrets] }
+        : { ...STARTER, checks: [...STARTER.checks, secrets] };
     write(configPath, JSON.stringify(config, null, 2) + "\n", { force: true });
     console.log(c.green("created") + ` ${CONFIG_REL}` +
       (seeded.length > 0 ? c.gray(` — seeded from the code inventory: ${seeded.map((s) => s.cwd ? `${s.run} (in ${s.cwd}/)` : s.run).join(", ")}`) : "")
@@ -181,6 +190,12 @@ export async function run(_positional, flags) {
       parseExpectation(ch);
     } catch (err) {
       console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares an "expect" pattern that is not a valid regular expression: ${err.message}`);
+      return EXIT.USAGE;
+    }
+    // A timeout (change 0348) is seconds above 0: a typo would leave a check
+    // that looks bounded and still holds the gate open.
+    if (ch.timeout !== undefined && !(typeof ch.timeout === "number" && ch.timeout > 0)) {
+      console.error(c.red("error:") + ` check "${ch.name ?? "?"}" declares "timeout": ${JSON.stringify(ch.timeout)} — it is a number of seconds above 0, e.g. "timeout": ${DEFAULT_TIMEOUT}`);
       return EXIT.USAGE;
     }
   }
@@ -377,8 +392,10 @@ export async function run(_positional, flags) {
     // on the real stderr while the JSON said `"stderr": []`.
     const testShaped = !expectation && (TEST_NAME.test(String(ch.name ?? "")) || TEST_RUN.test(String(ch.run ?? "")));
     const checkEnv = withConsoleCli(process.env, { execPath: process.execPath, cli: SELF });
-    const res = expectation || testShaped || wantsJson(flags)
-      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot, checkEnv)
+    // A timeout runs the check through the tee too: killing the whole tree
+    // needs the child handle (change 0348).
+    const res = expectation || testShaped || wantsJson(flags) || ch.timeout !== undefined
+      ? await runTee(ch.run, ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot, checkEnv, ch.timeout !== undefined ? ch.timeout * 1000 : undefined)
       : spawnSync(ch.run, {
         cwd: ch.cwd ? path.resolve(projectRoot, ch.cwd) : projectRoot,
         shell: true,
@@ -386,7 +403,8 @@ export async function run(_positional, flags) {
         env: checkEnv,
       });
 
-    let ok = !res.error && res.status === 0;
+    const hung = Boolean(/** @type {any} */ (res).timedOut);
+    let ok = !hung && !res.error && res.status === 0;
     /** @type {string | null} */
     let expectationNote = null;
     if (ok && expectation) {
@@ -410,14 +428,16 @@ export async function run(_positional, flags) {
       expectationNote = "it ran no test — add a test file, or declare what an honest run prints: \"expect\": {\"require_output_matches\": \"<regex>\"}";
     }
 
-    if (res.error) {
+    if (hung) {
+      console.log(c.red(`✗ ${name}`) + c.gray(` — HANG: still running after ${ch.timeout}s; its process tree was killed. A test that leaves a server, socket or timer open keeps the runner alive — close it in the test, or raise "timeout" in ${CONFIG_REL} if the check is only slow`));
+    } else if (res.error) {
       console.log(c.red(`✗ ${name}`) + c.gray(` — could not run: ${res.error.message}`));
     } else if (expectationNote) {
       console.log(c.red(`✗ ${name}`) + c.gray(` — exit 0, but ${expectationNote}`));
     } else {
       console.log(ok ? c.green(`✓ ${name}`) : c.red(`✗ ${name} (exit ${res.status})`));
     }
-    results.push({ name, ok, kind: "command" });
+    results.push({ name, ok, kind: "command", ...(hung ? { hang: true } : {}) });
     // Fail fast is tempting, but running every check surfaces all breakage
     // in one pass — more useful for an agent fixing the gap.
   }
@@ -454,7 +474,10 @@ export async function run(_positional, flags) {
   // A failure is shown whatever cut the run short (change 0269).
   recordRun(projectRoot, { fingerprint, ok: false, passed, total: results.length, failed: cmdFailed.map((r) => r.name) });
   const reasons = [];
-  if (cmdFailed.length > 0) reasons.push(`failed: ${cmdFailed.map((r) => r.name).join(", ")}`);
+  const hungChecks = cmdFailed.filter((r) => /** @type {any} */ (r).hang);
+  const plainFailed = cmdFailed.filter((r) => !(/** @type {any} */ (r).hang));
+  if (plainFailed.length > 0) reasons.push(`failed: ${plainFailed.map((r) => r.name).join(", ")}`);
+  if (hungChecks.length > 0) reasons.push(`hung: ${hungChecks.map((r) => r.name).join(", ")}`);
   if (strict && pending.length > 0) reasons.push(`pending sign-off: ${pending.map((r) => r.name).join(", ")}`);
   console.log(c.red("fail") + ` ${passed}/${results.length} checks passed — ${reasons.join("; ")}`);
   return 1;
@@ -471,16 +494,33 @@ export async function run(_positional, flags) {
 // spanning them matches the same text the operator saw, and stderr is
 // echoed to stderr so redirection still behaves.
 //
-// @returns {Promise<{status: number|null, output: string, error?: Error}>}
-function runTee(command, cwd, env = process.env) {
+// `timeoutMs` (change 0348) kills the whole process tree once the check
+// outlives it and reports `timedOut`: a hung runner is a HANG, not a pass
+// that never came back. The tree, not the shell: `taskkill /T` on Windows,
+// elsewhere the process group the child leads.
+//
+// @returns {Promise<{status: number|null, output: string, error?: Error, timedOut?: boolean}>}
+/** @param {number} [timeoutMs] */
+function runTee(command, cwd, env = process.env, timeoutMs) {
   return new Promise((resolve) => {
     let child;
+    const win = process.platform === "win32";
     try {
-      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], env });
+      child = spawn(command, { cwd, shell: true, stdio: ["inherit", "pipe", "pipe"], env, detached: !win && timeoutMs !== undefined });
     } catch (err) {
       resolve({ status: null, output: "", error: /** @type {Error} */ (err) });
       return;
     }
+    let timedOut = false;
+    const timer = timeoutMs === undefined ? null : setTimeout(() => {
+      timedOut = true;
+      try {
+        if (win) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        else process.kill(-/** @type {number} */ (child.pid), "SIGKILL");
+      } catch {
+        try { child.kill("SIGKILL"); } catch { /* already gone */ }
+      }
+    }, timeoutMs);
 
     let output = "";
     const tee = (stream, sink) => {
@@ -494,10 +534,10 @@ function runTee(command, cwd, env = process.env) {
     tee(child.stdout, process.stdout);
     tee(child.stderr, process.stderr);
 
-    child.on("error", (err) => resolve({ status: null, output, error: err }));
+    child.on("error", (err) => { if (timer) clearTimeout(timer); resolve({ status: null, output, error: err }); });
     // "close" rather than "exit": it fires once the streams are drained, so
     // no trailing output is dropped from the match or the terminal.
-    child.on("close", (status) => resolve({ status, output }));
+    child.on("close", (status) => { if (timer) clearTimeout(timer); resolve({ status, output, ...(timedOut ? { timedOut } : {}) }); });
   });
 }
 
@@ -621,6 +661,14 @@ so this works for any runner in any language. An expect-carrying check
 still streams: its output is teed to the terminal as it arrives while a
 copy accumulates for the match. An "expect" pattern that is not a valid
 regular expression fails at config time, not silently.
+
+TIMEOUTS — a check may declare "timeout": <seconds>. A check still running
+then is killed with its whole process tree and reported as HANG, which
+fails the gate like a failure does: a runner waiting on a port, an open
+handle or a prompt never holds the gate open. \`verify --init\` writes
+"timeout": 300 on every check it seeds.
+
+      { "name": "e2e", "run": "npm run e2e", "timeout": 600 }
 
 Flags:
   --init     Scaffold a starter ${CONFIG_REL} (refuses to overwrite without --force):

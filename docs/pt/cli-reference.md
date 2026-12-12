@@ -2176,6 +2176,56 @@ acidental — qualquer coisa sob `docs/`, que casa com a capability `docs`
 porque o diretório tem esse nome — o calava para todos os outros arquivos da
 change.
 
+## `doctrina guard scan` / `check` / `hook`
+
+Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit
+levaria, num texto, para um caminho e para a próxima chamada de ferramenta
+de um agente.
+
+```
+doctrina guard scan                     # todo arquivo rastreado e não ignorado
+doctrina guard scan --text "$MENSAGEM"  # uma mensagem de commit, um corpo de PR
+doctrina guard check .env               # saída 1: uma zona protegida
+```
+
+O `scan` lê os arquivos que o git commitaria (rastreados e não ignorados —
+um `.env` ignorado pelo git não é algo que um commit leve) e reporta um
+**segredo** — uma chave privada, um token da AWS, GitHub, Slack ou Stripe,
+um JWT, uma credencial numa URL, uma senha ou chave atribuída no código sob
+qualquer nome (`awsSecretKey`, `db_password`) — como erro (saída 1), e um
+e-mail ou um caminho de home com nome de usuário como aviso (`--strict`
+reprova esses também). Um trecho mostra o prefixo público do formato do
+token e o tamanho, nunca um caractere do segredo. Um valor que é
+claramente um marcador (`AKIA0000…`, o `…EXAMPLE` de um fornecedor) não é
+achado. O `verify --init` semeia o `guard scan` como a checagem `secrets`.
+
+O `hook` lê o payload pré-ferramenta de um agente na entrada padrão e
+responde no formato dele (`--agent claude|cursor`): nega ler, escrever ou
+citar num comando uma zona protegida — inclusive `cat ./.env`, `grep …
+.e*` e `curl -d @.env` — e uma edição ou comando que carrega um segredo.
+Um payload que ele não consegue ler é permitido, nunca um erro. Os
+adaptadores claude e cursor o escrevem em `.claude/settings.json`
+(`PreToolUse`) e em `.cursor/hooks.json` (`beforeReadFile`,
+`beforeShellExecution`). Ele carrega só os módulos do próprio node:
+responde em cerca de 40 ms.
+
+Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
+`.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
+`.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,
+`~/.config/gcloud`, `~/.docker/config.json` e `~/.kube/config` fora dele.
+
+| Opção | Propósito |
+|-------|-----------|
+| `--strict` | `scan`: avisos também reprovam. |
+| `--text "<texto>"` / `--stdin` | `scan`: varre um texto em vez de arquivos. |
+| `--write` | `check`: pergunta sobre uma escrita em vez de uma leitura. |
+| `--agent claude\|cursor` | `hook`: o agente cujo payload chega (padrão `claude`). |
+
+Configuração, toda chave opcional — `.doctrina/config.json`:
+`"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
+"allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"] }`; um
+padrão que não compila é recusado (saída 2).
+
 ## `doctrina verify`
 
 Roda as checagens de build/verify declaradas pelo projeto — o gate real
@@ -2316,6 +2366,21 @@ config** com saída 2, nunca em silêncio.
 
 Uma guarda `expect` também é o que um critério de aceite `[orchestration]`
 cita como prova — veja [`doctrina coverage`](#doctrina-coverage).
+
+**Timeouts.** Uma checagem pode declarar `"timeout": <segundos>`. Uma
+checagem ainda rodando depois disso é morta com toda a árvore de processos
+(o grupo de processos; `taskkill /T` no Windows) e reportada como `HANG`,
+com o conserto — fechar o servidor, socket ou timer que o teste deixa
+aberto, ou subir o timeout se a checagem é só lenta —, e a próxima
+checagem roda; um travamento reprova o gate como uma falha. Um timeout que
+não é um número acima de 0 é recusado com saída 2 antes de qualquer
+checagem rodar. O `verify --init` escreve `"timeout": 300` em toda checagem
+que semeia: um teste que deixa um servidor aberto não segura mais o
+`verify` e o `close` para sempre.
+
+```
+{ "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+```
 
 | Flag | Função |
 |------|--------|

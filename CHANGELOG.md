@@ -17,6 +17,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A `doctrina verify` check may declare `"timeout"` (seconds): past it the check's whole process tree is killed and the check is reported as `HANG`, naming the fix, and the next check runs. `verify --init` writes `"timeout": 300` on every check it seeds — a test that leaves a server open no longer holds `verify` and the close open for good. Reimplemented on 0.28 from the study branch `estudo/comparativo-orquestracao` (change 0348).
+- `doctrina guard scan|check|hook` (ADR 0042): `scan` reports secrets — a private key, an AWS, GitHub, Slack or Stripe token, a JWT, a credential in a URL, a password or key assigned under any name — in the files a commit would carry, never showing a character of one; `hook` refuses an agent's read, write or command on a protected zone (`.env`, key files, `~/.ssh`, `~/.aws` by default) and an edit that carries a secret. The claude and cursor adapters install the hook, and `verify --init` seeds the scan as the `secrets` check. Reimplemented from the study branch with the gaps its stress run found closed (change 0349).
+
 ## [0.28.0] — 2026-12-11
 
 ### Added
