@@ -1210,6 +1210,17 @@ estorno | Files: src/estorno.js | Verify: npm test"` escreve `Files:` e
 `Verify:` indentadas sob a caixa, que o `change card` lê; uma barra que não
 é seguida de `Nome:` fica no texto.
 
+**Ordem entre cartões** (change 0359). `After: 2, 3` num cartão segura a
+tarefa até as tarefas 2 e 3 estarem marcadas: o `change card` sem número
+entrega a primeira tarefa aberta *liberada* e recusa uma numerada que
+ainda espera (saída `3`, nomeando o que ela espera); o `change tick`
+recusa marcá-la antes (numa execução, uma tarefa marcada antes na mesma
+execução conta, então `tick 3 2` funciona onde `tick 2 3` para); o `next`
+nomeia as tarefas liberadas e as que esperam; e o `doctrina validate`
+recusa um número de After que não nomeia tarefa, uma tarefa que espera a
+si mesma e um ciclo. Sem linha After, a ordem do arquivo é uma sugestão,
+como antes.
+
 ## `doctrina change card <id> [<n>]`
 
 Uma tarefa como o executor a recebe (ADR 0030). Um subagente não vê a

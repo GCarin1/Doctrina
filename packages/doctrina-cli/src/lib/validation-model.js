@@ -34,6 +34,7 @@ import { headerValueError, criterionMarkError } from "./spec-ops.js";
 import { readLedger, ledgerPath as ledgerFile } from "./ledger.js";
 import { sharedNumbers } from "./change-numbers.js";
 import { conflictedArtifacts } from "./conflict-markers.js";
+import { afterErrors, taskBoxes } from "./task-card.js";
 import { loadConfig, SOURCES, CONFIG_REL, RULES_REL, CONFIG_KEYS } from "./config.js";
 
 // AGENTS.md is treated as a maintained doctrina-command catalog only once it
@@ -1102,6 +1103,17 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   const ruleFindings = checkProjectRules(projectRoot);
   for (const line of ruleFindings.errors) errors.push(line);
   for (const line of ruleFindings.warnings) warnings.push(line);
+  // The order between an open change's cards (change 0359): an After line
+  // naming no task, a task waiting for itself, a cycle — each leaves a task
+  // no one can ever be handed.
+  {
+    const changesDir = path.join(projectRoot, ".doctrina", "changes");
+    for (const id of isDir(changesDir) ? readdirSync(changesDir).filter((n) => n !== "archive") : []) {
+      const tasksFile = path.join(changesDir, id, "tasks.md");
+      if (!isFile(tasksFile)) continue;
+      for (const e of afterErrors(taskBoxes(read(tasksFile)))) errors.push(`.doctrina/changes/${id}/tasks.md: ${e}`);
+    }
+  }
   for (const key of loadConfig(projectRoot).unknown) {
     warnings.push(`${CONFIG_REL}: unknown key "${key}" is ignored — the keys are ${CONFIG_KEYS.join(", ")} (a typo here is a setting that never applied)`);
   }

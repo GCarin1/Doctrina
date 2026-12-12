@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.63.0",
+        "version": "0.64.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -6109,6 +6109,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0359-card-after",
+        "title": "Cards declare After: the tasks they wait for; only released tasks are handed out",
+        "path": ".doctrina/changes/archive/2026-12-12-0359-card-after",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declare)"
       }
     ],
     "skills": [

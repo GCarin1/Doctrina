@@ -16,7 +16,7 @@ import { c } from "../lib/colors.js";
 import { appendLedgerLine, archivedLine, abandonedLine } from "../lib/ledger.js";
 import { suggest } from "../lib/suggest.js";
 import { confirm, isInteractive } from "../lib/prompt.js";
-import { cardLines, taskCard } from "../lib/task-card.js";
+import { cardLines, taskCard, waitingOn } from "../lib/task-card.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { renumberChange } from "../lib/change-numbers.js";
@@ -965,6 +965,14 @@ async function changeTick(args, flags) {
     const box = boxes[n - 1];
     const task = box.file.section ? null : tasks[n - 1];
     if (!task) { proven.push(n); continue; }
+    // Not before the tasks it waits for (change 0359): `After:` on its card.
+    const waits = waitingOn(tasks, task, proven);
+    if (waits.length) {
+      console.error(c.red("✗ ") + `task ${n} waits for ${waits.map((w) => `task ${w}`).join(", ")} ("After:" on its card) — not ticked; tick ${waits.length === 1 ? "that one" : "those"} first`);
+      failed = true;
+      stoppedHere = true;
+      break;
+    }
     const at = new Date().toISOString();
     const v = task.verify;
     if (v.kind === "manual") {

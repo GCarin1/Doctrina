@@ -6,6 +6,7 @@ import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import * as idx from "./index-json.js";
 import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
 import { checklistProgress } from "./doc-model.js";
+import { taskBoxes, waitingOn } from "./task-card.js";
 import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
@@ -268,9 +269,19 @@ export function computeActions(projectRoot, gates = {}) {
         // the only thing that clears this is doing the work. `change tick`
         // would tick the box, which is the dishonesty every gate here
         // exists to prevent.
+        // Which one is released (change 0359): an open task whose After
+        // tasks are ticked; the ones waiting are named, so nobody starts
+        // a test of what does not exist yet.
+        const tasksFile = path.join(changesDir, id, "tasks.md");
+        const boxes = isFile(tasksFile) ? taskBoxes(read(tasksFile)) : [];
+        const open = boxes.filter((b) => !b.checked && !b.placeholder);
+        const released = open.filter((b) => waitingOn(boxes, b).length === 0);
+        const held = open.filter((b) => waitingOn(boxes, b).length > 0);
+        const order = held.length === 0 ? ""
+          : ` — released: ${released.length ? released.map((b) => `task ${b.ordinal}`).join(", ") + ` (\`doctrina change card ${id}\`)` : "none"}; waiting: ${held.map((b) => `task ${b.ordinal} after ${waitingOn(boxes, b).join(", ")}`).join("; ")}`;
         actions.push(action({
           id: "change-tasks-open",
-          why: `complete ${unchecked} open task${unchecked === 1 ? "" : "s"} in .doctrina/changes/${id}/tasks.md`,
+          why: `complete ${unchecked} open task${unchecked === 1 ? "" : "s"} in .doctrina/changes/${id}/tasks.md${order}`,
         }));
         continue;
       }

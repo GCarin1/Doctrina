@@ -48,6 +48,66 @@ export function cardFields(details) {
   return out;
 }
 
+// ORDER BETWEEN CARDS (change 0359). The executor does not see the whole
+// plan: when the order lives only in the planner's head, someone tests
+// what does not exist yet. A card declares `After: 2, 3` — the tasks it
+// waits for — and a task is RELEASED when every one of them is ticked.
+// With no After line, the order of the file is a suggestion, as before.
+
+/** The task numbers a card waits for (`After: 2, 3`), as written. */
+export function afterOf(/** @type {string[]} */ details) {
+  const value = /** @type {Record<string, string>} */ (cardFields(details)).after;
+  if (!value) return [];
+  return value.split(/[,\s]+/).map((x) => x.replace(/^(?:task\s*)?#?/i, "")).filter(Boolean).map(Number);
+}
+
+/**
+ * The tasks a box still waits for: its After numbers whose boxes are not
+ * ticked (or are in `alsoDone`, the tasks a run has just proven).
+ * @param {ReturnType<typeof taskBoxes>} boxes
+ * @param {ReturnType<typeof taskBoxes>[number]} box
+ * @param {number[]} [alsoDone]
+ */
+export function waitingOn(boxes, box, alsoDone = []) {
+  return afterOf(box.details).filter((n) => {
+    const dep = boxes.find((b) => b.ordinal === n);
+    return dep && !dep.checked && !alsoDone.includes(n);
+  });
+}
+
+/**
+ * What is wrong with the After lines of a task list: a number that names
+ * no task, a task that waits for itself, a cycle.
+ * @param {ReturnType<typeof taskBoxes>} boxes
+ * @returns {string[]}
+ */
+export function afterErrors(boxes) {
+  const errors = [];
+  const deps = new Map(boxes.map((b) => [b.ordinal, afterOf(b.details)]));
+  for (const [n, list] of deps) {
+    for (const d of list) {
+      if (!Number.isInteger(d) || d < 1) errors.push(`task ${n}: "After:" names "${d}", which is not a task number`);
+      else if (d === n) errors.push(`task ${n} waits for itself ("After: ${d}")`);
+      else if (!deps.has(d)) errors.push(`task ${n} waits for task ${d}, and there is no task ${d} (tasks.md has ${boxes.length})`);
+    }
+  }
+  // A cycle: walk from each task along its After numbers.
+  const seen = new Set();
+  for (const start of deps.keys()) {
+    const stack = [[start, [start]]];
+    while (stack.length) {
+      const [n, trail] = /** @type {[number, number[]]} */ (stack.pop());
+      for (const d of deps.get(n) ?? []) {
+        if (d === start && trail.length > 1) {
+          const key = [...trail].sort((a, b) => a - b).join(",");
+          if (!seen.has(key)) { seen.add(key); errors.push(`tasks ${trail.join(" → ")} → ${start} wait for each other — no order can start them`); }
+        } else if (!trail.includes(d) && deps.has(d)) stack.push([d, [...trail, d]]);
+      }
+    }
+  }
+  return errors;
+}
+
 function firstParagraph(text, heading) {
   const m = String(text).match(new RegExp(`^## ${heading}\\s*\\n+([\\s\\S]*?)(?:\\n\\s*\\n|\\n## |$)`, "m"));
   return m ? m[1].replace(/<!--[\s\S]*?-->/g, "").trim() : "";
@@ -66,7 +126,12 @@ export function taskCard(projectRoot, changeId, ordinal = /** @type {number | nu
   if (boxes.length === 0) return { card: null, reason: "tasks.md has no task box" };
   let box;
   if (ordinal === null) {
-    box = boxes.find((b) => !b.checked && !b.placeholder);
+    // The first RELEASED open task (change 0359): one whose After tasks are ticked.
+    box = boxes.find((b) => !b.checked && !b.placeholder && waitingOn(boxes, b).length === 0);
+    const held = boxes.filter((b) => !b.checked && !b.placeholder && waitingOn(boxes, b).length > 0);
+    if (!box && held.length > 0) {
+      return { card: null, reason: `no open task is released — ${held.map((b) => `task ${b.ordinal} waits for ${waitingOn(boxes, b).map((n) => `task ${n}`).join(", ")}`).join("; ")} (a cycle? \`doctrina validate\` names it)` };
+    }
     // Only scaffold boxes left is not "every task is ticked" (third audit,
     // change 0234): the planner was told to review and close a change
     // whose tasks no one had written.
@@ -75,6 +140,8 @@ export function taskCard(projectRoot, changeId, ordinal = /** @type {number | nu
   } else {
     box = boxes.find((b) => b.ordinal === ordinal);
     if (!box) return { card: null, reason: `no task ${ordinal} (tasks.md has ${boxes.length})` };
+    const waits = box.checked ? [] : waitingOn(boxes, box);
+    if (waits.length) return { card: null, reason: `task ${ordinal} is not released — it waits for ${waits.map((n) => `task ${n}`).join(", ")} ("After:" on its card); hand those out first` };
   }
   if (box.placeholder) return { card: null, reason: `task ${box.ordinal} is a scaffold placeholder — write the task first` };
   // CRLF on a Windows checkout: the Why is read paragraph by paragraph.

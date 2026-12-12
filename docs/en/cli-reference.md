@@ -1180,6 +1180,16 @@ appended after the last task. A task carries its card's lines after a bar —
 `Files:` and `Verify:` indented under the box, which `change card` reads; a
 bar not followed by `Name:` stays part of the text.
 
+**Order between cards** (change 0359). `After: 2, 3` on a card holds the
+task until tasks 2 and 3 are ticked: `change card` with no number hands
+out the first *released* open task and refuses a numbered one that still
+waits (exit `3`, naming what it waits for); `change tick` refuses to tick
+it early (in one run, a task ticked earlier in the same run counts, so
+`tick 3 2` works where `tick 2 3` stops); `next` names the released tasks
+and the waiting ones; and `doctrina validate` refuses an After number that
+names no task, a task waiting for itself, and a cycle. With no After line
+the file's order is a suggestion, as before.
+
 ## `doctrina change card <id> [<n>]`
 
 One task as an executor receives it (ADR 0030). A subagent does not see
