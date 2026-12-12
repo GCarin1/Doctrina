@@ -24,7 +24,8 @@ import path from "node:path";
 import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { gitLines } from "./git.js";
-import { hookScopeMiss } from "./task-scope.js";
+import { hookScopeMiss, openChangeDirs } from "./task-scope.js";
+import { lastRun, verifyFingerprint } from "./verify-cache.js";
 
 // Prefixes that are PUBLIC parts of a token format: showing them in a report
 // names the kind without leaking the value.
@@ -331,6 +332,43 @@ function controlOf(projectRoot, target, home) {
   return CONTROL_RES.some((re) => re.test(rel)) ? rel : null;
 }
 
+// THE EXIT GATE (change 0360). Up to a push, everything is reversible;
+// after it, other people see it. A shell line that leaves the machine — a
+// push, a pull request, a release, a package publish, or a command the
+// project lists in guard.outbound — is let through when the state is clean:
+// no open change, and the last `doctrina verify` passed on the code as it is
+// now. Otherwise it is put to the person (`ask`), saying what is missing.
+const OUTBOUND = /^(?:git\s+push|gh\s+(?:pr\s+(?:create|merge)|release\s+create)|(?:npm|pnpm)\s+publish|yarn\s+(?:npm\s+)?publish)\b/i;
+
+/** Whether a shell segment leaves the machine (built-in, or the project's guard.outbound prefixes). */
+function outbound(/** @type {string} */ segment, /** @type {string[]} */ extra) {
+  const words = segment.trim().replace(/^(?:[A-Za-z_]\w*=\S*\s+)+/, "");
+  return OUTBOUND.test(words) || extra.some((p) => p && words.startsWith(p));
+}
+
+/**
+ * What stands between the tree and an outbound action: the open changes, and
+ * a verify that has not passed on this code. Empty when the state is clean.
+ * @param {string} projectRoot
+ * @returns {string[]}
+ */
+export function outboundBlockers(projectRoot) {
+  const missing = [];
+  const open = openChangeDirs(projectRoot).map((c) => c.id);
+  if (open.length) missing.push(`${open.length === 1 ? "a change is" : `${open.length} changes are`} still open (${open.join(", ")}) — close ${open.length === 1 ? "it" : "them"} first`);
+  const config = path.join(projectRoot, ".doctrina", "verify.json");
+  if (!existsSync(config)) {
+    missing.push("no verify gate is declared (`doctrina verify --init`), so nothing says the code is green");
+    return missing;
+  }
+  const run = lastRun(projectRoot);
+  const now = verifyFingerprint(projectRoot, readFileSync(config, "utf8"));
+  if (!run) missing.push("`doctrina verify` has not run in this checkout");
+  else if (!run.ok) missing.push(`the last \`doctrina verify\` failed (${run.failed.join(", ") || "a check"})`);
+  else if (now === null || run.fingerprint !== now) missing.push("the code changed since the last green `doctrina verify` — run it again");
+  return missing;
+}
+
 /**
  * Decide one tool call: `{ decision, allow, reason, kind, zone }` — `deny`
  * for a protected zone or a secret, `ask` for a write to the control zone
@@ -360,6 +398,13 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`);
+    // A segment that leaves the machine (change 0360).
+    const extra = Array.isArray(guardOptions(projectRoot).outbound) ? guardOptions(projectRoot).outbound.map(String) : [];
+    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
+      if (!outbound(segment, extra)) continue;
+      const missing = outboundBlockers(projectRoot);
+      if (missing.length) return answer("ask", "outbound", segment.trim().split(/\s+/).slice(0, 3).join(" "), `this leaves the machine, and ${missing.join("; ")} — the person decides (doctrina guard)`);
+    }
     // A segment that names a control file with anything but a read verb.
     for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
       const words = segment.trim().split(/\s+/);

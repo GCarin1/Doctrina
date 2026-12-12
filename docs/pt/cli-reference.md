@@ -2386,6 +2386,16 @@ com piso de 100%. Um hook protege contra acidente e pressa, não contra
 quem está decidido a passar: um caminho montado dentro de um script
 continua invisível; isso pede uma sandbox do sistema operacional.
 
+**Nada sai da máquina sem estar verde** (change 0360). Até o push tudo é
+reversível; depois dele, outras pessoas veem. Uma linha de shell que sai
+da máquina — `git push`, `gh pr create|merge`, `gh release create`,
+`npm|pnpm|yarn publish`, e qualquer prefixo de comando que o projeto
+liste em `"guard": { "outbound": ["./deploy.sh"] }` — passa quando não há
+change aberta e o último `doctrina verify` passou no código como ele está
+agora; senão é levada à pessoa (`ask`), nomeando o que falta: as changes
+abertas, um gate nunca declarado, um verify que nunca rodou ou falhou, ou
+código alterado desde que ficou verde.
+
 Um adaptador instalado antes de o guarda existir — ou com um matcher que
 deixa uma dessas ferramentas de fora — é apontado pelo `doctrina doctor`
 (linha `guard`), e o `doctrina upgrade --write` mescla as entradas do
@@ -2405,7 +2415,8 @@ Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
 
 Configuração, toda chave opcional — `.doctrina/config.json`:
 `"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
-"allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"] }`; um
+"allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"],
+"mode": "strict", "outbound": ["<prefixo de comando>"] }`; um
 padrão que não compila é recusado (saída 2).
 
 ## `doctrina verify`

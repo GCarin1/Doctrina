@@ -2327,6 +2327,16 @@ attack suite, `.doctrina/evals/guard-attacks.json` (an `eval` suite of kind
 against someone set on getting past it: a path assembled inside a script
 stays invisible; that takes an operating-system sandbox.
 
+**Nothing leaves the machine unless it is green** (change 0360). Up to a
+push everything is reversible; after it, other people see it. A shell line
+that leaves the machine — `git push`, `gh pr create|merge`, `gh release
+create`, `npm|pnpm|yarn publish`, and any command prefix the project lists
+in `"guard": { "outbound": ["./deploy.sh"] }` — passes when no change is
+open and the last `doctrina verify` passed on the code as it is now;
+otherwise it is put to the person (`ask`), naming what is missing: the
+open changes, a gate never declared, a verify that never ran or failed, or
+code changed since it was green.
+
 An adapter installed before the guard shipped — or with a matcher that
 leaves one of those tools out — is named by `doctrina doctor` (row
 `guard`), and `doctrina upgrade --write` merges the guard's entries into
@@ -2346,7 +2356,8 @@ Protected zones by default: `.env` and `.env.*` (not `.env.example` or
 
 Config, every key optional — `.doctrina/config.json`:
 `"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
-"allow": ["<glob never scanned>"], "zones": ["<protected glob>"] }`; a
+"allow": ["<glob never scanned>"], "zones": ["<protected glob>"],
+"mode": "strict", "outbound": ["<command prefix>"] }`; a
 pattern that does not compile is refused (exit 2).
 
 ## `doctrina verify`

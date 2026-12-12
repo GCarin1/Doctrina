@@ -370,3 +370,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0357-guard-holds — The guard holds: its own configuration asks the person, strict mode, a denial log and an attack suite (specs: safeguards MODIFIED)
 - 2026-12-12 — 0358-card-scope — A change's scope comes from its cards; writes outside it are seen before the close (specs: receipts MODIFIED)
 - 2026-12-12 — 0359-card-after — Cards declare After: the tasks they wait for; only released tasks are handed out (specs: authoring MODIFIED)
+- 2026-12-12 — 0360-outbound-gate — Nothing leaves the machine by the agent's hand unless every change is closed and verify is green (specs: safeguards MODIFIED)

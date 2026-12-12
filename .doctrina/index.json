@@ -181,7 +181,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6123,6 +6123,20 @@
           }
         ],
         "lane": "product (confident; signals: declare)"
+      },
+      {
+        "id": "0360-outbound-gate",
+        "title": "Nothing leaves the machine by the agent's hand unless every change is closed and verify is green",
+        "path": ".doctrina/changes/archive/2026-12-12-0360-outbound-gate",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

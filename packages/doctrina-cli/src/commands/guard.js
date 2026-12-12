@@ -127,7 +127,11 @@ carry, in a text, for a path, and for an agent's next tool call.
                      and the gates (the agents' hook settings,
                      .doctrina/config.json, .doctrina/verify.json, git
                      hooks). The claude and cursor adapters write it into
-                     the agent's settings. With guard.mode "strict", a
+                     the agent's settings. A push, a pull request, a release
+                     or a publish (and the project's guard.outbound
+                     commands) is put to the person unless no change is
+                     open and verify passed on the code as it is. With
+                     guard.mode "strict", a
                      payload it cannot read is denied, not allowed.
   log                The hook's record of what it denied or asked, kept in
                      the git directory: time, agent, tool, kind and zone —
@@ -141,7 +145,7 @@ Protected zones by default: .env and .env.* (not .env.example/.sample),
 Config (.doctrina/config.json), every key optional:
   "guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
              "allow": ["<glob never scanned>"], "zones": ["<protected glob>"],
-             "mode": "strict" }
+             "mode": "strict", "outbound": ["<command prefix>"] }
 
 Options:
   --strict           With scan, warnings fail too
