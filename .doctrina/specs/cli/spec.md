@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`
+**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`, `packages/doctrina-cli/src/commands/mcp.js`, `packages/doctrina-cli/src/lib/mcp.js`
 **Last updated:** 2026-09-11
-**Version:** 0.67.0
+**Version:** 0.68.0
 
 ## Purpose
 
@@ -140,6 +140,7 @@ command shares (git, the lexicon, the usage log).
 - When doctrina help is run, with or without a command and a subcommand after it, the system shall print the help that --help prints there.
 - When `doctrina next` reports an applied change, the system shall name what the coverage step of its close refuses — each criterion the change writes with no proof, by capability and number, and the spec file to edit — and shall not mark that close runnable while any remains.
 - When a project command runs in a directory with no `.doctrina/` below a project root of the same repository, the system shall run it at the nearest `.doctrina/` above and say so on stderr, never searching past the repository root or a workspace root.
+- When `doctrina mcp` runs in a project, the system shall serve the Model Context Protocol on stdio with read-only tools that each run the matching CLI command in the project and return its text and exit code — prime, context, show, search, status, next, why, validate, change check, guard check and guard scan of a text — marking every tool readOnlyHint, exposing nothing that writes, refusing an argument that starts with "-" and an unknown tool or argument as an error result, and answering a notification with nothing.
 
 ### State-driven
 
@@ -279,6 +280,7 @@ The CLI is v0 spec-compliant when:
 60. [verified] doctrina help, help <command> and help <command> <subcommand> print what --help prints, the top help names it, and help with an unknown command exits 2 naming it — verified by `packages/doctrina-cli/test/doctrina-help.test.js`.
 61. [verified] After a close would stop at coverage, next names the criterion and the spec file and the close is not runnable — verified by `packages/doctrina-cli/test/next-ve-o-coverage-do-close.test.js`
 62. [verified] prime from apps/desktop reads the project above and says where it ran, and a nested repository without .doctrina/ is not that project — verified by `packages/doctrina-cli/test/o-cli-acha-o-projeto-acima.test.js`
+63. [verified] every tool is marked read-only and no tool name writes; an argument starting with "-", an unknown tool and a missing argument are refused; over stdio initialize, tools/list and tools/call answer as the CLI does and a notification gets no reply — verified by `packages/doctrina-cli/test/o-mcp-le-a-arvore-sem-escrever.test.js`
 
 ## Out of scope for this spec
 

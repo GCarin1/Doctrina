@@ -30,14 +30,16 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.67.0",
+        "version": "0.68.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/index.js",
           "packages/doctrina-cli/src/commands/next.js",
           "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js",
-          "tsconfig.json"
+          "tsconfig.json",
+          "packages/doctrina-cli/src/commands/mcp.js",
+          "packages/doctrina-cli/src/lib/mcp.js"
         ]
       },
       {
@@ -5948,6 +5950,20 @@
           }
         ],
         "lane": "runtime (confident; signals: secrets) — opened anyway (--force)"
+      },
+      {
+        "id": "0350-mcp-read-only-tools",
+        "title": "doctrina mcp serves the tree as read-only tools",
+        "path": ".doctrina/changes/archive/2026-12-12-0350-mcp-read-only-tools",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

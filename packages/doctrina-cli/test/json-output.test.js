@@ -47,6 +47,7 @@ const INVOCATION = {
   workspace: ["workspace", "--help"],
   delivery: ["delivery", "--help"],
   guard: ["guard", "scan", "--text", "nothing secret here"],
+  mcp: ["mcp", "--help"],
   adapter: ["adapter", "list"],
   prime: ["prime"],
   context: ["context"],

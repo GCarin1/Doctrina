@@ -360,3 +360,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-11 — 0347-release-0-28-0 — release 0.28.0
 - 2026-12-12 — 0348-verify-check-timeout — a verify check that hangs is killed and reported (specs: safeguards ADDED)
 - 2026-12-12 — 0349-secret-guard — the guard scans for secrets and refuses protected zones by default (specs: safeguards MODIFIED)
+- 2026-12-12 — 0350-mcp-read-only-tools — doctrina mcp serves the tree as read-only tools (specs: cli MODIFIED)

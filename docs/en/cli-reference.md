@@ -2121,6 +2121,31 @@ anything under `docs/`, which matches the `docs` capability because the
 directory is named after it — silenced it for every other file in the
 change.
 
+## `doctrina mcp`
+
+A Model Context Protocol server on stdio, so an agent that speaks MCP reads
+the tree through typed tools instead of composing shell lines.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Eleven tools, each running the matching command in the project and
+returning its text with the exit code: `doctrina_prime`,
+`doctrina_context` (`capability`, `for`), `doctrina_show` (`ref`),
+`doctrina_search` (`term`), `doctrina_status`, `doctrina_next`,
+`doctrina_why` (`capability`), `doctrina_validate`,
+`doctrina_change_check` (`id`), `doctrina_guard_check` (`path`, `write`)
+and `doctrina_guard_scan_text` (`text`). Every tool is read-only and is
+marked so (`readOnlyHint`, `destructiveHint: false`), which a client reads
+to call it without an approval prompt; nothing that writes is exposed —
+changes still go through the commands AGENTS.md names, where the guard
+hook sees them. An argument is passed as a value, never as a flag: one
+starting with `-` is refused, and an unknown tool or argument is an error
+result. Exit 1 is a gate's answer, not a failed call; only a usage,
+precondition or environment class marks the result as an error. Outside a
+project it answers the precondition class.
+
 ## `doctrina guard scan` / `check` / `hook`
 
 Secrets, personal data and protected zones — in the files a commit would

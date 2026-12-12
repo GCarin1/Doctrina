@@ -30,7 +30,7 @@ Change      triage · work · spec new|list|set · change new|apply|archive|chec
             skill new|list|suggest · intent add|list
 Gate        clarify · validate · coverage · trace · review · verify · guard scan|check|hook · close · doctor
 Orchestrate workspace init|add|attach|detach|list|tool|guard · delivery new|route|list|status|tick|observe|check|close
-Maintain    upgrade · index rebuild|merge · hooks install · watch · metrics · completion · ci · templates list
+Maintain    upgrade · index rebuild|merge · hooks install · mcp · watch · metrics · completion · ci · templates list
 ```
 
 `doctrina --help` prints the same grouping with one line per command, and

@@ -2176,6 +2176,32 @@ acidental — qualquer coisa sob `docs/`, que casa com a capability `docs`
 porque o diretório tem esse nome — o calava para todos os outros arquivos da
 change.
 
+## `doctrina mcp`
+
+Um servidor Model Context Protocol em stdio, para que um agente que fala
+MCP leia a árvore por ferramentas tipadas em vez de compor linhas de shell.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Onze ferramentas, cada uma rodando o comando correspondente no projeto e
+devolvendo o texto com o código de saída: `doctrina_prime`,
+`doctrina_context` (`capability`, `for`), `doctrina_show` (`ref`),
+`doctrina_search` (`term`), `doctrina_status`, `doctrina_next`,
+`doctrina_why` (`capability`), `doctrina_validate`,
+`doctrina_change_check` (`id`), `doctrina_guard_check` (`path`, `write`)
+e `doctrina_guard_scan_text` (`text`). Toda ferramenta é somente leitura e
+é marcada assim (`readOnlyHint`, `destructiveHint: false`), o que um
+cliente lê para chamá-la sem pedir aprovação; nada que escreve é exposto —
+as mudanças continuam passando pelos comandos que o AGENTS.md nomeia, onde
+o hook do guard as vê. Um argumento é passado como valor, nunca como flag:
+um que começa com `-` é recusado, e uma ferramenta ou argumento
+desconhecido é um resultado de erro. A saída 1 é a resposta de um gate,
+não uma chamada que falhou; só as classes de uso, pré-condição ou ambiente
+marcam o resultado como erro. Fora de um projeto, responde com a classe de
+pré-condição.
+
 ## `doctrina guard scan` / `check` / `hook`
 
 Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit

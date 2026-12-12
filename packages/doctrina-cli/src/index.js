@@ -28,6 +28,7 @@ const COMMANDS = {
   validate: () => import("./commands/validate.js"),
   hooks: () => import("./commands/hooks.js"),
   guard: () => import("./commands/guard.js"),
+  mcp: () => import("./commands/mcp.js"),
   analyze: () => import("./commands/analyze.js"),
   clarify: () => import("./commands/clarify.js"),
   templates: () => import("./commands/templates.js"),
