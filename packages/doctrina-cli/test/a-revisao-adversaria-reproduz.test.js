@@ -85,9 +85,14 @@ test("--adversarial prints the brief; a confirmed reproduction stops the close w
     const rf2 = p.run(["review", "--change", "0001-login", "--findings"]);
     assert.equal(rf2.status, 0);
     assert.match(rf2.stdout, /✓ not reproduced edge-case/);
+    p.run(["change", "fill", "0001-login", "--what", "Lock the account after five failed logins."]);
     const close2 = p.run(["close", "0001-login"]);
     assert.doesNotMatch(close2.stderr, /review's reproduction/);
     assert.match(close2.stdout, /the review's 1 reproduction no longer reproduce/);
+    // The close's own conformance review still runs (a local named \`review\`
+    // once shadowed the review command inside the close).
+    assert.doesNotMatch(close2.stdout + close2.stderr, /is not a function/);
+    assert.match(close2.stdout, /──── 3\/13 review \(advisory\)\nReview — working-tree changes · change 0001-login/);
   } finally { rmSync(p.dir, { recursive: true, force: true }); }
 });
 

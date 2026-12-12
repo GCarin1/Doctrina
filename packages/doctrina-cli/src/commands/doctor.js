@@ -26,6 +26,7 @@ import { missingAttributes, configuredDriver } from "../lib/merge-setup.js";
 import { isRepo } from "../lib/git.js";
 import { shadowRootOf } from "../lib/workspace.js";
 import { guardHookGaps, hookRunnerProblem } from "../lib/adapters.js";
+import { presetFreshness } from "../lib/preset.js";
 
 // How many never-invoked operations the usage row names before pointing at
 // `metrics --commands` for the rest. The spec states this number, so it is
@@ -355,6 +356,21 @@ export async function run(_positional, _flags) {
       if (none.length === 0) return;
       row("warn", "skills", `${none.length} skill${none.length === 1 ? "" : "s"} measured with no gain: ${none.map((s) => s.name).join(", ")} — each takes context and competes for attention`, "remove it, or rewrite it and run `doctrina eval --skill <name> --agent \"<command>\"` again");
       warningsTotal += 1;
+    },
+
+    // The preset the project was laid from (change 0374): a newer version
+    // at its origin is named, with the command that lays it over.
+    preset: () => {
+      const f = presetFreshness(projectRoot);
+      if (f.state === "newer" && f.recorded) {
+        row("warn", "preset", `preset ${f.recorded.name} ${f.recorded.version ?? "(no version recorded)"} — ${f.available} is at ${f.recorded.origin}`, `doctrina upgrade --preset ${f.recorded.origin} --write   (additive: what the project has is kept)`);
+        warningsTotal += 1;
+      } else if (f.state === "unreachable" && f.recorded) {
+        row("warn", "preset", `preset ${f.recorded.name}: its origin ${f.recorded.origin} holds no preset of that name here`, "clone the preset where it was, or lay it again with `doctrina upgrade --preset <folder> --write`");
+        warningsTotal += 1;
+      } else if (f.state === "current" && f.recorded) {
+        row("ok", "preset", `preset ${f.recorded.name} ${f.recorded.version ?? ""} — current with ${f.recorded.origin}`.replace("  ", " "));
+      }
     },
 
     // 9b'. Whether an installed adapter carries the secret guard on every tool

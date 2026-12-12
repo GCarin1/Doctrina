@@ -10,6 +10,7 @@ import { sliceSpec, withoutComments } from "./context-slice.js";
 import { terms } from "./lexicon.js";
 import { precedenceLine } from "./precedence.js";
 import { levelOf, modelFor } from "./card-levels.js";
+import { cardFiles, skillSection } from "./skill-paths.js";
 
 // A TASK CARD (change 0222, ADR 0030): one task of a change, carrying what
 // an executor needs to do it ALONE — the task, the lines indented under it
@@ -310,6 +311,9 @@ export function cardLines(card, projectRoot) {
   // card stays inside its budget.
   // The level and its model (change 0370): a recommendation; the agent
   // still calls the model.
+  // The skills whose paths match the card's Files (change 0374), inside
+  // the card's budget.
+  L.push(...skillSection(projectRoot, cardFiles(card.fields.files), L.join("\n")));
   const level = levelOf(card.fields);
   if (level) {
     const model = modelFor(projectRoot, level);

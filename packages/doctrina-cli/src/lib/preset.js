@@ -14,7 +14,7 @@ import { configPath, CONFIG_KEYS } from "./config.js";
 // clones, a submodule, a path on a shared drive — the CLI makes no network
 // call) that `init --preset` and `upgrade --preset` lay over a project:
 //
-//   preset.json     { "name", "description", "config": { … } }
+//   preset.json     { "name", "version", "description", "config": { … } }
 //   templates/**    → .doctrina/templates/**   (per-file overrides, ADR 0019)
 //   decisions/*.md  → .doctrina/decisions/
 //   skills/*.md     → .doctrina/skills/
@@ -35,7 +35,7 @@ const FOLDERS = [
  * Read a preset folder. Throws an Error whose message says what is wrong
  * with it — the caller prints it and exits 2.
  * @param {string} dir
- * @returns {{ dir: string, name: string, description: string, config: Record<string, any> }}
+ * @returns {{ dir: string, name: string, version: string | null, description: string, config: Record<string, any> }}
  */
 export function readPreset(dir) {
   const root = path.resolve(dir);
@@ -54,7 +54,55 @@ export function readPreset(dir) {
   if (typeof config !== "object" || Array.isArray(config)) throw new Error(`${PRESET_FILE}: "config" must be an object`);
   const unknown = Object.keys(config).filter((k) => !CONFIG_KEYS.includes(k));
   if (unknown.length > 0) throw new Error(`${PRESET_FILE}: config key${unknown.length === 1 ? "" : "s"} ${unknown.map((k) => `"${k}"`).join(", ")} unknown — a preset sets ${CONFIG_KEYS.join(", ")}`);
-  return { dir: root, name: data.name, description: typeof data.description === "string" ? data.description : "", config };
+  // A version (change 0374) lets a project know its house moved on.
+  if (data.version !== undefined && (typeof data.version !== "string" || !VERSION.test(data.version))) {
+    throw new Error(`${PRESET_FILE}: "version" must be a version like "1.4.0"`);
+  }
+  return { dir: root, name: data.name, version: typeof data.version === "string" ? data.version : null, description: typeof data.description === "string" ? data.description : "", config };
+}
+
+const VERSION = /^\d+\.\d+(?:\.\d+)?$/;
+
+/** -1, 0 or 1: how version a compares with version b. */
+export function compareVersions(/** @type {string} */ a, /** @type {string} */ b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/**
+ * The preset the project was laid from, as config.json records it: a bare
+ * name (before change 0374), or `{ name, version, origin }`.
+ * @returns {{ name: string, version: string | null, origin: string | null } | null}
+ */
+export function recordedPreset(/** @type {string} */ projectRoot) {
+  let cfg;
+  try { cfg = JSON.parse(read(configPath(projectRoot))); } catch { return null; }
+  const p = cfg?.preset;
+  if (typeof p === "string") return { name: p, version: null, origin: null };
+  if (p && typeof p === "object" && typeof p.name === "string") {
+    return { name: p.name, version: typeof p.version === "string" ? p.version : null, origin: typeof p.origin === "string" ? p.origin : null };
+  }
+  return null;
+}
+
+/**
+ * Whether the origin holds a newer version of the recorded preset.
+ * @returns {{ state: "none" | "current" | "newer" | "unreachable" | "unversioned", recorded: ReturnType<typeof recordedPreset>, available: string | null }}
+ */
+export function presetFreshness(/** @type {string} */ projectRoot) {
+  const recorded = recordedPreset(projectRoot);
+  if (!recorded) return { state: "none", recorded, available: null };
+  if (!recorded.origin) return { state: "unversioned", recorded, available: null };
+  let there;
+  try { there = readPreset(path.resolve(projectRoot, recorded.origin)); } catch { return { state: "unreachable", recorded, available: null }; }
+  if (there.name !== recorded.name) return { state: "unreachable", recorded, available: null };
+  if (!there.version || !recorded.version) return { state: there.version && !recorded.version ? "newer" : "current", recorded, available: there.version };
+  return { state: compareVersions(there.version, recorded.version) > 0 ? "newer" : "current", recorded, available: there.version };
 }
 
 const posix = (/** @type {string} */ p) => p.split(path.sep).join("/");
@@ -143,7 +191,11 @@ export function applyPreset(projectRoot, preset, plan) {
   /** @type {Record<string, any>} */
   const next = { ...current };
   for (const c of plan.config) if (c.action === "set") next[c.key] = c.value;
-  next.preset = preset.name;
+  // Name, version and where it came from (change 0374): `doctor` compares
+  // the version with the one at the origin. The origin is kept relative to
+  // the project, so a team that clones the preset beside it shares it.
+  const rel = posix(path.relative(projectRoot, preset.dir));
+  next.preset = { name: preset.name, version: preset.version ?? null, origin: rel || "." };
   write(file, JSON.stringify(next, null, 2) + "\n", { force: true });
 }
 
@@ -155,7 +207,7 @@ export function applyPreset(projectRoot, preset, plan) {
  */
 export function describePreset(preset, plan, written) {
   const verb = written ? "copied    " : "would copy";
-  const lines = [`preset ${preset.name}${preset.description ? ` — ${preset.description}` : ""}`];
+  const lines = [`preset ${preset.name}${preset.version ? ` ${preset.version}` : ""}${preset.description ? ` — ${preset.description}` : ""}`];
   for (const f of plan.files) {
     if (f.action === "copy") lines.push(`  ${verb} ${f.rel}`);
     else if (f.action === "kept") lines.push(`  kept       ${f.rel} — ${f.note}`);

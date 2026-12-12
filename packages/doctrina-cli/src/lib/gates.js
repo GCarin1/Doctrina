@@ -292,6 +292,8 @@ export const SEQUENCES = {
     { id: "guard", label: "guard", level: "advisory", argv: null, rerun: "doctrina upgrade --write" },
     // Skills measured with no gain (change 0371). Silent when none.
     { id: "skills", label: "skills", level: "advisory", argv: null, rerun: "doctrina skill list" },
+    // The preset's version against its origin (change 0374). Silent with no preset.
+    { id: "preset", label: "preset", level: "advisory", argv: null, rerun: "doctrina doctor" },
     { id: "merges", label: "merges", level: "advisory", argv: null, rerun: "doctrina hooks install" },
     // Also a readout, and also advisory. It appears only when the operator
     // has switched the usage log on: an instrument that is off has nothing

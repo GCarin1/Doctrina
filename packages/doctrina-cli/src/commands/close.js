@@ -197,18 +197,18 @@ async function closeOne(projectRoot, id, flags) {
     console.error(c.red("error:") + ` close stopped before applying anything — ${noReview}`);
     return EXIT.GATE;
   }
-  const review = await runFindings(projectRoot, changeDirForReceipts, {
+  const findings = await runFindings(projectRoot, changeDirForReceipts, {
     sink: process.stdout,
     announce: (f) => console.log(c.cyan("run   ") + `finding ${f.category}: ${f.repro}`),
   });
-  if (review.confirmed.length > 0 && !force) {
-    console.error(c.red("error:") + ` close stopped before applying anything — the review's reproduction${review.confirmed.length === 1 ? " fails" : "s fail"}:`);
-    for (const f of review.confirmed) console.error(`  - ${f.category}: ${f.claim} — \`${f.repro}\` ${f.timedOut ? "HANG" : `exit ${f.exit ?? "(did not start)"}`}`);
+  if (findings.confirmed.length > 0 && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — the review's reproduction${findings.confirmed.length === 1 ? " fails" : "s fail"}:`);
+    for (const f of findings.confirmed) console.error(`  - ${f.category}: ${f.claim} — \`${f.repro}\` ${f.timedOut ? "HANG" : `exit ${f.exit ?? "(did not start)"}`}`);
     console.error(c.gray("hint: ") + `fix the code until each Repro passes, then \`doctrina close ${id}\` again — nothing was written (\`doctrina review --change ${id} --findings\` runs them alone)`);
     return EXIT.GATE;
   }
-  if (review.ran.length > 0) console.log(c.green("ok") + ` the review's ${review.ran.length} reproduction${review.ran.length === 1 ? "" : "s"} no longer reproduce`);
-  for (const f of review.opinions) console.log(c.yellow("note: ") + `review finding without a usable Repro (an opinion, not a gate): ${f.claim || "(no claim)"}`);
+  if (findings.ran.length > 0) console.log(c.green("ok") + ` the review's ${findings.ran.length} reproduction${findings.ran.length === 1 ? "" : "s"} no longer reproduce`);
+  for (const f of findings.opinions) console.log(c.yellow("note: ") + `review finding without a usable Repro (an opinion, not a gate): ${f.claim || "(no claim)"}`);
   const stopped = stoppedTasks(changeDirForReceipts);
   if (stopped.length > 0 && !force) {
     console.error(c.red("error:") + ` close stopped before applying anything — ${stopped.map((t) => `task ${t.task} failed its Verify ${t.failures} times in a row`).join("; ")}`);

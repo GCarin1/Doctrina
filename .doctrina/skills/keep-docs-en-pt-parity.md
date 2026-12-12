@@ -2,6 +2,7 @@
 name: keep-docs-en-pt-parity
 description: Keep docs/en and docs/pt as true mirrors — same files, same structure, EN as the source of truth.
 when: The task adds, renames, removes, or substantially edits any file under docs/.
+paths: docs/**
 ---
 
 # Skill — keep-docs-en-pt-parity

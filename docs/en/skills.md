@@ -66,6 +66,17 @@ Three required frontmatter fields:
 The body uses the same density rules as AGENTS.md: exact
 commands, explicit guard-rails, verifiable checks.
 
+## On the task card, by path
+
+A skill may declare the files it serves in its frontmatter:
+`paths: src/api/**, docs/api.md` (comma-separated globs, the dialect of a
+spec's `**Source:**`). A task card whose `Files:` line names a matching file
+carries the skill under `## Skills for these files` — the whole procedure
+while the card's budget has room (`context_limits.card` when the project
+declares it, a fixed share otherwise), and otherwise one line with its name,
+description and file to read. A skill an agent has to remember to load is a
+skill it forgets; one the card hands over is read (change 0374).
+
 ## When to write a skill
 
 Three triggers:

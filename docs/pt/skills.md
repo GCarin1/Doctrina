@@ -69,6 +69,18 @@ Três campos de frontmatter obrigatórios:
 O corpo usa as mesmas regras de densidade do AGENTS.md: comandos
 exatos, guard-rails explícitos, checagens verificáveis.
 
+## No cartão de tarefa, por caminho
+
+Uma skill pode declarar os arquivos que atende no frontmatter:
+`paths: src/api/**, docs/api.md` (globs separados por vírgula, o dialeto do
+`**Source:**` de uma spec). Um cartão de tarefa cuja linha `Files:` nomeia
+um arquivo correspondente leva a skill em `## Skills for these files` — o
+procedimento inteiro enquanto o orçamento do cartão tiver espaço
+(`context_limits.card` quando o projeto o declara, uma fatia fixa caso
+contrário), e senão uma linha com nome, descrição e o arquivo a ler. Uma
+skill que o agente precisa lembrar de carregar é uma skill esquecida; uma
+que o cartão entrega é lida (change 0374).
+
 ## Quando escrever uma skill
 
 Três triggers:

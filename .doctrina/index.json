@@ -224,7 +224,7 @@
         "id": "skills",
         "path": ".doctrina/specs/skills/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "source": [
@@ -233,7 +233,8 @@
           "packages/doctrina-cli/src/lib/skill-export.js",
           ".agents/skills/**",
           ".claude/skills/**",
-          "packages/doctrina-cli/src/lib/skill-gain.js"
+          "packages/doctrina-cli/src/lib/skill-gain.js",
+          "packages/doctrina-cli/src/lib/skill-paths.js"
         ]
       },
       {
@@ -6342,6 +6343,20 @@
         "specs_affected": [
           {
             "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0374-skill-paths-preset-version",
+        "title": "Skills by path on the card; preset version and origin",
+        "path": ".doctrina/changes/archive/2026-12-12-0374-skill-paths-preset-version",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "skills",
             "operation": "MODIFIED"
           }
         ],

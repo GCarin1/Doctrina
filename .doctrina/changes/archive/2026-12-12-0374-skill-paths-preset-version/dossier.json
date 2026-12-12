@@ -1,0 +1,73 @@
+{
+  "change": "0374-skill-paths-preset-version",
+  "title": "Skills by path on the card; preset version and origin",
+  "lane": "product",
+  "why": "Plan item 5.3. A skill an agent has to remember to load is a skill it forgets: the card is what an executor reads, so the skill for the files it touches belongs there, inside the budget the card already answers to. And a company's preset changes after a project is laid from it; with no version recorded, nothing tells the project its house moved on.",
+  "requirements": [
+    {
+      "capability": "skills",
+      "requirement": "When a task card's Files line names a file that a skill's paths frontmatter matches, the card shall carry that skill, whole while the card budget has room and as one pointer line with its file when it does not."
+    },
+    {
+      "capability": "skills",
+      "requirement": "When a preset is laid over a project, the project's config shall record the preset's name, version and origin."
+    },
+    {
+      "capability": "skills",
+      "requirement": "When the preset at the recorded origin carries a newer version than the one recorded, doctrina doctor shall warn and name doctrina upgrade --preset <origin> --write."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Skills by path on the card, inside the card budget",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-skill-vai-no-cartao-pelo-caminho.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Preset version and origin recorded; doctor names a newer version",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-skill-vai-no-cartao-pelo-caminho.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 3,
+      "text": "Docs EN/PT and CHANGELOG",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/skill-paths.js",
+      "packages/doctrina-cli/src/lib/task-card.js",
+      "packages/doctrina-cli/test/a-skill-vai-no-cartao-pelo-caminho.test.js",
+      ".doctrina/skills/add-cli-command.md",
+      ".doctrina/skills/keep-docs-en-pt-parity.md",
+      "packages/doctrina-cli/src/lib/preset.js",
+      "packages/doctrina-cli/src/commands/doctor.js",
+      "packages/doctrina-cli/src/lib/gates.js",
+      "packages/doctrina-cli/test/um-preset-leva-a-casa-da-organizacao.test.js",
+      "docs/en/skills.md",
+      "docs/pt/skills.md",
+      "docs/en/templates.md",
+      "docs/pt/templates.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}
