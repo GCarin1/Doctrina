@@ -180,7 +180,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -191,7 +191,8 @@
           "packages/doctrina-cli/src/commands/verify.js",
           "packages/doctrina-cli/src/commands/guard.js",
           "packages/doctrina-cli/src/lib/secret-guard.js",
-          "packages/doctrina-cli/src/lib/adapters.js"
+          "packages/doctrina-cli/src/lib/adapters.js",
+          "packages/doctrina-cli/src/lib/eval-model.js"
         ]
       },
       {
@@ -6079,6 +6080,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0357-guard-holds",
+        "title": "The guard holds: its own configuration asks the person, strict mode, a denial log and an attack suite",
+        "path": ".doctrina/changes/archive/2026-12-12-0357-guard-holds",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: log) — opened anyway (--force)"
       }
     ],
     "skills": [

@@ -367,3 +367,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0354-guard-gaps — The guard covers PowerShell and search, a new contract passes the scan, doctor names a missing hook (specs: safeguards MODIFIED)
 - 2026-12-12 — 0355-task-receipts — change tick runs the card's Verify and records a receipt; the close re-checks the receipts (specs: receipts ADDED)
 - 2026-12-12 — 0356-retry-stop — Three failures of the same Verify stop the change until a person unblocks it (specs: receipts MODIFIED)
+- 2026-12-12 — 0357-guard-holds — The guard holds: its own configuration asks the person, strict mode, a denial log and an attack suite (specs: safeguards MODIFIED)

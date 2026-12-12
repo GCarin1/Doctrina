@@ -5,7 +5,8 @@ import { exists } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
-import { guardConfig, hookDecision, inZone, runSecretHook, scanFiles, scanTargets, scanText } from "../lib/secret-guard.js";
+import { emitJson } from "../lib/json-out.js";
+import { guardConfig, hookDecision, inZone, readGuardLog, runSecretHook, scanFiles, scanTargets, scanText } from "../lib/secret-guard.js";
 
 // Secrets, personal data and protected zones (change 0349). `scan` is the
 // gate `verify --init` seeds; `hook` answers an agent's next tool call,
@@ -14,7 +15,10 @@ import { guardConfig, hookDecision, inZone, runSecretHook, scanFiles, scanTarget
 
 export const flags = { boolean: ["strict", "stdin", "write", "json"], string: ["text", "agent"] };
 
-const SUBCOMMANDS = ["scan", "check", "hook"];
+const SUBCOMMANDS = ["scan", "check", "hook", "log"];
+
+/** `guard log --json` builds its own payload; the other subcommands are captured. */
+export const jsonNative = (/** @type {string[]} */ args) => args[0] === "log";
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -41,8 +45,28 @@ export async function run(positional, flags) {
       console.log(c.green("ok") + ` ${target} is not a protected zone`);
       return 0;
     }
-    console.log(c.red("zone") + ` ${d.reason}`);
+    console.log((d.decision === "ask" ? c.yellow("ask ") : c.red("zone")) + ` ${d.reason}`);
     return 1;
+  }
+  // The hook's record of what it refused or put to the person (change
+  // 0357): kind and zone, never a value.
+  if (sub === "log") {
+    const entries = readGuardLog(projectRoot);
+    if (flagBool(flags, "json", false)) {
+      emitJson("guard log", { entries });
+      return 0;
+    }
+    if (entries.length === 0) {
+      console.log(c.gray("no decisions logged — the hook has denied nothing here, or this checkout has no git directory"));
+      return 0;
+    }
+    for (const e of entries.slice(-50)) {
+      const label = e.decision === "ask" ? c.yellow("ask ") : c.red("deny");
+      console.log(`${c.gray(e.at.replace("T", " ").slice(0, 19))}  ${label}  ${String(e.agent ?? "").padEnd(6)} ${String(e.tool ?? "").padEnd(10)} ${e.kind}${e.zone ? ` ${e.zone}` : ""}`);
+    }
+    const denies = entries.filter((e) => e.decision === "deny").length;
+    console.log(c.gray(`${entries.length} decision${entries.length === 1 ? "" : "s"} logged (${denies} denied, ${entries.length - denies} put to the person)${entries.length > 50 ? "; the last 50 shown" : ""}`));
+    return 0;
   }
 
   // scan
@@ -79,7 +103,7 @@ export async function run(positional, flags) {
 }
 
 export const help = `
-Usage: doctrina guard <scan|check|hook> [options]
+Usage: doctrina guard <scan|check|hook|log> [options]
 
 Secrets, personal data and protected zones — in the files a commit would
 carry, in a text, for a path, and for an agent's next tool call.
@@ -98,8 +122,16 @@ carry, in a text, for a path, and for an agent's next tool call.
   hook               Read an agent's PreToolUse payload on stdin and answer
                      in its format (--agent claude|cursor). Denies reading,
                      writing or naming in a command a protected zone, and an
-                     edit or command that carries a secret. The claude and
-                     cursor adapters write it into the agent's settings.
+                     edit or command that carries a secret; asks the person
+                     before a write to the files that configure the guard
+                     and the gates (the agents' hook settings,
+                     .doctrina/config.json, .doctrina/verify.json, git
+                     hooks). The claude and cursor adapters write it into
+                     the agent's settings. With guard.mode "strict", a
+                     payload it cannot read is denied, not allowed.
+  log                The hook's record of what it denied or asked, kept in
+                     the git directory: time, agent, tool, kind and zone —
+                     never a value (--json).
 
 Protected zones by default: .env and .env.* (not .env.example/.sample),
 *.pem, *.key, id_rsa*, id_ed25519*, .npmrc, .netrc in the repository, and
@@ -108,12 +140,14 @@ Protected zones by default: .env and .env.* (not .env.example/.sample),
 
 Config (.doctrina/config.json), every key optional:
   "guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
-             "allow": ["<glob never scanned>"], "zones": ["<protected glob>"] }
+             "allow": ["<glob never scanned>"], "zones": ["<protected glob>"],
+             "mode": "strict" }
 
 Options:
   --strict           With scan, warnings fail too
   --text "<text>"    With scan, scan this text instead of files
   --stdin            With scan, scan stdin instead of files
   --write            With check, ask about a write instead of a read
+  --json             With log, the entries as JSON
   --agent <name>     With hook, claude (default) or cursor
 `;

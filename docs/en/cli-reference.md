@@ -2229,7 +2229,7 @@ invocation; 3 an agent suite with no command.
 | `--agent "<command>"` | Command that runs the agent non-interactively, for agent suites. |
 | `--verbose` | List passing cases too. |
 
-## `doctrina guard scan` / `check` / `hook`
+## `doctrina guard scan` / `check` / `hook` / `log`
 
 Secrets, personal data and protected zones — in the files a commit would
 carry, in a text, for a path, and for an agent's next tool call.
@@ -2238,6 +2238,7 @@ carry, in a text, for a path, and for an agent's next tool call.
 doctrina guard scan                     # every tracked and unignored file
 doctrina guard scan --text "$MESSAGE"   # a commit message, a PR body
 doctrina guard check .env               # exit 1: a protected zone
+doctrina guard log                      # what the hook denied or asked
 ```
 
 `scan` reads the files git would commit (tracked and unignored — a
@@ -2264,6 +2265,25 @@ into `.claude/settings.json` (`PreToolUse`, matcher
 `Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob`) and
 `.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). It loads
 node's own modules only: it answers in about 40 ms.
+
+**The guard does not switch itself off** (change 0357). A write by the
+agent to the files that configure the guard and the gates — the agents'
+hook settings (`.claude/settings.json`, `.claude/settings.local.json`,
+`.cursor/hooks.json`, and the same in your home), `.doctrina/config.json`,
+`.doctrina/verify.json`, `.git/hooks/`, `.husky/` — is put to the person
+(`ask`), whether by an edit tool or a shell line (`echo … >`, `sed -i`,
+`rm`, `mv`, `tee`, `git checkout --`); reading them stays free. Shell words
+are read as the shell would: `.en\v`, `.en""v`, `.[e]nv`, `F=.env; cat
+$F`, `bash -c "cat .env"` and `python3 -c "open('.env')"` all name `.env`.
+With `"guard": { "mode": "strict" }` a payload the hook cannot read is
+denied instead of allowed. Every deny and ask is appended to
+`doctrina-guard.log` in the git directory (time, agent, tool, kind, zone —
+never a value); `doctrina guard log` prints it (`--json`). The repository's
+attack suite, `.doctrina/evals/guard-attacks.json` (an `eval` suite of kind
+`guard`), holds each bypass with the answer the hook owes it and runs in
+`verify` at a 100% floor. A hook guards against accident and haste, not
+against someone set on getting past it: a path assembled inside a script
+stays invisible; that takes an operating-system sandbox.
 
 An adapter installed before the guard shipped — or with a matcher that
 leaves one of those tools out — is named by `doctrina doctor` (row

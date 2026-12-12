@@ -2285,7 +2285,7 @@ um; 2 uma invocação ruim; 3 uma suíte de agente sem comando.
 | `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente. |
 | `--verbose` | Lista também os casos que passaram. |
 
-## `doctrina guard scan` / `check` / `hook`
+## `doctrina guard scan` / `check` / `hook` / `log`
 
 Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit
 levaria, num texto, para um caminho e para a próxima chamada de ferramenta
@@ -2295,6 +2295,7 @@ de um agente.
 doctrina guard scan                     # todo arquivo rastreado e não ignorado
 doctrina guard scan --text "$MENSAGEM"  # uma mensagem de commit, um corpo de PR
 doctrina guard check .env               # saída 1: uma zona protegida
+doctrina guard log                      # o que o hook negou ou perguntou
 ```
 
 O `scan` lê os arquivos que o git commitaria (rastreados e não ignorados —
@@ -2321,6 +2322,26 @@ e cursor o escrevem em `.claude/settings.json` (`PreToolUse`, matcher
 `Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob`) e em
 `.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). Ele
 carrega só os módulos do próprio node: responde em cerca de 40 ms.
+
+**O guarda não se deixa desligar** (change 0357). Uma escrita do agente
+nos arquivos que configuram o guarda e os gates — as configurações de hook
+dos agentes (`.claude/settings.json`, `.claude/settings.local.json`,
+`.cursor/hooks.json`, e os mesmos na sua home), `.doctrina/config.json`,
+`.doctrina/verify.json`, `.git/hooks/`, `.husky/` — é levada à pessoa
+(`ask`), seja por uma ferramenta de edição ou por uma linha de shell (`echo
+… >`, `sed -i`, `rm`, `mv`, `tee`, `git checkout --`); lê-los continua
+livre. As palavras do shell são lidas como o shell leria: `.en\v`,
+`.en""v`, `.[e]nv`, `F=.env; cat $F`, `bash -c "cat .env"` e `python3 -c
+"open('.env')"` nomeiam todos o `.env`. Com `"guard": { "mode": "strict" }`
+um payload que o hook não consegue ler é negado em vez de permitido. Cada
+negação e pergunta é anexada ao `doctrina-guard.log` no diretório do git
+(hora, agente, ferramenta, tipo, zona — nunca um valor); o `doctrina guard
+log` o imprime (`--json`). A suíte de ataques do repositório,
+`.doctrina/evals/guard-attacks.json` (uma suíte `eval` do tipo `guard`),
+guarda cada burla com a resposta que o hook deve a ela e roda no `verify`
+com piso de 100%. Um hook protege contra acidente e pressa, não contra
+quem está decidido a passar: um caminho montado dentro de um script
+continua invisível; isso pede uma sandbox do sistema operacional.
 
 Um adaptador instalado antes de o guarda existir — ou com um matcher que
 deixa uma dessas ferramentas de fora — é apontado pelo `doctrina doctor`

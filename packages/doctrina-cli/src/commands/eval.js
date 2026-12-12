@@ -6,7 +6,7 @@ import { c } from "../lib/colors.js";
 import { flagBool, flagGivenWithoutValue, flagString } from "../lib/args.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import {
-  DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreTriageCase, runAgentCase, summariseResults,
+  DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreGuardCase, scoreTriageCase, runAgentCase, summariseResults,
 } from "../lib/eval-model.js";
 
 // `doctrina eval` — the behaviour of an agent following this project's rules,
@@ -41,7 +41,7 @@ export async function run(positional, cmdFlags) {
   const named = positional.filter(Boolean);
   const available = listSuites(projectRoot);
   if (named.length === 0 && available.length === 0) {
-    console.log(c.gray(`no eval suites in ${EVALS_REL}/ — add one (kind triage or agent) to measure behaviour`));
+    console.log(c.gray(`no eval suites in ${EVALS_REL}/ — add one (kind triage, agent or guard) to measure behaviour`));
     return EXIT.OK;
   }
   for (const n of named) {
@@ -65,6 +65,8 @@ export async function run(positional, cmdFlags) {
     let results;
     if (suite.kind === "triage") {
       results = suite.cases.map(scoreTriageCase);
+    } else if (suite.kind === "guard") {
+      results = suite.cases.map((/** @type {any} */ cs) => scoreGuardCase(projectRoot, cs));
     } else {
       const command = agentFlag ?? suite.agent;
       if (!command) {
@@ -103,13 +105,16 @@ Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--verbo
 Score the project's behavioural eval suites (.doctrina/evals/<suite>.json)
 and fail when a suite's pass ratio is under its floor.
 
-Two kinds of suite:
+Three kinds of suite:
   triage   deterministic: each case is a request and the lane it belongs to
            (product, runtime or chore); the CLI's own classifier answers, so
            the suite needs no model and can gate CI.
   agent    each case's request (and context) is piped to an agent command on
            stdin; the answer is graded against the case's rubric — "must" and
            "must_not" regular expressions the agent never sees.
+  guard    deterministic: each case is an agent's tool call ("payload": a
+           "tool_name" and its "tool_input") and the answer the secret
+           guard's hook owes it — deny, ask or allow; no model.
 
 With no suite named, every suite runs; an agent suite with no command is
 skipped and said so. The report breaks the score down by case "type"

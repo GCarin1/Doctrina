@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** gates, scaffolding
-**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`
+**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`
 **Last updated:** 2026-12-12
-**Version:** 0.3.0
+**Version:** 0.4.0
 
 ## Purpose
 
@@ -29,6 +29,8 @@ here each one is written by the scaffold that a project already runs:
 - The system shall write the bound of every check `verify --init` seeds, so that a project gets a bounded gate without having to know the option exists.
 - The claude and cursor adapters shall install the guard hook in the agent's settings, and `verify --init` shall seed `guard scan` as the secrets check, so that a project has both without opting in.
 - The claude adapter shall install the guard hook on every tool the hook guards (Read, Write, Edit, MultiEdit, NotebookEdit, Bash, PowerShell, Grep, Glob), and `guard` shall be a configuration key `validate`, `doctor` and a preset accept, so that a working guard configuration is never reported as ignored.
+- The guard hook shall read a shell word as the shell would — an escaped character, quotes inside a word, a bracket expression, a variable assigned on the same line, a nested shell or interpreter call — before deciding it, shall deny a payload it cannot read when guard.mode is strict, and shall append every deny and ask to doctrina-guard.log in the git directory with the time, agent, tool, kind and zone and never a value; `doctrina guard log` shall print it.
+- `doctrina eval` shall score a suite of kind guard — each case a tool call and the answer the hook owes it, deny, ask or allow — with no model, and this repository shall keep its attack suite in .doctrina/evals/guard-attacks.json at a floor of 100%.
 
 ### Event-driven
 
@@ -37,6 +39,7 @@ here each one is written by the scaffold that a project already runs:
 - When an agent's pre-tool-use hook calls `doctrina guard hook`, the system shall deny reading, writing or naming in a shell command a protected zone — by default .env and .env.* (not .env.example), key files, .npmrc, .netrc and ~/.ssh, ~/.aws, ~/.gnupg and the cloud CLIs' credentials, plus the project's guard.zones — and an edit or command carrying a secret, answering in the claude or cursor format, allowing a payload it cannot read, and loading node's own modules only.
 - When an agent's pre-tool-use hook calls `doctrina guard hook` for a search (Grep) or a listing (Glob), or for a PowerShell command, the system shall decide it as it decides a read or a shell command — denying a search path or a filter glob that names a protected zone, and reading a PowerShell path written with backslashes or as -Parameter:value — while a glob with no literal character in its last segment (`*`, `**/*`) is not taken to name a zone.
 - When `doctrina doctor` runs on a project whose installed claude or cursor adapter carries the Doctrina hooks but not the secret guard, or guards fewer tools than this CLI does, the system shall warn naming the settings file and `doctrina upgrade --write`, which merges only the guard's entries in and keeps every other hook.
+- When an agent's hook call writes — by an edit tool, or by a shell line whose verb is not a read — to a file that configures the guard or the gates (the agents' hook settings in the project or the home, .doctrina/config.json, .doctrina/verify.json, .git/hooks, .husky), the system shall answer ask, so the person decides; reading those files shall stay allowed.
 
 ### State-driven
 
@@ -51,6 +54,7 @@ here each one is written by the scaffold that a project already runs:
 1. [verified] A check whose child and grandchild never exit is killed after its timeout and reported HANG while the next check runs; a timeout of "5m" is refused with the usage class; `verify --init` writes timeout 300 on each seeded check — verified by `packages/doctrina-cli/test/um-check-que-trava-e-morto.test.js`.
 2. [verified] the scan finds an AWS key, an AWS secret under a prefixed name, a GitHub and a Stripe token and a password in a URL without showing a character of them, and skips placeholders; the hook denies .env by path, glob, @-file and cp, ~/.ssh and ~/.aws, and a written Stripe key, and allows .env.example and ordinary work; the claude adapter installs the hook and verify --init seeds the scan — verified by `packages/doctrina-cli/test/o-guarda-barra-segredo-e-zona.test.js`
 3. [verified] PowerShell reads of .env (backslash path, -Path:.env), a Grep in or filtered to .env and a Glob of *.pem are denied while ls *, a Glob of **/* and a Grep of *.js pass; the adapter's matcher equals the guarded tools; init, contract new, verify --init and guard scan run green and the guard key is not reported unknown; doctor names a settings file without the guard and upgrade --write merges it in keeping the person's hooks and widens a narrow matcher — verified by `packages/doctrina-cli/test/o-guarda-nao-tem-porta-dos-fundos.test.js`
+4. [verified] Writes to hook settings (project and home), verify.json and git hooks by edit tool or shell line ask while reads and ordinary writes pass; escaped, quoted, bracketed, variable and nested-shell reads of .env are denied; an unreadable payload is allowed by default and denied in strict mode; the log holds kinds and zones without the command or content and guard log reads it; a malformed guard suite is refused and the attack suite passes at 100% — verified by `packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js`
 
 ## Out of scope for this spec
 

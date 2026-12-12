@@ -38,6 +38,12 @@ reporting.
   the command that makes it:
   - `doctrina hooks install` writes `.git/hooks/pre-commit` and
     the merge driver in the clone's `.git/config`.
+  - In the clone's git directory, never in the tree: the record
+    of the last green `verify`, the seals of the task receipts
+    (`doctrina change tick` and `doctrina close`, ADR 0043), and
+    the guard hook's log of what it denied or asked —
+    `doctrina-guard.log`: time, agent, tool, kind and zone, never
+    a value, a command line or a file's content.
   - `doctrina workspace init|add|attach|detach|tool` write the
     workspace folder you name; a registry of your workspaces at
     `$DOCTRINA_HOME` (default `~/.doctrina`); and, in each

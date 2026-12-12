@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Control zone asks; shell words read as the shell would; strict mode; the denial log",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js packages/doctrina-cli/test/o-guarda-barra-segredo-e-zona.test.js packages/doctrina-cli/test/o-guarda-nao-tem-porta-dos-fundos.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1593,
+      "fingerprint": "d256217fb3af05ca391d7b21b457bf9c6b116b81480f06081667acf712bb6b24",
+      "at": "2026-12-12T14:03:20.038Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "A guard suite kind in eval and the repository's attack suite",
+      "kind": "run",
+      "command": "node packages/doctrina-cli/src/index.js eval guard-attacks",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 69,
+      "fingerprint": "d256217fb3af05ca391d7b21b457bf9c6b116b81480f06081667acf712bb6b24",
+      "at": "2026-12-12T14:03:21.643Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "SECURITY.md, docs, changelog and counts",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 230,
+      "fingerprint": "d256217fb3af05ca391d7b21b457bf9c6b116b81480f06081667acf712bb6b24",
+      "at": "2026-12-12T14:03:21.720Z"
+    }
+  }
+}

@@ -19,7 +19,7 @@
 //             prompt, so the agent cannot optimise for the grader.
 //
 // A suite lives at `.doctrina/evals/<name>.json`:
-//   { "kind": "triage" | "agent", "min": 0.95, "agent": "<command>"?,
+//   { "kind": "triage" | "agent" | "guard", "min": 0.95, "agent": "<command>"?,
 //     "cases": [ { "id", "type", ... } ] }
 // `type` is free-form (positive, limit, negative, attack, ...) and the report
 // breaks the score down by it, so a suite that passes overall while failing
@@ -27,13 +27,14 @@
 
 import path from "node:path";
 import process from "node:process";
+import { hookDecision } from "./secret-guard.js";
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { exists, isFile, read } from "./fs-ops.js";
 import { classify } from "./triage-model.js";
 
 export const EVALS_REL = ".doctrina/evals";
-export const SUITE_KINDS = Object.freeze(["triage", "agent"]);
+export const SUITE_KINDS = Object.freeze(["triage", "agent", "guard"]);
 export const DEFAULT_MIN = 0.95;
 const LANES = new Set(["product", "runtime", "chore"]);
 
@@ -87,6 +88,12 @@ export function suiteErrors(raw) {
     if (!c || typeof c.id !== "string" || !c.id) errors.push(`case #${i + 1}: "id" is required`);
     else if (seen.has(c.id)) errors.push(`${where}: duplicate id`);
     else seen.add(c.id);
+    if (raw.kind === "guard") {
+      // A guard case is a tool call and the answer the hook owes it (change 0357).
+      if (!c?.payload || typeof c.payload !== "object" || typeof c.payload.tool_name !== "string") errors.push(`${where}: "payload" needs a "tool_name" and its "tool_input"`);
+      if (!["deny", "ask", "allow"].includes(c?.expect)) errors.push(`${where}: "expect" must be deny, ask or allow`);
+      return;
+    }
     if (typeof c?.prompt !== "string" || !c.prompt.trim()) errors.push(`${where}: "prompt" is required`);
     if (raw.kind === "triage" && !LANES.has(c?.expect)) {
       errors.push(`${where}: "expect" must be product, runtime or chore`);
@@ -102,6 +109,18 @@ export function suiteErrors(raw) {
     }
   });
   return errors;
+}
+
+/**
+ * Score one case of a guard suite: the hook's decision on the case's tool
+ * call, in this project, against the answer it owes (change 0357). No
+ * model, no process: the same decision the agent's hook would make.
+ * @param {string} projectRoot
+ * @param {{ id: string, type?: string, payload: any, expect: string }} c
+ */
+export function scoreGuardCase(projectRoot, c) {
+  const got = hookDecision(projectRoot, c.payload).decision;
+  return { id: c.id, type: c.type ?? "case", pass: got === c.expect, got, expected: c.expect };
 }
 
 /**

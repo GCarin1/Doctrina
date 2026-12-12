@@ -22,7 +22,7 @@
 
 import path from "node:path";
 import os from "node:os";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { gitLines } from "./git.js";
 
 // Prefixes that are PUBLIC parts of a token format: showing them in a report
@@ -272,14 +272,20 @@ export function readHookPayload(payload) {
 
 // The words of a shell line that name a file: every token, with quotes and
 // redirection marks stripped (`cat ./.env`, `grep K .env`, `cp .env /tmp`).
+// Each token is read two ways, because the same backslash means two things:
+// an escape in a POSIX shell (`.en\v` is `.env`) and a separator in
+// PowerShell (`.\.env`). Quotes inside a word are dropped (`.en""v`).
 function commandPaths(command) {
   // `curl -d @.env`, `--data=@.env`, `source .env`: the "@" and the
-  // "--flag=" before a path are stripped too.
-  // PowerShell writes `.\\.env` and `-Path:.env`: a backslash is a separator,
-  // and a parameter's value after its colon is a word of its own.
-  return String(command).split(/[\s;|&<>()=,]+/)
-    .map((t) => t.replace(/^-[A-Za-z]+:/, "").replace(/^['"]|['"]$/g, "").replace(/^@/, "").replace(/\\/g, "/"))
-    .filter((t) => t && !t.startsWith("-"));
+  // "--flag=" before a path are stripped too; PowerShell's `-Path:.env`
+  // carries its value after a colon.
+  const out = [];
+  for (const raw of String(command).split(/[\s;|&<>()=,`]+/)) {
+    const t = raw.replace(/^-[A-Za-z]+:/, "").replace(/["']/g, "").replace(/^@/, "").replace(/^\$\{?[A-Za-z_]\w*\}?/, "");
+    if (!t || t.startsWith("-")) continue;
+    for (const v of new Set([t.replace(/\\/g, "/"), t.replace(/\\(.)/g, "$1")])) if (v) out.push(v);
+  }
+  return out;
 }
 
 /**
@@ -287,12 +293,13 @@ function commandPaths(command) {
  * its last segment (`*`, `**\/*`) names every file — a shell's `*` skips the
  * dotfiles, and denying `ls *` or a search of the whole tree would stop
  * ordinary work — so only a glob that spells part of a name is matched
- * against the zones' names (`.e*`, `*.pem`, `**\/.env*`).
+ * against the zones' names (`.e*`, `*.pem`, `**\/.env*`, `.[e]nv`).
  * @param {string} glob
  * @param {{ zones: string[] }} cfg
  */
 function globNamesZone(glob, cfg) {
-  const last = toPosix(glob).split("/").filter(Boolean).pop() ?? "";
+  // A bracket expression (`.[e]nv`) is one character, like `?`.
+  const last = (toPosix(glob).split("/").filter(Boolean).pop() ?? "").replace(/\[[^\]]*\]/g, "?");
   if (!/[^*?]/.test(last)) return false;
   const re = globToRegExp(last);
   return DEFAULT_ZONES.concat(cfg.zones).some((z) => {
@@ -301,15 +308,40 @@ function globNamesZone(glob, cfg) {
   }) && !ZONE_EXEMPT.test(last);
 }
 
+// THE CONTROL ZONE (change 0357). The files that decide what the guard and
+// the gates do: the agents' hook settings, the guard's configuration, the
+// verify checks and git's hooks. An agent stopped by a hook can remove the
+// hook with no ill intent — it is solving the block in front of it — so a
+// write there is put to the person (`ask`), never decided by the agent.
+// Reading them stays free.
+const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".husky/**"];
+const CONTROL_RES = CONTROL_FILES.map(globToRegExp);
+const HOME_CONTROL = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json"];
+// The first word of a shell segment that only reads what it names.
+const READ_VERBS = /^(?:cat|head|tail|less|more|grep|rg|egrep|wc|ls|stat|file|diff|jq|bat|type|get-content|gc|select-string|test|\[|git(?:\s+(?:diff|show|log|status|blame))?)$/i;
+
+/** Whether a path, absolute or relative to the project, is in the control zone. */
+function controlOf(projectRoot, target, home) {
+  const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target.replace(/^~(?=\/|$)/, home));
+  const homeRel = toPosix(path.relative(home, abs));
+  if (!homeRel.startsWith("..") && !path.isAbsolute(homeRel) && HOME_CONTROL.includes(homeRel)) return `~/${homeRel}`;
+  const rel = toPosix(path.relative(projectRoot, abs));
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  return CONTROL_RES.some((re) => re.test(rel)) ? rel : null;
+}
+
 /**
- * Decide one tool call: `{ allow, reason }`.
+ * Decide one tool call: `{ decision, allow, reason, kind, zone }` — `deny`
+ * for a protected zone or a secret, `ask` for a write to the control zone
+ * (the person answers), `allow` for the rest.
  * @param {string} projectRoot
  * @param {any} payload
  */
 export function hookDecision(projectRoot, payload, { home = os.homedir() } = {}) {
   const cfg = guardConfig(projectRoot);
   const { tool, file, command, content, searchPath, glob } = readHookPayload(payload);
-  const deny = (reason) => ({ allow: false, reason });
+  /** @returns {{ decision: "deny" | "ask" | "allow", allow: boolean, reason: string, kind: string, zone: string }} */
+  const answer = (/** @type {"deny" | "ask"} */ decision, kind, zone, reason) => ({ decision, allow: false, reason, kind, zone });
   const zoneOf = (/** @type {string} */ target) => {
     const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target.replace(/^~(?=\/|$)/, home));
     const homeZone = inHomeZone(abs, home);
@@ -322,59 +354,137 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   if (typeof command === "string" && command) {
     for (const token of commandPaths(command)) {
       // A glob a shell expands (`.e*`) is matched against the zones' names.
-      const zone = /[*?]/.test(token) ? (globNamesZone(token, cfg) ? token : null) : zoneOf(token);
-      if (zone) return deny(`the command reads ${zone}, a protected zone that holds credentials — read the value from the environment, or ask the person`);
+      const zone = /[*?[]/.test(token) ? (globNamesZone(token, cfg) ? token : null) : zoneOf(token);
+      if (zone) return answer("deny", "zone", zone, `the command reads ${zone}, a protected zone that holds credentials — read the value from the environment, or ask the person`);
     }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
-    if (secret) return deny(`the command carries a secret (${secret.id}) — read it from the environment instead`);
+    if (secret) return answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`);
+    // A segment that names a control file with anything but a read verb.
+    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
+      const words = segment.trim().split(/\s+/);
+      const verb = /^git$/i.test(words[0] ?? "") ? `git ${words[1] ?? ""}`.trim() : (words[0] ?? "");
+      const writes = /[^<]>/.test(` ${segment}`) || !READ_VERBS.test(verb);
+      if (!writes) continue;
+      for (const token of commandPaths(segment)) {
+        const control = controlOf(projectRoot, token, home);
+        if (control) return answer("ask", "control", control, `the command may change ${control}, which configures the guard or the gates — the person decides (doctrina guard)`);
+      }
+    }
   }
   if (typeof file === "string" && file && (READ_TOOLS.has(tool) || WRITE_TOOLS.has(tool))) {
     const zone = zoneOf(file);
-    if (zone) return deny(`${zone} is a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+    if (zone) return answer("deny", "zone", zone, `${zone} is a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+    const control = WRITE_TOOLS.has(tool) ? controlOf(projectRoot, file, home) : null;
+    if (control) return answer("ask", "control", control, `${control} configures the guard or the gates — a change to it is the person's to approve (doctrina guard)`);
   }
   if (SEARCH_TOOLS.has(tool)) {
     const zone = searchPath ? zoneOf(searchPath) : null;
-    if (zone) return deny(`${zone} is a protected zone that holds credentials — a search there hands its lines to the model (doctrina guard)`);
-    if (glob && globNamesZone(glob, cfg)) return deny(`the search filter ${glob} names a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+    if (zone) return answer("deny", "zone", zone, `${zone} is a protected zone that holds credentials — a search there hands its lines to the model (doctrina guard)`);
+    if (glob && globNamesZone(glob, cfg)) return answer("deny", "zone", glob, `the search filter ${glob} names a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
   }
   if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");
-    if (secret) return deny(`the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
+    if (secret) return answer("deny", "secret", secret.id, `the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
   }
-  return { allow: true, reason: "" };
+  return { decision: "allow", allow: true, reason: "", kind: "", zone: "" };
 }
 
 /** The hook's answer in the format each agent reads; null means "no objection". */
 export function hookResponse(agent, decision) {
+  const verdict = decision.decision ?? (decision.allow ? "allow" : "deny");
   if (agent === "cursor") {
-    return decision.allow
+    return verdict === "allow"
       ? { permission: "allow" }
-      : { permission: "deny", userMessage: `doctrina guard: ${decision.reason}`, agentMessage: `doctrina guard: ${decision.reason}` };
+      : { permission: verdict, userMessage: `doctrina guard: ${decision.reason}`, agentMessage: `doctrina guard: ${decision.reason}` };
   }
-  return decision.allow
+  return verdict === "allow"
     ? null
-    : { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `doctrina guard: ${decision.reason}` } };
+    : { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: verdict, permissionDecisionReason: `doctrina guard: ${decision.reason}` } };
+}
+
+// THE DENIAL LOG (change 0357): every deny and ask, kept in the git
+// directory (a fact about this checkout, never committed) as one JSON line
+// — the time, the agent, the tool, the decision, the kind and the zone or
+// pattern id. Never a value, a command line or a file's content.
+const GUARD_LOG = "doctrina-guard.log";
+const LOG_MAX_BYTES = 256 * 1024;
+
+/** The git directory of a project, read from the filesystem (no git process: the hook must be fast). */
+function gitDirOf(projectRoot) {
+  const dotGit = path.join(projectRoot, ".git");
+  try {
+    const st = statSync(dotGit);
+    if (st.isDirectory()) return dotGit;
+    const m = readFileSync(dotGit, "utf8").match(/^gitdir:\s*(.+)$/m);
+    return m ? path.resolve(projectRoot, m[1].trim()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Append one decision to the local log; silent when there is no git directory. */
+export function logDecision(projectRoot, entry) {
+  const dir = gitDirOf(projectRoot);
+  if (!dir) return;
+  const file = path.join(dir, GUARD_LOG);
+  try {
+    let size = 0;
+    try { size = statSync(file).size; } catch { /* a new log */ }
+    // A log past its cap starts again: it is a recent record, not an archive.
+    const line = JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n";
+    if (size > LOG_MAX_BYTES) writeFileSync(file, line);
+    else appendFileSync(file, line);
+  } catch { /* a log that cannot be written never blocks the hook */ }
 }
 
 /**
- * The hook's door: read the payload on stdin, answer on stdout. Fail-open on
- * a payload it cannot read — a broken guard must not stop every tool call —
- * and say why on stderr.
+ * The logged decisions, newest last.
+ * @param {string} projectRoot
+ * @returns {Array<{ at: string, agent: string, tool: string, decision: string, kind: string, zone: string }>}
+ */
+export function readGuardLog(projectRoot) {
+  const dir = gitDirOf(projectRoot);
+  if (!dir) return [];
+  try {
+    return readFileSync(path.join(dir, GUARD_LOG), "utf8").split("\n").filter(Boolean).map((l) => {
+      try { return JSON.parse(l); } catch { return null; }
+    }).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The hook's door: read the payload on stdin, answer on stdout. A payload it
+ * cannot read is allowed — a broken guard must not stop every tool call —
+ * unless the project set `guard.mode: "strict"`, where it is denied: read,
+ * write or command alike. Either way it says why on stderr.
  * @param {string} agent
  */
 export async function runSecretHook(agent) {
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
-  let payload;
+  const root = findRoot(process.cwd());
+  const strict = guardOptions(root).mode === "strict";
+  let payload = null;
   try {
     payload = JSON.parse(raw || "{}");
-  } catch {
-    process.stderr.write("doctrina guard: the hook payload is not JSON — allowed\n");
+  } catch { /* handled below */ }
+  const readable = payload && typeof payload === "object" && (payload.tool_name || payload.hook_event_name);
+  if (!readable) {
+    if (strict) {
+      process.stderr.write("doctrina guard: the hook payload cannot be read — denied (guard.mode is strict)\n");
+      logDecision(root, { agent, tool: "?", decision: "deny", kind: "unreadable", zone: "" });
+      const res = hookResponse(agent, { decision: "deny", allow: false, reason: "the hook payload cannot be read, and guard.mode is strict" });
+      process.stdout.write(JSON.stringify(res) + "\n");
+      return 0;
+    }
+    process.stderr.write("doctrina guard: the hook payload cannot be read — allowed (set guard.mode to \"strict\" to deny)\n");
     if (agent === "cursor") process.stdout.write(JSON.stringify({ permission: "allow" }) + "\n");
     return 0;
   }
-  const root = findRoot(process.cwd());
   const decision = hookDecision(root, payload);
+  if (decision.decision !== "allow") logDecision(root, { agent, tool: readHookPayload(payload).tool || "?", decision: decision.decision, kind: decision.kind, zone: decision.zone });
   const res = hookResponse(agent, decision);
   if (res) process.stdout.write(JSON.stringify(res) + "\n");
   return 0;
