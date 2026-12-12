@@ -1,5 +1,6 @@
 // @ts-check
 import { scopeFindings } from "../lib/task-scope.js";
+import { FINDINGS, reviewRequiredBy, reviewerBrief, runFindings } from "../lib/adversarial-review.js";
 import path from "node:path";
 import process from "node:process";
 import { readdirSync } from "node:fs";
@@ -40,7 +41,7 @@ const CHURN_NOTABLE = 3;
 // bury every other finding under a file listing.
 const ORPHAN_LIST_LIMIT = 5;
 
-export const flags = { boolean: ["json", "strict"], string: ["diff", "change"] };
+export const flags = { boolean: ["json", "strict", "adversarial", "findings"], string: ["diff", "change"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -49,6 +50,10 @@ export async function run(_positional, flags) {
   }
   const strict = flagBool(flags, "strict", false);
   const against = flagString(flags, "diff"); // optional git ref to diff against
+  if ((flagBool(flags, "adversarial", false) || flagBool(flags, "findings", false)) && flagString(flags, "change") === undefined) {
+    console.error(c.red("error:") + " --adversarial and --findings review one change: add --change <id>");
+    return EXIT.USAGE;
+  }
 
   // A ref the git cannot resolve is a filter that matches nothing, and the
   // review used to read it as "nothing changed" — exit 0, `--strict`
@@ -79,6 +84,13 @@ export async function run(_positional, flags) {
       console.error(c.red("error:") + ` change "${changeId}" not found at .doctrina/changes/${changeId}`);
       return EXIT.USAGE;
     }
+    // The adversarial review (change 0372): the brief for a read-only
+    // reviewer, or the run of the reproductions it recorded.
+    if (flagBool(flags, "adversarial", false)) {
+      for (const l of reviewerBrief(changeId, reviewRequiredBy(projectRoot, changeDir))) console.log(l);
+      return EXIT.OK;
+    }
+    if (flagBool(flags, "findings", false)) return await reportFindings(projectRoot, changeDir, changeId);
     changeCaps = new Set(deltaCapabilities(changeDir));
     // The specs as this change leaves them: an ops delta applied in memory,
     // as `change check` dry-runs it; a delta without ops (a manual merge)
@@ -297,6 +309,7 @@ function runContractCheck(projectRoot) {
 
 export const help = `
 Usage: doctrina review [--diff <ref>] [--change <id>] [--strict]
+       doctrina review --change <id> --adversarial | --findings
 
 Deterministic conformance review of your changes against the spec / ADR /
 contract tree. By default it reviews the working-tree changes (tracked +
@@ -308,6 +321,15 @@ not updated, changed code that maps to no capability, acceptance criteria
 citing missing proof, product intent realized by no spec, and contract
 port/reference collisions. It checks conformance shape, NOT semantic
 fidelity (whether the code does what the spec says stays a human/LLM call).
+
+--adversarial (with --change) prints the brief for a read-only reviewer — run
+it with a different model — that tries to break the change in fixed
+categories (error-path, unproven-criterion, edge-case, contract-break,
+security) and writes .doctrina/changes/<id>/findings.md, each finding with a
+a Repro: <command> that fails while the defect is there. --findings runs
+every Repro: one that fails is confirmed (exit 1) and stops \`doctrina close\`;
+a finding without a Repro is an opinion, shown and never a gate. On a change
+touching a \`Risk: high\` capability the review is mandatory (change 0372).
 
 --change <id> reviews the tree as that change's close does: the capabilities
 its deltas target count as updated (the close merges them one step later),
@@ -332,4 +354,32 @@ function openDeltaOwners(projectRoot) {
     for (const cap of deltaCapabilities(path.join(changes, id))) out.set(cap, [...(out.get(cap) ?? []), id]);
   }
   return out;
+}
+
+/** `review --change <id> --findings`: run each finding's Repro; a failing one is confirmed (exit 1). */
+async function reportFindings(/** @type {string} */ projectRoot, /** @type {string} */ changeDir, /** @type {string} */ id) {
+  const r = await runFindings(projectRoot, changeDir, {
+    sink: process.stdout,
+    announce: (f) => console.log(c.cyan("run   ") + `${f.category}: ${f.repro}`),
+  });
+  if (!r.parsed.exists) {
+    const caps = reviewRequiredBy(projectRoot, changeDir);
+    console.log(c.gray(`no ${FINDINGS} — no adversarial review recorded for ${id}`) +
+      (caps.length ? c.red(` (mandatory: ${caps.join(", ")} is Risk: high)`) : ""));
+    console.log(c.gray("hint: ") + `\`doctrina review --change ${id} --adversarial\` prints the reviewer's brief`);
+    return caps.length ? EXIT.GATE : EXIT.OK;
+  }
+  console.log("");
+  console.log(c.bold(`Findings — ${id}`) + c.gray(r.parsed.reviewer ? ` · reviewer ${r.parsed.reviewer}` : " · reviewer not named"));
+  if (r.parsed.findings.length === 0) console.log(c.green("ok") + " the reviewer recorded no finding");
+  for (const f of r.ran) {
+    console.log((f.confirmed ? c.red("✗ confirmed ") : c.green("✓ not reproduced ")) + `${f.category}: ${f.claim}` +
+      c.gray(` — \`${f.repro}\` ${f.timedOut ? "HANG" : `exit ${f.exit ?? "(did not start)"}`}`));
+  }
+  for (const f of r.opinions) console.log(c.yellow("! opinion ") + `${f.claim || "(no claim)"} — ${f.errors.join("; ")}`);
+  if (r.confirmed.length > 0) {
+    console.log(c.gray("hint: ") + `fix the code until each Repro passes — \`doctrina close ${id}\` refuses while one fails`);
+    return EXIT.GATE;
+  }
+  return EXIT.OK;
 }

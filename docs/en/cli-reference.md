@@ -2195,6 +2195,8 @@ doctrina review
 doctrina review --diff main
 doctrina review --change 0042-add-login
 doctrina review --strict
+doctrina review --change 0042-add-login --adversarial
+doctrina review --change 0042-add-login --findings
 ```
 
 **`--change <id>` reviews the tree as that change's close does** — and the
@@ -2206,6 +2208,21 @@ the change forgot a delta, or other work is lying in the tree, and the review
 cannot tell which. Without `--change`, a capability that an OPEN change
 carries a delta for is a note naming that change, not a break: its spec is
 updated when the change closes.
+
+**An adversarial review counts a finding only with its reproduction**
+(change 0372). `--adversarial` prints the brief for a read-only reviewer —
+run it with a different model from the one that implemented — whose job is
+to break the change in five fixed categories: `error-path`,
+`unproven-criterion`, `edge-case`, `contract-break`, `security`. It writes
+`.doctrina/changes/<id>/findings.md`, one finding per line under
+`## Findings`, each ending in a `Repro:` command in backticks that fails while the
+defect is there (`- none` when nothing broke). `--findings` runs every
+Repro: a failing one is **confirmed** (exit 1); a passing one is not
+reproduced; a finding with no Repro or an unknown category is an opinion —
+shown, never a gate. `doctrina close` runs them before the apply and stops
+on a confirmed one with nothing written; `change check` says it will. On a
+change touching a `Risk: high` capability the review is mandatory: without
+`findings.md`, check and close refuse.
 
 **A `--diff` ref must resolve.** One that does not is a usage error (exit
 2), not an empty diff: it used to report "no changes" and exit 0 —

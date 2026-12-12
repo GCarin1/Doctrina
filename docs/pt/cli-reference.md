@@ -2250,6 +2250,8 @@ doctrina review
 doctrina review --diff main
 doctrina review --change 0042-add-login
 doctrina review --strict
+doctrina review --change 0042-add-login --adversarial
+doctrina review --change 0042-add-login --findings
 ```
 
 **`--change <id>` revisa a árvore como o close daquela change revisa** — e o
@@ -2261,6 +2263,21 @@ todas: ou a change esqueceu um delta, ou há outro trabalho na árvore, e o
 review não sabe dizer qual. Sem `--change`, uma capability para a qual uma
 change ABERTA traz delta é uma nota que nomeia essa change, não uma quebra:
 a spec dela é atualizada quando a change fecha.
+
+**Uma revisão adversária conta um achado só com sua reprodução**
+(change 0372). `--adversarial` imprime o roteiro de um revisor somente
+leitura — rode com um modelo diferente do que implementou — cujo papel é
+quebrar a change em cinco categorias fixas: `error-path`,
+`unproven-criterion`, `edge-case`, `contract-break`, `security`. Ele escreve
+`.doctrina/changes/<id>/findings.md`, um achado por linha sob
+`## Findings`, cada um terminando num comando `Repro:` entre crases que falha enquanto o
+defeito existe (`- none` quando nada quebrou). `--findings` roda cada
+Repro: um que falha é **confirmado** (exit 1); um que passa não reproduz; um
+achado sem Repro ou com categoria desconhecida é opinião — mostrada, nunca
+um gate. `doctrina close` os roda antes do apply e para num confirmado sem
+escrever nada; `change check` avisa que vai rodar. Numa change que toca uma
+capability `Risk: high` a revisão é obrigatória: sem `findings.md`, check e
+close recusam.
 
 **Um ref de `--diff` precisa resolver.** Um que não resolve é erro de uso
 (exit 2), não um diff vazio: ele reportava «no changes» e saía 0 —

@@ -116,7 +116,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.77.1",
+        "version": "1.78.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -130,7 +130,8 @@
           "action.yml",
           "packages/doctrina-cli/src/lib/apply-undo.js",
           "packages/doctrina-cli/src/lib/verify-scope.js",
-          "packages/doctrina-cli/src/lib/close-preflight.js"
+          "packages/doctrina-cli/src/lib/close-preflight.js",
+          "packages/doctrina-cli/src/lib/adversarial-review.js"
         ]
       },
       {
@@ -6312,6 +6313,20 @@
         "specs_affected": [
           {
             "capability": "skills",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0372-adversarial-review",
+        "title": "Adversarial review with reproduction",
+        "path": ".doctrina/changes/archive/2026-12-12-0372-adversarial-review",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
             "operation": "MODIFIED"
           }
         ],

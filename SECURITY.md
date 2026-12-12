@@ -96,7 +96,9 @@ reporting.
   `doctrina coverage --run`. The `Verify:` command of a task card
   in a change's `tasks.md`, run by `doctrina change tick` and again
   by `doctrina close` (ADR 0043), printed before it runs and killed
-  past its bound. For `doctrina eval`: the agent command you pass
+  past its bound. Each `Repro:` command of a change's `findings.md`,
+  run by `doctrina review --findings` and by `doctrina close`, the
+  same way. For `doctrina eval`: the agent command you pass
   with `--agent` (or a suite's `"agent"`), with each case's request
   on its standard input, and an outcome case's `"tests"` command —
   both from `.doctrina/evals/`, run in a throwaway project in the
@@ -139,8 +141,10 @@ an agent or outcome suite names a command `doctrina eval` runs.
 A change's `tasks.md` is executable configuration in the same
 sense (ADR 0043): `doctrina change tick` runs the `Verify:` line
 of the card it ticks, and `doctrina close` runs it again when the
-receipt the tick left cannot be taken as it is. Read the cards of
-a change you did not write before ticking or closing it.
+receipt the tick left cannot be taken as it is. A change's
+`findings.md` is too: the close runs each finding's `Repro:` line.
+Read the cards and findings of a change you did not write before
+ticking or closing it.
 
 Every other command — `validate`, `status`, `context`, the whole
 read and scaffold surface — reads and writes files and queries

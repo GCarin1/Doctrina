@@ -14,6 +14,7 @@ import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
 import { scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal } from "../lib/risk-approval.js";
+import { missingReviewRefusal, runFindings } from "../lib/adversarial-review.js";
 import { recordFailure } from "../lib/failure-log.js";
 import { writeDossier } from "../lib/dossier.js";
 import { verifyScope } from "../lib/verify-scope.js";
@@ -188,6 +189,26 @@ async function closeOne(projectRoot, id, flags) {
     console.error(c.red("error:") + ` close stopped before applying anything — ${unapproved}`);
     return EXIT.GATE;
   }
+  // The adversarial review (change 0372): mandatory on a high-risk
+  // capability; every recorded reproduction runs, and one that fails is a
+  // confirmed defect.
+  const noReview = missingReviewRefusal(projectRoot, changeDirForReceipts, id);
+  if (noReview && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${noReview}`);
+    return EXIT.GATE;
+  }
+  const review = await runFindings(projectRoot, changeDirForReceipts, {
+    sink: process.stdout,
+    announce: (f) => console.log(c.cyan("run   ") + `finding ${f.category}: ${f.repro}`),
+  });
+  if (review.confirmed.length > 0 && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — the review's reproduction${review.confirmed.length === 1 ? " fails" : "s fail"}:`);
+    for (const f of review.confirmed) console.error(`  - ${f.category}: ${f.claim} — \`${f.repro}\` ${f.timedOut ? "HANG" : `exit ${f.exit ?? "(did not start)"}`}`);
+    console.error(c.gray("hint: ") + `fix the code until each Repro passes, then \`doctrina close ${id}\` again — nothing was written (\`doctrina review --change ${id} --findings\` runs them alone)`);
+    return EXIT.GATE;
+  }
+  if (review.ran.length > 0) console.log(c.green("ok") + ` the review's ${review.ran.length} reproduction${review.ran.length === 1 ? "" : "s"} no longer reproduce`);
+  for (const f of review.opinions) console.log(c.yellow("note: ") + `review finding without a usable Repro (an opinion, not a gate): ${f.claim || "(no claim)"}`);
   const stopped = stoppedTasks(changeDirForReceipts);
   if (stopped.length > 0 && !force) {
     console.error(c.red("error:") + ` close stopped before applying anything — ${stopped.map((t) => `task ${t.task} failed its Verify ${t.failures} times in a row`).join("; ")}`);

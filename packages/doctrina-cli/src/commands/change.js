@@ -28,6 +28,7 @@ import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal, approvalState, recordApproval } from "../lib/risk-approval.js";
+import { missingReviewRefusal, readFindings } from "../lib/adversarial-review.js";
 import { recordFailure } from "../lib/failure-log.js";
 import { changedFiles } from "../lib/git.js";
 import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
@@ -617,6 +618,14 @@ async function changeCheck(id, { verbose = false } = {}) {
   {
     const ar = approvalRefusal(projectRoot, changeDir, id);
     if (ar) { failures += 1; console.log(c.red("✗ ") + `[approval] ${ar}`); }
+  }
+  {
+    const mr = missingReviewRefusal(projectRoot, changeDir, id);
+    if (mr) { failures += 1; console.log(c.red("✗ ") + `[review] ${mr}`); }
+    const fd = readFindings(changeDir);
+    const runnable = fd.findings.filter((f) => f.errors.length === 0).length;
+    if (runnable > 0) console.log(c.gray("· ") + `the close runs the review's ${runnable} reproduction${runnable === 1 ? "" : "s"}; one that fails stops it (\`doctrina review --change ${id} --findings\` runs them now)`);
+    for (const f of fd.findings.filter((x) => x.errors.length > 0)) console.log(c.yellow("! ") + `[review] ${f.errors.join("; ")}`);
   }
   {
     const sf = scopeFindings(projectRoot, id);
