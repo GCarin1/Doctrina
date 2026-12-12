@@ -1,4 +1,5 @@
 // @ts-check
+import { skillStatuses } from "../lib/skill-gain.js";
 import path from "node:path";
 import process from "node:process";
 import { exists, isFile, read, relPath } from "../lib/fs-ops.js";
@@ -346,6 +347,14 @@ export async function run(_positional, _flags) {
       } else {
         row("ok", "cli", first ? `${version} at ${first.bin} — the only one on the PATH` : `${version}, run from ${here} (no \`doctrina\` on the PATH)`);
       }
+    },
+
+    // Skills measured without a gain (change 0371): named for a person to remove.
+    skills: () => {
+      const none = skillStatuses(projectRoot).filter((s) => s.status === "no gain");
+      if (none.length === 0) return;
+      row("warn", "skills", `${none.length} skill${none.length === 1 ? "" : "s"} measured with no gain: ${none.map((s) => s.name).join(", ")} — each takes context and competes for attention`, "remove it, or rewrite it and run `doctrina eval --skill <name> --agent \"<command>\"` again");
+      warningsTotal += 1;
     },
 
     // 9b'. Whether an installed adapter carries the secret guard on every tool

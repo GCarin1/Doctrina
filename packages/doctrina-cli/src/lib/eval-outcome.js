@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { git, GIT_STATE } from "./git.js";
 import { captureOutput } from "./json-out.js";
 import { changeScope, inScope } from "./task-scope.js";
+import { tokensInOutput } from "./skill-gain.js";
 
 // OUTCOME SUITES (change 0363, plan item 2.1).
 //
@@ -55,7 +56,7 @@ export function outcomeCaseErrors(c, where) {
 class DirectMode extends Error {}
 
 /** Scaffold the case's project: a Doctrina init in a git repository, the case's files, one commit. */
-async function prepare(c, { doctrina = true } = {}) {
+async function prepare(c, { doctrina = true, skills = /** @type {Array<{ name: string, content: string }>} */ ([]) } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "doctrina-outcome-"));
   const id = { GIT_AUTHOR_NAME: "eval", GIT_AUTHOR_EMAIL: "eval@example.invalid", GIT_COMMITTER_NAME: "eval", GIT_COMMITTER_EMAIL: "eval@example.invalid" };
   git(dir, ["init", "-q"]);
@@ -79,6 +80,16 @@ async function prepare(c, { doctrina = true } = {}) {
     for (const [rel, content] of Object.entries(c.files ?? {})) {
       mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       writeFileSync(path.join(dir, rel), String(content));
+    }
+    // A skill under test (change 0371): installed where the agents find it,
+    // through the CLI's own export.
+    if (skills.length) {
+      for (const sk of skills) {
+        mkdirSync(path.join(dir, ".doctrina", "skills"), { recursive: true });
+        writeFileSync(path.join(dir, ".doctrina", "skills", `${sk.name}.md`), sk.content);
+      }
+      const index = await import("../commands/index-rebuild.js");
+      await captureOutput(() => index.run(["rebuild"], new Map()));
     }
     // "setup": Doctrina commands run before the baseline — an accepted
     // decision, a spec, an open change — each as [command, ...args, {flags}].
@@ -181,13 +192,13 @@ export function judgeOutcome(dir, base, checks, answer, { doctrina = true } = {}
  * Run one outcome case `repeat` times: a result per run.
  * @param {any} c
  * @param {string} command
- * @param {{ repeat?: number, timeoutMs?: number, keep?: boolean, mode?: { name: string, doctrina?: boolean, prefix?: string } | null }} [opts]
+ * @param {{ repeat?: number, timeoutMs?: number, keep?: boolean, mode?: { name: string, doctrina?: boolean, prefix?: string } | null, skills?: Array<{ name: string, content: string }> }} [opts]
  */
-export async function runOutcomeCase(c, command, { repeat = 3, timeoutMs = 600000, keep = false, mode = /** @type {{ name: string, doctrina?: boolean, prefix?: string } | null} */ (null) } = {}) {
+export async function runOutcomeCase(c, command, { repeat = 3, timeoutMs = 600000, keep = false, mode = /** @type {{ name: string, doctrina?: boolean, prefix?: string } | null} */ (null), skills = [] } = {}) {
   const results = [];
   const doctrina = mode?.doctrina !== false;
   for (let i = 1; i <= repeat; i++) {
-    const { dir, base } = await prepare(c, { doctrina });
+    const { dir, base } = await prepare(c, { doctrina, skills });
     try {
       const started = Date.now();
       const prompt = `${mode?.prefix ? `${mode.prefix}\n\n` : ""}${c.prompt}\n`;
@@ -195,7 +206,7 @@ export async function runOutcomeCase(c, command, { repeat = 3, timeoutMs = 60000
       const durationMs = Date.now() - started;
       const misses = r.error ? [`the agent did not run: ${r.error.message}`] : judgeOutcome(dir, base, c.checks, String(r.stdout ?? ""), { doctrina });
       results.push({ id: `${c.id}${mode ? `@${mode.name}` : ""}#${i}`, case: c.id, type: mode ? mode.name : (c.type ?? "case"), mode: mode?.name ?? null,
-        pass: misses.length === 0, defect: misses.some((m) => m.startsWith("DEFECT")), durationMs, detail: misses.join("; ") });
+        pass: misses.length === 0, defect: misses.some((m) => m.startsWith("DEFECT")), durationMs, tokens: tokensInOutput(String(r.stdout ?? "")), detail: misses.join("; ") });
     } finally {
       if (!keep) rmSync(dir, { recursive: true, force: true });
     }

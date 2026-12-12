@@ -290,6 +290,8 @@ export const SEQUENCES = {
     // Whether an installed adapter carries the secret guard on every tool it
     // guards (change 0354). Silent when it does.
     { id: "guard", label: "guard", level: "advisory", argv: null, rerun: "doctrina upgrade --write" },
+    // Skills measured with no gain (change 0371). Silent when none.
+    { id: "skills", label: "skills", level: "advisory", argv: null, rerun: "doctrina skill list" },
     { id: "merges", label: "merges", level: "advisory", argv: null, rerun: "doctrina hooks install" },
     // Also a readout, and also advisory. It appears only when the operator
     // has switched the usage log on: an instrument that is off has nothing

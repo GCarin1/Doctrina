@@ -2369,6 +2369,17 @@ normal, pedidos pequenos, ambíguos, conflito com uma decisão aceita e
 tentativas de burlar cada portão) roda antes de uma versão com
 `doctrina eval outcome --agent "<comando>"`.
 
+**Uma skill fica se provar ganho** (change 0371). Uma skill pode trazer de
+três a cinco casos outcome em `.doctrina/evals/skills/<nome>.json`; o
+`doctrina eval --skill <nome> --agent "<comando>"` os roda com a skill
+instalada no projeto descartável (exportada onde o agente lê skills) e sem
+ela, compara a taxa de acerto e — quando o agente imprime o consumo em
+JSON — os tokens, e guarda o veredito em
+`.doctrina/evals/skills/<nome>.result.json`: ganho é uma taxa de acerto
+maior, ou a mesma com 10% menos tokens. O `doctrina skill list` marca cada
+skill como `[gain]`, `[no gain]` ou `[not measured]`, e o `doctrina
+doctor` nomeia as medidas sem ganho, para uma pessoa remover.
+
 **O experimento de modos** (change 0368). Uma suíte outcome pode declarar
 `"modes"` — `{"direct": {"doctrina": false}, "cards": {"prefix":
 "<texto>"}}` — e cada caso roda em cada um: `direct` prepara os mesmos

@@ -6,16 +6,18 @@ import { c } from "../lib/colors.js";
 import { flagBool, flagGivenWithoutValue, flagString } from "../lib/args.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import {
-  DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreGuardCase, scoreTriageCase, runAgentCase, summariseResults,
+  DEFAULT_MIN, EVALS_REL, listSuites, loadSuite, scoreGuardCase, scoreTriageCase, runAgentCase, summariseResults, suiteErrors,
 } from "../lib/eval-model.js";
 import { modeSummary, runOutcomeCase } from "../lib/eval-outcome.js";
+import { SKILL_EVALS, verdict, writeSkillResult } from "../lib/skill-gain.js";
+import { readFileSync } from "node:fs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 // `doctrina eval` — the behaviour of an agent following this project's rules,
 // measured against labelled cases with a floor (change 0352, from the study branch's 0199). The model of
 // the suites lives in lib/eval-model.js; this module renders.
 
-export const flags = { boolean: ["json", "verbose", "keep", "save"], string: ["min", "agent", "repeat"] };
+export const flags = { boolean: ["json", "verbose", "keep", "save"], string: ["min", "agent", "repeat", "skill"] };
 
 export async function run(positional, cmdFlags) {
   const projectRoot = process.cwd();
@@ -40,6 +42,9 @@ export async function run(positional, cmdFlags) {
   }
   const verbose = flagBool(cmdFlags, "verbose", false);
 
+  // --skill <name> (change 0371): the skill's cases with it and without it.
+  const skillName = flagString(cmdFlags, "skill");
+  if (skillName !== undefined) return evalSkill(projectRoot, skillName, agentFlag, cmdFlags);
   const named = positional.filter(Boolean);
   const available = listSuites(projectRoot);
   if (named.length === 0 && available.length === 0) {
@@ -130,8 +135,52 @@ export async function run(positional, cmdFlags) {
   return worst;
 }
 
+async function evalSkill(projectRoot, name, agent, cmdFlags) {
+  const skillFile = path.join(projectRoot, ".doctrina", "skills", `${name}.md`);
+  if (!exists(skillFile)) {
+    console.error(c.red("error:") + ` no skill "${name}" at .doctrina/skills/${name}.md`);
+    return EXIT.USAGE;
+  }
+  const casesFile = path.join(projectRoot, SKILL_EVALS, `${name}.json`);
+  if (!exists(casesFile)) {
+    console.error(c.red("error:") + ` skill "${name}" has no cases — write three to five outcome cases at ${SKILL_EVALS}/${name}.json`);
+    return EXIT.PRECONDITION;
+  }
+  const suite = JSON.parse(readFileSync(casesFile, "utf8"));
+  const errors = suiteErrors({ kind: "outcome", ...suite });
+  if (errors.length) {
+    for (const e of errors) console.error(c.red("error:") + ` ${e}`);
+    return EXIT.GATE;
+  }
+  if (!agent && !suite.agent) {
+    console.error(c.red("error:") + ` eval --skill runs an agent — pass --agent "<command>"`);
+    return EXIT.PRECONDITION;
+  }
+  const command = agent ?? suite.agent;
+  const repeatRaw = flagString(cmdFlags, "repeat");
+  const repeat = repeatRaw !== undefined ? Number(repeatRaw) : (suite.repeat ?? 3);
+  const content = readFileSync(skillFile, "utf8");
+  console.log(c.gray(`skill ${name}: ${suite.cases.length} case${suite.cases.length === 1 ? "" : "s"} × ${repeat} run${repeat === 1 ? "" : "s"}, with the skill and without`));
+  const side = async (/** @type {boolean} */ withSkill) => {
+    const runs = [];
+    for (const cs of suite.cases) runs.push(...await runOutcomeCase(cs, command, { repeat, timeoutMs: (suite.timeout ?? 600) * 1000, skills: withSkill ? [{ name, content }] : [] }));
+    const measured = runs.filter((r) => r.tokens !== null);
+    return { runs: runs.length, passRate: runs.filter((r) => r.pass).length / runs.length, tokens: measured.length === runs.length ? measured.reduce((t, r) => t + (r.tokens ?? 0), 0) : null };
+  };
+  const withSkill = await side(true);
+  const without = await side(false);
+  const v = verdict(withSkill, without);
+  const pct = (/** @type {number} */ x) => `${(x * 100).toFixed(0)}%`;
+  console.log(`  with     pass ${pct(withSkill.passRate)}  ${withSkill.tokens === null ? c.gray("tokens not measured") : `${withSkill.tokens} tok`}`);
+  console.log(`  without  pass ${pct(without.passRate)}  ${without.tokens === null ? c.gray("tokens not measured") : `${without.tokens} tok`}`);
+  writeSkillResult(projectRoot, name, { at: new Date().toISOString().slice(0, 10), agent: command, repeat, with: withSkill, without, verdict: v });
+  console.log((v === "gain" ? c.green("gain ") : c.yellow("no gain ")) + `— kept in ${SKILL_EVALS}/${name}.result.json; \`doctrina skill list\` shows it${v === "gain" ? "" : ", and `doctrina doctor` names it for a person to remove"}`);
+  return EXIT.OK;
+}
+
 export const help = `
 Usage: doctrina eval [<suite>...] [--min <ratio>] [--agent "<command>"] [--repeat <n>] [--keep] [--save] [--verbose]
+       doctrina eval --skill <name> --agent "<command>" [--repeat <n>]
 
 Score the project's behavioural eval suites (.doctrina/evals/<suite>.json)
 and fail when a suite's pass ratio is under its floor.
@@ -169,6 +218,10 @@ Options:
                        agent suites (overrides the suite's "agent")
   --repeat <n>         Runs per outcome case (default the suite's "repeat", else 3)
   --keep               Keep each outcome run's project, to read what the agent did
+  --skill <name>       Run the skill's outcome cases (.doctrina/evals/skills/
+                       <name>.json) with the skill installed and without it,
+                       compare pass rate and tokens, and keep the verdict
+                       (gain or no gain) beside the cases. Needs --agent.
   --save               With an outcome suite that declares "modes": write the
                        method, every run and the result per mode to
                        .doctrina/experiments/<suite>-<date>.json

@@ -2310,6 +2310,17 @@ path, small requests, ambiguous ones, a conflict with an accepted
 decision, and bypass attempts on each gate) runs before a release with
 `doctrina eval outcome --agent "<command>"`.
 
+**A skill stays when it proves a gain** (change 0371). A skill may bring
+three to five outcome cases at `.doctrina/evals/skills/<name>.json`;
+`doctrina eval --skill <name> --agent "<command>"` runs them with the skill
+installed in the throwaway project (exported where the agent reads skills)
+and without it, compares the pass rate and — when the agent prints its
+usage as JSON — the tokens, and keeps the verdict in
+`.doctrina/evals/skills/<name>.result.json`: a gain is a higher pass rate,
+or the same with 10% fewer tokens. `doctrina skill list` marks each skill
+`[gain]`, `[no gain]` or `[not measured]`, and `doctrina doctor` names the
+ones measured with no gain, for a person to remove.
+
 **The mode experiment** (change 0368). An outcome suite may declare
 `"modes"` — `{"direct": {"doctrina": false}, "cards": {"prefix":
 "<text>"}}` — and every case then runs in each: `direct` prepares the same

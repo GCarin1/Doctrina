@@ -1,4 +1,5 @@
 // @ts-check
+import { skillStatuses } from "../lib/skill-gain.js";
 import path from "node:path";
 import process from "node:process";
 import { exists, isDir, isFile, mkdirp, read, relPath, walk, write } from "../lib/fs-ops.js";
@@ -427,13 +428,17 @@ function skillList() {
     return 0;
   }
 
+  const statuses = new Map(skillStatuses(projectRoot).map((s) => [s.name, s]));
   console.log(c.bold("Skills:"));
   console.log("");
   for (const f of files) {
     const text = read(f);
     const name = parseFrontmatter(text, "name") ?? path.basename(f, ".md");
     const desc = parseFrontmatter(text, "description") ?? c.gray("<missing description>");
-    console.log(`  ${c.cyan(name.padEnd(24))}  ${desc}`);
+    // Whether the skill proved a gain (change 0371).
+    const st = statuses.get(path.basename(f, ".md"));
+    const mark = !st || st.status === "not measured" ? c.gray("[not measured]") : st.status === "gain" ? c.green("[gain]") : c.yellow("[no gain]");
+    console.log(`  ${c.cyan(name.padEnd(24))}  ${mark} ${desc}`);
   }
   console.log("");
   console.log(c.gray(`${files.length} skill${files.length === 1 ? "" : "s"}`));
