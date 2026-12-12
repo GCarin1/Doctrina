@@ -2425,7 +2425,7 @@ um; 2 uma invocação ruim; 3 uma suíte de agente sem comando.
 | `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente. |
 | `--verbose` | Lista também os casos que passaram. |
 
-## `doctrina guard scan` / `check` / `hook` / `log`
+## `doctrina guard scan` / `check` / `hook` / `log` / `profile` / `fixture`
 
 Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit
 levaria, num texto, para um caminho e para a próxima chamada de ferramenta
@@ -2515,6 +2515,25 @@ Configuração, toda chave opcional — `.doctrina/config.json`:
 "allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"],
 "mode": "strict", "outbound": ["<prefixo de comando>"] }`; um
 padrão que não compila é recusado (saída 2).
+
+`guard.packs: ["br"]` (change 0373) acrescenta dados pessoais brasileiros
+aos avisos do scan: CPF e CNPJ só quando os dígitos verificadores batem (um
+número de pedido de onze dígitos não é uma pessoa), e telefone com `+55` ou
+DDD entre parênteses. `guard.data` lista globs de arquivos com registros
+reais; o hook pergunta à pessoa antes de o agente ler, buscar ou citar um
+deles num comando — os registros iriam para o provedor do modelo. `guard
+profile <arquivo>` (CSV, TSV, JSON ou texto) diz quais campos guardam qual
+tipo de dado pessoal, com contagens e nunca um valor (`--json`); `guard
+fixture <arquivo>` escreve `<nome>.fixture<ext>` ao lado (ou `--out
+<caminho>`; `--force` substitui) com cada e-mail e valor dos pacotes trocado
+por um falso do mesmo formato que passa nas mesmas verificações — a mesma
+entrada sempre dá o mesmo falso, então junções entre arquivos se mantêm. Uma
+cópia `.fixture.` nunca é zona de dados.
+
+```
+doctrina guard profile data/clients.csv
+doctrina guard fixture data/clients.csv   # data/clients.fixture.csv
+```
 
 ## `doctrina verify`
 

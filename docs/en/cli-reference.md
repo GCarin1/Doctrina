@@ -2365,7 +2365,7 @@ invocation; 3 an agent suite with no command.
 | `--agent "<command>"` | Command that runs the agent non-interactively, for agent suites. |
 | `--verbose` | List passing cases too. |
 
-## `doctrina guard scan` / `check` / `hook` / `log`
+## `doctrina guard scan` / `check` / `hook` / `log` / `profile` / `fixture`
 
 Secrets, personal data and protected zones — in the files a commit would
 carry, in a text, for a path, and for an agent's next tool call.
@@ -2453,6 +2453,25 @@ Config, every key optional — `.doctrina/config.json`:
 "allow": ["<glob never scanned>"], "zones": ["<protected glob>"],
 "mode": "strict", "outbound": ["<command prefix>"] }`; a
 pattern that does not compile is refused (exit 2).
+
+`guard.packs: ["br"]` (change 0373) adds Brazilian personal data to the
+scan's warnings: a CPF and a CNPJ only when their check digits hold (an
+eleven-digit order number is not a person), and a phone with `+55` or an
+area code in parentheses. `guard.data` lists globs of files that hold real
+records; the hook asks the person before the agent reads, searches or names
+one in a command — the records would go to the model provider. `guard
+profile <file>` (CSV, TSV, JSON or text) says which fields hold which kind
+of personal data, with counts and never a value (`--json`); `guard fixture
+<file>` writes `<name>.fixture<ext>` beside it (or `--out <path>`;
+`--force` replaces it) with every e-mail and pack value replaced by a fake
+of the same format that passes the same checks — the same input always
+gives the same fake, so joins across files hold. A `.fixture.` copy is never
+a data zone.
+
+```
+doctrina guard profile data/clients.csv
+doctrina guard fixture data/clients.csv   # data/clients.fixture.csv
+```
 
 ## `doctrina verify`
 

@@ -98,6 +98,8 @@ export const OPERATIONS = [
   ["guard check", "Whether a path is a protected zone (credentials)"],
   ["guard hook", "Agent pre-tool-use hook: deny protected zones and secrets; ask before the guard's own configuration changes"],
   ["guard log", "What the hook denied or asked, from the git directory — kind and zone, never a value"],
+  ["guard profile", "Which fields of a data file hold which personal data — counts, never a value"],
+  ["guard fixture", "Write a synthetic copy of a data file: fakes of the same format that pass the same checks"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],

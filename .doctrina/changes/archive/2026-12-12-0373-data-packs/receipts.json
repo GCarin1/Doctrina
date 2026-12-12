@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Packs with check-digit validators, profile and fixture in data-packs.js",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 635,
+      "fingerprint": "d091d9fadea62ee09319f806901f24d1e66e92838c4aae89fcbc5d0a9364cfbe",
+      "at": "2026-12-12T21:38:48.112Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Scan and hook read guard.packs and guard.data; guard profile and fixture subcommands",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 647,
+      "fingerprint": "d091d9fadea62ee09319f806901f24d1e66e92838c4aae89fcbc5d0a9364cfbe",
+      "at": "2026-12-12T21:38:48.755Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs EN/PT, READMEs, npm README, AGENTS template surface and CHANGELOG",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 180,
+      "fingerprint": "d091d9fadea62ee09319f806901f24d1e66e92838c4aae89fcbc5d0a9364cfbe",
+      "at": "2026-12-12T21:38:49.409Z",
+      "runs": 1
+    }
+  }
+}

@@ -20,6 +20,7 @@
 // It runs before EVERY tool call an agent makes, so it loads node's own
 // modules only (the reason `workspace guard` has its own door, change 0236).
 
+import { PACKS, PACK_IDS } from "./data-packs.js";
 import path from "node:path";
 import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -112,9 +113,19 @@ export function guardConfig(projectRoot) {
   };
   const globs = (key) => (Array.isArray(g[key]) ? g[key].map(String) : []);
   const zones = [...DEFAULT_ZONES, ...globs("zones")];
+  // Country packs (change 0373): personal-data patterns with validators.
+  const packs = globs("packs");
+  for (const p of packs) if (!PACK_IDS.includes(p)) errors.push(`config guard.packs names "${p}", which is not a pack — known: ${PACK_IDS.join(", ")}`);
+  /** @type {Array<{ id: string, re: RegExp, valid?: (v: string) => boolean }>} */
+  const pii = compile("pii", "pii");
+  for (const p of packs) pii.push(...(PACKS[p] ?? []));
+  const data = globs("data");
   return {
     secret: compile("secret", "secrets"),
-    pii: compile("pii", "pii"),
+    pii,
+    packs: packs.filter((p) => PACK_IDS.includes(p)),
+    data,
+    dataRes: data.map(globToRegExp),
     path: compile("path", "paths"),
     allow: globs("allow").map(globToRegExp),
     zones,
@@ -161,8 +172,12 @@ export function scanText(text, cfg) {
       if (m && !placeholder(m[0])) { out.push({ kind: "secret", id, line: i + 1, excerpt: mask("secret", m[0]) }); secretSpans.push(m[0]); }
     }
     for (const kind of /** @type {const} */ (["pii", "path"])) {
-      for (const { id, re } of cfg[kind]) {
-        const m = line.match(re);
+      for (const entry of cfg[kind]) {
+        const { id, re } = entry;
+        const valid = "valid" in entry ? entry.valid : undefined;
+        const m = re.global || valid
+          ? [...line.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))].find((x) => !valid || valid(x[0])) ?? null
+          : line.match(re);
         // An e-mail-shaped match inside a credential URL is the credential,
         // already reported as a secret.
         if (m && !secretSpans.some((s) => s.includes(m[0]))) out.push({ kind, id, line: i + 1, excerpt: mask(kind, m[0]) });
@@ -173,6 +188,14 @@ export function scanText(text, cfg) {
 }
 
 const toPosix = (/** @type {string} */ p) => String(p).split(path.sep).join("/").replace(/\\/g, "/");
+
+/** Whether a repository-relative path is a data file (guard.data, change 0373). */
+export function inDataZone(relPath, cfg) {
+  const p = toPosix(relPath).replace(/^\.\//, "");
+  // The synthetic copy `guard fixture` writes is what the agent works from.
+  if (/\.fixture\.[^/]+$/.test(p)) return false;
+  return cfg.dataRes.some((re) => re.test(p));
+}
 
 /** Whether a repository-relative path is in a protected zone. */
 export function inZone(relPath, cfg) {
@@ -391,6 +414,16 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     return null;
   };
 
+  // A data file (guard.data, change 0373): reading it hands real records to
+  // the model provider — put to the person, with the synthetic way out.
+  const dataOf = (/** @type {string} */ target) => {
+    if (cfg.dataRes.length === 0 || /[*?[]/.test(target)) return null;
+    const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target);
+    const rel = toPosix(path.relative(projectRoot, abs));
+    return !rel.startsWith("..") && inDataZone(rel, cfg) ? rel : null;
+  };
+  const dataReason = (/** @type {string} */ rel) => `${rel} holds real records (guard.data) — reading it sends personal data to the model provider; \`doctrina guard fixture ${rel}\` writes a synthetic copy to work from (doctrina guard)`;
+
   if (typeof command === "string" && command) {
     for (const token of commandPaths(command)) {
       // A glob a shell expands (`.e*`) is matched against the zones' names.
@@ -399,6 +432,10 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`);
+    for (const token of commandPaths(command)) {
+      const data = dataOf(token);
+      if (data) return answer("ask", "data", data, dataReason(data));
+    }
     // A person's decision is not the agent's to take (changes 0356, 0366):
     // approving a high-risk plan or lifting a stop, run by the agent, is denied.
     for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
@@ -428,6 +465,8 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   if (typeof file === "string" && file && (READ_TOOLS.has(tool) || WRITE_TOOLS.has(tool))) {
     const zone = zoneOf(file);
     if (zone) return answer("deny", "zone", zone, `${zone} is a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+    const data = READ_TOOLS.has(tool) ? dataOf(file) : null;
+    if (data) return answer("ask", "data", data, dataReason(data));
     const control = WRITE_TOOLS.has(tool) ? controlOf(projectRoot, file, home) : null;
     if (control) return answer("ask", "control", control, `${control} configures the guard or the gates — a change to it is the person's to approve (doctrina guard)`);
   }
@@ -435,6 +474,8 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     const zone = searchPath ? zoneOf(searchPath) : null;
     if (zone) return answer("deny", "zone", zone, `${zone} is a protected zone that holds credentials — a search there hands its lines to the model (doctrina guard)`);
     if (glob && globNamesZone(glob, cfg)) return answer("deny", "zone", glob, `the search filter ${glob} names a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
+    const data = searchPath ? dataOf(searchPath) : null;
+    if (data) return answer("ask", "data", data, dataReason(data));
   }
   if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");

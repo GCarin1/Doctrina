@@ -1,24 +1,25 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { exists } from "../lib/fs-ops.js";
 import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { emitJson } from "../lib/json-out.js";
 import { guardConfig, hookDecision, inZone, readGuardLog, runSecretHook, scanFiles, scanTargets, scanText } from "../lib/secret-guard.js";
+import { fixtureText, profileData } from "../lib/data-packs.js";
+import { exists, isFile, read, write } from "../lib/fs-ops.js";
 
 // Secrets, personal data and protected zones (change 0349). `scan` is the
 // gate `verify --init` seeds; `hook` answers an agent's next tool call,
 // written into the claude and cursor adapters' settings; `check` asks about
 // one path.
 
-export const flags = { boolean: ["strict", "stdin", "write", "json"], string: ["text", "agent"] };
+export const flags = { boolean: ["strict", "stdin", "write", "json", "force"], string: ["text", "agent", "out"] };
 
-const SUBCOMMANDS = ["scan", "check", "hook", "log"];
+const SUBCOMMANDS = ["scan", "check", "hook", "log", "profile", "fixture"];
 
-/** `guard log --json` builds its own payload; the other subcommands are captured. */
-export const jsonNative = (/** @type {string[]} */ args) => args[0] === "log";
+/** `guard log --json` and `guard profile --json` build their own payload; the other subcommands are captured. */
+export const jsonNative = (/** @type {string[]} */ args) => args[0] === "log" || args[0] === "profile";
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -47,6 +48,46 @@ export async function run(positional, flags) {
     }
     console.log((d.decision === "ask" ? c.yellow("ask ") : c.red("zone")) + ` ${d.reason}`);
     return 1;
+  }
+  // A data file's fields and the personal data they hold, and its synthetic
+  // copy (change 0373) — never a value printed.
+  if (sub === "profile" || sub === "fixture") {
+    const target = positional[1];
+    if (!target || !isFile(path.resolve(projectRoot, target))) {
+      console.error(c.red("error:") + ` guard ${sub} needs a data file${target ? ` — ${target} is not a file` : ""}`);
+      return EXIT.USAGE;
+    }
+    const text = read(path.resolve(projectRoot, target));
+    if (sub === "profile") {
+      const prof = profileData(target, text, cfg.packs);
+      if (flagBool(flags, "json", false)) {
+        emitJson("guard profile", { file: target, packs: cfg.packs, ...prof });
+        return 0;
+      }
+      console.log(c.bold(`Profile — ${target}`) + c.gray(` · ${prof.rows} record${prof.rows === 1 ? "" : "s"} · packs: ${cfg.packs.length ? cfg.packs.join(", ") : "none (e-mail only; add guard.packs)"}`));
+      for (const f of prof.fields) {
+        const kinds = Object.entries(f.kinds).map(([k, n]) => `${k} ×${n}`).join(", ");
+        console.log(`  ${(kinds ? c.yellow("personal") : c.gray("—       "))}  ${f.field}${kinds ? c.gray(` — ${kinds} in ${f.values} value${f.values === 1 ? "" : "s"}`) : ""}`);
+      }
+      console.log("");
+      console.log(prof.personal.length
+        ? c.yellow("!") + ` ${prof.personal.length} field${prof.personal.length === 1 ? "" : "s"} hold personal data — work from \`doctrina guard fixture ${target}\`, and name the file under guard.data so the agent hook asks before reading it`
+        : c.green("ok") + " no personal data found by the configured detectors");
+      return 0;
+    }
+    const ext = path.extname(target);
+    const out = flagString(flags, "out") ?? `${target.slice(0, target.length - ext.length)}.fixture${ext}`;
+    const outAbs = path.resolve(projectRoot, out);
+    if (isFile(outAbs) && !flagBool(flags, "force", false)) {
+      console.error(c.red("error:") + ` ${out} exists — pass --force to replace it, or --out <path>`);
+      return EXIT.USAGE;
+    }
+    const fx = fixtureText(text, cfg.packs);
+    write(outAbs, fx.text, { force: true });
+    const counts = Object.entries(fx.replaced).map(([k, n]) => `${k} ×${n}`).join(", ");
+    console.log(c.green("wrote") + ` ${out} — ${counts || "no personal data found; the copy is identical"}`);
+    console.log(c.gray("The fakes keep each value's format and pass its checks (CPF and CNPJ check digits); the same value always becomes the same fake, so joins across files hold. Review it before committing it."));
+    return 0;
   }
   // The hook's record of what it refused or put to the person (change
   // 0357): kind and zone, never a value.
@@ -103,7 +144,7 @@ export async function run(positional, flags) {
 }
 
 export const help = `
-Usage: doctrina guard <scan|check|hook|log> [options]
+Usage: doctrina guard <scan|check|hook|log|profile|fixture> [options]
 
 Secrets, personal data and protected zones — in the files a commit would
 carry, in a text, for a path, and for an agent's next tool call.
@@ -119,6 +160,14 @@ carry, in a text, for a path, and for an agent's next tool call.
                      \`verify --init\` seeds this as the "secrets" check.
   check <path>       Exit 1 when the path is a protected zone (--write: ask
                      about a write).
+  profile <file>     Which fields of a data file (CSV, TSV, JSON, text) hold
+                     which kind of personal data, with counts — never a
+                     value. --json for the report.
+  fixture <file>     Write a synthetic copy (<name>.fixture<ext>, or --out
+                     <path>; --force replaces it): every e-mail and pack
+                     value replaced by a fake of the same format that
+                     passes the same checks, the same input always giving
+                     the same fake.
   hook               Read an agent's PreToolUse payload on stdin and answer
                      in its format (--agent claude|cursor). Denies reading,
                      writing or naming in a command a protected zone, and an
@@ -145,13 +194,22 @@ Protected zones by default: .env and .env.* (not .env.example/.sample),
 Config (.doctrina/config.json), every key optional:
   "guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
              "allow": ["<glob never scanned>"], "zones": ["<protected glob>"],
-             "mode": "strict", "outbound": ["<command prefix>"] }
+             "mode": "strict", "outbound": ["<command prefix>"],
+             "packs": ["br"], "data": ["<glob of files with real records>"] }
+
+Packs (change 0373): "br" adds CPF and CNPJ (only when their check digits
+hold), and phones with +55 or an area code in parentheses, to the personal
+data scan reports. A file under guard.data holds real records: the hook asks
+the person before the agent reads or searches it — a <name>.fixture<ext>
+copy beside it is exempt.
 
 Options:
   --strict           With scan, warnings fail too
   --text "<text>"    With scan, scan this text instead of files
   --stdin            With scan, scan stdin instead of files
   --write            With check, ask about a write instead of a read
-  --json             With log, the entries as JSON
+  --json             With log or profile, the report as JSON
+  --out <path>       With fixture, where to write the synthetic copy
+  --force            With fixture, replace an existing copy
   --agent <name>     With hook, claude (default) or cursor
 `;

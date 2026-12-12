@@ -189,7 +189,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -201,7 +201,8 @@
           "packages/doctrina-cli/src/commands/guard.js",
           "packages/doctrina-cli/src/lib/secret-guard.js",
           "packages/doctrina-cli/src/lib/adapters.js",
-          "packages/doctrina-cli/src/lib/eval-model.js"
+          "packages/doctrina-cli/src/lib/eval-model.js",
+          "packages/doctrina-cli/src/lib/data-packs.js"
         ]
       },
       {
@@ -6327,6 +6328,20 @@
         "specs_affected": [
           {
             "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0373-data-packs",
+        "title": "Personal-data packs, data zones, profile and fixture",
+        "path": ".doctrina/changes/archive/2026-12-12-0373-data-packs",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
             "operation": "MODIFIED"
           }
         ],
