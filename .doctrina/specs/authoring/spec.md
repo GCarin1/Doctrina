@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.64.0
+**Version:** 0.65.0
 
 ## Purpose
 
@@ -293,6 +293,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - If `spec set --criterion <n>:verified` names a criterion that cites no path in backticks — a bare "verified by <path>" included — then the system shall not set the mark; `<n>:verified:<path,...>` shall set it, quoting a path the criterion already names where it stands and appending "— verified by" with the others.
 - If an open or archived change shares only a two-term title, or only a capability's name — counted as one term whether written whole, hyphenated or by its parts — with a new request, then `doctrina work` shall not hold the request as a duplicate.
 - If an open change's After lines name no task, make a task wait for itself, or form a cycle, then `doctrina validate` shall not pass, and shall report each as an error.
+- If no ranked capability is named in the request and none shares at least half of the request's terms, then doctrina work shall not write a guessed delta and shall say that none is named.
 
 ## Acceptance criteria
 
@@ -367,6 +368,7 @@ The authoring commands are v0 spec-compliant when:
 67. [verified] spec set applies two --criterion, derives auto after them, quotes a bare path once, refuses a bare "verified by" as no proof, and names a partial header a verified criterion left behind — verified by `packages/doctrina-cli/test/o-spec-set-aplica-cada-criterio.test.js`
 68. [verified] `decision new --light` writes an ADR whose only sections are Context, Decision and Consequences, and it validates — verified by `packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js`
 69. [verified] After lines parse to task numbers and a just-proven task counts; card hands out the released task and refuses a waiting one with exit 3, tick refuses an early task and ticks in dependency order, next names released and waiting tasks; validate refuses a cycle, a self-wait and a missing task, and card then names that none is released — verified by `packages/doctrina-cli/test/o-cartao-espera-o-anterior.test.js`
+70. a request that only shares words with a spec gets no delta, verified by `packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js`
 
 ## Out of scope for this spec
 

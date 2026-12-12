@@ -569,6 +569,13 @@ margem nada é escrito: um cara-ou-coroa colocado numa pasta é pior que
 arquivo nenhum. O ranking do prompt esqueletiza; `--from-diff` e
 `--chore` não.
 
+E só quando o pedido **nomeia** a capability, ou divide com a spec ao menos
+metade das suas palavras (change 0377): na comparação de dogfood, dez de
+doze pedidos de capability nova — uma função de pagamento, um parser de
+preço — caíram na spec do carrinho, com a qual dividiam poucas palavras.
+Quando nenhuma capability ranqueada é nomeada, nenhum delta é escrito e o
+ranking diz isso, nomeando `doctrina spec new <nome>` para uma capability nova.
+
 | Flag | Função |
 |------|--------|
 | `--title "<curto>"` | Título curto de exibição: dirige o slug do id e o H1 da proposal; o prompt completo continua indo para o `## Why`. Sem ela, o id vira as primeiras palavras de conteúdo do prompt e o H1 mantém o prompt inteiro — curto para digitar, inteiro para ler. |

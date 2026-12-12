@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.64.0",
+        "version": "0.65.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -6390,6 +6390,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0377-guess-needs-name",
+        "title": "A guessed delta needs the capability named",
+        "path": ".doctrina/changes/archive/2026-12-12-0377-guess-needs-name",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
       }
     ],
     "skills": [

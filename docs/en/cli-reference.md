@@ -556,6 +556,13 @@ the one command that corrects it. Below the margin nothing is written:
 a coin toss placed in a folder is worse than no file at all. The
 prompt ranking scaffolds; `--from-diff` and `--chore` do not.
 
+And only when the request **names** the capability, or shares at least
+half of its words with the spec (change 0377): in the dogfood comparison
+ten of twelve requests for a new capability — a payment function, a price
+parser — landed in the cart spec they shared a few words with. When no
+ranked capability is named, no delta is written and the ranking says so,
+naming `doctrina spec new <name>` for a new capability.
+
 | Flag | Purpose |
 |------|---------|
 | `--title "<short>"` | Short display title: drives the id's slug and the proposal H1; the full prompt still lands under `## Why`. Without it the id is the prompt's first content words and the H1 keeps the prompt whole — short to type, whole to read. |

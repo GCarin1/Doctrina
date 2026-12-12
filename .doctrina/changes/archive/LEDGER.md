@@ -387,3 +387,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0374-skill-paths-preset-version — Skills by path on the card; preset version and origin (specs: skills MODIFIED)
 - 2026-12-12 — 0375-close-claims-proof — The closing line counts the proven criteria (specs: gates MODIFIED)
 - 2026-12-12 — 0376-approval-said-early — Approval is said where the agent looks (specs: gates MODIFIED)
+- 2026-12-12 — 0377-guess-needs-name — A guessed delta needs the capability named (specs: authoring MODIFIED)

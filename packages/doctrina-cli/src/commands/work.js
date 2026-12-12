@@ -309,7 +309,11 @@ export async function run(positional, flags) {
   // at once — one scaffolded winner would be the wrong shape there.
   const winner = promptMatches[0];
   const onlySpec = /** @type {any} */ (matches[0])?.only ? matches[0] : null;
-  const guess = winner && winner.margin >= CONFIDENT_MARGIN ? winner : onlySpec;
+  // And only when the request NAMES the capability (change 0377): in the
+  // dogfood comparison ten of twelve requests for a new capability landed in
+  // an existing spec they shared a few words with, and undoing it took a
+  // manual rm -r and a stale Affects header.
+  const guess = winner && winner.margin >= CONFIDENT_MARGIN && winner.named ? winner : onlySpec;
   const scaffolded = chore || !capability || (!pinned && !guess)
     ? null
     : scaffoldDelta(projectRoot, { id, capability, guess, runnerUp: promptMatches[1] ?? null });
@@ -346,6 +350,7 @@ export async function run(positional, flags) {
   if (forDelivery && !consolidate && !chore) {
     console.log(c.bold(`${title} — change ${id}`) + c.gray(` · delivery ${forDelivery}`));
     if (scaffolded) console.log(c.gray(`delta: .doctrina/changes/${id}/specs/${scaffolded.capability}/delta.md (${scaffolded.op})`));
+    else if (matches[0]) console.log(c.gray(`likely capability: ${matches[0].id} — not named in the request, so no delta was written (change 0377); confirm it with \`doctrina change delta ${id} ${matches[0].id} …\`, or name a new one`));
     console.log("");
     console.log(c.bold("In short:") + ` read the context (${c.cyan(`doctrina context --for ${qarg(effPrompt)} --concat`)}) · write the delta with ${c.cyan(`doctrina change delta ${id} ${scaffolded?.capability ?? "<capability>"} …`)} ·`);
     console.log(`write the tasks as cards (${c.cyan(`doctrina change fill ${id} --what "…" --task "…"`)}) · hand each to an executor (${c.cyan(`doctrina change card ${id}`)}) ·`);
@@ -698,9 +703,16 @@ function capabilityBlock(projectRoot, { pinned, matches, fromDiff }) {
     if (matches.length === 1 && /** @type {any} */ (matches[0]).only) {
       return `Likely capability: ${c.cyan(matches[0].id)} ${c.gray("— the project's only spec, guessed though the prompt shares no term with it; a new capability instead: --capability <name>")}`;
     }
-    return [`Likely capabilities (${how} — a hint, not a decision):`,
+    const lines = [`Likely capabilities (${how} — a hint, not a decision):`,
       ...matches.map((m) => `    ${c.cyan(m.id.padEnd(20))} score ${String(m.score).padStart(3)}   ${c.gray(m.path)}`),
-    ].join("\n");
+    ];
+    // Shared words, not the capability's name (change 0377): no delta was
+    // written for it, and the likelier reading is a new capability.
+    if (!fromDiff && !matches.some((m) => /** @type {any} */ (m).named)) {
+      lines.push(c.yellow("    none of these is named in the request — no delta was written for it.") +
+        c.gray(" If the request is a new capability: `doctrina spec new <name>` and a delta for it; if it is one of these: `doctrina change delta <id> <capability> …`."));
+    }
+    return lines.join("\n");
   }
   return c.gray(fromDiff
     ? "No existing spec matches the changed files — likely a new capability."

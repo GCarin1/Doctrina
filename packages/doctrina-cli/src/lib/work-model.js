@@ -9,7 +9,7 @@
 import path from "node:path";
 import { readdirSync } from "node:fs";
 import { isDir, isFile, read } from "./fs-ops.js";
-import { score, terms } from "./lexicon.js";
+import { relevance, score, terms } from "./lexicon.js";
 import { parseSourceGlobs } from "./scan.js";
 import { globToRegExp } from "./runtime.js";
 // Rank capabilities by the working tree, not the prompt (review F10): a changed
@@ -128,6 +128,9 @@ export function declaredOwners(projectRoot, file) {
 // on the same prompt, free to disagree about which capability it is about.
 // Both now read lib/lexicon.js, and the score below is that module's
 // PROJECTION of the relevance tuple, not a second calculation.
+/** The share of a request's terms a spec must hold to be its capability without being named (change 0377). */
+export const NAMED_COVER = 0.5;
+
 export function rankCapabilities(projectRoot, prompt) {
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   const queryTerms = terms(prompt);
@@ -139,8 +142,16 @@ export function rankCapabilities(projectRoot, prompt) {
     if (!isFile(specPath)) continue;
     // The capability name is the emphasis: a term in the name says far more
     // about what the prompt is about than the same term buried in the body.
-    const points = score(read(specPath), queryTerms, cap.split("-").join(" "));
-    if (points > 0) ranked.push({ id: cap, score: points, path: `.doctrina/specs/${cap}/spec.md` });
+    const text = read(specPath);
+    const points = score(text, queryTerms, cap.split("-").join(" "));
+    // Whether the request names the capability (change 0377): shared body
+    // words alone ("total", "preço") put a payment request in the cart spec.
+    // Or shares most of the request's words with it ("add an invoice export
+    // for customers" and the billing spec): a few shared words out of many
+    // is the cart spec answering a payment request.
+    const [inTitle, inBody] = relevance(text, queryTerms, cap.split("-").join(" "));
+    const named = inTitle > 0 || inBody / queryTerms.length >= NAMED_COVER;
+    if (points > 0) ranked.push({ id: cap, score: points, path: `.doctrina/specs/${cap}/spec.md`, named });
   }
   const sorted = ranked.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   // The margin over the NEXT capability — computed before the top-3 cut, so
