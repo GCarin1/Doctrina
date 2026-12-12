@@ -3134,6 +3134,25 @@ doctrina metrics --cost
 doctrina metrics --cost --session ~/.claude/projects/<project>/<session>.jsonl --record
 ```
 
+
+**Recurring failures become locks** (change 0367). Every failed task
+Verify and every close that stops is logged in the git directory under a
+signature — the text with change ids, paths, numbers and quoted values
+taken out. `doctrina metrics --failures` groups them; one that stopped two
+changes or more is *recurring*, and `doctrina next` names it with the
+strongest fix that fits, in order: a test that fails on it, a verify
+check, a forbidden-pattern rule in `.doctrina/rules.json`, a skill. A
+person settles it on the record — `--resolve <key> --by
+test:<path>|check:<name>|rule:<id>|skill:<name>`, or `--skip "<why>"` — in
+`.doctrina/recurring.json`, which is versioned, so each one is settled
+once for the whole team. A test does not depend on a model paying
+attention; a memory of lessons would (ADR 0003 still defers one).
+
+```
+doctrina metrics --failures
+doctrina metrics --failures --resolve f2 --by test:test/cart-undefined.test.js
+```
+
 ## `doctrina context [<capability>]`
 
 Print the exact context pack for a task, in the documented read

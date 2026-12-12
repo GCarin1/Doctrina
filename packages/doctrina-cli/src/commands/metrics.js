@@ -1,4 +1,5 @@
 // @ts-check
+import { LADDER, failureGroups, resolveFailure } from "../lib/failure-log.js";
 import { changeOutcomes, costRecording, costReport, parseClaudeSession, readCost, recordCost, sessionKey } from "../lib/cost-ledger.js";
 import path from "node:path";
 import process from "node:process";
@@ -23,7 +24,7 @@ import { cdThen } from "../lib/shell.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "save", "commands", "trend", "cost", "record"], string: ["since", "session"] };
+export const flags = { boolean: ["json", "save", "commands", "trend", "cost", "record", "failures"], string: ["since", "session", "resolve", "by", "skip"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -48,6 +49,7 @@ export async function run(_positional, flags) {
   // separate source, so it never dilutes the adoption metrics.
   if (flagBool(flags, "commands", false)) return commandUsage();
   if (flagBool(flags, "cost", false)) return costUsage(flags);
+  if (flagBool(flags, "failures", false)) return failureUsage(flags);
   // --trend reads the SERIES of saved snapshots rather than git. The
   // snapshots are a time series versioned in the repository, and for two
   // releases the only thing that read them was a delta against the most
@@ -296,9 +298,47 @@ function costUsage(flags) {
   return EXIT.OK;
 }
 
+// `metrics --failures` (change 0367): the failures the CLI logged, grouped;
+// the recurring ones, and how each was settled.
+function failureUsage(flags) {
+  const projectRoot = process.cwd();
+  const groups = failureGroups(projectRoot);
+  const key = flagString(flags, "resolve");
+  if (key !== undefined) {
+    const g = groups.find((x) => x.key === key);
+    const by = flagString(flags, "by");
+    const skip = flagString(flags, "skip");
+    if (!g) {
+      console.error(c.red("error:") + ` no failure "${key}" — \`doctrina metrics --failures\` lists the keys`);
+      return EXIT.USAGE;
+    }
+    if ((by === undefined) === (skip === undefined) || (by !== undefined && !/^(test|check|rule|skill):\S+/.test(by)) || (skip !== undefined && !skip.trim())) {
+      console.error(c.red("error:") + ` --resolve takes --by test:<path> | check:<name> | rule:<id> | skill:<name>, or --skip "<why>" — one of them`);
+      return EXIT.USAGE;
+    }
+    resolveFailure(projectRoot, g.signature, by !== undefined ? { by } : { skip: skip?.trim() });
+    console.log(c.green("settled ") + `"${g.signature}" — ${by !== undefined ? `by ${by}` : `skipped: ${skip}`} (recorded in .doctrina/recurring.json)`);
+    return EXIT.OK;
+  }
+  console.log(c.bold("Failures") + c.gray(" — logged by change tick and close, grouped by signature"));
+  if (groups.length === 0) {
+    console.log(c.gray("  none logged in this checkout"));
+    return EXIT.OK;
+  }
+  for (const g of groups) {
+    const state = g.resolution ? c.green(g.resolution.by ? `settled by ${g.resolution.by}` : `skipped: ${g.resolution.skip}`) : g.recurring ? c.red("RECURRING") : c.gray("once");
+    console.log(`  ${g.key.padEnd(4)} ${String(g.count).padStart(3)}× in ${g.changes.length} change${g.changes.length === 1 ? "" : "s"}  ${state}`);
+    console.log(c.gray(`       ${g.signature}`));
+  }
+  const open = groups.filter((g) => g.recurring && !g.resolution);
+  if (open.length) console.log(c.yellow("next: ") + `the strongest fix first — ${LADDER.join(", ")}; then \`doctrina metrics --failures --resolve ${open[0].key} --by test:<path>\``);
+  return EXIT.OK;
+}
+
 export const help = `
 Usage: doctrina metrics [--since <days|date>] [--save] [--commands]
        doctrina metrics --cost [--session <file> [--record]]
+       doctrina metrics --failures [--resolve <key> --by <kind>:<ref> | --skip "<why>"]
 
 Derive adoption metrics from LOCAL git history: commit count, revert
 count and rate, Conventional-Commit fix share, top-churn files, a
@@ -318,6 +358,14 @@ Flags:
   --record           With --session, keep its totals in the ledger (in the
                      git directory; recording the same file again replaces
                      it). Only numbers, the model and the change id.
+  --failures         The failures logged by change tick and close, grouped by
+                     signature (ids, paths and numbers taken out); one that
+                     stopped two changes is RECURRING, and next names it.
+  --resolve <key>    With --failures: record how a recurring failure was
+                     settled, --by test:<path> | check:<name> | rule:<id> |
+                     skill:<name> (the strongest that fits, in that order),
+                     or --skip "<why nothing will be done>". Kept in
+                     .doctrina/recurring.json, which is versioned.
   --commands         Report which operations were actually invoked, from the
                      opt-in usage log, and how many context, close and prime
                      runs there were per work. Recording is OFF unless DOCTRINA_USAGE_LOG

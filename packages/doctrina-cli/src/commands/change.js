@@ -27,6 +27,7 @@ import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal, approvalState, recordApproval } from "../lib/risk-approval.js";
+import { recordFailure } from "../lib/failure-log.js";
 import { changedFiles } from "../lib/git.js";
 import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
@@ -1071,6 +1072,8 @@ async function changeTick(args, flags) {
       ? `HANG: its Verify was still running after ${bound}s; its process tree was killed (a test that leaves a server, socket or timer open keeps it alive — close it, or raise \`Timeout: <seconds>\` on the card)`
       : `its Verify exited ${r.exit ?? "without starting"}`) + `; not ticked`);
     const after = readReceipts(changeDir)[String(n)];
+    // Logged for the recurring-failure count (change 0367): what the run said.
+    recordFailure(projectRoot, { source: "tick", change: id, text: after?.attempts?.at(-1)?.tail || (r.timedOut ? "hang" : `exit ${r.exit}`) });
     const failures = after?.failures ?? 1;
     if (failures >= 2) {
       console.error(c.yellow(failures >= STOP_AFTER ? "stopped: " : "again: ") + `task ${n} failed the same Verify ${failures} times in a row:`);

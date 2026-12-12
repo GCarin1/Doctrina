@@ -7,6 +7,7 @@ import * as idx from "./index-json.js";
 import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
 import { checklistProgress } from "./doc-model.js";
 import { taskBoxes, waitingOn } from "./task-card.js";
+import { openRecurring } from "./failure-log.js";
 import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
@@ -508,6 +509,15 @@ export function computeActions(projectRoot, gates = {}) {
       // mistake — `next --run` picked it, found no runner registered, and
       // errored where it should have said the next step needs a person.
       why: "no .doctrina/verify.json — the close skips its build gate entirely",
+    }));
+  }
+
+  // A failure that stopped two changes or more (change 0367): the strongest
+  // fix that fits, before it stops a third.
+  for (const g of openRecurring(projectRoot).slice(0, 3)) {
+    actions.push(action({
+      id: "recurring-failure",
+      why: `the same failure stopped ${g.changes.length} changes (${g.changes.join(", ")}): "${g.example.slice(0, 120)}" — make it a test that fails on it, else a verify check, else a rule in .doctrina/rules.json, else a skill; then record it: \`doctrina metrics --failures --resolve ${g.key} --by test:<path>\` (or --skip "<why nothing will be done>")`,
     }));
   }
 

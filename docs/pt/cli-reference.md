@@ -3212,6 +3212,26 @@ doctrina metrics --cost
 doctrina metrics --cost --session ~/.claude/projects/<projeto>/<sessao>.jsonl --record
 ```
 
+
+**Falha recorrente vira trava** (change 0367). Cada `Verify` de tarefa que
+falha e cada close que para é registrado no diretório do git sob uma
+assinatura — o texto sem ids de change, caminhos, números e valores entre
+aspas. O `doctrina metrics --failures` os agrupa; um que parou duas changes
+ou mais é *recorrente*, e o `doctrina next` o nomeia com a correção mais
+forte que cabe, nesta ordem: um teste que falha nele, um check do
+`verify`, uma regra de padrão proibido no `.doctrina/rules.json`, uma
+skill. Uma pessoa o encerra com registro — `--resolve <chave> --by
+test:<caminho>|check:<nome>|rule:<id>|skill:<nome>`, ou `--skip "<por
+quê>"` — no `.doctrina/recurring.json`, que é versionado, então cada um é
+resolvido uma vez para o time inteiro. Um teste não depende de o modelo
+prestar atenção; uma memória de lições dependeria (o ADR 0003 continua
+adiando uma).
+
+```
+doctrina metrics --failures
+doctrina metrics --failures --resolve f2 --by test:test/cart-undefined.test.js
+```
+
 ## `doctrina context [<capability>]`
 
 Imprime o pacote de contexto exato para uma tarefa, na ordem de

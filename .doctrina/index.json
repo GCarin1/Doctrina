@@ -137,7 +137,7 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.28.0",
+        "version": "0.29.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
@@ -145,7 +145,8 @@
           "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js",
           "packages/doctrina-cli/src/lib/context-budget.js",
           "packages/doctrina-cli/src/lib/cost-ledger.js",
-          "packages/doctrina-cli/src/lib/precedence.js"
+          "packages/doctrina-cli/src/lib/precedence.js",
+          "packages/doctrina-cli/src/lib/failure-log.js"
         ]
       },
       {
@@ -6242,6 +6243,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0367-recurring-failures",
+        "title": "A failure that recurs across changes is turned into a lock, or skipped on the record",
+        "path": ".doctrina/changes/archive/2026-12-12-0367-recurring-failures",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

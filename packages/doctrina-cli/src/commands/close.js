@@ -14,6 +14,7 @@ import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
 import { scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal } from "../lib/risk-approval.js";
+import { recordFailure } from "../lib/failure-log.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -63,7 +64,25 @@ export async function run(positional, flags) {
       console.log("");
       console.log(c.bold(`════ close ${id}`));
     }
-    worst = Math.max(worst, await closeOne(projectRoot, id, flags));
+    // The reason a close stopped, logged for the recurring-failure count
+    // (change 0367): the error and the stop lines it printed, as they print.
+    const said = [];
+    const err = console.error;
+    const log = console.log;
+    console.error = (...a) => { said.push(a.map(String).join(" ")); err(...a); };
+    console.log = (...a) => { const l = a.map(String).join(" "); if (/close stopped at/.test(l)) said.push(l); log(...a); };
+    let code;
+    try {
+      code = await closeOne(projectRoot, id, flags);
+    } finally {
+      console.error = err;
+      console.log = log;
+    }
+    if (code !== 0) {
+      const reason = said.filter((l) => /error:|close stopped at|^\s+- /.test(l.replace(/\x1b\[[0-9;]*m/g, ""))).slice(0, 4).join(" ");
+      recordFailure(projectRoot, { source: "close", change: id, text: reason });
+    }
+    worst = Math.max(worst, code);
   }
   if (positional.length > 1) {
     console.log("");
