@@ -3230,6 +3230,25 @@ seleção em vez de despejo. Read-only; sai 0, 1 quando só o core do
 pack não cabe no orçamento, ou 2 quando a capability nomeada não
 existe.
 
+
+**O orçamento que reprova** (change 0362). O `doctrina context --check`
+mede quatro cenários — o que uma sessão abre (`prime --hook claude`), os
+arquivos que o agente carrega a cada turno (`AGENTS.md`, `CLAUDE.md`), o
+maior cartão de tarefa de uma change aberta e o maior pacote de uma
+capability — cada um contra o `"context_limits"` do
+`.doctrina/config.json`, e sai com `1` acima de um. O `--write` define um
+limite que falta no tamanho medido + 10% e abaixa um que o uso deixou
+para trás; nunca sobe um, nem abaixa um que uma pessoa subiu. O `--raise
+<cenário>=<n> --reason "<por quê>"` é o único caminho para cima, com o
+motivo guardado ao lado do limite. Este repositório o roda no `verify`
+como a checagem `context-budget`.
+
+```
+doctrina context --check
+doctrina context --check --write
+doctrina context --check --raise pack=48000 --reason "a spec receipts entrou no pacote de gates"
+```
+
 ## `doctrina search <termo> [...]`
 
 Busca case-insensitive na árvore de artefatos, agrupada por

@@ -1,5 +1,21 @@
 {
   "$comment": "Project configuration. JSON carries no comments, hence $comment. `doctrina doctor` reports which options are configured and which are at their defaults.",
   "context_budget": 50000,
-  "surface": "core"
+  "surface": "core",
+  "context_limits": {
+    "session": {
+      "limit": 1400
+    },
+    "always": {
+      "limit": 2200
+    },
+    "card": {
+      "limit": 5600,
+      "reason": "measured 5054 on change 0362's own card; the plan's 4000-token target is not met yet: a card carries the spec slice, the delta and the binding decisions — cutting it is a follow-up",
+      "raised": "2026-12-12"
+    },
+    "pack": {
+      "limit": 43700
+    }
+  }
 }

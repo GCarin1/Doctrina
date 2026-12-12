@@ -137,12 +137,13 @@
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.25.0",
+        "version": "0.26.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
-          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js"
+          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js",
+          "packages/doctrina-cli/src/lib/context-budget.js"
         ]
       },
       {
@@ -6147,6 +6148,20 @@
         "specs_affected": [
           {
             "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0362-context-limits",
+        "title": "The context budget fails: context --check measures four scenarios against declared limits",
+        "path": ".doctrina/changes/archive/2026-12-12-0362-context-limits",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
             "operation": "MODIFIED"
           }
         ],

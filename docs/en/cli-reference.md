@@ -3153,6 +3153,24 @@ selection over dumping. Read-only; exits 0, 1 when the pack's core
 alone cannot meet the budget, or 2 when the named capability does
 not exist.
 
+
+**The budget that fails** (change 0362). `doctrina context --check`
+measures four scenarios — what a session opens with (`prime --hook
+claude`), the files an agent loads every turn (`AGENTS.md`, `CLAUDE.md`),
+the largest task card of an open change, and the largest capability pack —
+each against `"context_limits"` in `.doctrina/config.json`, and exits `1`
+over one. `--write` sets a missing limit at the measured size + 10% and
+lowers one the use has fallen under; it never raises one, nor lowers one a
+person raised. `--raise <scenario>=<n> --reason "<why>"` is the only way
+up, with the reason kept beside the limit. This repository runs it in
+`verify` as the `context-budget` check.
+
+```
+doctrina context --check
+doctrina context --check --write
+doctrina context --check --raise pack=48000 --reason "the receipts spec joined the gates pack"
+```
+
 ## `doctrina search <term> [...]`
 
 Case-insensitive search across the artifact tree, grouped by

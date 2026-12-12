@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`
+**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`, `packages/doctrina-cli/src/lib/context-budget.js`
 **Last updated:** 2026-09-07
-**Version:** 0.25.0
+**Version:** 0.26.0
 
 ## Purpose
 
@@ -106,6 +106,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When all six onboarding steps are done, the system shall print the tour for a newcomer: the commands to read the project with and the path of the last archived change.
 - When a change's archive would be refused, the system shall name the blockers in next and list the unchecked Verification items of its proposal in handoff.
 - When `doctrina context --for` reads an open change, the system shall slice an ADDED delta of the change in focus like a spec — headers, Purpose and the items the task matches, the rest named — and shall read each parked change's proposal without the template's HTML comments, as it reads the change in focus.
+- When `doctrina context --check` runs, the system shall measure what a session opens with, the files an agent loads every turn, the largest rendered task card of an open change and the largest capability pack, each against "context_limits" in .doctrina/config.json, and exit with the gate class when one is over its limit, naming how to cut or raise it; `--write` shall set a missing limit and lower one the use has fallen under, never raising one nor lowering one raised with a reason, and `--raise <scenario>=<n>` shall require a reason and keep it beside the limit.
 
 ### State-driven
 
@@ -163,6 +164,7 @@ The read path is spec-compliant when:
 36. [verified] The first-task step lists an unproven criterion and a to-do marker from a code file, never prose or a proven criterion, in text and in `--json`; each later step is ticked as the change is opened, planned, ticked and closed, and the closed project prints the newcomer's tour with the archive path — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 37. [verified] An applied change whose proposal has unmet Verification boxes is shown by next with the archive's blockers, including how to declare a missing gate, and by handoff with each unchecked item — verified by `packages/doctrina-cli/test/next-e-handoff-nomeiam-o-bloqueio.test.js`.
 38. [verified] An ADDED delta of the change in focus is sliced for the task with the matching item kept and the rest named, a parked change's entry carries no authoring comment, and this repository's gates pack for a task stays within 10k tokens — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`
+39. [verified] A new project measures every scenario but the card, --write sets the limits, an AGENTS.md grown past its limit fails naming --raise, --write does not raise it, --raise without a reason is refused and with one passes and records it, and a later --write lowers the limits it set but keeps the raised one — verified by `packages/doctrina-cli/test/o-contexto-tem-orcamento-que-reprova.test.js`
 
 ## Out of scope for this spec
 

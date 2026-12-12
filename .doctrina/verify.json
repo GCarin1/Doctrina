@@ -44,6 +44,10 @@
     {
       "name": "secrets",
       "run": "node packages/doctrina-cli/src/index.js guard scan"
+    },
+    {
+      "name": "context-budget",
+      "run": "node packages/doctrina-cli/src/index.js context --check"
     }
   ]
 }

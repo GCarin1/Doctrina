@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Measure the four scenarios and judge them against the limits",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-contexto-tem-orcamento-que-reprova.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1050,
+      "fingerprint": "a433e24254ee75e121baf42a12ab6bece54cc9b2b50abf940fbe69c5815d5051",
+      "at": "2026-12-12T15:13:25.858Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "This repository's limits, in verify and CI",
+      "kind": "run",
+      "command": "node packages/doctrina-cli/src/index.js context --check",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 475,
+      "fingerprint": "a433e24254ee75e121baf42a12ab6bece54cc9b2b50abf940fbe69c5815d5051",
+      "at": "2026-12-12T15:13:35.271Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 205,
+      "fingerprint": "a433e24254ee75e121baf42a12ab6bece54cc9b2b50abf940fbe69c5815d5051",
+      "at": "2026-12-12T15:13:35.758Z"
+    }
+  }
+}

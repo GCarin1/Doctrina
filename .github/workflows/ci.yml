@@ -168,3 +168,9 @@ jobs:
       # ships, as `verify --init` seeds it for every project.
       - name: Secret scan (the tenth declared check)
         run: node packages/doctrina-cli/src/index.js guard scan
+
+      # The context budget (change 0362): what a session opens with, the
+      # files loaded every turn, the largest card and pack, each against the
+      # limit .doctrina/config.json declares.
+      - name: Context budget (the eleventh declared check)
+        run: node packages/doctrina-cli/src/index.js context --check
