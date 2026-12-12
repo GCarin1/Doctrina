@@ -641,7 +641,9 @@ de o arquivo existir: um requisito cuja seção não é uma das cinco formas
 recusa sem escrever nada, e um que a checagem EARS aponta é nomeado no
 idioma da spec quando ela é criada. Uma seção de requisitos que as flags
 deixam vazia fica sem bullet. `spec set --source` escreve o cabeçalho
-Source de uma spec existente. Nomes de capability — e de contrato e de
+Source de uma spec existente. O `spec set --risk high|normal` escreve o cabeçalho Risk — com `high`,
+toda change que toca a capability espera o `change approve` de uma pessoa
+(veja abaixo). Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,
@@ -1005,6 +1007,32 @@ caixa já marcada é um no-op nomeado; um argumento que não é número é
 recusado pelo nome. Qualquer bullet Markdown (`-`, `*`, `+`) abre uma
 caixa, para o `tick` e para o gate de archive igualmente.
 
+
+## `doctrina change approve <id>`
+
+O mesmo rito valia para corrigir um texto e para alterar autenticação;
+aprovar tudo ensina a aprovar sem ler. Uma spec declara o seu risco — o
+`doctrina spec set <cap> --risk high` escreve `**Risk:** high`, declarado,
+nunca deduzido pelo nome de arquivo — e uma change cujos deltas tocam
+essa capability precisa da aprovação de uma pessoa ao seu plano antes de
+as tarefas serem marcadas ou de ela ser fechada: o `change tick`, o
+`change check` e o `doctrina close` recusam até lá, e o hook do guarda
+pergunta à pessoa antes de uma escrita no escopo da change.
+
+```
+doctrina spec set auth --risk high
+doctrina change approve 0042-login-lockout
+```
+
+O `change approve` imprime o plano — os cartões, os acréscimos ao escopo,
+as operações dos deltas — e grava a impressão digital dele no
+`receipts.json` da change; marcar uma caixa não a move, mas um cartão
+novo, um acréscimo ao escopo ou um delta editado faz a aprovação cair. Ele
+só roda num terminal interativo, e o hook do guarda nega quando o próprio
+agente roda `change approve` ou `change unblock`. Sem capability `Risk:
+high`, nada muda. É um quebra-molas, não uma assinatura: quem precisa de
+garantia forte exige revisão no pull request. O playbook de bootstrap
+pergunta à pessoa, uma vez, quais capabilities são críticas.
 
 ## `doctrina change scope <id> [--add <path> --reason "<why>"]`
 

@@ -25,7 +25,7 @@ surface, by the moment you reach for it:
 ```
 Bootstrap   init · ui · onboard · intake · adapter list|add|remove
 Orient      prime · next · status · context · show · search · why · handoff
-Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|unblock|scope|abandon|renumber|delta|fill|card
+Change      triage · work · spec new|list|set · change new|apply|archive|check|tick|unblock|scope|approve|abandon|renumber|delta|fill|card
             contract new|list|check|pin · decision new|accept|land|supersede|list|scope
             skill new|list|suggest · intent add|list
 Gate        clarify · validate · coverage · trace · review · verify · guard scan|check|hook|log · close · doctor

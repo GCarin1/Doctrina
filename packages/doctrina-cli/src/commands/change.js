@@ -26,11 +26,12 @@ import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
+import { approvalRefusal, approvalState, recordApproval } from "../lib/risk-approval.js";
 import { changedFiles } from "../lib/git.js";
 import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "scope", "abandon", "renumber", "delta", "card", "fill"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "scope", "approve", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
@@ -55,6 +56,8 @@ export async function run(positional, flags) {
       return changeUnblock(positional.slice(1), flags);
     case "scope":
       return changeScopeCmd(positional.slice(1), flags);
+    case "approve":
+      return changeApprove(positional.slice(1));
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
     case "renumber":
@@ -610,6 +613,10 @@ async function changeCheck(id, { verbose = false } = {}) {
     }
   }
   {
+    const ar = approvalRefusal(projectRoot, changeDir, id);
+    if (ar) { failures += 1; console.log(c.red("✗ ") + `[approval] ${ar}`); }
+  }
+  {
     const sf = scopeFindings(projectRoot, id);
     if (sf.block) failures += 1;
     for (const l of sf.lines) console.log((sf.block ? c.red("✗ ") + "[scope] " : c.yellow("! ")) + l);
@@ -816,6 +823,49 @@ function changeScopeCmd(args, flags) {
   return EXIT.OK;
 }
 
+// `change approve <id>` (change 0366): a person's approval of the plan of a
+// change that touches a high-risk capability. It shows what is approved —
+// the cards, the scope, the deltas' ops — and records the plan's
+// fingerprint. Off a terminal it refuses, and the guard hook denies it when
+// the agent runs it.
+function changeApprove(args) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change approve requires <id>");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const state = approvalState(projectRoot, changeDir);
+  if (!state.needed) {
+    console.log(c.gray(`${id} touches no capability declared **Risk:** high — nothing to approve`));
+    return EXIT.OK;
+  }
+  if (!isInteractive()) {
+    console.error(c.red("error:") + ` change approve records a person's approval and runs only in an interactive terminal — nothing was recorded`);
+    console.error(c.gray("hint: ") + `an agent that hit this stops and tells the person: ${id} touches ${state.capabilities.join(", ")} (Risk: high); they read the plan and run \`doctrina change approve ${id}\` themselves`);
+    return EXIT.PRECONDITION;
+  }
+  console.log(c.bold(`Plan of ${id}`) + c.gray(` — touches ${state.capabilities.join(", ")} (Risk: high)`));
+  const tasks = path.join(changeDir, "tasks.md");
+  if (isFile(tasks)) for (const l of read(tasks).split(/\r?\n/).filter((x) => /^\s*(?:[-*+]\s+\[|Files:|Verify:|After:)/.test(x.trim()) || /^\s*[-*+]\s+\[/.test(x))) console.log(`  ${l}`);
+  for (const a of changeScope(changeDir).added) console.log(`  scope + ${a.path} — ${a.reason}`);
+  for (const cap of state.capabilities) {
+    const d = path.join(changeDir, "specs", cap, "delta.md");
+    if (isFile(d)) for (const op of extractOps(read(d))) console.log(c.gray(`  ${cap}: ${op.verb} `) + String(op.value ?? op.n ?? "").slice(0, 120));
+  }
+  recordApproval(changeDir);
+  console.log(c.green("approved ") + `the plan of ${id} as it stands — a change to its cards, scope or deltas makes the approval fall`);
+  return EXIT.OK;
+}
+
 async function changeTick(args, flags) {
   const id = args[0];
   if (!id) {
@@ -954,6 +1004,12 @@ async function changeTick(args, flags) {
   // before it are ticked. `Verify: manual — <what was seen>` is recorded as
   // a declaration; a card with no Verify line is ticked on the word of
   // whoever ticks it, and the close counts it as such.
+  // A high-risk change waits for a person's approval of its plan (change 0366).
+  const unapproved = picked.some((n) => !boxes[n - 1].file.section) ? approvalRefusal(projectRoot, changeDir, id) : null;
+  if (unapproved) {
+    console.error(c.red("error:") + ` nothing ticked — ${unapproved}`);
+    return EXIT.GATE;
+  }
   const tasks = taskVerifies(changeDir);
   const fingerprint = picked.some((n) => !boxes[n - 1].file.section && tasks[n - 1]?.verify.kind === "run") ? codeFingerprint(projectRoot) : null;
   const proven = [];
@@ -1386,6 +1442,11 @@ Subcommands:
                          list of accepted ADRs citing the touched capabilities.
                          Everything close would refuse, listed BEFORE it runs.
                          --verbose also prints each delta as it would land.
+  approve <id>           A person's approval of the plan of a change that
+                         touches a capability declared Risk: high: it shows
+                         the cards, scope and deltas and fixes their
+                         fingerprint; a later change to the plan makes it
+                         fall. Runs only in an interactive terminal.
   scope <id> [--add <path> --reason "<why>"]
                          The change's scope — its cards' Files: lines — and
                          the changed files outside it; --add widens it with

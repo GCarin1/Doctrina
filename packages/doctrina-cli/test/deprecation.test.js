@@ -132,7 +132,7 @@ test("the freed lines stay freed: the block is smaller than its budget", () => {
   assert.doesNotMatch(md, /skill new\|list\|sync/);
   assert.doesNotMatch(md, /templates list\|check/);
   assert.match(md, /doctrina prime/);
-  assert.match(md, /doctrina change new\|apply\|archive\|check\|tick\|unblock\|scope\|abandon/);
+  assert.match(md, /doctrina change new\|apply\|archive\|check\|tick\|unblock\|scope\|approve\|abandon/);
 });
 
 // ------------------------------- change 0061: the notice reaches the machine

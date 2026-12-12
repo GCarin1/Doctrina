@@ -627,7 +627,9 @@ uses, before the file exists: a requirement whose section is not one of the
 five forms refuses with nothing written, and one the EARS check flags is
 named in the spec's language as the spec is created. A requirement section
 the flags leave empty keeps no bullet. `spec set --source` writes the
-Source header of an existing spec. Capability names — and contract and skill names,
+Source header of an existing spec, and `spec set --risk high|normal` its
+Risk header — with `high`, every change touching the capability waits for
+a person's `change approve` (see below). Capability names — and contract and skill names,
 which share the grammar — are lowercase letters, digits and hyphens,
 start with a letter, carry no trailing or doubled hyphen, run at most 64
 characters, and are never a Windows reserved device name (`con`, `prn`,
@@ -982,6 +984,32 @@ named no-op; an argument that is not a number is refused by name. Any
 Markdown bullet (`-`, `*`, `+`) opens a box, for `tick` and for the
 archive gate alike.
 
+
+## `doctrina change approve <id>`
+
+The same rite applied to fixing a typo and to changing authentication;
+approving everything teaches approving without reading. A spec declares
+its risk — `doctrina spec set <cap> --risk high` writes `**Risk:** high`,
+declared, never inferred from a file name — and a change whose deltas
+touch such a capability needs a person's approval of its plan before its
+tasks are ticked or it is closed: `change tick`, `change check` and
+`doctrina close` refuse until then, and the guard hook asks the person
+before a write in the change's scope.
+
+```
+doctrina spec set auth --risk high
+doctrina change approve 0042-login-lockout
+```
+
+`change approve` prints the plan — the cards, the scope additions, the
+deltas' ops — and records its fingerprint in the change's `receipts.json`;
+ticking a box does not move it, but a new card, a scope addition or an
+edited delta makes the approval fall. It runs only in an interactive
+terminal, and the guard hook denies the agent running `change approve` or
+`change unblock` itself. With no `Risk: high` capability nothing changes.
+That is a speed bump, not a signature: whoever needs a strong guarantee
+requires a review on the pull request. The bootstrap playbook asks the
+person, once, which capabilities are critical.
 
 ## `doctrina change scope <id> [--add <path> --reason "<why>"]`
 

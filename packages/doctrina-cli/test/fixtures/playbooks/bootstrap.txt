@@ -35,6 +35,10 @@ Execute in order, in a single linear pass:
    product spec) says so on each one —
        doctrina spec set <cap> --implementation "planned — <where the code lives>"
    — so its unproven criteria read as deferred, not as a gap a close stops at.
+   Ask the person ONCE which capabilities are critical — money, access,
+   personal data — and declare those, so every change to them waits for
+   the person's approval of its plan:
+       doctrina spec set <cap> --risk high
 
 4. No requirement the intake does not state:
    - Every requirement comes from a sentence of the intake. What you

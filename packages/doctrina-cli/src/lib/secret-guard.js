@@ -24,7 +24,8 @@ import path from "node:path";
 import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { gitLines } from "./git.js";
-import { hookScopeMiss, openChangeDirs } from "./task-scope.js";
+import { changeScope, hookScopeMiss, inScope, openChangeDirs } from "./task-scope.js";
+import { approvalState } from "./risk-approval.js";
 import { lastRun, verifyFingerprint } from "./verify-cache.js";
 
 // Prefixes that are PUBLIC parts of a token format: showing them in a report
@@ -398,6 +399,13 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`);
+    // A person's decision is not the agent's to take (changes 0356, 0366):
+    // approving a high-risk plan or lifting a stop, run by the agent, is denied.
+    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
+      if (/\b(?:doctrina|index\.js)\b[^\n]*\bchange\s+(?:approve|unblock)\b/.test(segment)) {
+        return answer("deny", "decision", segment.trim().split(/\s+/).slice(-3).join(" "), "approving a plan or lifting a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
+      }
+    }
     // A segment that leaves the machine (change 0360).
     const extra = Array.isArray(guardOptions(projectRoot).outbound) ? guardOptions(projectRoot).outbound.map(String) : [];
     for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
@@ -431,6 +439,19 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
+  }
+  // A write inside an open high-risk change whose plan no person has
+  // approved yet (change 0366): put to the person.
+  if (typeof file === "string" && file && WRITE_TOOLS.has(tool)) {
+    const rel = toPosix(path.relative(projectRoot, path.isAbsolute(file) ? file : path.resolve(projectRoot, file)));
+    if (!rel.startsWith("..") && !rel.startsWith(".doctrina/")) {
+      for (const ch of openChangeDirs(projectRoot)) {
+        const st = approvalState(projectRoot, ch.dir);
+        if (st.needed && !st.approved && inScope(changeScope(ch.dir), rel)) {
+          return answer("ask", "approval", ch.id, `${rel} is in the scope of ${ch.id}, which touches ${st.capabilities.join(", ")} (Risk: high) and has no approved plan — the person approves with \`doctrina change approve ${ch.id}\` (doctrina guard)`);
+        }
+      }
+    }
   }
   // A write outside every open change's cards (change 0358): allowed, and
   // said at the moment it happens — the close says it again.

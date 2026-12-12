@@ -23,7 +23,7 @@ const SUBCOMMANDS = ["new", "list", "set"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement", "source"] };
+export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement", "source", "risk"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -202,8 +202,11 @@ function specSet(args, flags) {
   // hand — and met the index drift error right after.
   const realizes = flagString(flags, "realizes");
   const source = flagString(flags, "source");
-  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined && source === undefined) {
-    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --source, --bump, --version, --criterion");
+  // --risk (change 0366): high asks for a person's approval of every change
+  // that touches the capability; declared, never inferred.
+  const risk = flagString(flags, "risk");
+  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined && source === undefined && risk === undefined) {
+    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --source, --risk, --bump, --version, --criterion");
     console.error(c.gray("hint: ") + `example: doctrina spec set ${capability} --implementation "verified — \`src/x.js\`" --bump minor`);
     return 2;
   }
@@ -231,6 +234,10 @@ function specSet(args, flags) {
   if (source !== undefined) {
     if (String(source).trim() === "") refused(`--source needs the paths or globs of the code ("src/billing/**, test/billing.test.js")`);
     else apply(setHeader(text, "Source", sourceValue(String(source)), { create: true }));
+  }
+  if (risk !== undefined) {
+    if (!["high", "normal"].includes(String(risk).trim().toLowerCase())) refused(`--risk is high or normal (got "${risk}")`);
+    else apply(setHeader(text, "Risk", String(risk).trim().toLowerCase(), { create: true }));
   }
   // Criteria before Implementation (change 0343): `--implementation auto`
   // derives from the criteria as this call leaves them, and the summary
@@ -374,6 +381,9 @@ Options:
                          each is written in backticks; created when absent).
   --realizes "..."       With \`new\` or \`set\`: set the Realizes header — the product.md
                          anchors it delivers ("SC1, SC2"), or "n/a — <why>".
+  --risk high|normal     With \`set\`: declare the capability's risk; with high,
+                         every change that touches it needs a person's
+                         \`doctrina change approve <id>\` (created when absent).
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).

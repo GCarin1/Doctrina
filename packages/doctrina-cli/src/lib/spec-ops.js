@@ -62,7 +62,7 @@ export function stateWord(value) {
 
 /** null when `value` is a legal value for `name`; otherwise the error text. */
 export function headerValueError(name, value) {
-  const allowed = name === "Status" ? STATUS_VALUES : name === "Implementation" ? IMPLEMENTATION_VALUES : null;
+  const allowed = name === "Status" ? STATUS_VALUES : name === "Implementation" ? IMPLEMENTATION_VALUES : name === "Risk" ? ["high", "normal"] : null;
   if (!allowed) return null;
   const word = stateWord(value);
   if (allowed.includes(word)) return null;
@@ -370,7 +370,7 @@ function applyOne(text, op) {
 // preserving the original prefix. Errors when the header is absent — a
 // set-header that silently does nothing is exactly the drift this prevents.
 // The spec headers a delta may add when absent (change 0311).
-const CREATABLE = new Set(["Source", "Realizes", "Depends on", "Implementation", "Status", "Last updated"]);
+const CREATABLE = new Set(["Source", "Realizes", "Depends on", "Implementation", "Status", "Last updated", "Risk"]);
 
 export function setHeader(text, name, value, { create = false } = {}) {
   const re = HEADER_RE(name);

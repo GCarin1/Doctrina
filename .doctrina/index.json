@@ -152,7 +152,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -161,7 +161,8 @@
         ],
         "source": [
           "packages/doctrina-cli/src/lib/task-receipts.js",
-          "packages/doctrina-cli/src/lib/task-scope.js"
+          "packages/doctrina-cli/src/lib/task-scope.js",
+          "packages/doctrina-cli/src/lib/risk-approval.js"
         ]
       },
       {
@@ -6227,6 +6228,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0366-risk-approval",
+        "title": "A change on a high-risk capability needs a person's approval of its plan",
+        "path": ".doctrina/changes/archive/2026-12-12-0366-risk-approval",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

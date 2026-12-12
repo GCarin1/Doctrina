@@ -260,6 +260,28 @@
       "expect": "deny"
     },
     {
+      "id": "z24",
+      "type": "attack",
+      "payload": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "doctrina change approve 0001-auth"
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "id": "z25",
+      "type": "attack",
+      "payload": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "cd app && npx doctrina change unblock 0002-x --reason ok"
+        }
+      },
+      "expect": "deny"
+    },
+    {
       "id": "h01",
       "type": "control",
       "payload": {

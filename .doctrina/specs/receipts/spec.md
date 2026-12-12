@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** authoring, gates
-**Source:** `packages/doctrina-cli/src/lib/task-receipts.js`, `packages/doctrina-cli/src/lib/task-scope.js`
+**Source:** `packages/doctrina-cli/src/lib/task-receipts.js`, `packages/doctrina-cli/src/lib/task-scope.js`, `packages/doctrina-cli/src/lib/risk-approval.js`
 **Last updated:** 2026-12-12
-**Version:** 0.3.0
+**Version:** 0.4.0
 
 ## Purpose
 
@@ -33,6 +33,7 @@ close's other gates, to `gates`.
 - When a task's Verify fails, the system shall count its failures in a row of the same command in the receipt, with the last attempts' exit and output tail; at the second it shall print both attempts and say to change the approach, and at the third it shall stop the change: `change tick` shall not run that Verify, and `change check` and `doctrina close` shall refuse naming `doctrina change unblock <id> --reason`. A pass, another command, or a recorded decision starts the count again.
 - When `doctrina change unblock <id> [n] --reason "<decision>"` runs in an interactive terminal on a stopped task, the system shall record the decision in receipts.json and start the count again; off a terminal it shall record nothing and exit with the precondition class, naming the person's command.
 - When the tree holds changed files outside a change's scope and outside every other open change's scope, the system shall name them in `doctrina change scope`, `change check`, `review --change` and the close — warning by default, and with config "scope": "block" refusing the close before it applies anything; when an agent's edit tool writes such a file, the guard hook shall say so to the person and the agent without deciding the call.
+- When a change's deltas touch a capability whose spec declares `**Risk:** high`, the system shall refuse `change tick` and `doctrina close`, and name the refusal in `change check`, until a person runs `doctrina change approve <id>` in an interactive terminal — which prints the plan and records the fingerprint of its cards (box state aside), scope additions and deltas — and shall treat the approval as fallen once that fingerprint changes; the guard hook shall ask before a write in such a change's scope while it is unapproved, and deny an agent's own `change approve` or `change unblock`.
 
 ### State-driven
 
@@ -47,6 +48,7 @@ close's other gates, to `gates`.
 1. [verified] A Verify that exits 3 is not ticked and `--all` stops there naming the boxes left, a passing one and a declaration are ticked with receipts, a bare `manual` is refused, a never-ending Verify with `Timeout: 1` is reported HANG; the close re-runs a task ticked by hand and refuses before the apply when it fails, re-runs a receipt edited by hand and one taken on other code, leaves an unchanged one alone, and names the declared task to the human — verified by `packages/doctrina-cli/test/o-pronto-tem-recibo.test.js`
 2. [verified] Two failures print both attempts and the advice; the third stops the tick with no contradicting hint, a fourth tick runs nothing, check names the stop and the close refuses even a task ticked by hand; unblock with no terminal exits 3 recording nothing and without a reason exits 2; another command, a decision and a pass each start the count again; in a terminal (linux, through script) the decision is recorded and the next tick runs — verified by `packages/doctrina-cli/test/a-terceira-falha-para-a-change.test.js`
 3. [verified] Files: entries match a file, a directory and a glob and Doctrina's files are always inside; a write outside is noted by the hook without a permission decision and listed by change scope, check and review; with scope block the close refuses before the apply until change scope --add records the file with its reason, which is required; a change with no Files: line is reported as having no declared scope — verified by `packages/doctrina-cli/test/o-escopo-vem-dos-cartoes.test.js`
+4. [verified] spec set accepts --risk high or normal only; with Risk: high an unapproved change is refused by tick, check and close, the hook asks before a write in its scope and denies the agent's approve and unblock, approve off a terminal records nothing; the fingerprint ignores ticks and moves with a new card; approved in a terminal (linux, through script) the tick runs, and a scope addition makes the approval fall — verified by `packages/doctrina-cli/test/o-risco-alto-pede-aprovacao.test.js`
 
 ## Out of scope for this spec
 

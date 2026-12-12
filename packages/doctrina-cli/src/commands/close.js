@@ -13,6 +13,7 @@ import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { recheckReceipts, stoppedTasks } from "../lib/task-receipts.js";
 import { scopeFindings } from "../lib/task-scope.js";
+import { approvalRefusal } from "../lib/risk-approval.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
 import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
@@ -161,6 +162,12 @@ async function closeOne(projectRoot, id, flags) {
   const changeDirForReceipts = path.join(projectRoot, ".doctrina", "changes", id);
   // A change stopped after STOP_AFTER failures of one Verify (change 0356)
   // waits for a person's decision; the close does not run it a fourth time.
+  // A change on a high-risk capability needs its plan approved (change 0366).
+  const unapproved = approvalRefusal(projectRoot, changeDirForReceipts, id);
+  if (unapproved && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${unapproved}`);
+    return EXIT.GATE;
+  }
   const stopped = stoppedTasks(changeDirForReceipts);
   if (stopped.length > 0 && !force) {
     console.error(c.red("error:") + ` close stopped before applying anything — ${stopped.map((t) => `task ${t.task} failed its Verify ${t.failures} times in a row`).join("; ")}`);

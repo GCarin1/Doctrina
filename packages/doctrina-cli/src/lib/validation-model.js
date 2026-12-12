@@ -530,7 +530,7 @@ export function collectValidation(projectRoot, { fix = false, runtime = false } 
   // 8. Specs over 400 lines warn (lost-in-the-middle).
   const specsDir = path.join(projectRoot, ".doctrina", "specs");
   if (isDir(specsDir)) {
-    const KNOWN_SPEC_HEADERS = ["Capability", "Status", "Implementation", "Version", "Last updated", "Realizes"];
+    const KNOWN_SPEC_HEADERS = ["Capability", "Status", "Implementation", "Version", "Last updated", "Realizes", "Risk"];
     // The coverage arithmetic, read once for the whole tree: every spec's
     // Implementation header is checked against it below (8d).
     const derived = derivedImplementations(projectRoot);
