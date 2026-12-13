@@ -2509,6 +2509,15 @@ leaves one of those tools out — is named by `doctrina doctor` (row
 `guard`), and `doctrina upgrade --write` merges the guard's entries into
 the settings file, keeping every other hook.
 
+**An older CLI does not lock the agent** (change 0398). The hook runs the
+`doctrina` the PATH finds. One older than the guard exits `2` ("unknown
+command"), and an agent reads that exit as a refusal of every tool. The
+installed hook turns it into a question to the person, with the line that
+updates the CLI. `doctrina doctor` sends the hook's `doctrina` a harmless
+call and reports whether a decision came back, whatever its version number
+says. A hook installed in the earlier form is named by `doctor` and replaced
+in place by `doctrina upgrade --write`.
+
 Protected zones by default: `.env` and `.env.*` (not `.env.example` or
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and
 `.netrc` in the repository, and `~/.ssh`, `~/.aws`, `~/.gnupg`,

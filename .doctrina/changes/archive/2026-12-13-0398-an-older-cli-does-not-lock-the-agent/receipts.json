@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "the hook asks when its doctrina has no guard",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 8428,
+      "fingerprint": "f300322443bec45be4aea4ac2ae1c47fb60e53a72c481f90950210d09cdd8bc7",
+      "at": "2026-12-13T22:30:19.937Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "doctor asks the doctrina the hook runs",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js packages/doctrina-cli/test/o-doctor-nomeia-o-binario-que-roda.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 8603,
+      "fingerprint": "f300322443bec45be4aea4ac2ae1c47fb60e53a72c481f90950210d09cdd8bc7",
+      "at": "2026-12-13T22:30:28.630Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 513,
+      "fingerprint": "f300322443bec45be4aea4ac2ae1c47fb60e53a72c481f90950210d09cdd8bc7",
+      "at": "2026-12-13T22:30:29.236Z",
+      "runs": 1
+    }
+  }
+}

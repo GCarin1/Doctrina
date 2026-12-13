@@ -2571,6 +2571,15 @@ deixa uma dessas ferramentas de fora — é apontado pelo `doctrina doctor`
 (linha `guard`), e o `doctrina upgrade --write` mescla as entradas do
 guarda no arquivo de configuração, mantendo todos os outros hooks.
 
+**Uma CLI antiga não trava o agente** (change 0398). O hook roda o
+`doctrina` que o PATH encontra. Um anterior ao guarda sai com `2` (comando
+desconhecido), e o agente lê essa saída como recusa de toda ferramenta. O
+hook instalado transforma isso numa pergunta à pessoa, com a linha que
+atualiza a CLI. O `doctrina doctor` envia uma chamada inofensiva ao
+`doctrina` do hook e diz se veio uma decisão, seja qual for o número da
+versão. Um hook instalado na forma anterior é apontado pelo `doctor` e
+trocado no lugar pelo `doctrina upgrade --write`.
+
 Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
 `.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,

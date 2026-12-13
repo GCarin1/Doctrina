@@ -14,9 +14,12 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 // in the CLI could say so: it only knew its own version.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// The system's own spelling (change 0398): Node keeps the drive letter as it
+// was typed, so `c:\repo` and `C:\repo` were two installs and doctor said the
+// PATH ran another CLI over a link to the same folder.
 const real = (/** @type {string} */ p) => {
   try {
-    return realpathSync(p);
+    return realpathSync.native(p);
   } catch {
     return null;
   }

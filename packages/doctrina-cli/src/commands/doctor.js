@@ -22,6 +22,7 @@ import { workspaceFindings, workspaceRootAt, workspaceSnapshot } from "../lib/wo
 import { cdThen } from "../lib/shell.js";
 import { cliVersion } from "../lib/version.js";
 import { installsOnPath, runningPackageDir } from "../lib/install.js";
+import { askGuards } from "../lib/guard-probe.js";
 import { missingAttributes, configuredDriver } from "../lib/merge-setup.js";
 import { isRepo } from "../lib/git.js";
 import { shadowRootOf } from "../lib/workspace.js";
@@ -377,13 +378,23 @@ export async function run(_positional, _flags) {
     //     it guards (change 0354): an adapter added before the guard shipped
     //     reads .env with no question asked, and nothing said so.
     guard: () => {
-      const gaps = guardHookGaps(projectRoot);
-      if (gaps.length === 0) return;
-      for (const g of gaps) {
+      for (const g of guardHookGaps(projectRoot)) {
         const what = g.missing === "hook"
           ? `${g.rel} has the Doctrina hooks but not the secret guard — the agent reads .env and ~/.ssh with no question asked`
-          : `${g.rel} runs the secret guard on fewer tools than it guards — ${g.missing.join(", ")} pass unchecked`;
+          : g.missing === "answer"
+            ? `${g.rel} runs the secret guard with nothing to say for an older doctrina — on a machine with one, every tool of the agent is blocked`
+            : `${g.rel} runs the secret guard on fewer tools than it guards — ${g.missing.join(", ")} pass unchecked`;
         row("warn", "guard", what, "doctrina upgrade --write   (merges the guard hook in; your own hooks stay)");
+        warningsTotal += 1;
+      }
+      // The doctrina the hook runs is asked, not assumed (change 0398): two
+      // builds can carry one version number, and only an answer tells them apart.
+      for (const a of askGuards(projectRoot)) {
+        if (a.answered) {
+          row("ok", "guard", `the doctrina ${a.rel} runs answered the hook (\`${a.runner}\`)`);
+          continue;
+        }
+        row("warn", "guard", `the doctrina ${a.rel} runs (\`${a.runner}\`) did not answer the hook — ${a.why}`, a.fix);
         warningsTotal += 1;
       }
     },

@@ -149,7 +149,7 @@ export function renderAdapterFile(file, tokens) {
 export function doctrinaRunner(projectRoot, { pkgDir = runningPackageDir(), version = cliVersion() } = {}) {
   let root = path.resolve(projectRoot);
   try {
-    root = realpathSync(root);
+    root = realpathSync.native(root);
   } catch { /* a root that is not there yet is compared as written */ }
   const inside = path.relative(path.join(root, "node_modules"), pkgDir);
   if (inside !== "" && !inside.startsWith("..") && !path.isAbsolute(inside)) return "npx --no-install doctrina";
@@ -184,15 +184,52 @@ export function hookRunnerProblem(projectRoot, onPath) {
 // The agent settings that carry the secret guard, by adapter (change 0354).
 const GUARD_SETTINGS = /** @type {const} */ ([[".claude/settings.json", "claude"], [".cursor/hooks.json", "cursor"]]);
 const GUARD_HOOK = /\bguard\s+hook\b/;
+const RUNNER = String.raw`(?:doctrina(?:\.cmd)?|npx (?:--no-install|--yes) doctrina(?:-cli@[^\s'"]+)?)`;
+// The guard hook as Doctrina wrote it before change 0398: the bare command.
+// An older CLI answers it with exit 2 — "unknown command" — which the agent
+// reads as a refusal of every tool call.
+const BARE_GUARD = new RegExp(`^(${RUNNER}) guard hook --agent \\w+$`);
+// As Doctrina writes it now: a small node program that runs the same command
+// and puts that exit to the person. Node, because the agent starts a hook in
+// sh, cmd or PowerShell and no operator means the same in the three.
+const ANSWERED_GUARD = new RegExp(`^node -e .*spawnSync\\('(${RUNNER}) guard hook --agent \\w+'`);
+
+/** How an installed guard hook of ours runs Doctrina, or null for another command. */
+const guardRunner = (/** @type {string} */ command) => (BARE_GUARD.exec(command) ?? ANSWERED_GUARD.exec(command))?.[1] ?? null;
+
+/**
+ * The installed guard hooks, by settings file: how each runs Doctrina.
+ * @param {string} projectRoot
+ * @returns {Array<{ rel: string, agent: string, runner: string }>}
+ */
+export function installedGuards(projectRoot) {
+  /** @type {Array<{ rel: string, agent: string, runner: string }>} */
+  const out = [];
+  for (const [rel, agent] of GUARD_SETTINGS) {
+    const file = path.join(projectRoot, rel);
+    if (!isFile(file)) continue;
+    for (const command of hookCommands(read(file))) {
+      const runner = guardRunner(command);
+      if (runner && !out.some((o) => o.rel === rel && o.runner === runner)) out.push({ rel, agent, runner });
+    }
+  }
+  return out;
+}
+
+const hookCommands = (/** @type {string} */ text) => [...text.matchAll(/"command"\s*:\s*("(?:[^"\\]|\\.)*")/g)].map((m) => {
+  try { return String(JSON.parse(m[1])); } catch { return m[1].slice(1, -1); }
+});
 
 /**
  * The installed adapters whose settings lack the secret guard, or (claude)
  * install it on fewer tools than this CLI guards: `{ rel, agent, missing }`,
- * where `missing` is "hook" or the tool names the matcher leaves out. An
+ * where `missing` is "hook", the tool names the matcher leaves out, or
+ * "answer" for a hook that an older CLI turns into a block on every tool
+ * (change 0398). An
  * adapter is read as installed by a Doctrina primer hook in the same file —
  * a settings file Doctrina never wrote is not this check's business.
  * @param {string} projectRoot
- * @returns {Array<{ rel: string, agent: string, missing: "hook" | string[] }>}
+ * @returns {Array<{ rel: string, agent: string, missing: "hook" | "answer" | string[] }>}
  */
 export function guardHookGaps(projectRoot) {
   const out = [];
@@ -202,16 +239,18 @@ export function guardHookGaps(projectRoot) {
     const text = read(file);
     let json;
     try { json = JSON.parse(text); } catch { continue; }
-    const commands = [...text.matchAll(/"command"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+    const commands = hookCommands(text);
     if (!commands.some((cmd) => DOCTRINA_HOOK.test(cmd))) continue;
     if (!commands.some((cmd) => GUARD_HOOK.test(cmd))) { out.push({ rel, agent, missing: /** @type {const} */ ("hook") }); continue; }
-    if (agent !== "claude") continue;
+    const bare = () => { if (commands.some((cmd) => BARE_GUARD.test(cmd))) out.push({ rel, agent, missing: /** @type {const} */ ("answer") }); };
+    if (agent !== "claude") { bare(); continue; }
     const groups = Array.isArray(json?.hooks?.PreToolUse) ? json.hooks.PreToolUse : [];
     const guarded = groups.filter((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === "string" && GUARD_HOOK.test(h.command)));
     const covered = new Set(guarded.flatMap((g) => String(g.matcher ?? "").split("|")));
-    if (guarded.some((g) => !g.matcher || g.matcher === "*")) continue;
-    const missing = CLAUDE_HOOK_MATCHER.split("|").filter((t) => !covered.has(t));
+    const everyTool = guarded.some((g) => !g.matcher || g.matcher === "*");
+    const missing = everyTool ? [] : CLAUDE_HOOK_MATCHER.split("|").filter((t) => !covered.has(t));
     if (missing.length) out.push({ rel, agent, missing });
+    else bare();
   }
   return out;
 }
@@ -241,21 +280,28 @@ function guardOnly(/** @type {any} */ v) {
 
 /**
  * The repaired content of one settings file `guardHookGaps` named: the
- * guard's entries merged in, or the guard's matcher widened. The rest of
- * the file — the person's own hooks, permissions, a model — is kept.
+ * guard's entries merged in, or the guard's matcher widened, and a bare
+ * guard command replaced by the one this CLI writes. The rest of the file — the person's own hooks, permissions, a model — is kept.
  * @param {string} projectRoot
- * @param {{ rel: string, agent: string, missing: "hook" | string[] }} gap
+ * @param {{ rel: string, agent: string, missing: "hook" | "answer" | string[] }} gap
  * @param {Record<string, string>} tokens
  * @param {string} [root]
  */
 export function repairGuardHook(projectRoot, gap, tokens, root = projectRoot) {
   const theirs = JSON.parse(read(path.join(root, gap.rel)));
-  if (gap.missing === "hook") {
-    const file = adapterFiles(projectRoot, gap.agent)?.files.find((f) => f.relativePath === gap.rel);
-    if (!file) return null;
-    const ours = guardOnly(JSON.parse(renderAdapterFile(file, tokens)));
-    return ours ? JSON.stringify(mergeJson(theirs, ours), null, 2) + "\n" : null;
-  }
+  const file = adapterFiles(projectRoot, gap.agent)?.files.find((f) => f.relativePath === gap.rel);
+  const ours = file ? guardOnly(JSON.parse(renderAdapterFile(file, tokens))) : null;
+  if (gap.missing === "hook") return ours ? JSON.stringify(mergeJson(theirs, ours), null, 2) + "\n" : null;
+  const command = ours ? hookCommands(JSON.stringify(ours))[0] : undefined;
+  const answer = (/** @type {any} */ v) => {
+    if (Array.isArray(v)) v.forEach(answer);
+    else if (isPlainObject(v)) {
+      if (command && typeof v.command === "string" && BARE_GUARD.test(v.command)) v.command = command;
+      Object.values(v).forEach(answer);
+    }
+  };
+  answer(theirs.hooks);
+  if (gap.missing === "answer") return JSON.stringify(theirs, null, 2) + "\n";
   for (const g of theirs.hooks.PreToolUse) {
     if (Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === "string" && GUARD_HOOK.test(h.command))) {
       const have = String(g.matcher ?? "").split("|").filter(Boolean);
@@ -287,7 +333,7 @@ export function retireDoctrinaHooks(theirs, ours) {
   const walk = (/** @type {any} */ v) => {
     if (Array.isArray(v)) {
       return v
-        .filter((x) => !(isPlainObject(x) && typeof x.command === "string" && DOCTRINA_HOOK.test(x.command) && !keep.has(x.command)))
+        .filter((x) => !(isPlainObject(x) && typeof x.command === "string" && (DOCTRINA_HOOK.test(x.command) || guardRunner(x.command) !== null) && !keep.has(x.command)))
         .map(walk)
         .filter((x) => !(isPlainObject(x) && Array.isArray(x.hooks) && x.hooks.length === 0));
     }
@@ -323,7 +369,7 @@ export const RETIRED_ADAPTER_FILES = Object.freeze({
 const CORE_LOOP_FILE = /(^|\/)doctrina-[a-z-]+(\.md|\/SKILL\.md)$/;
 
 export function planAdapterMigration(projectRoot, tokens, root = projectRoot) {
-  /** @type {{ writes: Array<{ relativePath: string, content: string }>, removes: string[], kept: string[], added: Array<{ relativePath: string, content: string }>, guard: Array<{ relativePath: string, content: string, missing: "hook" | string[] }> }} */
+  /** @type {{ writes: Array<{ relativePath: string, content: string }>, removes: string[], kept: string[], added: Array<{ relativePath: string, content: string }>, guard: Array<{ relativePath: string, content: string, missing: "hook" | "answer" | string[] }> }} */
   const plan = { writes: [], removes: [], kept: [], added: [], guard: [] };
   const norm = (/** @type {string} */ s) => s.replace(/\r\n/g, "\n").trim();
   for (const [name, list] of Object.entries(RETIRED_ADAPTER_FILES)) {

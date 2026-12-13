@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.84.0",
+        "version": "1.84.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.11.0",
+        "version": "0.12.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -209,7 +209,8 @@
           "packages/doctrina-cli/src/lib/data-packs.js",
           "packages/doctrina-cli/src/lib/fixture-seal.js",
           "packages/doctrina-cli/src/lib/person-decisions.js",
-          "packages/doctrina-cli/src/lib/shell-line.js"
+          "packages/doctrina-cli/src/lib/shell-line.js",
+          "packages/doctrina-cli/src/lib/guard-probe.js"
         ]
       },
       {
@@ -6704,6 +6705,24 @@
         "status": "applied",
         "applied": "2026-12-13",
         "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0398-an-older-cli-does-not-lock-the-agent",
+        "title": "An older CLI does not lock the agent",
+        "path": ".doctrina/changes/archive/2026-12-13-0398-an-older-cli-does-not-lock-the-agent",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
           {
             "capability": "safeguards",
             "operation": "MODIFIED"

@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** gates, scaffolding
-**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`, `packages/doctrina-cli/src/lib/shell-line.js`
+**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`, `packages/doctrina-cli/src/lib/shell-line.js`, `packages/doctrina-cli/src/lib/guard-probe.js`
 **Last updated:** 2026-12-12
-**Version:** 0.11.0
+**Version:** 0.12.0
 
 ## Purpose
 
@@ -53,6 +53,8 @@ here each one is written by the scaffold that a project already runs:
 - When the risk of a high-risk capability is lowered, `doctrina spec set` shall do it only in an interactive terminal, and the guard hook shall deny the command to an agent and ask before an edit that takes the header out.
 - When a shell line removes, moves or overwrites a folder that holds a file configuring the guard or the gates, the guard hook shall ask the person.
 - When a recursive search, or a Grep in a named folder, reaches a protected or a data file, the guard hook shall ask, naming the file and how to leave it out.
+- When the doctrina an installed guard hook runs has no guard command, the hook shall ask the person on each call, naming the command that updates it, in sh, cmd and PowerShell alike.
+- When `doctrina doctor` runs on a project with the guard hook installed, the system shall send a harmless call to the doctrina the hook runs, and shall warn with the update command when no decision comes back; a hook of the earlier form is named with `doctrina upgrade --write`, which replaces it in place.
 
 ### State-driven
 
@@ -84,6 +86,7 @@ here each one is written by the scaffold that a project already runs:
 11. [verified] Close, apply and archive refuse an unapproved high-risk change with and without --force, as they refuse a finding confirmed or not run and a stopped task; the exception falls when the plan changes, and the ledger and dossier tell what was forced past — verified by `packages/doctrina-cli/test/a-decisao-da-pessoa-nao-se-forca.test.js`
 12. [verified] Off a terminal `spec set --risk normal` on a high-risk capability exits 3 and writes nothing; a header edited by hand keeps the approval required until it is committed; the hook denies the command and asks before the edit — verified by `packages/doctrina-cli/test/o-risco-nao-desce-sozinho.test.js`
 13. [verified] Over 30 wrapped pushes, pull requests and publishes ask; removing or overwriting .claude, .doctrina or .git asks; grep -r over a folder with a .env or a data file asks and an --exclude passes; .env is denied by 20 other ways to open it; over 70 ordinary commands pass — verified by `packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js`
+14. [verified] with an older doctrina first on the PATH the claude and the cursor hook exit 0 and ask, naming the update, and with a current one they deny .env; doctor tells the two apart by the answer; an earlier hook is replaced once and a person's wrapper stays — verified by `packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js`
 
 ## Out of scope for this spec
 
