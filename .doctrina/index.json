@@ -39,7 +39,8 @@
           "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js",
           "tsconfig.json",
           "packages/doctrina-cli/src/commands/mcp.js",
-          "packages/doctrina-cli/src/lib/mcp.js"
+          "packages/doctrina-cli/src/lib/mcp.js",
+          "packages/doctrina-cli/src/lib/help-text.js"
         ]
       },
       {
@@ -155,7 +156,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6442,6 +6443,24 @@
         "specs_affected": [
           {
             "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0381-tick-all-needs-proof",
+        "title": "tick --all ticks only what a check proves",
+        "path": ".doctrina/changes/archive/2026-12-13-0381-tick-all-needs-proof",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "receipts",
             "operation": "MODIFIED"
           }
         ],

@@ -992,6 +992,12 @@ Markdown bullet (`-`, `*`, `+`) opens a box, for `tick` and for the
 archive gate alike.
 
 
+
+**Said at the tick** (change 0381): `--all` ticking a task whose card has no
+`Verify:` line prints `note: task N has no Verify line — ticked on your word,
+not on a run` there and then, and `change check` no longer suggests ticking
+every box in bulk: it names ticking each one as its work lands.
+
 ## `doctrina change approve <id>`
 
 The same rite applied to fixing a typo and to changing authentication;

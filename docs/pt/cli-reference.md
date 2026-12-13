@@ -1015,6 +1015,13 @@ recusado pelo nome. Qualquer bullet Markdown (`-`, `*`, `+`) abre uma
 caixa, para o `tick` e para o gate de archive igualmente.
 
 
+
+**Dito no tick** (change 0381): o `--all` que marca uma tarefa cujo cartão
+não tem linha `Verify:` imprime `note: task N has no Verify line — ticked on
+your word, not on a run` na hora, e o `change check` não sugere mais marcar
+todas as caixas de uma vez: ele diz para marcar cada uma quando o trabalho
+dela fica pronto.
+
 ## `doctrina change approve <id>`
 
 O mesmo rito valia para corrigir um texto e para alterar autenticação;

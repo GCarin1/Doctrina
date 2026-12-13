@@ -601,7 +601,8 @@ async function changeCheck(id, { verbose = false } = {}) {
   } else {
     failures += 1;
     for (const b of archiveGate.blockers) console.log(c.red("✗ ") + `[${b.gate}] ${b.message}`);
-    console.log(c.gray("    check them off as they land, or in bulk: ") + c.cyan(`doctrina change tick ${id} --all`));
+    // Each as its proof passes, never in bulk ahead of it (change 0381).
+    console.log(c.gray("    tick each as its work lands — a card with a Verify: line is ticked only when that command passes: ") + c.cyan(`doctrina change tick ${id} <n>`));
   }
   // What the close asks before it applies (change 0341): the same function,
   // so "ready to close" never meets a close that refuses at coverage.
@@ -957,7 +958,7 @@ async function changeTick(args, flags) {
     }
     console.log("");
     const sample = open.slice(0, 2).map((b) => boxes.indexOf(b) + 1).join(" ");
-    console.log(c.gray("tick some: ") + c.cyan(`doctrina change tick ${id} ${sample}`) + c.gray(" · all: ") + c.cyan(`doctrina change tick ${id} --all`));
+    console.log(c.gray("tick some: ") + c.cyan(`doctrina change tick ${id} ${sample}`) + c.gray(" · every one a Verify proves: ") + c.cyan(`doctrina change tick ${id} --all`));
     return 0;
   }
 
@@ -1036,6 +1037,8 @@ async function changeTick(args, flags) {
   // Set when the run ends on a stop: the "fix it and tick again" hint would
   // contradict it.
   let stoppedHere = false;
+  /** @type {number[]} */
+  const undeclared = [];
   for (const n of picked) {
     const box = boxes[n - 1];
     const task = box.file.section ? null : tasks[n - 1];
@@ -1062,6 +1065,9 @@ async function changeTick(args, flags) {
       continue;
     }
     if (v.kind === "none") {
+      // Said at the tick, not first at the check (change 0381): a task with
+      // no Verify line is ticked on the agent's word.
+      undeclared.push(n);
       writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "none", ok: true, at });
       proven.push(n);
       continue;
@@ -1114,6 +1120,9 @@ async function changeTick(args, flags) {
     }
     failed = true;
     break;
+  }
+  if (undeclared.length > 0) {
+    console.log(c.yellow("note: ") + `task${undeclared.length === 1 ? "" : "s"} ${undeclared.join(", ")} ${undeclared.length === 1 ? "has" : "have"} no Verify line — ticked on your word, not on a run; the close names ${undeclared.length === 1 ? "it" : "them"} to the person. Give the card \`Verify: <command>\` (or \`Verify: manual — <what was seen>\`) to make the tick a proof`);
   }
   if (failed) {
     const rest = picked.slice(proven.length + 1);

@@ -4,7 +4,7 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`, `packages/doctrina-cli/src/commands/mcp.js`, `packages/doctrina-cli/src/lib/mcp.js`
+**Source:** `packages/doctrina-cli/src/index.js`, `packages/doctrina-cli/src/commands/next.js`, `packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js`, `tsconfig.json`, `packages/doctrina-cli/src/commands/mcp.js`, `packages/doctrina-cli/src/lib/mcp.js`, `packages/doctrina-cli/src/lib/help-text.js`
 **Last updated:** 2026-09-11
 **Version:** 0.69.0
 
