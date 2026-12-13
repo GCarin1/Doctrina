@@ -39,6 +39,9 @@ const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "sco
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
+/** Set by `doctrina close` around its apply step (change 0380): the next step is the close's own. */
+export const applyContext = { fromClose: false };
+
 export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task", "add"] };
 
 export async function run(positional, flags) {
@@ -501,9 +504,12 @@ function changeApply(args, flags) {
   }
   console.log(c.bold("Apply summary:") + ` ${writes} written, ${manual} manual, ${errors} errors.`);
   if (manual > 0) {
-    console.log(`Resolve manual merges, then run ${c.cyan(`doctrina change archive ${id}`)}.`);
-  } else if (errors === 0) {
-    console.log(`Next: ${c.cyan(`doctrina change archive ${id}`)}.`);
+    console.log(`Resolve manual merges, then run ${c.cyan(`doctrina close ${id}`)} — it skips the apply already done.`);
+  } else if (errors === 0 && !applyContext.fromClose) {
+    // The close, not the archive (change 0380): the archive is the one path
+    // past verify, coverage and the docs gate; and inside a close the next
+    // step is the close's own, so nothing is said.
+    console.log(`Next: ${c.cyan(`doctrina close ${id}`)} — it skips the apply already done and runs the gates.`);
   }
   return errors > 0 ? 1 : 0;
 }

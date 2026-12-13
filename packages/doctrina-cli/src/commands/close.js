@@ -374,7 +374,12 @@ async function closeOne(projectRoot, id, flags) {
       },
     },
 
-    apply: { run: () => change.run(["apply", id], new Map()) },
+    apply: {
+      run: async () => {
+        change.applyContext.fromClose = true;
+        try { return await change.run(["apply", id], new Map()); } finally { change.applyContext.fromClose = false; }
+      },
+    },
 
     // The RUNTIME gate (audit finding F2). RT01–RT05 live in lib/runtime.js
     // and no default driver ran them: `close` did not, `validate` only under

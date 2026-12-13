@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.28.0",
-  "last_updated": "2026-12-12",
+  "last_updated": "2026-12-13",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -30,7 +30,7 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.68.0",
+        "version": "0.69.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6432,6 +6432,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, record, spec)"
+      },
+      {
+        "id": "0380-help-and-next-point-right",
+        "title": "Subcommand help and the apply's next step point at the right thing",
+        "path": ".doctrina/changes/archive/2026-12-13-0380-help-and-next-point-right",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

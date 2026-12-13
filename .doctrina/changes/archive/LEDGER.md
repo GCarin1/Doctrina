@@ -390,3 +390,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0377-guess-needs-name — A guessed delta needs the capability named (specs: authoring MODIFIED)
 - 2026-12-12 — 0378-new-capability-in-change — A new capability is written inside its change (specs: authoring MODIFIED)
 - 2026-12-12 — 0379-conflict-stops — A conflict stops the work instead of a special case (specs: templates MODIFIED)
+- 2026-12-13 — 0380-help-and-next-point-right — Subcommand help and the apply's next step point at the right thing (specs: cli MODIFIED)
