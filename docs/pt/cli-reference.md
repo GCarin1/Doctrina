@@ -220,7 +220,9 @@ console diz por quê — nenhum escolhido, todos desligados por
 continua funcionando. O agente roda o próprio `doctrina` do console: um
 lançador do CLI que abriu o console vai primeiro no PATH do agente
 (`$DOCTRINA_HOME/console-bin/`), então `npx doctrina-cli ui` ou uma cópia
-antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão.
+antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão. O lançador (o `verify` grava o mesmo para as checagens dele) só é escrito
+quando muda, de forma atômica, e um `DOCTRINA_HOME` dentro do projeto o põe
+na pasta temporária do sistema (change 0383).
 
 **Aprovar uma chamada.** Um agente iniciado pelo console roda no modo não
 interativo, em que não pode perguntar: uma chamada que as configurações

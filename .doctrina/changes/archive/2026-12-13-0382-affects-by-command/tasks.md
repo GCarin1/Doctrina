@@ -8,7 +8,7 @@ archives the change and updates the index, so those are not boxes here.
 -->
 
 - [x] fill --affects and the refusal
-  Files: packages/doctrina-cli/src/commands/change.js, packages/doctrina-cli/src/lib/close-preflight.js, packages/doctrina-cli/test/o-affects-tem-comando.test.js
+  Files: packages/doctrina-cli/src/commands/change.js, packages/doctrina-cli/src/lib/close-preflight.js, packages/doctrina-cli/test/o-affects-tem-comando.test.js, packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js
   Verify: node --test packages/doctrina-cli/test/o-affects-tem-comando.test.js
 - [x] Docs and changelog
   Files: docs/en/cli-reference.md, docs/pt/cli-reference.md, CHANGELOG.md

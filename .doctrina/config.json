@@ -4,7 +4,9 @@
   "surface": "core",
   "context_limits": {
     "session": {
-      "limit": 1400
+      "limit": 1500,
+      "reason": "prime lists the open changes: two open at once (0382 and 0383) measured 1417",
+      "raised": "2026-12-13"
     },
     "always": {
       "limit": 2200

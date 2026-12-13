@@ -1,0 +1,53 @@
+{
+  "change": "0382-affects-by-command",
+  "title": "Affects specs is corrected by a command",
+  "lane": "product",
+  "why": "Dogfood 8, item 6. Five comparison runs removed a guessed delta and the proposal's Affects specs kept naming that capability; `change check` and the close refused on the mismatch, said to take it out of the header, and no command did. Each run edited the proposal by hand with Edit or sed.",
+  "requirements": [
+    {
+      "capability": "authoring",
+      "requirement": "When doctrina change fill is given --affects, it shall set the proposal's Affects specs header to the capabilities named."
+    },
+    {
+      "capability": "authoring",
+      "requirement": "When the proposal's Affects specs disagrees with the change's deltas, the refusal shall name change fill --affects with the capabilities the deltas change."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "fill --affects and the refusal",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-affects-tem-comando.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/change.js",
+      "packages/doctrina-cli/src/lib/close-preflight.js",
+      "packages/doctrina-cli/test/o-affects-tem-comando.test.js",
+      "packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

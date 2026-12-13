@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.66.0
+**Version:** 0.67.0
 
 ## Purpose
 
@@ -262,6 +262,8 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When a task card declares `After: <n>, …`, the system shall hold the task until those tasks are ticked: `change card` shall hand out the first released open task and refuse a numbered one that waits, naming what it waits for; `change tick` shall not tick it before them (a task ticked earlier in the same run counts); and `next` shall name the released tasks and the waiting ones.
 - When doctrina change delta targets a capability with no spec, it shall build an ADDED delta from the spec template with the ops applied, which the close writes as the new spec.
 - When doctrina spec new runs while a change is open, it shall say that a capability the change adds is written inside the change with change delta.
+- When doctrina change fill is given --affects, it shall set the proposal's Affects specs header to the capabilities named.
+- When the proposal's Affects specs disagrees with the change's deltas, the refusal shall name change fill --affects with the capabilities the deltas change.
 
 ### Unwanted-behavior (must-not)
 
@@ -372,6 +374,7 @@ The authoring commands are v0 spec-compliant when:
 69. [verified] After lines parse to task numbers and a just-proven task counts; card hands out the released task and refuses a waiting one with exit 3, tick refuses an early task and ticks in dependency order, next names released and waiting tasks; validate refuses a cycle, a self-wait and a missing task, and card then names that none is released — verified by `packages/doctrina-cli/test/o-cartao-espera-o-anterior.test.js`
 70. a request that only shares words with a spec gets no delta, verified by `packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js`
 71. change delta builds the ADDED body and the close writes the spec, verified by `packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js`
+72. the mismatch names fill --affects, which corrects it, verified by `packages/doctrina-cli/test/o-affects-tem-comando.test.js`
 
 ## Out of scope for this spec
 

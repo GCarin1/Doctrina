@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.66.0",
+        "version": "0.67.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -47,7 +47,7 @@
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.9.1",
+        "version": "0.10.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -57,7 +57,8 @@
         "source": [
           "packages/doctrina-cli/src/commands/ui.js",
           "packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js",
-          "scripts/console-audit.py"
+          "scripts/console-audit.py",
+          "packages/doctrina-cli/src/lib/agent-bridge.js"
         ]
       },
       {
@@ -864,16 +865,7 @@
         "summary": "When rules conflict, this order decides, highest first:"
       }
     ],
-    "changes": [
-      {
-        "id": "0382-affects-by-command",
-        "title": "Affects specs is corrected by a command",
-        "path": ".doctrina/changes/0382-affects-by-command",
-        "status": "proposed",
-        "opened": "2026-12-13",
-        "lane": "product (signals: change)"
-      }
-    ],
+    "changes": [],
     "changes_archive": [
       {
         "id": "0001-review-followups",
@@ -6474,6 +6466,34 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0382-affects-by-command",
+        "title": "Affects specs is corrected by a command",
+        "path": ".doctrina/changes/archive/2026-12-13-0382-affects-by-command",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0383-launcher-written-safely",
+        "title": "The console launcher is written safely",
+        "path": ".doctrina/changes/archive/2026-12-13-0383-launcher-written-safely",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

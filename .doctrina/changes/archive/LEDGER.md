@@ -392,3 +392,5 @@ One line per archived change, newest last. Appended by
 - 2026-12-12 — 0379-conflict-stops — A conflict stops the work instead of a special case (specs: templates MODIFIED)
 - 2026-12-13 — 0380-help-and-next-point-right — Subcommand help and the apply's next step point at the right thing (specs: cli MODIFIED)
 - 2026-12-13 — 0381-tick-all-needs-proof — tick --all ticks only what a check proves (specs: cli MODIFIED, receipts MODIFIED)
+- 2026-12-13 — 0383-launcher-written-safely — The console launcher is written safely (specs: console MODIFIED)
+- 2026-12-13 — 0382-affects-by-command — Affects specs is corrected by a command (specs: authoring MODIFIED)

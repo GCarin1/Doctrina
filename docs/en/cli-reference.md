@@ -214,7 +214,9 @@ still works. The agent runs the console's own `doctrina`: a launcher for
 the CLI that opened the console goes first on the agent's PATH
 (`$DOCTRINA_HOME/console-bin/`), so `npx doctrina-cli ui` or an older copy
 on PATH never leaves the agent without a `doctrina`, or with another
-version.
+version. The launcher (`verify` writes the same one for its checks) is written only
+when it differs and atomically, and a `DOCTRINA_HOME` inside the project
+puts it under the system's temporary folder instead (change 0383).
 
 **Approving a call.** An agent started from the console runs in its
 non-interactive mode, where it cannot ask: a call its settings do not

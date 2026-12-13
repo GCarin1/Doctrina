@@ -2,7 +2,8 @@
 import process from "node:process";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { accessSync, chmodSync, constants, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import { isDir, isFile, read } from "./fs-ops.js";
 import { doctrinaHome } from "./workspace-locate.js";
 
@@ -570,20 +571,25 @@ export function cmdArgument(arg, twice = true) {
  * @returns {NodeJS.ProcessEnv}
  */
 export function withConsoleCli(env, { execPath, cli, platform = process.platform }) {
-  const dir = path.join(doctrinaHome(env), "console-bin", createHash("sha256").update(`${execPath}\0${cli}`).digest("hex").slice(0, 12));
+  const hash = createHash("sha256").update(`${execPath}\0${cli}`).digest("hex").slice(0, 12);
+  // Never inside the project the command runs in (change 0383): a
+  // DOCTRINA_HOME pointing at it put a launcher with the host's paths in
+  // the tree, which the secret scan then reported.
+  const home = doctrinaHome(env);
+  const rel = path.relative(process.cwd(), home);
+  const inProject = rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  const dir = path.join(inProject ? path.join(os.tmpdir(), "doctrina-home") : home, "console-bin", hash);
   try {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (platform === "win32") {
-      writeFileSync(path.join(dir, "doctrina.cmd"), `@"${execPath}" "${cli}" %*\r\n`);
+      writeLauncher(path.join(dir, "doctrina.cmd"), `@"${execPath}" "${cli}" %*\r\n`);
       // Claude Code on Windows runs its commands in Git Bash, which finds no
       // `.cmd` by its bare name: the script npm itself writes beside one (change 0266).
       const sq = (/** @type {string} */ v) => `'${v.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
-      writeFileSync(path.join(dir, "doctrina"), `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`);
+      writeLauncher(path.join(dir, "doctrina"), `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`);
     } else {
       const sq = (/** @type {string} */ v) => `'${v.replace(/'/g, "'\\''")}'`;
-      const file = path.join(dir, "doctrina");
-      writeFileSync(file, `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`);
-      chmodSync(file, 0o755);
+      writeLauncher(path.join(dir, "doctrina"), `#!/bin/sh\nexec ${sq(execPath)} ${sq(cli)} "$@"\n`, 0o755);
     }
   } catch {
     return env; // a home that cannot be written: the agent keeps the PATH it had
@@ -591,4 +597,20 @@ export function withConsoleCli(env, { execPath, cli, platform = process.platform
   const key = Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
   const rest = env[key];
   return { ...env, [key]: rest ? `${dir}${path.delimiter}${rest}` : dir };
+}
+
+/**
+ * Write a launcher only when it differs, whole or not at all (change 0383):
+ * verify writes it in every process it starts, and a parallel test run had
+ * one process read the file while another truncated it.
+ * @param {string} file
+ * @param {string} content
+ * @param {number} [mode]
+ */
+function writeLauncher(file, content, mode) {
+  try { if (readFileSync(file, "utf8") === content) return; } catch { /* absent: write it */ }
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, content);
+  if (mode !== undefined) chmodSync(tmp, mode);
+  renameSync(tmp, file);
 }

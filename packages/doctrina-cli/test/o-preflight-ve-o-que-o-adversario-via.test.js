@@ -53,7 +53,7 @@ test("Affects specs naming a capability with no delta stops the close before the
     finish(dir, "0001-cupom", "");
     const check = run(["change", "check", "0001-cupom"]);
     assert.notEqual(check.status, 0);
-    assert.match(check.stdout, /✗ \[close\] the proposal's Affects specs names "billing", and the change carries no delta for it — take "billing" out of the header, or write its delta/);
+    assert.match(check.stdout, /✗ \[close\] the proposal's Affects specs names "billing", and the change carries no delta for it — `doctrina change fill 0001-cupom --affects "cart"` sets the header to the capabilities the deltas change, or write its delta/);
     const close = run(["close", "0001-cupom"]);
     assert.notEqual(close.status, 0);
     assert.match(close.stderr, /close stopped before applying anything[\s\S]*Affects specs names "billing"/);
