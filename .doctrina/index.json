@@ -864,7 +864,16 @@
         "summary": "When rules conflict, this order decides, highest first:"
       }
     ],
-    "changes": [],
+    "changes": [
+      {
+        "id": "0382-affects-by-command",
+        "title": "Affects specs is corrected by a command",
+        "path": ".doctrina/changes/0382-affects-by-command",
+        "status": "proposed",
+        "opened": "2026-12-13",
+        "lane": "product (signals: change)"
+      }
+    ],
     "changes_archive": [
       {
         "id": "0001-review-followups",

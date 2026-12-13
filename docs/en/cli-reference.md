@@ -1255,6 +1255,12 @@ and the waiting ones; and `doctrina validate` refuses an After number that
 names no task, a task waiting for itself, and a cycle. With no After line
 the file's order is a suggestion, as before.
 
+
+`--affects "<caps>"` sets the proposal's `Affects specs` header whole
+(change 0382): a guessed capability stayed in it after its delta was
+removed, and the close's mismatch refusal now names this command with the
+capabilities the deltas change.
+
 ## `doctrina change card <id> [<n>]`
 
 One task as an executor receives it (ADR 0030). A subagent does not see

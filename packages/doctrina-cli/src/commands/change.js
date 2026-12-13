@@ -42,7 +42,7 @@ const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "sco
 /** Set by `doctrina close` around its apply step (change 0380): the next step is the close's own. */
 export const applyContext = { fromClose: false };
 
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task", "add"] };
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["affects", "reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task", "add"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -98,8 +98,9 @@ function changeFill(args, flags) {
   const what = flagAll(flags, "what").map(bullet);
   const scope = flagAll(flags, "scope").map(bullet);
   const tasks = flagAll(flags, "task");
-  if (!id || what.length + scope.length + tasks.length === 0) {
-    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task");
+  const affects = flagString(flags, "affects");
+  if (!id || what.length + scope.length + tasks.length === 0 && affects === undefined) {
+    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task, --affects");
     console.error(c.gray("hint: ") + 'example: doctrina change fill 0042-refunds --what "spec billing: refunds" --task "refund endpoint" --task "refund test"');
     return EXIT.USAGE;
   }
@@ -111,6 +112,26 @@ function changeFill(args, flags) {
     return EXIT.USAGE;
   }
   const done = [];
+  // The proposal's Affects specs header, set whole (change 0382): a guessed
+  // capability stayed in it after its delta was removed, and no command
+  // could take it out.
+  if (affects !== undefined) {
+    const caps = affects.split(/[,\s]+/).map((v) => v.replace(/`/g, "").trim()).filter(Boolean);
+    const bad = caps.filter((v) => !/^[a-z0-9][a-z0-9-]*$/.test(v));
+    if (bad.length > 0) {
+      console.error(c.red("error:") + ` --affects takes capability names: ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not one — nothing written`);
+      return EXIT.USAGE;
+    }
+    const proposalPath = path.join(changeDir, "proposal.md");
+    const text = read(proposalPath);
+    const re = /^(-[ \t]+\*\*Affects specs:\*\*)[^\r\n]*/m;
+    if (!re.test(text)) {
+      console.error(c.red("error:") + " proposal.md has no `- **Affects specs:**` header — nothing written");
+      return EXIT.GATE;
+    }
+    write(proposalPath, text.replace(re, `$1 ${caps.length ? caps.join(", ") : "(none)"}`), { force: true });
+    done.push(`Affects specs (${caps.length ? caps.join(", ") : "none"})`);
+  }
   if (what.length + scope.length > 0) {
     const proposalPath = path.join(changeDir, "proposal.md");
     let text = read(proposalPath);
@@ -1544,7 +1565,7 @@ Subcommands:
                          <text>" write a prose section (Purpose, Out of
                          scope, Maturity): append adds a line, replace
                          swaps the body and prints what it took out.
-  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
+  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"] [--affects "<caps>"]
                          Write the proposal's What and Scope boundaries (each
                          value one bullet, "- " added) and the tasks
                          without editing markdown: an unwritten
@@ -1552,7 +1573,9 @@ Subcommands:
                          gains the lines; each --task (repeatable) replaces
                          an empty scaffold box, then is appended; the card's
                          lines follow a bar: --task "the endpoint | Files:
-                         src/x.js | Verify: npm test".
+                         src/x.js | Verify: npm test". --affects sets the
+                         proposal's Affects specs header whole, e.g.
+                         --affects "billing, auth".
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),

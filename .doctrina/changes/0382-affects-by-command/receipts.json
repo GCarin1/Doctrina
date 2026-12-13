@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "fill --affects and the refusal",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-affects-tem-comando.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 763,
+      "fingerprint": "b3097ea35297ea6b55a0a8ed1c7a5928d8b9cc2f348d9bdaae04bda24c0aa19c",
+      "at": "2026-12-13T01:00:52.501Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 159,
+      "fingerprint": "b3097ea35297ea6b55a0a8ed1c7a5928d8b9cc2f348d9bdaae04bda24c0aa19c",
+      "at": "2026-12-13T01:00:53.273Z",
+      "runs": 1
+    }
+  }
+}

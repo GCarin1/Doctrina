@@ -63,11 +63,13 @@ export function affectsMismatch(changeDir) {
   const deltas = isDir(specsDir) ? readdirSync(specsDir).filter((cap) => isFile(path.join(specsDir, cap, "delta.md"))) : [];
   const id = path.basename(changeDir);
   const out = [];
+  // The command that writes the header from the deltas (change 0382).
+  const fix = `\`doctrina change fill ${id} --affects "${deltas.join(", ")}"\``;
   for (const cap of named.filter((n) => !deltas.includes(n))) {
-    out.push(`the proposal's Affects specs names "${cap}", and the change carries no delta for it — take "${cap}" out of the header, or write its delta (\`doctrina change delta ${id} ${cap} …\`)`);
+    out.push(`the proposal's Affects specs names "${cap}", and the change carries no delta for it — ${fix} sets the header to the capabilities the deltas change, or write its delta (\`doctrina change delta ${id} ${cap} …\`)`);
   }
   for (const cap of deltas.filter((d) => !named.includes(d))) {
-    out.push(`a delta changes "${cap}", and the proposal's Affects specs does not name it — add it to the header`);
+    out.push(`a delta changes "${cap}", and the proposal's Affects specs does not name it — ${fix}`);
   }
   return out;
 }

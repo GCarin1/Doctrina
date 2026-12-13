@@ -1288,6 +1288,12 @@ recusa um número de After que não nomeia tarefa, uma tarefa que espera a
 si mesma e um ciclo. Sem linha After, a ordem do arquivo é uma sugestão,
 como antes.
 
+
+`--affects "<caps>"` define o cabeçalho `Affects specs` da proposta inteiro
+(change 0382): uma capability adivinhada ficava nele depois que o delta
+dela era removido, e a recusa de divergência do close agora cita esse
+comando com as capabilities que os deltas alteram.
+
 ## `doctrina change card <id> [<n>]`
 
 Uma tarefa como o executor a recebe (ADR 0030). Um subagente não vê a
