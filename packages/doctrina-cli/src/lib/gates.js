@@ -6,6 +6,7 @@ import { exists, isFile, mkdirp, read, write } from "./fs-ops.js";
 import { today } from "./dates.js";
 import { collectAnalysis } from "./analysis.js";
 import { appendLedgerLine, forcedLine } from "./ledger.js";
+import { pendingDecisions } from "./person-decisions.js";
 
 // The gate-to-transition map (audit item C6).
 //
@@ -97,6 +98,28 @@ export const GATES = {
       return out;
     },
   },
+
+  // A person's decision (change 0394, ADR 0046): the approval of a high-risk
+  // plan, its review, a confirmed finding, a task stopped after repeated
+  // failures. `person: true` — `--force` waives a check, never a decision.
+  decision: {
+    label: "decision",
+    person: true,
+    rerun: (id) => `doctrina change check ${id}`,
+    blockers(projectRoot, changeDir, opts = {}) {
+      return pendingDecisions(projectRoot, changeDir, opts).map((d) => d.message);
+    },
+  },
+
+  // Of those, the one a spec's change waits for: the approval of the plan.
+  approval: {
+    label: "approval",
+    person: true,
+    rerun: (id) => `doctrina change check ${id}`,
+    blockers(projectRoot, changeDir) {
+      return pendingDecisions(projectRoot, changeDir).filter((d) => d.point === "approval").map((d) => d.message);
+    },
+  },
 };
 
 // The Verification boxes a close proves itself (change 0307, ADR 0035).
@@ -163,8 +186,8 @@ export function tickAttested(projectRoot, changeDir, gate) {
 // hollow-proposal check, and a change refused by `apply` for an unwritten
 // `## What` could still be archived and stamped "applied".
 export const TRANSITIONS = {
-  apply: { label: "change apply", gates: ["structure"] },
-  archive: { label: "change archive", gates: ["integrity", "verification"] },
+  apply: { label: "change apply", gates: ["structure", "approval"] },
+  archive: { label: "change archive", gates: ["integrity", "verification", "decision"] },
 };
 
 // ---------------------------------------------------------------------------

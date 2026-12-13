@@ -27,11 +27,14 @@ export function riskOf(/** @type {string} */ projectRoot, /** @type {string} */ 
   return value === "high" ? "high" : "normal";
 }
 
-/** The high-risk capabilities a change's deltas touch. */
+/** Whether a delta declares its capability high-risk: the spec it adds, or a set-header it applies. */
+const raisesRisk = (/** @type {string} */ delta) => /^(?:\*\*Risk:\*\*|set-header\s+Risk:)\s*high\b/im.test(delta);
+
+/** The high-risk capabilities a change's deltas touch, the ones they declare high themselves included. */
 export function highRiskOf(/** @type {string} */ projectRoot, /** @type {string} */ changeDir) {
   const specs = path.join(changeDir, "specs");
   const caps = existsSync(specs) ? readdirSync(specs).filter((cap) => existsSync(path.join(specs, cap, "delta.md"))) : [];
-  return caps.filter((cap) => riskOf(projectRoot, cap) === "high");
+  return caps.filter((cap) => riskOf(projectRoot, cap) === "high" || raisesRisk(readFileSync(path.join(specs, cap, "delta.md"), "utf8")));
 }
 
 function receiptsData(/** @type {string} */ changeDir) {

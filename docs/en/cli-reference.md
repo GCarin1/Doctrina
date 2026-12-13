@@ -796,7 +796,9 @@ the command driving it, so `apply` enforces exactly what the `close` path
 enforces — an agent cannot reach through one path a state another path
 forbids. `--force` waives the *check* and records the gap in the ledger;
 it does not waive the operation, so a forced apply past a malformed delta
-still fails when it tries to read it.
+still fails when it tries to read it. It is also gated on the **approval** of
+a `Risk: high` plan, which `--force` does not waive (ADR 0046, under
+`doctrina close`).
 
 ```
 doctrina change apply 0042-add-saml
@@ -876,7 +878,8 @@ marked" and "verification passed".
 
 | Flag | Purpose |
 |------|---------|
-| `--force` | Archive even though verification is incomplete (records the gap). |
+| `--force` | Archive even though verification is incomplete (records the gap). It does not waive a person's decision — see *What `--force` does not waive*, under `doctrina close`. |
+| `--reason "<why>"` | With `--force`, in an interactive terminal: go past a person's decision and record the exception. |
 
 Archiving also appends a one-line summary (date, id, title,
 affected specs) to `.doctrina/changes/archive/LEDGER.md` — the
@@ -3194,7 +3197,22 @@ the worst per-id result. Preview what close would refuse with
 
 | Flag | Purpose |
 |------|---------|
-| `--force` | Pass through to `change archive` (archive even if verification is incomplete), and close past a failed docs gate — both record the gap. |
+| `--force` | Pass through to `change archive` (archive even if verification is incomplete), and close past a failing task, a write outside a blocking scope and a failed docs gate — each recorded in the ledger and the dossier. |
+| `--reason "<why>"` | With `--force`, in an interactive terminal: go past a person's decision and record the exception. |
+
+**What `--force` does not waive** (ADR 0046, change 0394). Four points are a
+person's decision, not a check: the approval of a `Risk: high` plan, its
+adversarial review, a finding whose reproduction fails, and a task stopped
+after repeated failures. `close`, `change archive` and `change apply` (for the
+approval) refuse them with or without `--force`. The way through is the command
+that records the decision — `doctrina change approve`, the review, `doctrina
+change unblock` — or an exception: `--force --reason "<why>"`, typed in an
+interactive terminal. The exception is kept in the change's `receipts.json`,
+holds only for the plan it was given on, and is named in the ledger and in the
+dossier, which says *no valid approval* when there was none. The agent hook
+denies an agent's own `--force --reason`, and asks before it writes
+`receipts.json`. Archiving by hand also refuses while the review's
+reproductions have not run; `doctrina close` runs them.
 
 
 **The dossier** (change 0369). A close that archives writes `dossier.md`

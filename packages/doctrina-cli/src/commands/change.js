@@ -29,6 +29,7 @@ import { propertyShape } from "../lib/properties.js";
 import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
 import { approvalRefusal, approvalState, recordApproval } from "../lib/risk-approval.js";
 import { missingReviewRefusal, readFindings } from "../lib/adversarial-review.js";
+import { exceptionGiven, isExcepted, pendingDecisions, recordException } from "../lib/person-decisions.js";
 import { recordFailure } from "../lib/failure-log.js";
 import { changedFiles } from "../lib/git.js";
 import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
@@ -263,16 +264,30 @@ function enforceTransition(projectRoot, id, changeDir, transition, flags) {
   if (ok) return { ok: true, forced: null };
 
   const label = TRANSITIONS[transition].label;
+  // A person's decision (change 0394): --force alone never waives one.
+  const decisions = blockers.filter((b) => GATES[b.gate].person);
+  const reason = flagString(flags, "reason") ?? "";
+  const given = decisions.length > 0 ? exceptionGiven({ force, reason, interactive: isInteractive() }) : null;
+  if (force && given && !given.ok) {
+    console.error(c.red("error:") + ` refusing to ${transition} "${id}" — ${decisions.length === 1 ? "a decision that is" : `${decisions.length} decisions that are`} a person's, not waived by --force:`);
+    for (const b of decisions) console.error(`  - ${b.message}`);
+    console.error(c.gray("hint: ") + `${given.why} — an agent stops here and tells the person`);
+    return { ok: false, forced: null };
+  }
   if (!force) {
     console.error(c.red("error:") + ` refusing to ${transition} "${id}" — ${blockers.length} blocker${blockers.length === 1 ? "" : "s"}:`);
     for (const b of blockers) console.error(`  - [${b.gate}] ${b.message}`);
     const reruns = [...new Set(blockers.map((b) => GATES[b.gate].rerun(id)))];
-    console.error(c.gray("hint: ") + `fix them (${reruns.join(" · ")}), or pass --force to ${transition} anyway (records the gap)`);
+    console.error(c.gray("hint: ") + `fix them (${reruns.join(" · ")})` + (decisions.length === blockers.length ? "" : `, or pass --force to ${transition} anyway (records the gap${decisions.length > 0 ? "; a person's decision is not waived by it" : ""})`));
     return { ok: false, forced: null };
   }
   console.log(c.yellow("warn:") + ` ${label} "${id}" with ${blockers.length} blocker${blockers.length === 1 ? "" : "s"} (--force):`);
   for (const b of blockers) console.log(c.yellow("  - ") + `[${b.gate}] ${b.message}`);
-  return { ok: true, forced: blockers };
+  if (decisions.length === 0) return { ok: true, forced: blockers };
+  const points = pendingDecisions(projectRoot, changeDir).filter((d) => decisions.some((b) => b.message === d.message));
+  recordException(changeDir, points.map((d) => d.point), reason.trim());
+  console.log(c.yellow("exception ") + `recorded in receipts.json — "${reason.trim()}"`);
+  return { ok: true, forced: [...blockers.filter((b) => !GATES[b.gate].person), ...points.map((d) => ({ gate: d.point, message: `${d.short} — a person's exception: "${reason.trim()}"` }))] };
 }
 
 // Batch driver (operator review 2026-07-19 §3.5/§4.5): apply/archive/check
@@ -611,7 +626,10 @@ async function changeCheck(id, { verbose = false } = {}) {
   console.log(c.gray("──── 3/3 archive gate"));
   // Preview through the SAME map the transitions enforce, so `check` can
   // never disagree with what `apply` / `archive` will actually do (C6).
-  const archiveGate = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  const preview = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  // The person's decisions have lines of their own below, each with its way out.
+  const own = preview.blockers.filter((b) => !GATES[b.gate].person);
+  const archiveGate = { ...preview, blockers: own, ok: own.length === 0, gates: preview.gates.filter((g) => !GATES[g].person) };
   // The boxes the close ticks when its gates pass (change 0307).
   const attested = isFile(path.join(changeDir, "proposal.md"))
     ? parseChecklist(read(path.join(changeDir, "proposal.md")), { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text))
@@ -644,11 +662,11 @@ async function changeCheck(id, { verbose = false } = {}) {
     }
   }
   {
-    const ar = approvalRefusal(projectRoot, changeDir, id);
+    const ar = isExcepted(changeDir, "approval") ? null : approvalRefusal(projectRoot, changeDir, id);
     if (ar) { failures += 1; console.log(c.red("✗ ") + `[approval] ${ar}`); }
   }
   {
-    const mr = missingReviewRefusal(projectRoot, changeDir, id);
+    const mr = isExcepted(changeDir, "review") ? null : missingReviewRefusal(projectRoot, changeDir, id);
     if (mr) { failures += 1; console.log(c.red("✗ ") + `[review] ${mr}`); }
     const fd = readFindings(changeDir);
     const runnable = fd.findings.filter((f) => f.errors.length === 0).length;

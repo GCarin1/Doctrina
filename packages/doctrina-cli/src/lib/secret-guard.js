@@ -350,7 +350,7 @@ function globNamesZone(glob, cfg) {
 // hook with no ill intent — it is solving the block in front of it — so a
 // write there is put to the person (`ask`), never decided by the agent.
 // Reading them stays free.
-const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".git/doctrina-*", ".husky/**"];
+const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".git/doctrina-*", ".doctrina/changes/*/receipts.json", ".husky/**"];
 const CONTROL_RES = CONTROL_FILES.map(globToRegExp);
 const HOME_CONTROL = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json"];
 // The first word of a shell segment that only reads what it names.
@@ -451,6 +451,12 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
       if (/\b(?:doctrina|index\.js)\b[^\n]*\bchange\s+(?:approve|unblock)\b/.test(segment)) {
         return answer("deny", "decision", segment.trim().split(/\s+/).slice(-3).join(" "), "approving a plan or lifting a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
+      }
+    }
+    // An exception to a person's decision is a person's too (change 0394).
+    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
+      if (/\b(?:doctrina|index\.js)\b[^\n]*\b(?:close|change\s+(?:archive|apply))\b/.test(segment) && /\s--force\b/.test(segment) && /\s--reason\b/.test(segment)) {
+        return answer("deny", "decision", "--force --reason", "going past an approval, a review or a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
       }
     }
     // A segment that leaves the machine (change 0360).

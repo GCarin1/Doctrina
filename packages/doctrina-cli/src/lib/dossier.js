@@ -2,6 +2,8 @@
 import path from "node:path";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { readCost } from "./cost-ledger.js";
+import { readExceptions } from "./person-decisions.js";
+import { approvalState } from "./risk-approval.js";
 
 // THE DOSSIER OF A CHANGE (change 0369, plan item 5.2).
 //
@@ -19,8 +21,9 @@ const json = (/** @type {string} */ f) => { try { return JSON.parse(readFileSync
  * @param {string} projectRoot
  * @param {string} changeDir
  * @param {string} id
+ * @param {Array<{ gate: string, message: string }>} [waived] what the close went past
  */
-export function buildDossier(projectRoot, changeDir, id) {
+export function buildDossier(projectRoot, changeDir, id, waived = []) {
   const proposal = existsSync(path.join(changeDir, "proposal.md")) ? readFileSync(path.join(changeDir, "proposal.md"), "utf8") : "";
   const title = proposal.match(/^# Change \S+ — (.+)$/m)?.[1]?.trim() ?? id;
   const lane = proposal.match(/^- \*\*Lane:\*\*\s*(\S+)/m)?.[1] ?? null;
@@ -59,6 +62,11 @@ export function buildDossier(projectRoot, changeDir, id) {
     tasks,
     scope: { declared: scopeEntries.length > 0 || (receipts.scope ?? []).length > 0, entries: [...new Set(scopeEntries)], added: receipts.scope ?? [] },
     approval: receipts.approval ? { at: receipts.approval.at } : null,
+    // What the change needed, not only what it had (change 0394): a missing
+    // approval read as "none was required".
+    risk: (() => { const s = approvalState(projectRoot, changeDir); return { high: s.capabilities, approved: s.approved, stale: s.stale }; })(),
+    exceptions: readExceptions(changeDir).map((e) => ({ points: e.points, reason: e.reason, at: e.at })),
+    waived,
     unblocks: receipts.unblocks ?? [],
     cost: cost.length ? { tokens, perCriterion: criteria.length ? Math.round(tokens / criteria.length) : null } : null,
   };
@@ -86,16 +94,23 @@ export function dossierMarkdown(/** @type {ReturnType<typeof buildDossier>} */ d
   for (const e of d.scope.entries) L.push(`- ${e}`);
   for (const a of d.scope.added) L.push(`- ${a.path} — added: ${a.reason}`);
   L.push("", "## Who authorised it", "");
-  L.push(d.approval ? `- the plan was approved by a person at a terminal on ${d.approval.at.slice(0, 10)} (Risk: high)` : "- no approval was required (no Risk: high capability)");
+  const caps = d.risk.high.join(", ");
+  if (caps && !d.risk.approved) L.push(`- **no valid approval**: it touches ${caps} (Risk: high)${d.risk.stale ? " and the plan changed after it was approved" : ""}`);
+  else L.push(d.approval ? `- the plan was approved by a person at a terminal on ${d.approval.at.slice(0, 10)} (Risk: high)${caps ? ` — ${caps}` : ""}` : "- no approval was required (no Risk: high capability)");
+  for (const e of d.exceptions) L.push(`- a person's exception on ${String(e.at).slice(0, 10)} (${e.points.join(", ")}): "${e.reason}"`);
   for (const u of d.unblocks) L.push(`- task ${u.task} was stopped after ${u.failures} failures and unblocked: "${u.reason}"`);
+  if (d.waived.length) {
+    L.push("", "## What the close went past", "");
+    for (const w of d.waived) L.push(`- ${w.gate}: ${w.message}`);
+  }
   L.push("", "## Cost", "");
   L.push(d.cost ? `- ${d.cost.tokens} tokens${d.cost.perCriterion !== null ? ` · ${d.cost.perCriterion} per proven criterion` : ""}` : "- not measured");
   return L.join("\n") + "\n";
 }
 
 /** Write dossier.md and dossier.json into a change folder. */
-export function writeDossier(/** @type {string} */ projectRoot, /** @type {string} */ changeDir, /** @type {string} */ id) {
-  const d = buildDossier(projectRoot, changeDir, id);
+export function writeDossier(/** @type {string} */ projectRoot, /** @type {string} */ changeDir, /** @type {string} */ id, /** @type {Array<{ gate: string, message: string }>} */ waived = []) {
+  const d = buildDossier(projectRoot, changeDir, id, waived);
   writeFileSync(path.join(changeDir, "dossier.md"), dossierMarkdown(d));
   writeFileSync(path.join(changeDir, "dossier.json"), JSON.stringify(d, null, 2) + "\n");
   return d;

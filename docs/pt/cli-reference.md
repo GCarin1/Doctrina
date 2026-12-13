@@ -816,6 +816,8 @@ que o caminho do `close` exige — um agente não consegue alcançar por um
 caminho um estado que outro caminho proíbe. O `--force` dispensa a
 *checagem* e registra o gap no ledger; não dispensa a operação, então um
 apply forçado por cima de um delta malformado ainda falha ao tentar lê-lo.
+Também é gateado pela **aprovação** de um plano `Risk: high`, que o `--force`
+não dispensa (ADR 0046, em `doctrina close`).
 
 ```
 doctrina change apply 0042-add-saml
@@ -896,7 +898,8 @@ passou".
 
 | Flag | Função |
 |------|--------|
-| `--force` | Arquiva mesmo com a verificação incompleta (registra o gap). |
+| `--force` | Arquiva mesmo com a verificação incompleta (registra o gap). Não dispensa a decisão de uma pessoa — veja *O que o `--force` não dispensa*, em `doctrina close`. |
+| `--reason "<por quê>"` | Com `--force`, num terminal interativo: passa por uma decisão de pessoa e registra a exceção. |
 
 Arquivar também anexa um resumo de uma linha (data, id, título,
 specs afetadas) em `.doctrina/changes/archive/LEDGER.md` — o jeito
@@ -3270,7 +3273,22 @@ Vários ids fecham em sequência, cada um independente; o código de saída
 
 | Flag | Função |
 |------|--------|
-| `--force` | Repassa ao `change archive` (arquiva mesmo com verificação incompleta) e fecha por cima de um gate de docs reprovado — ambos registram o gap. |
+| `--force` | Repassa ao `change archive` (arquiva mesmo com verificação incompleta) e fecha por cima de uma tarefa que falha, de uma escrita fora de um escopo que bloqueia e de um gate de docs reprovado — cada um registrado no ledger e no dossiê. |
+| `--reason "<por quê>"` | Com `--force`, num terminal interativo: passa por uma decisão de pessoa e registra a exceção. |
+
+**O que o `--force` não dispensa** (ADR 0046, mudança 0394). Quatro pontos são
+decisão de uma pessoa, não uma verificação: a aprovação de um plano `Risk:
+high`, a revisão adversária dele, um achado cuja reprodução falha e uma tarefa
+parada depois de falhas seguidas. `close`, `change archive` e `change apply`
+(para a aprovação) recusam com ou sem `--force`. O caminho é o comando que
+registra a decisão — `doctrina change approve`, a revisão, `doctrina change
+unblock` — ou uma exceção: `--force --reason "<por quê>"`, digitado num terminal
+interativo. A exceção fica no `receipts.json` da mudança, vale só para o plano
+em que foi dada, e aparece no ledger e no dossiê, que diz *no valid approval*
+quando não houve aprovação. O hook do agente nega o `--force --reason` do
+próprio agente e pergunta antes de ele escrever o `receipts.json`. Arquivar à
+mão também é recusado enquanto as reproduções da revisão não rodaram; o
+`doctrina close` as roda.
 
 
 **O dossiê** (change 0369). Um close que arquiva grava `dossier.md` e

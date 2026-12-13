@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** gates, scaffolding
-**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`
+**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`
 **Last updated:** 2026-12-12
-**Version:** 0.8.0
+**Version:** 0.9.0
 
 ## Purpose
 
@@ -45,6 +45,9 @@ here each one is written by the scaffold that a project already runs:
 - When guard.packs names br, doctrina guard scan shall report a CPF or a CNPJ only when its check digits hold, and a phone with +55 or an area code in parentheses, as personal data.
 - When an agent reads, searches or names in a command a file under guard.data, the guard hook shall ask the person, naming doctrina guard fixture for that file; a synthetic copy is exempt only while its content is what doctrina guard fixture recorded in the git directory, or what a person recorded with --trust in an interactive terminal.
 - When doctrina guard scan reports a secret, its hint shall name the placeholder words a test's fake value can carry.
+- When `doctrina close`, `change archive` or (for the approval) `change apply` meets a person's decision still pending — the approval or review of a high-risk change, a confirmed finding, a stopped task — the system shall refuse with or without `--force`; `--force --reason` in an interactive terminal shall record an exception for that plan in receipts.json, the ledger and the dossier.
+- When `doctrina close --force` goes past a failing task or a blocking scope, the ledger and the dossier shall say so.
+- When a change's delta itself declares `Risk: high`, the system shall ask for the approval before applying it, as for a capability already high-risk.
 
 ### State-driven
 
@@ -55,6 +58,8 @@ here each one is written by the scaffold that a project already runs:
 - If a secret-shaped value carries FAKE, DUMMY, EXAMPLE, PLACEHOLDER or CHANGEME, then doctrina guard scan shall not report it as a secret.
 - If a file is only named as a fixture, then the guard hook shall not exempt it from guard.data.
 - If the first row of a data file holds a number, a date or personal data, then doctrina guard profile and doctrina guard fixture shall not read it as field names.
+- If a high-risk change has no valid approval, then its dossier shall not say none was required.
+- If an agent's close, archive or apply carries --force and --reason, then the guard hook shall not let it run.
 
 ### Optional
 
@@ -70,6 +75,7 @@ here each one is written by the scaffold that a project already runs:
 8. [verified] profile prints no value and marks an unrecognised name as unclassified; the copy of a CSV, a TSV, a JSON, a JSONL and a text with names, addresses, balances, dates and notes holds none of the originals, its fakes pass their checks, and the same seed gives the same copy — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 9. a fake value that says so passes and the hint names the words, verified by `packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js`
 10. [verified] --keep copies a field with its recognised personal data replaced and refuses a name the file does not have; a first row that is a record is replaced — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
+11. [verified] Close, apply and archive refuse an unapproved high-risk change with and without --force, as they refuse a finding confirmed or not run and a stopped task; the exception falls when the plan changes, and the ledger and dossier tell what was forced past — verified by `packages/doctrina-cli/test/a-decisao-da-pessoa-nao-se-forca.test.js`
 
 ## Out of scope for this spec
 

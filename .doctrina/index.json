@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.83.0",
+        "version": "1.84.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -207,7 +207,8 @@
           "packages/doctrina-cli/src/lib/adapters.js",
           "packages/doctrina-cli/src/lib/eval-model.js",
           "packages/doctrina-cli/src/lib/data-packs.js",
-          "packages/doctrina-cli/src/lib/fixture-seal.js"
+          "packages/doctrina-cli/src/lib/fixture-seal.js",
+          "packages/doctrina-cli/src/lib/person-decisions.js"
         ]
       },
       {
@@ -865,6 +866,14 @@
         "status": "accepted",
         "date": "2026-12-12",
         "summary": "When rules conflict, this order decides, highest first:"
+      },
+      {
+        "id": "0046",
+        "path": ".doctrina/decisions/0046-a-person-s-decision-is-not-forceable.md",
+        "title": "A person's decision is not forceable",
+        "status": "accepted",
+        "date": "2026-12-13",
+        "summary": "`--force` waives a check and never a person's decision."
       }
     ],
     "changes": [],
@@ -6640,6 +6649,24 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0394-person-decision-not-forceable",
+        "title": "A person's decision is not forceable: the approval of a high-risk change, its mandatory review, a confirmed finding and a stopped task hold change archive and close even with --force",
+        "path": ".doctrina/changes/archive/2026-12-13-0394-person-decision-not-forceable",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [
