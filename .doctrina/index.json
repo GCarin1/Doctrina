@@ -320,7 +320,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.15.0",
+        "version": "0.16.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -6611,6 +6611,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0392-workspace-docs-archive-deliveries",
+        "title": "workspace list --docs shows the archive and the deliveries",
+        "path": ".doctrina/changes/archive/2026-12-13-0392-workspace-docs-archive-deliveries",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

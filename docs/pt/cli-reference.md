@@ -3749,7 +3749,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "API REST"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
-doctrina workspace list --docs     # specs, changes abertas e decisões de cada projeto
+doctrina workspace list --docs     # specs, changes abertas e arquivadas e decisões de cada projeto; as deliveries
 doctrina workspace attach front-core --path ~/src/front-core   # depois de um clone novo
 doctrina workspace detach front-core
 ```

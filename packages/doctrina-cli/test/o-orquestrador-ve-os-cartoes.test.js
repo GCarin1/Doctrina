@@ -55,6 +55,11 @@ test("delivery status --cards prints each open change's next card from the works
     assert.match(docs.stdout, /specs\n\s+api\s+0\.1\.0\s+planned/);
     assert.match(docs.stdout, /open changes\n\s+0001-export — export invoices/);
     assert.match(docs.stdout, /web[\s\S]*open changes none/);
+    // Change 0392: the archive and the deliveries, by name and folder.
+    assert.match(docs.stdout, /archived changes none/);
+    mkdirSync(path.join(base, "api", ".doctrina", "changes", "archive", "2026-01-01-0009-old-work"), { recursive: true });
+    assert.match(run(ws, ["workspace", "list", "--docs"]).stdout, /archived changes\n\s+0009-old-work — \.doctrina\/changes\/archive\/2026-01-01-0009-old-work\//);
+    assert.match(docs.stdout, /Deliveries\n\s+0001-export-invoices\s+open\s+export invoices — deliveries\/0001-export-invoices\//);
     assert.doesNotMatch(run(ws, ["workspace", "list"]).stdout, /open changes/, "without --docs the list keeps its counts");
     assert.match(readdirSync(ws).join(","), /AGENTS\.md/);
     // Change 0338: the cycle names --cards, and --story writes the story.

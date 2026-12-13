@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/workspace.js`, `packages/doctrina-cli/src/lib/workspace-locate.js`, `packages/doctrina-cli/src/lib/workspace-guard.js`, `packages/doctrina-cli/src/lib/workspace-tools.js`, `packages/doctrina-cli/src/lib/workspace-agents.js`, `packages/doctrina-cli/src/lib/workspace-view.js`, `packages/doctrina-cli/src/commands/workspace.js`
 **Last updated:** 2026-11-03
-**Version:** 0.15.0
+**Version:** 0.16.0
 
 ## Purpose
 
@@ -66,6 +66,7 @@ single-repository cycle it always ran.
 - When `intake --converted` runs in a project that belongs to a workspace, the system shall rewrite the workspace's orchestrator files from each project's current state, so the root AGENTS.md says the project is ready.
 - When `doctrina workspace list --docs` runs, the system shall print, under each project, its specs with version and implementation state, its open changes and its decisions with their status, by name (ADR 0041).
 - When a task card's lines name requirement or criterion ids, the card shall print each id's text, read from the spec as the change leaves it, and say when an id resolves to nothing.
+- When doctrina workspace list runs with --docs, it shall list each project's latest archived changes with their folders and every delivery with its status and folder.
 
 ### Unwanted behavior
 
@@ -109,6 +110,7 @@ A workspace is spec-compliant when:
 26. [verified] A repository converting its intake turns its row in the workspace AGENTS.md from pending to ready — verified by `packages/doctrina-cli/test/rodada-5-do-dogfood.test.js`
 27. [verified] `workspace list --docs` names a project's spec with its version and state, its open change with its title, and says none for a project with no open change, while plain `workspace list` keeps its counts — verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 28. the card names what each id it carries means, verified by `packages/doctrina-cli/test/o-cartao-resolve-os-ids.test.js`
+29. list --docs names the archived changes and the deliveries, verified by `packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js`
 
 ## Out of scope for this spec
 

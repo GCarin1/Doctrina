@@ -402,3 +402,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0389-for-query-keeps-dollar — The suggested context command keeps the request intact (specs: authoring MODIFIED)
 - 2026-12-13 — 0390-check-structure-line-scoped — The check's structure verdict says it is only the structure (specs: gates MODIFIED)
 - 2026-12-13 — 0391-slug-skips-paths — A change id skips the words of a path (specs: authoring MODIFIED)
+- 2026-12-13 — 0392-workspace-docs-archive-deliveries — workspace list --docs shows the archive and the deliveries (specs: workspace MODIFIED)
