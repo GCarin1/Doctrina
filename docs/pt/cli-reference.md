@@ -1326,6 +1326,13 @@ fechar e mexer em `.doctrina/` é do planejador, e que o planejador marca o
 critério `[verified]` com esse teste (`change delta --cite-criterion`). Sai `0` com um aviso quando toda tarefa está marcada; `3`
 para um número de tarefa que não existe ou um placeholder do scaffold.
 
+
+**Os ids que um cartão cita são resolvidos nele** (change 0387): uma linha de
+cartão como `Requirement: carrinho-R2, carrinho-C2` ganha uma seção
+`## What the card's ids name` com o texto de cada id, lido da spec como os
+deltas da change a deixam — o recorte abaixo mostra requisitos sem ids — e
+um id que não resolve para nada é apontado.
+
 ## `doctrina decision new "<title>"`
 
 Cria o próximo ADR sequencial a partir do template.

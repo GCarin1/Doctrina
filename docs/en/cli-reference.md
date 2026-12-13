@@ -1293,6 +1293,13 @@ and `.doctrina/` to the planner, and that the planner marks the criterion
 Exit `0` with a note when every task is ticked; `3` for a task number
 that does not exist or a scaffold placeholder.
 
+
+**The ids a card names are resolved on it** (change 0387): a card line such as
+`Requirement: carrinho-R2, carrinho-C2` gets a `## What the card's ids name`
+section with each id's text, read from the spec as the change's deltas
+leave it — the slice below shows requirements without ids — and an id that
+resolves to nothing is said.
+
 ## `doctrina decision new "<title>"`
 
 Create the next sequentially numbered ADR from the decision template.

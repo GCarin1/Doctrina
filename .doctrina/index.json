@@ -150,7 +150,8 @@
           "packages/doctrina-cli/src/lib/context-budget.js",
           "packages/doctrina-cli/src/lib/cost-ledger.js",
           "packages/doctrina-cli/src/lib/precedence.js",
-          "packages/doctrina-cli/src/lib/failure-log.js"
+          "packages/doctrina-cli/src/lib/failure-log.js",
+          "packages/doctrina-cli/src/lib/requirements.js"
         ]
       },
       {
@@ -319,7 +320,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.14.0",
+        "version": "0.15.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -6536,6 +6537,24 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0387-card-resolves-requirement-ids",
+        "title": "The card resolves the requirement ids it names",
+        "path": ".doctrina/changes/archive/2026-12-13-0387-card-resolves-requirement-ids",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
       }
     ],
     "skills": [

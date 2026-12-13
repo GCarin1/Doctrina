@@ -1,0 +1,49 @@
+{
+  "change": "0387-card-resolves-requirement-ids",
+  "title": "The card resolves the requirement ids it names",
+  "lane": "product",
+  "why": "Dogfood 8, item 13. The workspace run's card said `Requirement: carrinho-total-R2`, and the spec slice printed under it lists requirements as bullets without ids; the executor could not tell which line it was implementing.",
+  "requirements": [
+    {
+      "capability": "workspace",
+      "requirement": "When a task card's lines name requirement or criterion ids, the card shall print each id's text, read from the spec as the change leaves it, and say when an id resolves to nothing."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Resolve ids on the card",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-resolve-os-ids.test.js packages/doctrina-cli/test/comment-is-not-content.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/task-card.js",
+      "packages/doctrina-cli/src/lib/requirements.js",
+      "packages/doctrina-cli/src/commands/show.js",
+      "packages/doctrina-cli/test/o-cartao-resolve-os-ids.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

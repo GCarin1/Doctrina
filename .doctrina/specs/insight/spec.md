@@ -4,7 +4,7 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`, `packages/doctrina-cli/src/lib/context-budget.js`, `packages/doctrina-cli/src/lib/cost-ledger.js`, `packages/doctrina-cli/src/lib/precedence.js`, `packages/doctrina-cli/src/lib/failure-log.js`
+**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`, `packages/doctrina-cli/src/lib/context-budget.js`, `packages/doctrina-cli/src/lib/cost-ledger.js`, `packages/doctrina-cli/src/lib/precedence.js`, `packages/doctrina-cli/src/lib/failure-log.js`, `packages/doctrina-cli/src/lib/requirements.js`
 **Last updated:** 2026-09-07
 **Version:** 0.29.0
 

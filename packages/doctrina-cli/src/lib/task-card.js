@@ -11,6 +11,9 @@ import { terms } from "./lexicon.js";
 import { precedenceLine } from "./precedence.js";
 import { levelOf, modelFor } from "./card-levels.js";
 import { cardFiles, skillSection } from "./skill-paths.js";
+import { parseRequirements } from "./requirements.js";
+import { parseAcceptanceCriteria } from "./criteria.js";
+import { projectedSpecs } from "./change-ops.js";
 
 // A TASK CARD (change 0222, ADR 0030): one task of a change, carrying what
 // an executor needs to do it ALONE — the task, the lines indented under it
@@ -283,6 +286,14 @@ export function cardLines(card, projectRoot) {
   L.push("");
   L.push(card.text);
   for (const d of card.details) L.push(`- ${d}`);
+  // The ids the card names, resolved (change 0387): the spec slice below
+  // shows requirements without ids, so "Requirement: cap-R2" named a line
+  // the executor could not find.
+  const named = resolveIds(projectRoot, card.change, card.details.join("\n"));
+  if (named.length > 0) {
+    L.push("", "## What the card's ids name", "");
+    for (const n of named) L.push(`- ${n.id}: ${n.text}`);
+  }
   if (card.why) {
     L.push("", "## Why the change exists", "", card.why);
   }
@@ -336,4 +347,42 @@ export function cardLines(card, projectRoot) {
   L.push(`The criterion this task proves is marked [verified] by the planner, citing the test you report: \`doctrina change delta ${card.change} <capability> --cite-criterion "<n>: <test>"\`.`);
   L.push("Stay inside this card: do not open, close or archive a change, and do not edit `.doctrina/` — the planner does.");
   return L;
+}
+
+/**
+ * The requirement and criterion ids a card's lines name, resolved against
+ * the specs as the change leaves them (change 0387).
+ * @param {string} projectRoot
+ * @param {string} changeId
+ * @param {string} text
+ * @returns {{ id: string, text: string }[]}
+ */
+export function resolveIds(projectRoot, changeId, text) {
+  const ids = [...new Set([...String(text).matchAll(/\b([a-z][a-z0-9-]*)-([RC])(\d+)\b/g)].map((m) => m[0]))];
+  if (ids.length === 0) return [];
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", changeId);
+  /** @type {Map<string, string>} */
+  let projected = new Map();
+  try { projected = projectedSpecs(projectRoot, changeDir); } catch { /* the spec as it stands */ }
+  const out = [];
+  for (const id of ids) {
+    const m = id.match(/^([a-z][a-z0-9-]*)-([RC])(\d+)$/);
+    if (!m) continue;
+    const [, cap, kind, num] = m;
+    const added = path.join(changeDir, "specs", cap, "delta.md");
+    const specPath = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    let spec = projected.get(cap) ?? (isFile(specPath) ? read(specPath) : null);
+    if (spec === null && isFile(added)) {
+      const d = read(added);
+      const sep = d.indexOf("\n---\n");
+      spec = sep < 0 ? null : d.slice(sep + 5);
+    }
+    if (spec === null) continue;
+    const n = Number(num);
+    const found = kind === "R"
+      ? parseRequirements(spec)[n - 1]?.text.replace(/^-\s+/, "").replace(/\s+/g, " ").trim()
+      : parseAcceptanceCriteria(spec).find((r) => r.n === n)?.body;
+    out.push({ id, text: found ?? `(no such ${kind === "R" ? "requirement" : "criterion"} in ${cap} — check the id)` });
+  }
+  return out;
 }
