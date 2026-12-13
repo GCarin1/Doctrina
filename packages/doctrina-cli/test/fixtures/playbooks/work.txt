@@ -20,8 +20,10 @@ Execute in order, in a single linear pass:
 1. Read the context pack and confirm (or correct) the capability:
        doctrina context billing --for "add a billing invoice export" --concat
 
-2. If the capability has no spec yet:
-       doctrina spec new <capability>
+2. If the capability has no spec yet, write it inside this change — the
+   same command as step 3 builds its ADDED delta, and the close writes it:
+       doctrina change delta 0001-billing-invoice-export <capability> --op "replace-section Purpose: ..." --requirement "..."
+   (Not `spec new`: it writes the spec now, outside the change.)
    Trace it to product intent: tag the product.md success-criteria bullet
    it serves with an anchor ("- [SC1] ...") and set the spec's
    "**Realizes:** SC1" header (or "n/a — <why>"). `doctrina validate` warns
@@ -45,8 +47,8 @@ Execute in order, in a single linear pass:
        <EARS body. Keep the two axes honest (Status vs Implementation),
         keep aspiration under ## Maturity → Future; a criterion is
         "1. [unverified] <signal>" until a test proves it — then cite it>
-   New capability? `spec new` then an ADDED delta with the FULL body — apply
-   replaces the untouched scaffold. Bookkeeping edits? MODIFIED with an ops
+   New capability? `change delta` on it builds the ADDED delta with the
+   full body. Bookkeeping edits? MODIFIED with an ops
    block, applied mechanically (all ops or none):
        ```ops
        set-header Implementation: verified — `src/x.js`
@@ -70,7 +72,14 @@ Execute in order, in a single linear pass:
 
 5. Implement task by task, checking each box as it lands. Advance the
    spec's Implementation: planned → partial → implemented as code lands.
-   If the prompt is genuinely ambiguous, ask the user before assuming.
+   If the prompt is genuinely ambiguous, ask the user before assuming —
+   with nobody to answer, take the narrower reading and write the question
+   and your choice under the proposal's ## Open questions.
+   If it contradicts a requirement the spec states ("shall not …"), or two
+   tests you were given contradict each other, do not make them pass with
+   a special case and do not edit a test this change did not write: write
+   the conflict under the proposal's ## Open questions and stop — the close
+   names it to the person, who decides.
 
 6. ADR checkpoint — does this change decide something structural
    (an architecture, a boundary, a trade-off a future session must

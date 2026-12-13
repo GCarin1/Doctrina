@@ -2,6 +2,7 @@
 name: add-cli-command
 description: Add or change a doctrina CLI command or subcommand without leaving any surface (help, hub, docs, tests) behind.
 when: The task adds, renames, or removes a CLI command/subcommand, or changes the flags or summary of an existing one.
+paths: packages/doctrina-cli/src/commands/**
 ---
 
 # Skill — add-cli-command

@@ -1,0 +1,38 @@
+{
+  "change": "0391-slug-skips-paths",
+  "title": "A change id skips the words of a path",
+  "lane": "product",
+  "why": "Dogfood 8, item 17. Most comparison runs got ids like `0001-precodetexto-texto-src-preco-texto-js` and `0001-cobrar-total-src-pagamento-js`: the id keeps four content words, and a file path in the request spent them on `src` and `js`.",
+  "requirements": [
+    {
+      "capability": "authoring",
+      "requirement": "When doctrina work derives a change id from a request that names a file path, it shall count the path as the file's name, without its directory and extension words."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Path-free slug",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/lexicon.js",
+      "packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

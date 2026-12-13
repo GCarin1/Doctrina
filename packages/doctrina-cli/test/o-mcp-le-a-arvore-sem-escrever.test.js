@@ -70,9 +70,13 @@ test("over stdio: initialize, tools/list and a tools/call answer as the CLI does
       assert.equal(unknown.error.code, -32601);
       assert.equal(lines, 5, "the notification got no reply");
     } finally {
+      // Windows refuses to delete a folder that is still some process's cwd:
+      // wait for the server to be gone, not only told to go.
+      const gone = new Promise((res) => child.once("close", res));
       child.kill();
+      await gone;
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

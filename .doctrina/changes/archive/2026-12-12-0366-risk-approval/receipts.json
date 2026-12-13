@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Risk header, plan fingerprint and approval",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-risco-alto-pede-aprovacao.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 3316,
+      "fingerprint": "8a160902cfca8795f0a7f8ec9e24479ed3bb39aa2dca433375764de3c4c6d583",
+      "at": "2026-12-12T15:52:43.556Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "change approve; tick, check, close and the hook enforce it",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-risco-alto-pede-aprovacao.test.js packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 3772,
+      "fingerprint": "8a160902cfca8795f0a7f8ec9e24479ed3bb39aa2dca433375764de3c4c6d583",
+      "at": "2026-12-12T15:52:46.881Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "Bootstrap playbook, docs, counts and the surface block",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/playbooks.test.js packages/doctrina-cli/test/deprecation.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 3878,
+      "fingerprint": "8a160902cfca8795f0a7f8ec9e24479ed3bb39aa2dca433375764de3c4c6d583",
+      "at": "2026-12-12T15:52:50.662Z",
+      "runs": 1
+    }
+  }
+}

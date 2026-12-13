@@ -181,7 +181,15 @@ test("change card hands the next open task over with everything it needs", () =>
     assert.match(r.stdout, /doctrina change tick 0001-recusa 2/);
     assert.match(run(["change", "card", "0001-recusa", "3"]).stdout, /task 3 of 3/);
     assert.equal(run(["change", "card", "0001-recusa", "9"]).status, 3);
-    run(["change", "tick", "0001-recusa", "--all"]);
+    // The tick runs the card's Verify (change 0355): `behave` is not here,
+    // so task 2 stays open and the run stops before task 3.
+    const refused = run(["change", "tick", "0001-recusa", "--all"]);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /task 2 — its Verify exited \d+; not ticked/);
+    assert.match(refused.stderr, /left:\s+box 3/);
+    const tasks = path.join(ch, "tasks.md");
+    writeFileSync(tasks, readFileSync(tasks, "utf8").replace("Verify: behave features/pagamento.feature", "Verify: manual — ran the scenario by hand, 402 shown"));
+    assert.equal(run(["change", "tick", "0001-recusa", "--all"]).status, 0);
     const done = run(["change", "card", "0001-recusa"]);
     assert.equal(done.status, 0);
     assert.match(done.stdout, /every task is ticked/);

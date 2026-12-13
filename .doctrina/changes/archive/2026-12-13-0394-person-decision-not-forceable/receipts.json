@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "a gate for the person's decisions on every path",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-decisao-da-pessoa-nao-se-forca.test.js packages/doctrina-cli/test/gate-parity.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 9562,
+      "fingerprint": "e1d5bd97f87df2f45c9a1a9a0503c21d0291fb5587556e987f124779edf0695e",
+      "at": "2026-12-13T21:11:33.782Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "the ledger, the dossier and the hook tell it",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-decisao-da-pessoa-nao-se-forca.test.js packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 9415,
+      "fingerprint": "e1d5bd97f87df2f45c9a1a9a0503c21d0291fb5587556e987f124779edf0695e",
+      "at": "2026-12-13T21:11:43.263Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 347,
+      "fingerprint": "e1d5bd97f87df2f45c9a1a9a0503c21d0291fb5587556e987f124779edf0695e",
+      "at": "2026-12-13T21:11:21.737Z",
+      "runs": 2
+    }
+  }
+}

@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`
+**Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`, `packages/doctrina-cli/src/lib/adversarial-review.js`, `packages/doctrina-cli/src/lib/coverage-model.js`
 **Last updated:** 2026-09-11
-**Version:** 1.77.1
+**Version:** 1.84.1
 
 ## Purpose
 
@@ -150,7 +150,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - When `doctrina close` runs on a change that alters a documented surface — a command, a flag, or an exit code named in the change's own proposal or deltas — the system shall refuse to close unless the same work also touches `docs/` or a README, and `--force` shall close anyway and record the gap in the archive ledger.
 - When `doctrina doctor` reports the template row, the system shall describe the actual findings and name the remedy those findings carry, rather than assuming a missing recommended section.
 - When `doctrina change apply` runs on a change whose structural checks fail, the system shall refuse, name the blocking gate and the command that clears it, and write nothing.
-- When a lifecycle transition is forced with `--force`, the system shall proceed past the precondition, name the waived blockers, and record the gap in the archive ledger, creating the ledger when it does not yet exist.
+- When a lifecycle transition is forced with `--force`, the system shall proceed past a check, name the waived blockers, and record the gap in the archive ledger, creating the ledger when it does not yet exist; a person's decision among the blockers shall still refuse it (ADR 0046).
 - When a verify check declares an output expectation, the system shall read that check's output and fail the check when the output matches a declared failure pattern or fails to match a declared required pattern, even though the command exited zero.
 - When a verify check declares an output expectation that is not a valid regular expression, the system shall fail at configuration time with the usage exit code rather than skipping the expectation.
 - When an acceptance criterion is marked `[orchestration]`, the system shall treat it as covered only when it cites a verify check that declares an output expectation, and shall report it as unguarded otherwise.
@@ -214,10 +214,19 @@ The checks that hold a contract to the code and workflows it names — `contract
 - When `doctrina review --change` reads a changed file that three or more specs' Source claim, the system shall report it once as shared wiring and count it against no capability.
 - When `doctrina close <id>` runs verify, the system shall pass it the capabilities the change's deltas touch and those whose Depends on names one of them, and verify shall skip a check whose declared `capabilities` are all outside that set, naming it as not this change's; a check with no declared capabilities, a change with no delta and a plain `doctrina verify` shall run every check, and a declared capability with no spec shall be refused (ADR 0040).
 - When `doctrina coverage` finds no criterion proven and every criterion deferred, the system shall open its summary with `deferred` rather than `ok`, and when `doctrina trace` reports a dropped anchor it shall name `doctrina spec set <capability> --realizes "<id>"`.
+- When a change folder holds findings.md, doctrina close shall run each finding's Repro command before the apply and shall stop with nothing written when one exits non-zero.
+- When doctrina close finishes a change that writes acceptance criteria, its closing line shall say how many of those criteria are proven and how many are deferred.
+- When doctrina work opens a change that touches a capability declaring Risk: high, it shall end with a line saying the plan needs a person's approval before implementation.
+- When doctrina close is run on a change missing its approval or a mandatory adversarial review, it shall name that first and stop with nothing written.
+- When the docs gate refuses in a project with no README and no docs folder, its hint shall name README.md to create, the card line to add it to, and the Documented surface n/a declaration.
+- When doctrina close runs its validate step, it shall print the warnings of the specs the change touches and count the warnings of other specs in one line.
+- When change check finds the structure ready, it shall say that the verdict is the structure's and that the areas the close asks follow.
 
 ### State-driven
 
 - While a MODIFIED delta carries no ops block, the system shall report it as a manual merge rather than a failure, since apply writes nothing and prints a merge pointer for it.
+- While a change touches a capability whose spec declares Risk: high and has no findings.md, doctrina change check and doctrina close shall refuse it.
+- While an open change on a Risk: high capability has no valid approval, doctrina next shall name it as awaiting approval instead of its open tasks.
 ### Unwanted-behavior (must-not)
 
 - The gate commands shall not modify any file, with two documented
@@ -259,6 +268,8 @@ The checks that hold a contract to the code and workflows it names — `contract
 - If a task or a proposal Verification box the archive needs is unchecked, then close shall not apply any delta, and shall name the boxes and how to tick them.
 - If a covered criterion cites a file git ignores, then `doctrina coverage --strict` shall not count it as proven (ADR 0038).
 - If a sentence says `could not`, then `doctrina clarify` shall not flag `could` as a weasel word.
+- If a finding has no Repro command or names a category outside error-path, unproven-criterion, edge-case, contract-break and security, then the review shall report it as an opinion and shall not count it as a gate.
+- If the coverage the close ran passed with a criterion this change writes unproven, then the box the close ticks shall not read as coverage passed alone.
 
 ### Optional
 
@@ -296,7 +307,7 @@ The gate surface is spec-compliant when:
 23. [verified] A sign-off with no recorded commit, no declared paths, or made outside a repository is reported unverifiable rather than passing, and warned about at signing time — verified by `packages/doctrina-cli/test/signoff.test.js`.
 24. [verified] Every non-fresh state is non-blocking by default and fails `--strict`, each manual check falls into exactly one state, and every read-only view and `doctor` report signed proof separately from executed proof — verified by `packages/doctrina-cli/test/signoff.test.js`.
 25. [verified] The review runs before the apply, reports a capability whose code moved while its spec stood still, and leaves the close's exit code untouched — verified by `packages/doctrina-cli/test/integration.test.js`, `packages/doctrina-cli/test/gate-sequences.test.js`.
-26. [verified] A whole `doctor` run is one CLI invocation — proved by the usage log, which recorded four before this — and its rows agree with the commands that render the same collections — verified by `packages/doctrina-cli/test/doctor-in-process.test.js`.
+26. [verified] A whole `doctor` run is one CLI invocation — proved by the usage log, which recorded four before this — and its rows agree with the commands that render the same collections; the one process it starts is the doctrina an installed guard hook runs, asked for a `guard hook` decision and for no gate — verified by `packages/doctrina-cli/test/doctor-in-process.test.js`
 27. [verified] The ledger of this repository parses in full — abandonments and waived-gate lines included — a hand-written line is skipped rather than fatal, and churn counts only the changes that landed — verified by `packages/doctrina-cli/test/ledger.test.js`.
 28. [verified] `report` shows capability churn for the period, `review` reports it as history, and `close` names the dependents of the touched capabilities without gating on them — verified by `packages/doctrina-cli/test/ledger.test.js`.
 29. [verified] A change scaffolded on the default path, whose guessed delta names `doctrina work` inside its guess comment, produces no command signal, while a command the author wrote outside a comment still does — verified by `packages/doctrina-cli/test/comment-is-not-content.test.js`.
@@ -382,6 +393,14 @@ The gate surface is spec-compliant when:
 109. [verified] The EARS warnings of a Portuguese spec come out in Portuguese: the language is read from the requirements without the template's comment and headings — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 110. [verified] Coverage over a spec whose only criterion is deferred opens with deferred and not ok, and trace names the realizes command for a dropped anchor — verified by `packages/doctrina-cli/test/mensagens-da-rodada-6.test.js`
 111. [verified] change check fails naming the coverage refusal the close then makes for a proof cited without backticks, and a close stopped at validate after its archive names the archive path and `doctrina validate`, never a second close — verified by `packages/doctrina-cli/test/o-check-pergunta-o-que-o-close-pergunta.test.js`
+112. close stops on a failing Repro and passes once it passes, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
+113. a high-risk change without findings.md is refused by change check, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
+114. a finding without a Repro is parsed as an opinion, verified by `packages/doctrina-cli/test/a-revisao-adversaria-reproduz.test.js`
+115. a close with every written criterion deferred says 0 of N proven, verified by `packages/doctrina-cli/test/o-fechamento-conta-a-prova.test.js`
+116. work, next and close name the approval first, verified by `packages/doctrina-cli/test/a-aprovacao-e-dita-cedo.test.js`
+117. the remedy names the file, the card line and the n/a way out, verified by `packages/doctrina-cli/test/o-gate-de-docs-nomeia-o-arquivo.test.js`
+118. the close's validate counts other specs' warnings in one line, verified by `packages/doctrina-cli/test/o-validate-do-close-separa-o-alheio.test.js`
+119. the structure's ok says it is only the structure, verified by `packages/doctrina-cli/test/o-check-diz-de-que-e-o-ok.test.js`
 
 ## Out of scope for this spec
 

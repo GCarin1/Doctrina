@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Atomic launcher outside the project",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-lancador-e-escrito-com-cuidado.test.js packages/doctrina-cli/test/verify-roda-o-proprio-doctrina.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1049,
+      "fingerprint": "dcc33788d7edbe4ae2b11a8658a87d8224230ebc0b187e3c764e4b40902d1b22",
+      "at": "2026-12-13T01:07:34.001Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 164,
+      "fingerprint": "dcc33788d7edbe4ae2b11a8658a87d8224230ebc0b187e3c764e4b40902d1b22",
+      "at": "2026-12-13T01:07:35.058Z",
+      "runs": 1
+    }
+  }
+}

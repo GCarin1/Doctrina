@@ -1,0 +1,57 @@
+{
+  "change": "0376-approval-said-early",
+  "title": "Approval is said where the agent looks",
+  "lane": "product",
+  "why": "Dogfood 8, item 5. In the comparison runs the Haiku agents on a Risk: high capability met the approval only in `change check`: the work playbook said to implement, `next` said to complete the open tasks, and the close told them to tick boxes the tick refused without an approval. Two of them then tried to run `change approve` themselves. The approval is a person's step; it has to be said where the agent looks first.",
+  "requirements": [
+    {
+      "capability": "gates",
+      "requirement": "When doctrina work opens a change that touches a capability declaring Risk: high, it shall end with a line saying the plan needs a person's approval before implementation."
+    },
+    {
+      "capability": "gates",
+      "requirement": "While an open change on a Risk: high capability has no valid approval, doctrina next shall name it as awaiting approval instead of its open tasks."
+    },
+    {
+      "capability": "gates",
+      "requirement": "When doctrina close is run on a change missing its approval or a mandatory adversarial review, it shall name that first and stop with nothing written."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Approval said in work, next and close",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-aprovacao-e-dita-cedo.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/work.js",
+      "packages/doctrina-cli/src/lib/actions.js",
+      "packages/doctrina-cli/src/commands/close.js",
+      "packages/doctrina-cli/test/a-aprovacao-e-dita-cedo.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

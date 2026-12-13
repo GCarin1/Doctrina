@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "count per task and refuse the tick of a stopped one",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-terceira-falha-para-a-change.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 6533,
+      "fingerprint": "72e4bebad7f3a0a01af2d813fdeb876e10170041fd9f87394561b4ac37b49e7a",
+      "at": "2026-12-13T21:34:25.146Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "the dossier shows the changed command",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-close-escreve-o-dossie.test.js && node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 4114,
+      "fingerprint": "72e4bebad7f3a0a01af2d813fdeb876e10170041fd9f87394561b4ac37b49e7a",
+      "at": "2026-12-13T21:34:29.329Z",
+      "runs": 1
+    }
+  }
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
+import { subcommandHelp } from "./lib/help-text.js";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -215,6 +216,15 @@ async function main(argv) {
   }
 
   if (flags.get("help") || flags.get("h")) {
+    // `doctrina change tick --help` (change 0380): the subcommand's own
+    // entry, not the whole command's help — four dogfood runs read past the
+    // other twelve subcommands to find the one they asked for.
+    const sub = positional[1];
+    const own = sub && command.help ? subcommandHelp(command.help, sub) : null;
+    if (own) {
+      process.stdout.write(`Usage: doctrina ${commandName} ${own.trimEnd()}\n\nEvery ${commandName} subcommand: doctrina ${commandName} --help\n`);
+      return 0;
+    }
     process.stdout.write(command.help ?? `(no help for ${commandName})\n`);
     return 0;
   }
@@ -404,3 +414,4 @@ main(process.argv.slice(2)).then((code) => {
   // tail of a pipe is the one way to break that promise.
   process.exitCode = code ?? 0;
 });
+

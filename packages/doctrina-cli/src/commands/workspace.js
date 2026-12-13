@@ -1,4 +1,5 @@
 // @ts-check
+import { listDeliveries } from "../lib/delivery.js";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
@@ -365,7 +366,16 @@ function workspaceList(wsDir, docs = false) {
       for (const ch of held.changes) console.log(pad + `  ${ch.id}` + (ch.title ? c.gray(` — ${ch.title}`) : ""));
       console.log(pad + c.bold("decisions") + (held.decisions.length ? "" : c.gray(" none")));
       for (const dec of held.decisions) console.log(pad + `  ${dec.id} ${c.gray(dec.status.padEnd(10))} ${dec.title}`);
+      console.log(pad + c.bold("archived changes") + (held.archived.length ? c.gray(held.archivedTotal > held.archived.length ? ` (latest ${held.archived.length} of ${held.archivedTotal})` : "") : c.gray(" none")));
+      for (const a of held.archived) console.log(pad + `  ${a.id}` + c.gray(` — .doctrina/changes/archive/${a.folder}/`));
     }
+  }
+  // The deliveries (change 0392), with where each lives.
+  if (docs) {
+    const deliveries = listDeliveries(wsDir);
+    console.log("");
+    console.log(c.bold("Deliveries") + (deliveries.length ? "" : c.gray(" none")));
+    for (const d of deliveries) console.log(`  ${c.cyan(d.id)} ${c.gray(d.status.padEnd(8))} ${d.title}` + c.gray(` — deliveries/${d.id}/`));
   }
   const pending = ws.projects.filter((p) => projectState(wsDir, p).state === "pending");
   if (pending.length > 0) {
@@ -425,7 +435,8 @@ artifacts of repositories that cannot carry .doctrina/ themselves.
       open changes, then the declared tools; refreshes the orchestrator
       files when a project's state or workspace.json changed since.
       --docs: under each project, its specs (version, implementation), its
-      open changes and its decisions (status), by name.
+      open changes, its decisions (status) and its latest archived changes,
+      by name; then every delivery with its status and folder.
 
   tool <name> [--server <mcp-name>] [--access read|write] [--for <roles>]
               [--purpose "<what for>"] [--only "<calls>"] [--remove]

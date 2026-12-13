@@ -1,0 +1,84 @@
+{
+  "change": "0398-an-older-cli-does-not-lock-the-agent",
+  "title": "An older CLI does not lock the agent",
+  "lane": "product",
+  "why": "The guard hook runs the `doctrina` the PATH finds. One older than the guard answers \"unknown command\" and exits 2, and exit 2 from a hook means \"refuse\": a teammate who pulled a project with the hook and had not updated lost every tool of the agent, with a message that named neither the cause nor the remedy. Comparing versions does not find it either, since the published 0.28.0 has no guard and this checkout carries the same number. On Windows doctor also named a link to the same folder as another install, because the drive letter was typed in lower case.",
+  "requirements": [
+    {
+      "capability": "safeguards",
+      "requirement": "When the doctrina an installed guard hook runs has no guard command, the hook shall ask the person on each call, naming the command that updates it, in sh, cmd and PowerShell alike."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "When `doctrina doctor` runs on a project with the guard hook installed, the system shall send a harmless call to the doctrina the hook runs, and shall warn with the update command when no decision comes back; a hook of the earlier form is named with `doctrina upgrade --write`, which replaces it in place."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "gates",
+      "criterion": "A whole `doctor` run is one CLI invocation — proved by the usage log, which recorded four before this — and its rows agree with the commands that render the same collections; the one process it starts is the doctrina an installed guard hook runs, asked for a `guard hook` decision and for no gate",
+      "proof": "packages/doctrina-cli/test/doctor-in-process.test.js"
+    },
+    {
+      "capability": "safeguards",
+      "criterion": "with an older doctrina first on the PATH the claude and the cursor hook exit 0 and ask, naming the update, and with a current one they deny .env; doctor tells the two apart by the answer; an earlier hook is replaced once and a person's wrapper stays",
+      "proof": "packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "the hook asks when its doctrina has no guard",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "doctor asks the doctrina the hook runs",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js packages/doctrina-cli/test/o-doctor-nomeia-o-binario-que-roda.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      ".doctrina/templates/adapters/claude/.claude/settings.json.template",
+      ".doctrina/templates/adapters/cursor/.cursor/hooks.json.template",
+      "packages/doctrina-cli/src/lib/adapters.js",
+      "packages/doctrina-cli/src/commands/upgrade.js",
+      "packages/doctrina-cli/src/lib/guard-probe.js",
+      "packages/doctrina-cli/src/commands/doctor.js",
+      "packages/doctrina-cli/src/lib/install.js",
+      "packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

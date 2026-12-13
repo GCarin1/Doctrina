@@ -1,0 +1,48 @@
+{
+  "change": "0377-guess-needs-name",
+  "title": "A guessed delta needs the capability named",
+  "lane": "product",
+  "why": "Dogfood 8, item 1. In the comparison runs ten of twelve requests for a new capability — a payment function, a price parser — were ranked into the cart spec they shared two to four words with, and `work` prefilled a MODIFIED delta there. Every agent then had to delete the folder by hand and fix the Affects header. A guess is worth writing when the request names the capability; shared vocabulary alone is not that.",
+  "requirements": [
+    {
+      "capability": "authoring",
+      "requirement": "If no ranked capability is named in the request and none shares at least half of the request's terms, then doctrina work shall not write a guessed delta and shall say that none is named."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Named rule in the ranking and work",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js packages/doctrina-cli/test/scaffolded-delta.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/work-model.js",
+      "packages/doctrina-cli/src/commands/work.js",
+      "packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

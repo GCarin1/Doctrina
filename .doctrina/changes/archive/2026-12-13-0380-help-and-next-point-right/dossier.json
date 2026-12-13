@@ -1,0 +1,54 @@
+{
+  "change": "0380-help-and-next-point-right",
+  "title": "Subcommand help and the apply's next step point at the right thing",
+  "lane": "product",
+  "why": "Dogfood 8, items 11 and 14. A QA run read `Next: doctrina change archive` after `change apply` while AGENTS.md says the close is the definition of done; the archive is the one path past verify, coverage and the docs gate. Four runs typed `doctrina change tick --help` and read the help of all thirteen subcommands to find the one they asked for.",
+  "requirements": [
+    {
+      "capability": "cli",
+      "requirement": "When --help follows a command and one of its subcommands, the CLI shall print that subcommand's entry and the command that prints the whole help."
+    },
+    {
+      "capability": "cli",
+      "requirement": "When doctrina change apply applies a change outside a close, it shall name doctrina close as the next step."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Subcommand help and the apply's next step",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-ajuda-do-subcomando.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/index.js",
+      "packages/doctrina-cli/src/lib/help-text.js",
+      "packages/doctrina-cli/src/commands/change.js",
+      "packages/doctrina-cli/src/commands/close.js",
+      "packages/doctrina-cli/test/a-ajuda-do-subcomando.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

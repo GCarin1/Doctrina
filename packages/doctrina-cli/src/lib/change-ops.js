@@ -11,7 +11,7 @@ import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
 import { exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, write } from "./fs-ops.js";
-import { locateTemplatesDir, loadTemplateTree, materialiseEntry } from "./templates.js";
+import { locateTemplatesDir, loadTemplateTree, materialiseEntry, readTemplate } from "./templates.js";
 import * as idx from "./index-json.js";
 import { today } from "./dates.js";
 import { flagBool, flagString } from "./args.js";
@@ -177,10 +177,7 @@ export function addDeltaOps(projectRoot, id, capability, lines) {
     return { code: EXIT.USAGE, error: "not an operation `apply` can read", details: bad.map((x) => String(x.op.error)) };
   }
   const specPath = path.join(projectRoot, ".doctrina", "specs", capability, "spec.md");
-  if (!isFile(specPath)) {
-    return { code: EXIT.USAGE, error: `capability "${capability}" has no spec at ${relPath(projectRoot, specPath)}`,
-      hint: `a NEW capability is an ADDED delta with the full body — \`doctrina spec new ${capability}\`, then write it` };
-  }
+  if (!isFile(specPath)) return addToNewCapability(projectRoot, id, capability, lines);
   const deltaPath = path.join(projectRoot, ".doctrina", "changes", id, "specs", capability, "delta.md");
   const created = !isFile(deltaPath);
   let text;
@@ -385,4 +382,65 @@ export function adviceLines(advice, specRel) {
   // could not tell whether the close would stop on it).
   if (out.length > 0) out.push("advice only — the close does not stop on these; leave a line that is still true");
   return out;
+}
+
+/**
+ * A NEW capability, written inside its change (change 0378). In the dogfood
+ * comparison eight runs met a contradiction: `spec new` with content wrote
+ * the spec outside the change, after which the playbook's "ADDED delta with
+ * the full body" no longer applied. The same op lines now build the ADDED
+ * body from the spec template, in the change's delta; the close writes the
+ * spec. A later call edits that body.
+ * @param {string} projectRoot
+ * @param {string} id
+ * @param {string} capability
+ * @param {string[]} lines
+ */
+function addToNewCapability(projectRoot, id, capability, lines) {
+  if (!/^[a-z][a-z0-9-]*$/.test(capability)) {
+    return { code: EXIT.USAGE, error: `"${capability}" is not a capability name (lowercase letters, digits and hyphens)` };
+  }
+  const deltaPath = path.join(projectRoot, ".doctrina", "changes", id, "specs", capability, "delta.md");
+  const created = !isFile(deltaPath);
+  let body;
+  if (!created && parseOperation(read(deltaPath)) === "ADDED") {
+    const text = read(deltaPath);
+    const sep = text.indexOf("\n---\n");
+    body = sep < 0 ? "" : text.slice(sep + 5).replace(/^\n+/, "");
+  }
+  // The scaffold's "delta body below" marker is not a body.
+  if (!body || !body.replace(/<!--[\s\S]*?-->/g, "").trim()) {
+    body = substitute(readTemplate(projectRoot, "spec.md.template").body, { CAPABILITY: capability, DATE: today() });
+  }
+  // A new spec starts at its first version: a bump is meaningless here.
+  const ops = lines.map((l) => parseOp(l)).filter((/** @type {any} */ op) => op.verb !== "bump-version");
+  if (ops.length === 0) {
+    return { code: EXIT.USAGE, error: `capability "${capability}" has no spec, and a version bump alone does not write one`,
+      hint: `a new capability starts at 0.1.0 — give it content: \`doctrina change delta ${id} ${capability} --op "replace-section Purpose: …" --requirement "…" --criterion "…"\`` };
+  }
+  // The template's placeholder criterion is replaced by the first one.
+  const firstPlaceholder = (parseAcceptanceCriteria(body)[0]?.body ?? "").includes("<observable signal>");
+  const fixed = ops.map((/** @type {any} */ op, i) => firstPlaceholder && op.verb === "append-criterion" && ops.findIndex((/** @type {any} */ o) => o.verb === "append-criterion") === i
+    ? parseOp(`replace-criterion 1: ${op.value}`) : op);
+  const result = applyOps(body, fixed);
+  if (result.errors.length > 0) {
+    return { code: EXIT.GATE, error: `the ops would not build the new spec "${capability}" — nothing written`, details: result.errors };
+  }
+  let next = result.text;
+  if (ops.some((/** @type {any} */ op) => op.verb === "append-requirement")) {
+    const out = [];
+    let inReq = false;
+    for (const line of next.split("\n")) {
+      if (/^##\s/.test(line)) inReq = /^##\s+Requirements\b/i.test(line);
+      if (inReq && /^-\s*$/.test(line)) continue;
+      out.push(line);
+    }
+    next = out.join("\n").replace(/\n{3,}/g, "\n\n");
+  }
+  const delta = `# Spec Delta — capability: ${capability}\n\n**Operation:** ADDED\n**Target spec on apply:** \`.doctrina/specs/${capability}/spec.md\`\n\n` +
+    `<!-- A NEW capability, built by \`doctrina change delta\` (change 0378): the body below is the whole spec the close writes. Add to it with \`doctrina change delta ${id} ${capability} --requirement … --criterion …\`. -->\n\n---\n\n${next}`;
+  mkdirp(path.dirname(deltaPath));
+  write(deltaPath, delta, { force: true });
+  addAffectedSpec(projectRoot, id, capability);
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: ["ADDED", ...fixed.map((/** @type {any} */ o) => o.verb)], newCapability: true, numbers: newNumbers(capability, next, lines) };
 }

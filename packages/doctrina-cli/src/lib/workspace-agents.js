@@ -56,6 +56,8 @@ const ROLE_AGENTS = {
       "- In the change's repository run `doctrina review`, `doctrina change check <id>` and `doctrina verify`.",
       "- Read the diff against the change's spec (`doctrina context <cap> --for \"<task>\" --concat`).",
       "- Report each gap with the requirement it breaks and the file and line; say plainly when there is none.",
+      "- Try to BREAK the change: `doctrina review --change <id> --adversarial` prints the categories and the format of `findings.md`.",
+      "- Every finding carries a `Repro:` command that fails while the defect is there — the close runs it; a finding without one is an opinion.",
     ],
   },
   qa: {

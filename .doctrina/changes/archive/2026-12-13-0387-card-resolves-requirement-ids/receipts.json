@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Resolve ids on the card",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-resolve-os-ids.test.js packages/doctrina-cli/test/comment-is-not-content.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 958,
+      "fingerprint": "cb95a282fc2925894a1a842c689a5be61bb1e7415cdae1d8601c2974e49de1c3",
+      "at": "2026-12-13T01:45:26.432Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 180,
+      "fingerprint": "cb95a282fc2925894a1a842c689a5be61bb1e7415cdae1d8601c2974e49de1c3",
+      "at": "2026-12-13T01:45:27.399Z",
+      "runs": 1
+    }
+  }
+}

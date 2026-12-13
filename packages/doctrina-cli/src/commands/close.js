@@ -3,17 +3,24 @@ import path from "node:path";
 import process from "node:process";
 import { appendFileSync, readdirSync } from "node:fs";
 import { exists, isDir, isFile, read } from "../lib/fs-ops.js";
-import { flagBool } from "../lib/args.js";
+import { flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { printAdrCheckpoint, acceptedDecisionCount } from "../lib/adr-guard.js";
 import { docsRemedy, checkDocsImpact, checkChangelogImpact, signalSites } from "../lib/docs-impact.js";
 import { collectRuntimeFindings } from "../lib/runtime.js";
-import { criteriaWritten, derivedImplementations, implementationMismatch, summarize } from "../lib/coverage-model.js";
+import { criteriaWritten, derivedImplementations, implementationMismatch, proofTally, summarize } from "../lib/coverage-model.js";
 import { specHeader, dependentsOf, deltaCapabilities, changeDeltaOps, listHeader } from "../lib/scan.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
+import { recheckReceipts } from "../lib/task-receipts.js";
+import { scopeFindings } from "../lib/task-scope.js";
+import { runFindings } from "../lib/adversarial-review.js";
+import { exceptionGiven, pendingDecisions, recordException, recordFindingsRun } from "../lib/person-decisions.js";
+import { isInteractive } from "../lib/prompt.js";
+import { recordFailure } from "../lib/failure-log.js";
+import { writeDossier } from "../lib/dossier.js";
 import { verifyScope } from "../lib/verify-scope.js";
 import { restoreApply, snapshotApply } from "../lib/apply-undo.js";
-import { GATES, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
+import { GATES, recordForcedGap, sequence, sequenceLabels, stepRerun, tickAttested } from "../lib/gates.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { refuseChangeRef } from "../lib/project.js";
 import { unfinishedChanges } from "../lib/snapshot.js";
@@ -39,7 +46,7 @@ import { skillCandidates } from "../lib/skill-candidates.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "force"], string: [] };
+export const flags = { boolean: ["json", "force"], string: ["reason"] };
 
 export async function run(positional, flags) {
   if (positional.length === 0) {
@@ -60,7 +67,25 @@ export async function run(positional, flags) {
       console.log("");
       console.log(c.bold(`════ close ${id}`));
     }
-    worst = Math.max(worst, await closeOne(projectRoot, id, flags));
+    // The reason a close stopped, logged for the recurring-failure count
+    // (change 0367): the error and the stop lines it printed, as they print.
+    const said = [];
+    const err = console.error;
+    const log = console.log;
+    console.error = (...a) => { said.push(a.map(String).join(" ")); err(...a); };
+    console.log = (...a) => { const l = a.map(String).join(" "); if (/close stopped at/.test(l)) said.push(l); log(...a); };
+    let code;
+    try {
+      code = await closeOne(projectRoot, id, flags);
+    } finally {
+      console.error = err;
+      console.log = log;
+    }
+    if (code !== 0) {
+      const reason = said.filter((l) => /error:|close stopped at|^\s+- /.test(l.replace(/\x1b\[[0-9;]*m/g, ""))).slice(0, 4).join(" ");
+      recordFailure(projectRoot, { source: "close", change: id, text: reason });
+    }
+    worst = Math.max(worst, code);
   }
   if (positional.length > 1) {
     console.log("");
@@ -143,6 +168,31 @@ async function closeOne(projectRoot, id, flags) {
   // Verification item now is still unchecked at the archive — and the close
   // used to apply the delta to the spec first, leaving a change applied and
   // unarchivable. --force keeps its meaning: archive anyway, record the gap.
+  // What is a person's to decide comes first, and --force does not waive it
+  // (change 0394): an approval, a mandatory review, a task stopped after
+  // repeated failures. Named before the boxes (change 0376): the tick
+  // refuses without an approval, so a hint to tick sent the agent into a wall.
+  const reason = (flagString(flags, "reason") ?? "").trim();
+  /** @type {Array<{ gate: string, message: string }>} what this close went past, for the ledger and the dossier */
+  const waived = [];
+  const changeDirEarly = path.join(projectRoot, ".doctrina", "changes", id);
+  const settles = (/** @type {import("../lib/person-decisions.js").PendingDecision[]} */ pending) => {
+    if (pending.length === 0) return true;
+    const given = exceptionGiven({ force, reason, interactive: isInteractive() });
+    if (!given.ok) {
+      console.error(c.red("error:") + ` close stopped before applying anything — ${pending[0].message}`);
+      for (const d of pending.slice(1)) console.error(`  - ${d.message}`);
+      console.error(c.gray("hint: ") + (given.why ? `${given.why} — ` : "") + "a person's step, not the agent's: stop here and tell the person — nothing was written");
+      return false;
+    }
+    recordException(changeDirEarly, pending.map((d) => d.point), reason);
+    for (const d of pending) {
+      waived.push({ gate: d.point, message: `${d.short} — a person's exception: "${reason}"` });
+      console.log(c.yellow("exception ") + `${d.short} — "${reason}" recorded in receipts.json`);
+    }
+    return true;
+  };
+  if (!settles(pendingDecisions(projectRoot, changeDirEarly, { closeAttests: true }))) return EXIT.GATE;
   if (!force) {
     const blockers = GATES.verification.blockers(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), { closeAttests: true });
     if (blockers.length > 0) {
@@ -152,6 +202,60 @@ async function closeOne(projectRoot, id, flags) {
       return EXIT.GATE;
     }
   }
+  // The tasks' receipts (change 0355, ADR 0043), asked before anything is
+  // applied: a ticked task whose Verify never ran here, failed, changed, ran
+  // on other code or whose receipt was edited runs again; one failure stops
+  // the close with nothing written. --force records the gap instead.
+  const changeDirForReceipts = path.join(projectRoot, ".doctrina", "changes", id);
+  // The adversarial review (change 0372): every recorded reproduction runs,
+  // and one that fails is a confirmed defect.
+  const findings = await runFindings(projectRoot, changeDirForReceipts, {
+    sink: process.stdout,
+    announce: (f) => console.log(c.cyan("run   ") + `finding ${f.category}: ${f.repro}`),
+  });
+  recordFindingsRun(changeDirForReceipts, findings.confirmed.length);
+  const confirmedLeft = pendingDecisions(projectRoot, changeDirForReceipts).filter((d) => d.point === "findings");
+  if (confirmedLeft.length > 0 && !exceptionGiven({ force, reason, interactive: isInteractive() }).ok) {
+    console.error(c.red("error:") + ` close stopped before applying anything — the review's reproduction${findings.confirmed.length === 1 ? " fails" : "s fail"}:`);
+    for (const f of findings.confirmed) console.error(`  - ${f.category}: ${f.claim} — \`${f.repro}\` ${f.timedOut ? "HANG" : `exit ${f.exit ?? "(did not start)"}`}`);
+    console.error(c.gray("hint: ") + `fix the code until each Repro passes, then \`doctrina close ${id}\` again — nothing was written (\`doctrina review --change ${id} --findings\` runs them alone)`);
+    if (force) console.error(c.gray("hint: ") + "--force does not waive a confirmed finding: a person goes past one with --force --reason \"<why>\" in a terminal");
+    return EXIT.GATE;
+  }
+  if (!settles(confirmedLeft)) return EXIT.GATE;
+  if (findings.ran.length > 0 && findings.confirmed.length === 0) console.log(c.green("ok") + ` the review's ${findings.ran.length} reproduction${findings.ran.length === 1 ? "" : "s"} no longer reproduce`);
+  for (const f of findings.opinions) console.log(c.yellow("note: ") + `review finding without a usable Repro (an opinion, not a gate): ${f.claim || "(no claim)"}`);
+  const receipts = await recheckReceipts(projectRoot, changeDirForReceipts, {
+    sink: process.stdout,
+    announce: (n, command, why) => console.log(c.cyan("run   ") + `task ${n}: ${command}` + c.gray(` — ${why}`)),
+  });
+  if (receipts.failed.length > 0 && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${receipts.failed.length === 1 ? "a ticked task's Verify fails" : `${receipts.failed.length} ticked tasks' Verify fail`}:`);
+    for (const f of receipts.failed) {
+      console.error(`  - task ${f.task}: ${f.command} — ` + (f.timedOut ? `HANG after ${f.timeout}s` : `exit ${f.exit ?? "(did not start)"}`));
+    }
+    console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina close ${id}\` again — nothing was written (\`doctrina change tick ${id}\` runs one task's Verify alone)`);
+    return EXIT.GATE;
+  }
+  // The failure just recorded may be the one that stops the task.
+  if (!settles(pendingDecisions(projectRoot, changeDirForReceipts).filter((d) => d.point === "stopped"))) return EXIT.GATE;
+  for (const f of receipts.failed) waived.push({ gate: "receipt", message: `task ${f.task}'s Verify fails (${f.command})` });
+  if (receipts.rerun.length > 0 && receipts.failed.length === 0) {
+    console.log(c.green("ok") + ` re-ran the Verify of ${receipts.rerun.length} task${receipts.rerun.length === 1 ? "" : "s"} — passed; receipts refreshed`);
+  }
+  // Writes outside the cards' Files: lines (change 0358): said, or — with
+  // config "scope": "block" — refused before anything is applied.
+  const scopeSaid = scopeFindings(projectRoot, id);
+  if (scopeSaid.block && !force) {
+    console.error(c.red("error:") + ` close stopped before applying anything — ${scopeSaid.lines[0]}`);
+    return EXIT.GATE;
+  }
+  if (scopeSaid.block) waived.push({ gate: "scope", message: scopeSaid.lines[0] });
+  for (const l of scopeSaid.lines) console.log(c.yellow("note: ") + l);
+  if (receipts.unproven.length > 0) {
+    console.log(c.yellow("note: ") + `task${receipts.unproven.length === 1 ? "" : "s"} ${receipts.unproven.join(", ")} ${receipts.unproven.length === 1 ? "has" : "have"} no Verify line — ticked on someone's word, not on a run (give a card \`Verify: <command>\`, or \`Verify: manual — <what was seen>\`)`);
+  }
+
   // The gates that can stop the close AFTER the apply, asked before it
   // (change 0310, field report P1): the coverage of the specs as the delta
   // will leave them, computed in memory, and the docs and changelog gate,
@@ -190,6 +294,8 @@ async function closeOne(projectRoot, id, flags) {
   let coverageRerun = "doctrina coverage --strict";
   /** @type {Map<string, { texts: Set<string>, numbers: Set<number> }> | null} */
   let coverageCarry = null;
+  /** @type {{ written: number, proven: number, deferred: number } | null} */
+  let tally = null;
   if (touched.length > 0) {
     coverageFlags.set("only", touched.join(","));
     coverageRerun = `doctrina coverage --strict --only ${touched.join(",")}`;
@@ -219,7 +325,11 @@ async function closeOne(projectRoot, id, flags) {
   const attest = (/** @type {"verify" | "coverage"} */ gate, /** @type {number} */ code) => {
     if (code !== 0) return code;
     for (const text of tickAttested(projectRoot, path.join(projectRoot, ".doctrina", "changes", id), gate)) {
-      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${gate} passed`);
+      // A coverage that passed with nothing proven says so (change 0375).
+      const what = gate === "coverage" && tally && tally.written > 0 && tally.proven < tally.written
+        ? `coverage passed with ${tally.proven} of ${tally.written} criteria proven${tally.deferred ? `, ${tally.deferred} deferred` : ""}`
+        : `${gate} passed`;
+      console.log(c.green("ticked ") + `"${text.length > 60 ? text.slice(0, 57) + "…" : text}" — ${what}`);
     }
     return code;
   };
@@ -266,7 +376,12 @@ async function closeOne(projectRoot, id, flags) {
       },
     },
 
-    apply: { run: () => change.run(["apply", id], new Map()) },
+    apply: {
+      run: async () => {
+        change.applyContext.fromClose = true;
+        try { return await change.run(["apply", id], new Map()); } finally { change.applyContext.fromClose = false; }
+      },
+    },
 
     // The RUNTIME gate (audit finding F2). RT01–RT05 live in lib/runtime.js
     // and no default driver ran them: `close` did not, `validate` only under
@@ -377,6 +492,8 @@ async function closeOne(projectRoot, id, flags) {
       run: async () => {
         const code = await coverage.run([], coverageFlags, { carry: coverageCarry, carryAll: touched.length === 0 });
         reportDependentCoverage(projectRoot, touched);
+        // What the closing line may say about proof (change 0375).
+        if (coverageCarry) tally = proofTally(projectRoot, coverageCarry);
         return attest("coverage", code);
       },
     },
@@ -449,7 +566,7 @@ async function closeOne(projectRoot, id, flags) {
     // of its own binary, and a criterion holds it to that.
     "index-drift": { run: () => indexRebuild.run(["rebuild"], new Map([["check", true]])) },
 
-    validate: { run: () => validate.run([], new Map()) },
+    validate: { run: () => validate.run([], new Map(), { focus: touched }) },
   };
 
   const steps = sequence("close").map((step) => {
@@ -554,6 +671,14 @@ async function closeOne(projectRoot, id, flags) {
       return 1;
     }
     ran.add(step.id);
+    // What the close went past before the apply — a receipt that fails, a
+    // write outside the scope, a person's exception — is history once the
+    // change archived (change 0394), whatever the steps after it say: the gap
+    // used to be named on the screen and nowhere else.
+    if (step.id === "archive" && waived.length > 0) {
+      recordForcedGap(projectRoot, id, "close", waived);
+      console.log(c.yellow("ledger") + ` recorded ${waived.length} gap${waived.length === 1 ? "" : "s"} this close went past`);
+    }
   }
 
   // Record a forced docs gap in the ledger, so history shows the change
@@ -569,13 +694,22 @@ async function closeOne(projectRoot, id, flags) {
   }
 
   console.log("");
-  console.log(c.green(`✓ change ${id} closed`) + c.gray(closingClaim(ran, skippedSteps)));
+  console.log(c.green(`✓ change ${id} closed`) + c.gray(closingClaim(ran, skippedSteps, tally)));
   // Where it went, and the sentence for the human (change 0214): the close
   // moves the change out of every default read, and a field review found
   // the person asking for "the doctrina work" of work already archived.
   const archived = archivedPathOf(projectRoot, id);
+  // The dossier (change 0369): what changed, who authorised it, how it is
+  // known to work — gathered from what the change already recorded.
+  if (archived) {
+    try {
+      writeDossier(projectRoot, path.join(projectRoot, archived), id, waived);
+      console.log(c.green("dossier ") + `${archived}dossier.md` + c.gray(" — for the pull request (dossier.json beside it)"));
+    } catch { /* a dossier that cannot be written never undoes a close */ }
+  }
   if (archived) {
     console.log(c.bold("Tell the human: ") + `change ${id} is closed — archived at ${archived}` +
+      (receipts.manual.length > 0 ? `; task${receipts.manual.length === 1 ? "" : "s"} ${receipts.manual.join(", ")} ${receipts.manual.length === 1 ? "was" : "were"} declared by hand (Verify: manual), not run` : "") +
       (questions.length > 0 ? `; it leaves ${questions.length === 1 ? "an open question" : `${questions.length} open questions`} for you: ${questions.map((q) => `"${q}"`).join("; ")}` : ""));
   }
   console.log(c.gray("Next: ") + c.cyan("doctrina next"));
@@ -592,7 +726,17 @@ async function closeOne(projectRoot, id, flags) {
 // Each word names one step: `verify` -> verified, `archive` -> archived,
 // `validate` -> validated. A step that was skipped loses its word and is
 // named instead, so the line can never claim more than the run performed.
-function closingClaim(ran, skippedSteps) {
+function closingClaim(ran, skippedSteps, tally = /** @type {{ written: number, proven: number, deferred: number } | null} */ (null)) {
+  // "verified" names the verify step, never a proof (change 0375): the line
+  // also says how many criteria this change writes are proven.
+  const proof = tally && tally.written > 0
+    ? ` ${tally.proven} of ${tally.written} criteria this change writes ${tally.written === 1 ? "is" : "are"} proven` +
+      (tally.deferred > 0 ? `; ${tally.deferred} deferred (the spec declares the gap)` : "") + "."
+    : "";
+  return closingWords(ran, skippedSteps) + proof;
+}
+
+function closingWords(ran, skippedSteps) {
   const words = [
     ["verify", "verified"],
     ["archive", "archived"],
@@ -678,7 +822,7 @@ function wrapArrows(labels, width, indent) {
 }
 
 export const help = `
-Usage: doctrina close <id...> [--force]
+Usage: doctrina close <id...> [--force [--reason "<why>"]]
 
 Run the whole closing sequence for a change in one pass, stopping at the
 first failure with the exact command to rerun:
@@ -710,5 +854,12 @@ check <id>\`.
 
 Options:
   --force    Pass through to \`change archive\` (archive even if verification
-             is incomplete; records the gap).
+             is incomplete) and past a failing task, the scope and the docs
+             gate; each gap is recorded in the ledger and the dossier. It
+             never stands in for a person: an unapproved high-risk plan, a
+             missing review, a confirmed finding or a stopped task still
+             refuses.
+  --reason <why>
+             With --force, in an interactive terminal: a person goes past
+             one of those, and the exception is recorded with the reason.
 `;

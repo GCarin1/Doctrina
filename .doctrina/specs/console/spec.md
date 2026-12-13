@@ -7,9 +7,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** cli, insight
-**Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`
+**Source:** `packages/doctrina-cli/src/commands/ui.js`, `packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js`, `scripts/console-audit.py`, `packages/doctrina-cli/src/lib/agent-bridge.js`
 **Last updated:** 2026-11-13
-**Version:** 0.9.1
+**Version:** 0.10.0
 
 ## Purpose
 
@@ -77,6 +77,7 @@ an agent is found, started and relayed.
 - When the terminal delivers the wheel as a burst of arrows — on Windows, where the console asks for alternate scroll — the system shall scroll a line for each arrow of the burst, and keep a single arrow for the input history.
 - When an agent is started on Windows, the system shall give it the console's `doctrina` both as a `.cmd` and, for Git Bash, as an extensionless script.
 - When Cursor refuses to run in a folder it has not trusted, the system shall list the refusal as the numbered rule trust, and /allow shall keep it for the directory, pass it as Cursor's --trust and send the refused request again, never passing --yolo or -f.
+- When verify or the console writes the launcher of its own CLI, it shall write it only when its content differs, through a temporary file renamed into place.
 
 ### State-driven
 
@@ -94,6 +95,7 @@ an agent is found, started and relayed.
 - The system shall not act on a message found anywhere but in its own inbox, nor write a message to an inbox whose name is not a console id.
 - The system shall not allow an agent a call no person approved in the console, nor keep an approval in the project.
 - If an agent fails on an HTTPS certificate it cannot verify, then the system shall name the remedy — the network's root certificate in NODE_EXTRA_CA_CERTS — and shall never advise turning verification off.
+- If DOCTRINA_HOME lies inside the project the command runs in, then the launcher shall not be written inside the project.
 
 ## Acceptance criteria
 
@@ -122,6 +124,7 @@ The console is v0 spec-compliant when:
 21. [verified] With no run the gate is not run; after a failing `doctrina verify` it names the failed check, in `ui --json` too; a green run on this code is passed, and a file written after it makes it changed since — verified by `packages/doctrina-cli/test/hooks-verify-e-criterios-inspecionados.test.js`.
 22. [verified] Cursor's Workspace Trust refusal, on stdout or stderr, is listed as trust and its --yolo advice is not shown; /allow 1 keeps it, passes --trust and asks the request again, and a second console in that folder starts trusted; a command rule is refused for Cursor, and no command line carries --yolo or -f — verified by `packages/doctrina-cli/test/o-console-confia-a-pasta-para-o-cursor.test.js`.
 23. [verified] /allow --trust approves Cursor's trust as /allow trust does, and /allow lists it by its label; an agent's certificate failure, on stdout, stderr or in its result, is answered with NODE_EXTRA_CA_CERTS and a warning against NODE_TLS_REJECT_UNAUTHORIZED=0, and an unrelated failure is not — verified by `packages/doctrina-cli/test/o-console-confia-a-pasta-para-o-cursor.test.js`.
+24. the launcher is not rewritten when right, and lands outside the project, verified by `packages/doctrina-cli/test/o-lancador-e-escrito-com-cuidado.test.js`
 
 ## Out of scope for this spec
 

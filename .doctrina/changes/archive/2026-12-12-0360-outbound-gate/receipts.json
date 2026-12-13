@@ -1,0 +1,29 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "The exit gate in the hook",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/nada-sai-sem-estar-verde.test.js packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1479,
+      "fingerprint": "d45c5a8c7fb66476e779de85dd7145257b819d1e2121a0eedabe1dd281b7378d",
+      "at": "2026-12-12T14:32:20.150Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 191,
+      "fingerprint": "d45c5a8c7fb66476e779de85dd7145257b819d1e2121a0eedabe1dd281b7378d",
+      "at": "2026-12-12T14:32:21.643Z"
+    }
+  }
+}

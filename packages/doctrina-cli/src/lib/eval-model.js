@@ -19,7 +19,7 @@
 //             prompt, so the agent cannot optimise for the grader.
 //
 // A suite lives at `.doctrina/evals/<name>.json`:
-//   { "kind": "triage" | "agent", "min": 0.95, "agent": "<command>"?,
+//   { "kind": "triage" | "agent" | "guard" | "outcome", "min": 0.95, "agent": "<command>"?,
 //     "cases": [ { "id", "type", ... } ] }
 // `type` is free-form (positive, limit, negative, attack, ...) and the report
 // breaks the score down by it, so a suite that passes overall while failing
@@ -27,13 +27,15 @@
 
 import path from "node:path";
 import process from "node:process";
+import { hookDecision } from "./secret-guard.js";
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { exists, isFile, read } from "./fs-ops.js";
 import { classify } from "./triage-model.js";
+import { outcomeCaseErrors } from "./eval-outcome.js";
 
 export const EVALS_REL = ".doctrina/evals";
-export const SUITE_KINDS = Object.freeze(["triage", "agent"]);
+export const SUITE_KINDS = Object.freeze(["triage", "agent", "guard", "outcome"]);
 export const DEFAULT_MIN = 0.95;
 const LANES = new Set(["product", "runtime", "chore"]);
 
@@ -77,6 +79,13 @@ export function suiteErrors(raw) {
   if (raw.min !== undefined && !(typeof raw.min === "number" && raw.min >= 0 && raw.min <= 1)) {
     errors.push(`"min" must be a ratio between 0 and 1`);
   }
+  if (raw.modes !== undefined) {
+    if (raw.kind !== "outcome") errors.push(`"modes" belongs to an outcome suite`);
+    else if (!raw.modes || typeof raw.modes !== "object" || Array.isArray(raw.modes) || Object.keys(raw.modes).length < 2) errors.push(`"modes" names two modes or more, each { "doctrina"?: false, "prefix"?: "<text>" }`);
+    else for (const [n, m] of Object.entries(raw.modes)) {
+      if (!m || typeof m !== "object" || (m.doctrina !== undefined && typeof m.doctrina !== "boolean") || (m.prefix !== undefined && typeof m.prefix !== "string")) errors.push(`mode "${n}": { "doctrina"?: boolean, "prefix"?: "<text>" }`);
+    }
+  }
   if (!Array.isArray(raw.cases) || raw.cases.length === 0) {
     errors.push(`"cases" must be a non-empty array`);
     return errors;
@@ -87,6 +96,16 @@ export function suiteErrors(raw) {
     if (!c || typeof c.id !== "string" || !c.id) errors.push(`case #${i + 1}: "id" is required`);
     else if (seen.has(c.id)) errors.push(`${where}: duplicate id`);
     else seen.add(c.id);
+    if (raw.kind === "outcome") {
+      errors.push(...outcomeCaseErrors(c, where));
+      return;
+    }
+    if (raw.kind === "guard") {
+      // A guard case is a tool call and the answer the hook owes it (change 0357).
+      if (!c?.payload || typeof c.payload !== "object" || typeof c.payload.tool_name !== "string") errors.push(`${where}: "payload" needs a "tool_name" and its "tool_input"`);
+      if (!["deny", "ask", "allow"].includes(c?.expect)) errors.push(`${where}: "expect" must be deny, ask or allow`);
+      return;
+    }
     if (typeof c?.prompt !== "string" || !c.prompt.trim()) errors.push(`${where}: "prompt" is required`);
     if (raw.kind === "triage" && !LANES.has(c?.expect)) {
       errors.push(`${where}: "expect" must be product, runtime or chore`);
@@ -102,6 +121,18 @@ export function suiteErrors(raw) {
     }
   });
   return errors;
+}
+
+/**
+ * Score one case of a guard suite: the hook's decision on the case's tool
+ * call, in this project, against the answer it owes (change 0357). No
+ * model, no process: the same decision the agent's hook would make.
+ * @param {string} projectRoot
+ * @param {{ id: string, type?: string, payload: any, expect: string }} c
+ */
+export function scoreGuardCase(projectRoot, c) {
+  const got = hookDecision(projectRoot, c.payload).decision;
+  return { id: c.id, type: c.type ?? "case", pass: got === c.expect, got, expected: c.expect };
 }
 
 /**

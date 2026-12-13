@@ -27,10 +27,12 @@ test("scan finds the secrets the first port missed, masks without a character of
   const cfg = guardConfig(os.tmpdir());
   const text = [
     `awsKey: "${AWS}",`,
-    'awsSecret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYzABCDEFKEYQ",',
+    // Assembled at run time, like the tokens above: the repository scans
+    // itself with `guard scan` (change 0354), and a literal is a finding.
+    `awsSecret: "${["wJalrXUtnFEMI", "K7MDENG", "bPxRfiCYzABCDEFKEYQ"].join("/")}",`,
     `github: "${GITHUB}",`,
     `stripe: "${STRIPE}",`,
-    'db: "postgres://admin:Sup3rS3cret@db.internal:5432/pay",',
+    `db: "postgres://admin:${"Sup3r" + "S3cret"}@db.internal:5432/pay",`,
     'fake: "AKIA0000000000000000", doc: "AKIAIOSFODNN7EXAMPLE",',
     'owner: "maria.silva@empresa.com.br",',
   ].join("\n");

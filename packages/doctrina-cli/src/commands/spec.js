@@ -17,13 +17,15 @@ import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { derivedImplementations, implementationMismatch } from "../lib/coverage-model.js";
 import { artifactNameError } from "../lib/names.js";
+import { isInteractive } from "../lib/prompt.js";
+import { declaresHigh } from "../lib/risk-approval.js";
 
 const SUBCOMMANDS = ["new", "list", "set"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement", "source"] };
+export const flags = { boolean: ["json", "bug", "force"], string: ["bump", "criterion", "implementation", "status", "version", "realizes", "purpose", "requirement", "source", "risk"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -99,6 +101,15 @@ export async function run(positional, flags) {
     // empty is a placeholder; the bootstrap playbook says a section with no
     // requirement keeps no bullet (round 6).
     if (requirements.length > 0) body = dropEmptyRequirementBullets(body);
+  }
+  // An open change and a spec written outside it (change 0378): the spec of
+  // a capability the change adds belongs in its ADDED delta, which the
+  // close writes; `spec new` with content wrote it now, and the delta the
+  // playbook asked for could no longer apply.
+  const changesDir = path.join(projectRoot, ".doctrina", "changes");
+  const open = isDir(changesDir) ? readdirSync(changesDir).filter((n) => n !== "archive" && !n.startsWith(".") && isDir(path.join(changesDir, n))) : [];
+  if (open.length > 0 && !bug) {
+    console.log(c.yellow("note: ") + `${open.length === 1 ? `change ${open[0]} is` : `${open.length} changes are`} open — if ${open.length === 1 ? "it adds" : "one of them adds"} this capability, write it inside the change instead: \`doctrina change delta ${open[0]} ${capability} --requirement … --criterion …\` builds the ADDED delta the close turns into this spec`);
   }
   write(targetPath, body, { force });
   console.log(c.green("created") + ` ${relPath(projectRoot, targetPath)}${bug ? " (bug-spec shape)" : ""}` +
@@ -202,13 +213,24 @@ function specSet(args, flags) {
   // hand — and met the index drift error right after.
   const realizes = flagString(flags, "realizes");
   const source = flagString(flags, "source");
-  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined && source === undefined) {
-    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --source, --bump, --version, --criterion");
+  // --risk (change 0366): high asks for a person's approval of every change
+  // that touches the capability; declared, never inferred.
+  const risk = flagString(flags, "risk");
+  if (impl === undefined && status === undefined && bump === undefined && versionExplicit === undefined && criterion === undefined && realizes === undefined && source === undefined && risk === undefined) {
+    console.error(c.red("error:") + " spec set needs at least one of --implementation, --status, --realizes, --source, --risk, --bump, --version, --criterion");
     console.error(c.gray("hint: ") + `example: doctrina spec set ${capability} --implementation "verified — \`src/x.js\`" --bump minor`);
     return 2;
   }
 
   let text = read(specPath);
+  // Raising a risk is anyone's; lowering one lifts the approval of every
+  // change that touches the capability (change 0395), so a person does it.
+  const lowers = risk !== undefined && String(risk).trim().toLowerCase() === "normal" && declaresHigh(text);
+  if (lowers && !isInteractive()) {
+    console.error(c.red("error:") + ` ${capability} is Risk: high, and lowering it is a person's decision: it runs only in an interactive terminal — nothing was written`);
+    console.error(c.gray("hint: ") + `an agent stops here and tells the person, who runs \`doctrina spec set ${capability} --risk normal\``);
+    return EXIT.PRECONDITION;
+  }
   const applied = [];
   const errors = [];
   // An error names what to correct: the INVOCATION (a value out of domain, a
@@ -231,6 +253,10 @@ function specSet(args, flags) {
   if (source !== undefined) {
     if (String(source).trim() === "") refused(`--source needs the paths or globs of the code ("src/billing/**, test/billing.test.js")`);
     else apply(setHeader(text, "Source", sourceValue(String(source)), { create: true }));
+  }
+  if (risk !== undefined) {
+    if (!["high", "normal"].includes(String(risk).trim().toLowerCase())) refused(`--risk is high or normal (got "${risk}")`);
+    else apply(setHeader(text, "Risk", String(risk).trim().toLowerCase(), { create: true }));
   }
   // Criteria before Implementation (change 0343): `--implementation auto`
   // derives from the criteria as this call leaves them, and the summary
@@ -315,6 +341,7 @@ function specSet(args, flags) {
   const derived = deriveIndex(projectRoot, index);
   derived.last_updated = date;
   idx.save(projectRoot, derived);
+  if (lowers) console.log(c.yellow("note: ") + `an open change still needs its approval until this spec is committed — the higher of the two risks counts`);
   // Echo the SPEC's resulting version, not the framework's — the two look
   // identical in output and the ambiguity was a field-review papercut.
   const specVersion = specHeader(text, "Version") ?? "—";
@@ -374,6 +401,10 @@ Options:
                          each is written in backticks; created when absent).
   --realizes "..."       With \`new\` or \`set\`: set the Realizes header — the product.md
                          anchors it delivers ("SC1, SC2"), or "n/a — <why>".
+  --risk high|normal     With \`set\`: declare the capability's risk; with high,
+                         every change that touches it needs a person's
+                         \`doctrina change approve <id>\` (created when absent).
+                         Lowering it runs only in an interactive terminal.
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).

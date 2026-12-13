@@ -3,14 +3,31 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "doctrina prime --hook claude 2>/dev/null || true" }
+          {
+            "type": "command",
+            "command": "doctrina prime --hook claude 2>/dev/null || true"
+          }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "doctrina prime --pulse 2>/dev/null || true" }
+          {
+            "type": "command",
+            "command": "doctrina prime --pulse 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "doctrina guard hook --agent claude"
+          }
         ]
       }
     ]

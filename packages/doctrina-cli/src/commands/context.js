@@ -16,6 +16,7 @@ import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import * as idx from "../lib/index-json.js";
 import { adrDigest, sliceSpec, withoutComments } from "../lib/context-slice.js";
 import { contextRouting, workspaceActions, workspaceFindings, workspaceHandoff, workspaceRootAt, workspaceSnapshot, workspaceStatus } from "../lib/workspace-view.js";
+import { judge, measureContext, raiseLimit, readLimits, tightenLimits } from "../lib/context-budget.js";
 import { cdThen, qarg } from "../lib/shell.js";
 
 // Materialise the AGENTS.md read order as a command: print the exact
@@ -75,9 +76,10 @@ export const TIER = { CORE: 0, SPEC: 1, CHANGE: 2, DEPENDENCY: 3, DECISION: 4 };
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "concat", "full"], string: ["budget", "diff", "for"] };
+export const flags = { boolean: ["json", "concat", "full", "check", "write"], string: ["budget", "diff", "for", "raise", "reason"] };
 
 export async function run(positional, cmdFlags) {
+  if (flagBool(cmdFlags, "check", false)) return contextCheck(cmdFlags);
   const capability = positional[0] ?? null;
   const concat = flagBool(cmdFlags, "concat", false);
   // --full: the whole text of everything, as before change 0216 — AGENTS.md
@@ -786,6 +788,7 @@ function changedPaths(projectRoot, ref) {
 export const help = `
 Usage: doctrina context [<capability>] [--for "<task>"] [--concat]
                         [--budget <tokens>] [--diff <ref>] [--full]
+       doctrina context --check [--write | --raise <scenario>=<n> --reason "<why>"]
 
 Print the exact context pack for a task, in the documented read
 order: product.md, the capability spec (when given — otherwise every
@@ -820,6 +823,15 @@ Flags:
   --budget <n>      Token ceiling for this call, overriding the project's.
   --full            Every artifact whole: AGENTS.md included, specs not
                     sliced, ADRs not digested (the pre-0.19 pack).
+  --check           Measure what a session opens with, the files loaded
+                    every turn, the largest open task card and the largest
+                    capability pack against "context_limits" in
+                    .doctrina/config.json; exit 1 over a limit.
+  --write           With --check, set a missing limit (measured + 10%) and
+                    lower one the use has fallen under — never raise one.
+  --raise <s>=<n>   With --check and --reason "<why>", raise scenario s
+                    (session, always, card, pack) to n tokens, on the record.
+  --reason "<why>"  The reason a --raise needs.
   --diff <ref>      Scope the stable artifacts (AGENTS.md, product.md,
                     specs, ADRs) to those changed since the git ref; open
                     changes are always included. The resume-session read.
@@ -827,3 +839,46 @@ Flags:
 Read-only. Exits 1 only when the pack's core alone exceeds the budget —
 which the report explains rather than silently exceeding.
 `;
+
+// `context --check [--write | --raise <scenario>=<n> --reason "<why>"]`
+// (change 0362): the four scenarios against their limits; exit 1 over one.
+async function contextCheck(cmdFlags) {
+  const projectRoot = process.cwd();
+  if (!exists(path.join(projectRoot, ".doctrina"))) throw notADoctrinaProject();
+  const raise = flagString(cmdFlags, "raise");
+  if (raise !== undefined) {
+    const m = raise.match(/^(session|always|card|pack)=(\d+)$/);
+    const reason = (flagString(cmdFlags, "reason") ?? "").trim();
+    if (!m || !reason) {
+      console.error(c.red("error:") + ` --raise takes <scenario>=<tokens> (session, always, card or pack) and --reason "<why it has to grow>"`);
+      return EXIT.USAGE;
+    }
+    raiseLimit(projectRoot, m[1], Number(m[2]), reason);
+    console.log(c.yellow("raised ") + `${m[1]} to ${m[2]} tokens — "${reason}" recorded in .doctrina/config.json`);
+    return EXIT.OK;
+  }
+  const measured = await measureContext(projectRoot);
+  if (flagBool(cmdFlags, "write", false)) {
+    const moved = tightenLimits(projectRoot, measured);
+    for (const mv of moved) console.log(c.green(mv.from === null ? "set    " : "lowered") + ` ${mv.id} limit ${mv.from === null ? "" : `${mv.from} → `}${mv.to} tokens`);
+    if (moved.length === 0) console.log(c.gray("no limit to set or lower — a limit only comes down; raising one takes --raise <scenario>=<n> --reason"));
+  }
+  const limits = readLimits(projectRoot);
+  const rows = judge(measured, limits);
+  console.log(c.bold("Context budget") + c.gray(" — tokens, estimated as characters / 4"));
+  for (const r of rows) {
+    const mark = r.tokens === null ? c.gray("–") : r.limit === null ? c.yellow("?") : r.over ? c.red("✗") : c.green("✓");
+    const value = r.tokens === null ? "not measured" : `${r.tokens}`;
+    const lim = r.limit === null ? "no limit" : `limit ${r.limit}`;
+    console.log(`  ${mark} ${r.id.padEnd(8)} ${value.padStart(12)}  ${lim.padEnd(12)} ${c.gray(r.what + (r.largest ? ` — ${r.largest}` : ""))}`);
+  }
+  const over = rows.filter((r) => r.over);
+  const unset = rows.filter((r) => r.limit === null && r.tokens !== null);
+  if (over.length) {
+    console.log(c.red("fail ") + `${over.map((r) => r.id).join(", ")} over ${over.length === 1 ? "its limit" : "their limits"} — cut what grew, or \`doctrina context --check --raise ${over[0].id}=<n> --reason "<why it has to grow>"\``);
+    return EXIT.GATE;
+  }
+  if (unset.length) console.log(c.gray(`${unset.map((r) => r.id).join(", ")} ha${unset.length === 1 ? "s" : "ve"} no limit — \`doctrina context --check --write\` sets ${unset.length === 1 ? "it" : "them"} at the measured size + 10%`));
+  else console.log(c.green("ok") + " every measured scenario is within its limit");
+  return EXIT.OK;
+}

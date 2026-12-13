@@ -6,6 +6,9 @@ import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import * as idx from "./index-json.js";
 import { deriveIndex, indexesMatch, listHeader, specHeader } from "./scan.js";
 import { checklistProgress } from "./doc-model.js";
+import { taskBoxes, waitingOn } from "./task-card.js";
+import { openRecurring } from "./failure-log.js";
+import { approvalState } from "./risk-approval.js";
 import { checkTransition } from "./gates.js";
 import { collectRuntimeFindings } from "./runtime.js";
 import { FIX_SHAPED } from "./lexicon.js";
@@ -249,6 +252,16 @@ export function computeActions(projectRoot, gates = {}) {
         }));
         continue;
       }
+      // A plan on a high-risk capability waits for a person (change 0376):
+      // said before the tasks, which the tick refuses until then.
+      const approval = safely(() => approvalState(projectRoot, path.join(changesDir, id)));
+      if (approval && approval.needed && !approval.approved) {
+        actions.push(action({
+          id: "change-awaiting-approval",
+          why: `${id} touches ${approval.capabilities.join(", ")} (Risk: high) and ${approval.stale ? "its plan changed since it was approved" : "its plan has not been approved"} — write the plan (delta, task cards), then stop: a person reads it and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then`,
+        }));
+        continue;
+      }
       const tasksPath = path.join(changesDir, id, "tasks.md");
       const progress = isFile(tasksPath) ? checklistProgress(read(tasksPath)) : { total: 0, done: 0, open: [], placeholders: 0 };
       const unchecked = progress.total - progress.done;
@@ -268,9 +281,19 @@ export function computeActions(projectRoot, gates = {}) {
         // the only thing that clears this is doing the work. `change tick`
         // would tick the box, which is the dishonesty every gate here
         // exists to prevent.
+        // Which one is released (change 0359): an open task whose After
+        // tasks are ticked; the ones waiting are named, so nobody starts
+        // a test of what does not exist yet.
+        const tasksFile = path.join(changesDir, id, "tasks.md");
+        const boxes = isFile(tasksFile) ? taskBoxes(read(tasksFile)) : [];
+        const open = boxes.filter((b) => !b.checked && !b.placeholder);
+        const released = open.filter((b) => waitingOn(boxes, b).length === 0);
+        const held = open.filter((b) => waitingOn(boxes, b).length > 0);
+        const order = held.length === 0 ? ""
+          : ` — released: ${released.length ? released.map((b) => `task ${b.ordinal}`).join(", ") + ` (\`doctrina change card ${id}\`)` : "none"}; waiting: ${held.map((b) => `task ${b.ordinal} after ${waitingOn(boxes, b).join(", ")}`).join("; ")}`;
         actions.push(action({
           id: "change-tasks-open",
-          why: `complete ${unchecked} open task${unchecked === 1 ? "" : "s"} in .doctrina/changes/${id}/tasks.md`,
+          why: `complete ${unchecked} open task${unchecked === 1 ? "" : "s"} in .doctrina/changes/${id}/tasks.md${order}`,
         }));
         continue;
       }
@@ -497,6 +520,15 @@ export function computeActions(projectRoot, gates = {}) {
       // mistake — `next --run` picked it, found no runner registered, and
       // errored where it should have said the next step needs a person.
       why: "no .doctrina/verify.json — the close skips its build gate entirely",
+    }));
+  }
+
+  // A failure that stopped two changes or more (change 0367): the strongest
+  // fix that fits, before it stops a third.
+  for (const g of openRecurring(projectRoot).slice(0, 3)) {
+    actions.push(action({
+      id: "recurring-failure",
+      why: `the same failure stopped ${g.changes.length} changes (${g.changes.join(", ")}): "${g.example.slice(0, 120)}" — make it a test that fails on it, else a verify check, else a rule in .doctrina/rules.json, else a skill; then record it: \`doctrina metrics --failures --resolve ${g.key} --by test:<path>\` (or --skip "<why nothing will be done>")`,
     }));
   }
 

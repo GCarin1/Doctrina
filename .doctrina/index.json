@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.28.0",
-  "last_updated": "2026-12-12",
+  "framework_version": "0.29.0",
+  "last_updated": "2026-12-13",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.63.0",
+        "version": "0.69.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -30,7 +30,7 @@
         "id": "cli",
         "path": ".doctrina/specs/cli/spec.md",
         "status": "active",
-        "version": "0.68.0",
+        "version": "0.69.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -39,14 +39,15 @@
           "packages/doctrina-cli/src/lib/{commands,args,flag-catalog,exit-codes,json-out,colors,suggest,version,project,prompt,actions,shell}.js",
           "tsconfig.json",
           "packages/doctrina-cli/src/commands/mcp.js",
-          "packages/doctrina-cli/src/lib/mcp.js"
+          "packages/doctrina-cli/src/lib/mcp.js",
+          "packages/doctrina-cli/src/lib/help-text.js"
         ]
       },
       {
         "id": "console",
         "path": ".doctrina/specs/console/spec.md",
         "status": "active",
-        "version": "0.9.1",
+        "version": "0.10.0",
         "last_updated": "2026-11-13",
         "implementation": "implemented",
         "depends_on": [
@@ -56,7 +57,8 @@
         "source": [
           "packages/doctrina-cli/src/commands/ui.js",
           "packages/doctrina-cli/src/lib/{console-model,console-view,console-state,console-prefs,console-room,agent-bridge}.js",
-          "scripts/console-audit.py"
+          "scripts/console-audit.py",
+          "packages/doctrina-cli/src/lib/agent-bridge.js"
         ]
       },
       {
@@ -116,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.77.1",
+        "version": "1.84.1",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -130,19 +132,45 @@
           "action.yml",
           "packages/doctrina-cli/src/lib/apply-undo.js",
           "packages/doctrina-cli/src/lib/verify-scope.js",
-          "packages/doctrina-cli/src/lib/close-preflight.js"
+          "packages/doctrina-cli/src/lib/close-preflight.js",
+          "packages/doctrina-cli/src/lib/adversarial-review.js",
+          "packages/doctrina-cli/src/lib/coverage-model.js"
         ]
       },
       {
         "id": "insight",
         "path": ".doctrina/specs/insight/spec.md",
         "status": "active",
-        "version": "0.25.0",
+        "version": "0.29.0",
         "last_updated": "2026-09-07",
         "implementation": "implemented",
         "source": [
           "packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js",
-          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js"
+          "packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js",
+          "packages/doctrina-cli/src/lib/context-budget.js",
+          "packages/doctrina-cli/src/lib/cost-ledger.js",
+          "packages/doctrina-cli/src/lib/precedence.js",
+          "packages/doctrina-cli/src/lib/failure-log.js",
+          "packages/doctrina-cli/src/lib/requirements.js"
+        ]
+      },
+      {
+        "id": "receipts",
+        "path": ".doctrina/specs/receipts/spec.md",
+        "status": "active",
+        "version": "0.8.0",
+        "last_updated": "2026-12-12",
+        "implementation": "implemented",
+        "depends_on": [
+          "authoring",
+          "gates"
+        ],
+        "source": [
+          "packages/doctrina-cli/src/lib/task-receipts.js",
+          "packages/doctrina-cli/src/lib/task-scope.js",
+          "packages/doctrina-cli/src/lib/risk-approval.js",
+          "packages/doctrina-cli/src/lib/dossier.js",
+          "packages/doctrina-cli/src/lib/card-levels.js"
         ]
       },
       {
@@ -165,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.12.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -175,7 +203,14 @@
         "source": [
           "packages/doctrina-cli/src/commands/verify.js",
           "packages/doctrina-cli/src/commands/guard.js",
-          "packages/doctrina-cli/src/lib/secret-guard.js"
+          "packages/doctrina-cli/src/lib/secret-guard.js",
+          "packages/doctrina-cli/src/lib/adapters.js",
+          "packages/doctrina-cli/src/lib/eval-model.js",
+          "packages/doctrina-cli/src/lib/data-packs.js",
+          "packages/doctrina-cli/src/lib/fixture-seal.js",
+          "packages/doctrina-cli/src/lib/person-decisions.js",
+          "packages/doctrina-cli/src/lib/shell-line.js",
+          "packages/doctrina-cli/src/lib/guard-probe.js"
         ]
       },
       {
@@ -197,7 +232,7 @@
         "id": "skills",
         "path": ".doctrina/specs/skills/spec.md",
         "status": "active",
-        "version": "0.8.1",
+        "version": "0.10.0",
         "last_updated": "2026-07-02",
         "implementation": "implemented",
         "source": [
@@ -205,7 +240,9 @@
           "packages/doctrina-cli/src/lib/skill-candidates.js",
           "packages/doctrina-cli/src/lib/skill-export.js",
           ".agents/skills/**",
-          ".claude/skills/**"
+          ".claude/skills/**",
+          "packages/doctrina-cli/src/lib/skill-gain.js",
+          "packages/doctrina-cli/src/lib/skill-paths.js"
         ]
       },
       {
@@ -239,7 +276,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.36.0",
+        "version": "0.38.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -252,7 +289,7 @@
         "id": "triage",
         "path": ".doctrina/specs/triage/spec.md",
         "status": "active",
-        "version": "0.2.0",
+        "version": "0.5.0",
         "last_updated": "2026-11-12",
         "implementation": "implemented",
         "depends_on": [
@@ -263,7 +300,8 @@
           "packages/doctrina-cli/src/commands/triage.js",
           "packages/doctrina-cli/src/lib/triage-model.js",
           "packages/doctrina-cli/src/lib/eval-model.js",
-          "packages/doctrina-cli/src/commands/eval.js"
+          "packages/doctrina-cli/src/commands/eval.js",
+          "packages/doctrina-cli/src/lib/eval-outcome.js"
         ]
       },
       {
@@ -286,7 +324,7 @@
         "id": "workspace",
         "path": ".doctrina/specs/workspace/spec.md",
         "status": "active",
-        "version": "0.14.0",
+        "version": "0.16.0",
         "last_updated": "2026-11-03",
         "implementation": "implemented",
         "source": [
@@ -806,6 +844,38 @@
         "status": "accepted",
         "date": "2026-12-12",
         "summary": "The guard is part of the scaffold a project already runs, not an option"
+      },
+      {
+        "id": "0043",
+        "path": ".doctrina/decisions/0043-change-tick-runs-the-verify-command-a-task-card-declares.md",
+        "title": "change tick runs the Verify command a task card declares",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "`doctrina change tick` runs the `Verify:` command of each task card it is"
+      },
+      {
+        "id": "0044",
+        "path": ".doctrina/decisions/0044-cost-is-read-from-local-sources-only-off-by-default-and-never-leaves-the-machine.md",
+        "title": "Cost is read from local sources only, off by default, and never leaves the machine",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "Cost is read from local sources only — the console's agent result events,"
+      },
+      {
+        "id": "0045",
+        "path": ".doctrina/decisions/0045-when-rules-conflict-precedence-decides-secrets-and-data-decisions-specs-scope-skills-preference.md",
+        "title": "When rules conflict, precedence decides: secrets and data, decisions, specs, scope, skills, preference",
+        "status": "accepted",
+        "date": "2026-12-12",
+        "summary": "When rules conflict, this order decides, highest first:"
+      },
+      {
+        "id": "0046",
+        "path": ".doctrina/decisions/0046-a-person-s-decision-is-not-forceable.md",
+        "title": "A person's decision is not forceable",
+        "status": "accepted",
+        "date": "2026-12-13",
+        "summary": "`--force` waives a check and never a person's decision."
       }
     ],
     "changes": [],
@@ -6013,6 +6083,661 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0354-guard-gaps",
+        "title": "The guard covers PowerShell and search, a new contract passes the scan, doctor names a missing hook",
+        "path": ".doctrina/changes/archive/2026-12-12-0354-guard-gaps",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0355-task-receipts",
+        "title": "change tick runs the card's Verify and records a receipt; the close re-checks the receipts",
+        "path": ".doctrina/changes/archive/2026-12-12-0355-task-receipts",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "ADDED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, change)"
+      },
+      {
+        "id": "0356-retry-stop",
+        "title": "Three failures of the same Verify stop the change until a person unblocks it",
+        "path": ".doctrina/changes/archive/2026-12-12-0356-retry-stop",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0357-guard-holds",
+        "title": "The guard holds: its own configuration asks the person, strict mode, a denial log and an attack suite",
+        "path": ".doctrina/changes/archive/2026-12-12-0357-guard-holds",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (confident; signals: log) — opened anyway (--force)"
+      },
+      {
+        "id": "0358-card-scope",
+        "title": "A change's scope comes from its cards; writes outside it are seen before the close",
+        "path": ".doctrina/changes/archive/2026-12-12-0358-card-scope",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0359-card-after",
+        "title": "Cards declare After: the tasks they wait for; only released tasks are handed out",
+        "path": ".doctrina/changes/archive/2026-12-12-0359-card-after",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: declare)"
+      },
+      {
+        "id": "0360-outbound-gate",
+        "title": "Nothing leaves the machine by the agent's hand unless every change is closed and verify is green",
+        "path": ".doctrina/changes/archive/2026-12-12-0360-outbound-gate",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0361-classifier-holdout",
+        "title": "The classifier reads incident symptoms and the opening verb, measured on a held-out set",
+        "path": ".doctrina/changes/archive/2026-12-12-0361-classifier-holdout",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0362-context-limits",
+        "title": "The context budget fails: context --check measures four scenarios against declared limits",
+        "path": ".doctrina/changes/archive/2026-12-12-0362-context-limits",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0363-outcome-evals",
+        "title": "Outcome eval suites judge an agent by what it left on disk, three runs per case by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0363-outcome-evals",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0364-cost-per-criterion",
+        "title": "metrics --cost: tokens per proven criterion, from local sources, off by default",
+        "path": ".doctrina/changes/archive/2026-12-12-0364-cost-per-criterion",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0365-precedence-order",
+        "title": "One precedence order, shown in prime --rules and on every card",
+        "path": ".doctrina/changes/archive/2026-12-12-0365-precedence-order",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0366-risk-approval",
+        "title": "A change on a high-risk capability needs a person's approval of its plan",
+        "path": ".doctrina/changes/archive/2026-12-12-0366-risk-approval",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0367-recurring-failures",
+        "title": "A failure that recurs across changes is turned into a lock, or skipped on the record",
+        "path": ".doctrina/changes/archive/2026-12-12-0367-recurring-failures",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0368-mode-experiment",
+        "title": "The mode experiment: the same tasks run direct and with cards, measured and saved",
+        "path": ".doctrina/changes/archive/2026-12-12-0368-mode-experiment",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "triage",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0369-delivery-dossier",
+        "title": "The close writes a dossier: what changed, who authorised it and how it is known to work",
+        "path": ".doctrina/changes/archive/2026-12-12-0369-delivery-dossier",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0370-card-levels",
+        "title": "Cards carry a level and a recommended model; metrics learns which level suffices",
+        "path": ".doctrina/changes/archive/2026-12-12-0370-card-levels",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (signals: config) — opened anyway (--force)"
+      },
+      {
+        "id": "0371-skill-gain",
+        "title": "A skill stays when it proves a gain: eval --skill measures it with and without",
+        "path": ".doctrina/changes/archive/2026-12-12-0371-skill-gain",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "skills",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0372-adversarial-review",
+        "title": "Adversarial review with reproduction",
+        "path": ".doctrina/changes/archive/2026-12-12-0372-adversarial-review",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0373-data-packs",
+        "title": "Personal-data packs, data zones, profile and fixture",
+        "path": ".doctrina/changes/archive/2026-12-12-0373-data-packs",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0374-skill-paths-preset-version",
+        "title": "Skills by path on the card; preset version and origin",
+        "path": ".doctrina/changes/archive/2026-12-12-0374-skill-paths-preset-version",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "skills",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0375-close-claims-proof",
+        "title": "The closing line counts the proven criteria",
+        "path": ".doctrina/changes/archive/2026-12-12-0375-close-claims-proof",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: must, change)"
+      },
+      {
+        "id": "0376-approval-said-early",
+        "title": "Approval is said where the agent looks",
+        "path": ".doctrina/changes/archive/2026-12-12-0376-approval-said-early",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0377-guess-needs-name",
+        "title": "A guessed delta needs the capability named",
+        "path": ".doctrina/changes/archive/2026-12-12-0377-guess-needs-name",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0378-new-capability-in-change",
+        "title": "A new capability is written inside its change",
+        "path": ".doctrina/changes/archive/2026-12-12-0378-new-capability-in-change",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability, change)"
+      },
+      {
+        "id": "0379-conflict-stops",
+        "title": "A conflict stops the work instead of a special case",
+        "path": ".doctrina/changes/archive/2026-12-12-0379-conflict-stops",
+        "status": "applied",
+        "applied": "2026-12-12",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, record, spec)"
+      },
+      {
+        "id": "0380-help-and-next-point-right",
+        "title": "Subcommand help and the apply's next step point at the right thing",
+        "path": ".doctrina/changes/archive/2026-12-13-0380-help-and-next-point-right",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0381-tick-all-needs-proof",
+        "title": "tick --all ticks only what a check proves",
+        "path": ".doctrina/changes/archive/2026-12-13-0381-tick-all-needs-proof",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "cli",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0382-affects-by-command",
+        "title": "Affects specs is corrected by a command",
+        "path": ".doctrina/changes/archive/2026-12-13-0382-affects-by-command",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0383-launcher-written-safely",
+        "title": "The console launcher is written safely",
+        "path": ".doctrina/changes/archive/2026-12-13-0383-launcher-written-safely",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "console",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0384-secret-hint-names-placeholders",
+        "title": "The secret hint names the placeholder words",
+        "path": ".doctrina/changes/archive/2026-12-13-0384-secret-hint-names-placeholders",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: allow)"
+      },
+      {
+        "id": "0385-docs-gate-names-the-file",
+        "title": "The docs gate names the file to create",
+        "path": ".doctrina/changes/archive/2026-12-13-0385-docs-gate-names-the-file",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: document, change)"
+      },
+      {
+        "id": "0386-no-person-to-ask",
+        "title": "The playbooks say what to do with nobody to ask",
+        "path": ".doctrina/changes/archive/2026-12-13-0386-no-person-to-ask",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0387-card-resolves-requirement-ids",
+        "title": "The card resolves the requirement ids it names",
+        "path": ".doctrina/changes/archive/2026-12-13-0387-card-resolves-requirement-ids",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "insight",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0388-close-validate-scoped",
+        "title": "The close's validate says the other specs' warnings in one line",
+        "path": ".doctrina/changes/archive/2026-12-13-0388-close-validate-scoped",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0389-for-query-keeps-dollar",
+        "title": "The suggested context command keeps the request intact",
+        "path": ".doctrina/changes/archive/2026-12-13-0389-for-query-keeps-dollar",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0390-check-structure-line-scoped",
+        "title": "The check's structure verdict says it is only the structure",
+        "path": ".doctrina/changes/archive/2026-12-13-0390-check-structure-line-scoped",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0391-slug-skips-paths",
+        "title": "A change id skips the words of a path",
+        "path": ".doctrina/changes/archive/2026-12-13-0391-slug-skips-paths",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0392-workspace-docs-archive-deliveries",
+        "title": "workspace list --docs shows the archive and the deliveries",
+        "path": ".doctrina/changes/archive/2026-12-13-0392-workspace-docs-archive-deliveries",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0393-guard-fixture-replaces-every",
+        "title": "guard fixture replaces every field it was not told to keep, guard profile marks the fields it does not recognise, and only an unaltered generated copy is exempt from guard.data",
+        "path": ".doctrina/changes/archive/2026-12-13-0393-guard-fixture-replaces-every",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0394-person-decision-not-forceable",
+        "title": "A person's decision is not forceable: the approval of a high-risk change, its mandatory review, a confirmed finding and a stopped task hold change archive and close even with --force",
+        "path": ".doctrina/changes/archive/2026-12-13-0394-person-decision-not-forceable",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0395-risk-does-not-go-down-by-itself",
+        "title": "Risk does not go down by itself",
+        "path": ".doctrina/changes/archive/2026-12-13-0395-risk-does-not-go-down-by-itself",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0396-a-stop-follows-the-task-not-its-command",
+        "title": "A stop follows the task, not its command",
+        "path": ".doctrina/changes/archive/2026-12-13-0396-a-stop-follows-the-task-not-its-command",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0397-the-guard-reads-the-line-as-the-shell-does",
+        "title": "The guard reads the line as the shell does",
+        "path": ".doctrina/changes/archive/2026-12-13-0397-the-guard-reads-the-line-as-the-shell-does",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0398-an-older-cli-does-not-lock-the-agent",
+        "title": "An older CLI does not lock the agent",
+        "path": ".doctrina/changes/archive/2026-12-13-0398-an-older-cli-does-not-lock-the-agent",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0399-release-0-29-0",
+        "title": "release 0.29.0",
+        "path": ".doctrina/changes/archive/2026-12-13-0399-release-0-29-0",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [],
+        "lane": "product — opened as chore"
       }
     ],
     "skills": [

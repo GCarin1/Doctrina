@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Named rule in the ranking and work",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js packages/doctrina-cli/test/scaffolded-delta.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2701,
+      "fingerprint": "cd6babbfbaa4c2567c895d43ec4baa9b2c38f69b891c849d95aa963f682c16b0",
+      "at": "2026-12-12T23:24:34.343Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 172,
+      "fingerprint": "cd6babbfbaa4c2567c895d43ec4baa9b2c38f69b891c849d95aa963f682c16b0",
+      "at": "2026-12-12T23:24:37.052Z",
+      "runs": 1
+    }
+  }
+}

@@ -53,7 +53,10 @@ export const OPERATIONS = [
   ["change apply", "Apply spec deltas (ops blocks mechanically; batch ids ok)"],
   ["change archive", "Archive an applied change (batch ids ok)"],
   ["change check", "Pre-close dry-run: everything close would refuse, listed first"],
-  ["change tick", "List/tick the unchecked boxes (tasks + verification; --all)"],
+  ["change tick", "List/tick the unchecked boxes (tasks + verification; --all); a task's Verify runs first"],
+  ["change unblock", "A person's decision on a task stopped after 3 failed Verify runs (terminal only)"],
+  ["change scope", "The change's scope from its cards' Files: lines, the writes outside it, --add with a reason"],
+  ["change approve", "A person's approval of the plan of a change on a Risk: high capability (terminal only)"],
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
   ["change renumber", "Give an open change the next free number (two branches took the same one)"],
   ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],
@@ -93,7 +96,10 @@ export const OPERATIONS = [
   ["eval", "Score behavioural eval suites against their floor (.doctrina/evals)"],
   ["guard scan", "Scan the files a commit would carry, or a text, for secrets and personal data"],
   ["guard check", "Whether a path is a protected zone (credentials)"],
-  ["guard hook", "Agent pre-tool-use hook: deny protected zones and edits that carry a secret"],
+  ["guard hook", "Agent pre-tool-use hook: deny protected zones and secrets; ask before the guard's own configuration changes"],
+  ["guard log", "What the hook denied or asked, from the git directory — kind and zone, never a value"],
+  ["guard profile", "Which fields of a data file hold which personal data — counts, never a value"],
+  ["guard fixture", "Write a synthetic copy of a data file: every value replaced, but the fields named with --keep"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],
@@ -597,6 +603,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.29.0": [
+    "`doctrina change tick <id> <n>` runs the card's `Verify:` and ticks on its pass. After a second failure change the approach; after a third stop and tell the person — editing the card does not clear it.",
+    "A person's decision is theirs: approving a `Risk: high` change, lowering a risk and going past a stopped task run only in their terminal. Say what waits for them; never pass `--force --reason`.",
+    "The guard hook denies secrets and asks before a push, a file of real records or a gate's configuration: read its reason, do not look for another way to the same file, and work from the copy `doctrina guard fixture <file>` writes.",
+  ],
   "0.28.0": [
     "Record a delivery's ## Observability with `doctrina delivery observe <id> \"<monitor or query, window, what it showed>\"` — or `--na \"<reason>\"` when nothing was deployed to watch. Never append it with `cat >>`.",
     "`doctrina change check <id>` asks what the close asks before its apply (coverage, docs, changelog): fix each `✗ [close]` line it prints, then close.",

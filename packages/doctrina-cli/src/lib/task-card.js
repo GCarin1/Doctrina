@@ -8,6 +8,12 @@ import { findWorkspace } from "./workspace.js";
 import { deliveryPath, resolveDeliveryId, sectionText } from "./delivery.js";
 import { sliceSpec, withoutComments } from "./context-slice.js";
 import { terms } from "./lexicon.js";
+import { precedenceLine } from "./precedence.js";
+import { levelOf, modelFor } from "./card-levels.js";
+import { cardFiles, skillSection } from "./skill-paths.js";
+import { parseRequirements } from "./requirements.js";
+import { parseAcceptanceCriteria } from "./criteria.js";
+import { projectedSpecs } from "./change-ops.js";
 
 // A TASK CARD (change 0222, ADR 0030): one task of a change, carrying what
 // an executor needs to do it ALONE — the task, the lines indented under it
@@ -48,6 +54,66 @@ export function cardFields(details) {
   return out;
 }
 
+// ORDER BETWEEN CARDS (change 0359). The executor does not see the whole
+// plan: when the order lives only in the planner's head, someone tests
+// what does not exist yet. A card declares `After: 2, 3` — the tasks it
+// waits for — and a task is RELEASED when every one of them is ticked.
+// With no After line, the order of the file is a suggestion, as before.
+
+/** The task numbers a card waits for (`After: 2, 3`), as written. */
+export function afterOf(/** @type {string[]} */ details) {
+  const value = /** @type {Record<string, string>} */ (cardFields(details)).after;
+  if (!value) return [];
+  return value.split(/[,\s]+/).map((x) => x.replace(/^(?:task\s*)?#?/i, "")).filter(Boolean).map(Number);
+}
+
+/**
+ * The tasks a box still waits for: its After numbers whose boxes are not
+ * ticked (or are in `alsoDone`, the tasks a run has just proven).
+ * @param {ReturnType<typeof taskBoxes>} boxes
+ * @param {ReturnType<typeof taskBoxes>[number]} box
+ * @param {number[]} [alsoDone]
+ */
+export function waitingOn(boxes, box, alsoDone = []) {
+  return afterOf(box.details).filter((n) => {
+    const dep = boxes.find((b) => b.ordinal === n);
+    return dep && !dep.checked && !alsoDone.includes(n);
+  });
+}
+
+/**
+ * What is wrong with the After lines of a task list: a number that names
+ * no task, a task that waits for itself, a cycle.
+ * @param {ReturnType<typeof taskBoxes>} boxes
+ * @returns {string[]}
+ */
+export function afterErrors(boxes) {
+  const errors = [];
+  const deps = new Map(boxes.map((b) => [b.ordinal, afterOf(b.details)]));
+  for (const [n, list] of deps) {
+    for (const d of list) {
+      if (!Number.isInteger(d) || d < 1) errors.push(`task ${n}: "After:" names "${d}", which is not a task number`);
+      else if (d === n) errors.push(`task ${n} waits for itself ("After: ${d}")`);
+      else if (!deps.has(d)) errors.push(`task ${n} waits for task ${d}, and there is no task ${d} (tasks.md has ${boxes.length})`);
+    }
+  }
+  // A cycle: walk from each task along its After numbers.
+  const seen = new Set();
+  for (const start of deps.keys()) {
+    const stack = [[start, [start]]];
+    while (stack.length) {
+      const [n, trail] = /** @type {[number, number[]]} */ (stack.pop());
+      for (const d of deps.get(n) ?? []) {
+        if (d === start && trail.length > 1) {
+          const key = [...trail].sort((a, b) => a - b).join(",");
+          if (!seen.has(key)) { seen.add(key); errors.push(`tasks ${trail.join(" → ")} → ${start} wait for each other — no order can start them`); }
+        } else if (!trail.includes(d) && deps.has(d)) stack.push([d, [...trail, d]]);
+      }
+    }
+  }
+  return errors;
+}
+
 function firstParagraph(text, heading) {
   const m = String(text).match(new RegExp(`^## ${heading}\\s*\\n+([\\s\\S]*?)(?:\\n\\s*\\n|\\n## |$)`, "m"));
   return m ? m[1].replace(/<!--[\s\S]*?-->/g, "").trim() : "";
@@ -66,7 +132,12 @@ export function taskCard(projectRoot, changeId, ordinal = /** @type {number | nu
   if (boxes.length === 0) return { card: null, reason: "tasks.md has no task box" };
   let box;
   if (ordinal === null) {
-    box = boxes.find((b) => !b.checked && !b.placeholder);
+    // The first RELEASED open task (change 0359): one whose After tasks are ticked.
+    box = boxes.find((b) => !b.checked && !b.placeholder && waitingOn(boxes, b).length === 0);
+    const held = boxes.filter((b) => !b.checked && !b.placeholder && waitingOn(boxes, b).length > 0);
+    if (!box && held.length > 0) {
+      return { card: null, reason: `no open task is released — ${held.map((b) => `task ${b.ordinal} waits for ${waitingOn(boxes, b).map((n) => `task ${n}`).join(", ")}`).join("; ")} (a cycle? \`doctrina validate\` names it)` };
+    }
     // Only scaffold boxes left is not "every task is ticked" (third audit,
     // change 0234): the planner was told to review and close a change
     // whose tasks no one had written.
@@ -75,6 +146,8 @@ export function taskCard(projectRoot, changeId, ordinal = /** @type {number | nu
   } else {
     box = boxes.find((b) => b.ordinal === ordinal);
     if (!box) return { card: null, reason: `no task ${ordinal} (tasks.md has ${boxes.length})` };
+    const waits = box.checked ? [] : waitingOn(boxes, box);
+    if (waits.length) return { card: null, reason: `task ${ordinal} is not released — it waits for ${waits.map((n) => `task ${n}`).join(", ")} ("After:" on its card); hand those out first` };
   }
   if (box.placeholder) return { card: null, reason: `task ${box.ordinal} is a scaffold placeholder — write the task first` };
   // CRLF on a Windows checkout: the Why is read paragraph by paragraph.
@@ -213,6 +286,14 @@ export function cardLines(card, projectRoot) {
   L.push("");
   L.push(card.text);
   for (const d of card.details) L.push(`- ${d}`);
+  // The ids the card names, resolved (change 0387): the spec slice below
+  // shows requirements without ids, so "Requirement: cap-R2" named a line
+  // the executor could not find.
+  const named = resolveIds(projectRoot, card.change, card.details.join("\n"));
+  if (named.length > 0) {
+    L.push("", "## What the card's ids name", "");
+    for (const n of named) L.push(`- ${n.id}: ${n.text}`);
+  }
   if (card.why) {
     L.push("", "## Why the change exists", "", card.why);
   }
@@ -237,16 +318,71 @@ export function cardLines(card, projectRoot) {
     if (card.decisions.more > 0) L.push(`- … and ${card.decisions.more} more accepted global decisions — \`doctrina prime --rules\``);
     L.push("", "Where the story or the task contradicts one of these, stop and report it: the decision stands until the planner supersedes it.");
   }
+  // What wins when rules disagree (change 0365, ADR 0045): one line, so the
+  // card stays inside its budget.
+  // The level and its model (change 0370): a recommendation; the agent
+  // still calls the model.
+  // The skills whose paths match the card's Files (change 0374), inside
+  // the card's budget.
+  L.push(...skillSection(projectRoot, cardFiles(card.fields.files), L.join("\n")));
+  const level = levelOf(card.fields);
+  if (level) {
+    const model = modelFor(projectRoot, level);
+    L.push("", `Level: ${level}${model ? ` — run it with ${model}` : " (no model named for it in .doctrina/config.json \"levels\")"}.`);
+  }
+  L.push("", `Precedence, highest first: ${precedenceLine()}. On a conflict between levels the higher wins; a request against an accepted decision, or two rules of one level in conflict, stops: report it.`);
   L.push("", "## When done", "");
-  L.push(card.fields.verify
-    ? `1. Run the card's check: \`${card.fields.verify}\` — it must pass.`
-    : "1. Run the project's check: `doctrina verify` — it must pass.");
-  L.push(`2. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\`.`);
-  L.push("3. Report back: the files you changed, the commands you ran and what they printed, and the test that proves this task.");
+  // The tick runs the card's Verify and ticks only on a pass (change 0355):
+  // running it first by hand is a second run, not a step.
+  const manual = /^manual\b/i.test(card.fields.verify ?? "");
+  L.push(card.fields.verify && !manual
+    ? `1. Tick the box: \`doctrina change tick ${card.change} ${card.ordinal}\` — it runs the card's check (\`${card.fields.verify}\`) and ticks only when it passes; a failure prints the output and leaves the box open.`
+    : card.fields.verify
+      ? `1. Check what the card names by hand, then tick: \`doctrina change tick ${card.change} ${card.ordinal}\` — the receipt records it as a declaration, not a run.`
+      : `1. Run the project's check: \`doctrina verify\` — it must pass. Then tick: \`doctrina change tick ${card.change} ${card.ordinal}\` (with no Verify line on the card, the tick is your word, and the close says so).`);
+  L.push("2. Report back: the files you changed, the commands you ran and what they printed, and the test that proves this task.");
   // Who marks the criterion (change 0331): the card said "do not edit
   // .doctrina/" while the criterion it implements turned [verified] — the
   // executor could not tell whose step that was.
   L.push(`The criterion this task proves is marked [verified] by the planner, citing the test you report: \`doctrina change delta ${card.change} <capability> --cite-criterion "<n>: <test>"\`.`);
   L.push("Stay inside this card: do not open, close or archive a change, and do not edit `.doctrina/` — the planner does.");
   return L;
+}
+
+/**
+ * The requirement and criterion ids a card's lines name, resolved against
+ * the specs as the change leaves them (change 0387).
+ * @param {string} projectRoot
+ * @param {string} changeId
+ * @param {string} text
+ * @returns {{ id: string, text: string }[]}
+ */
+export function resolveIds(projectRoot, changeId, text) {
+  const ids = [...new Set([...String(text).matchAll(/\b([a-z][a-z0-9-]*)-([RC])(\d+)\b/g)].map((m) => m[0]))];
+  if (ids.length === 0) return [];
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", changeId);
+  /** @type {Map<string, string>} */
+  let projected = new Map();
+  try { projected = projectedSpecs(projectRoot, changeDir); } catch { /* the spec as it stands */ }
+  const out = [];
+  for (const id of ids) {
+    const m = id.match(/^([a-z][a-z0-9-]*)-([RC])(\d+)$/);
+    if (!m) continue;
+    const [, cap, kind, num] = m;
+    const added = path.join(changeDir, "specs", cap, "delta.md");
+    const specPath = path.join(projectRoot, ".doctrina", "specs", cap, "spec.md");
+    let spec = projected.get(cap) ?? (isFile(specPath) ? read(specPath) : null);
+    if (spec === null && isFile(added)) {
+      const d = read(added);
+      const sep = d.indexOf("\n---\n");
+      spec = sep < 0 ? null : d.slice(sep + 5);
+    }
+    if (spec === null) continue;
+    const n = Number(num);
+    const found = kind === "R"
+      ? parseRequirements(spec)[n - 1]?.text.replace(/^-\s+/, "").replace(/\s+/g, " ").trim()
+      : parseAcceptanceCriteria(spec).find((r) => r.n === n)?.body;
+    out.push({ id, text: found ?? `(no such ${kind === "R" ? "requirement" : "criterion"} in ${cap} — check the id)` });
+  }
+  return out;
 }

@@ -58,7 +58,7 @@ test("init --preset scaffolds a project that already carries the house", () => {
     assert.match(p.init.out, /the preset's verify\.json declares what `doctrina verify` RUNS on this machine: `npm test`/);
     const cfg = s.config(p.dir);
     assert.equal(cfg.language, "pt-BR");
-    assert.equal(cfg.preset, "acme");
+    assert.equal(cfg.preset.name, "acme", "name, version and origin since change 0374");
     assert.equal(cfg.rules.length, 1);
     assert.equal(cfg.surface, "full", "the preset's surface, since the flag named none");
     assert.match(readFileSync(path.join(p.dir, "AGENTS.md"), "utf8"), /\*\*Orchestrate\*\*/, "and the hub was generated from it");
@@ -102,7 +102,7 @@ test("upgrade --preset is additive: what the project has is kept, and the plan s
     const cfg = s.config(p.dir);
     assert.equal(cfg.language, "en", "the project's own choice stands");
     assert.equal(cfg.surface, "full");
-    assert.equal(cfg.preset, "acme");
+    assert.equal(cfg.preset.name, "acme", "name, version and origin since change 0374");
     assert.match(readFileSync(path.join(p.dir, ".doctrina", "verify.json"), "utf8"), /"mine"/);
     assert.equal(existsSync(path.join(p.dir, ".doctrina", "decisions", "0001-errors-are-maiusculas-snake.md")), false);
     assert.equal(s.run(p.dir, ["index", "rebuild", "--check"]).status, 0);

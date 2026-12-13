@@ -1,0 +1,83 @@
+{
+  "change": "0397-the-guard-reads-the-line-as-the-shell-does",
+  "title": "The guard reads the line as the shell does",
+  "lane": "product",
+  "why": "The hook cut a command at every space, semicolon and newline and asked of each piece whether it named a file. It was wrong both ways. A push behind `git -C`, inside `sh -c` or in a Python call went out unasked, nothing asked before the folder that installs the hook was removed, and a recursive grep printed the `.env`. And it refused ordinary work: a `sed` pattern, a commit message that mentions a file, documentation written through a heredoc. This session alone was stopped four times by the second kind, and a guard that stops ordinary work is one people switch off.",
+  "requirements": [
+    {
+      "capability": "safeguards",
+      "requirement": "The guard hook shall read a shell line as its commands, quotes, redirects, heredocs, substitutions and pipes, and shall decide the program a wrapper, a nested shell or an interpreter's string starts as it decides that program on its own."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "When a shell line removes, moves or overwrites a folder that holds a file configuring the guard or the gates, the guard hook shall ask the person."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "When a recursive search, or a Grep in a named folder, reaches a protected or a data file, the guard hook shall ask, naming the file and how to leave it out."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "If a name stands in a pattern, a message, the text of a heredoc or a question about whether it exists, then the guard hook shall not take it for a file the command opens."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "safeguards",
+      "criterion": "Over 30 wrapped pushes, pull requests and publishes ask; removing or overwriting .claude, .doctrina or .git asks; grep -r over a folder with a .env or a data file asks and an --exclude passes; .env is denied by 20 other ways to open it; over 70 ordinary commands pass",
+      "proof": "packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "read the line and decide from it",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js packages/doctrina-cli/test/o-guarda-barra-segredo-e-zona.test.js packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js packages/doctrina-cli/test/nada-sai-sem-estar-verde.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "the attack suite holds every case",
+      "kind": "run",
+      "command": "node packages/doctrina-cli/src/index.js eval",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/shell-line.js",
+      "packages/doctrina-cli/src/lib/secret-guard.js",
+      "packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js",
+      ".doctrina/evals/guard-attacks.json",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

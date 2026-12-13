@@ -23,7 +23,12 @@ export const jsonNative = true;
 
 export const flags = { boolean: ["fix", "json", "runtime", "strict"], string: [] };
 
-export async function run(_positional, flags) {
+/**
+ * @param {string[]} _positional
+ * @param {Map<string, any>} flags
+ * @param {{ focus?: string[] }} [opts] the close's touched capabilities (change 0388)
+ */
+export async function run(_positional, flags, opts = {}) {
   const projectRoot = process.cwd();
   // Outside a Doctrina project this is a PRECONDITION, not a pile of
   // gate failures about missing files: the remedy is `doctrina init`,
@@ -72,7 +77,18 @@ export async function run(_positional, flags) {
   // The repairs print first and in the order they were made: --fix changes
   // the tree, and what it changed must be visible before what it then found.
   for (const f of fixes) console.log(c.green("fixed") + " " + f);
-  for (const w of warnings) console.log(c.yellow("warn:  ") + w);
+  // Inside a close (change 0388): the warnings of the specs it touches, and
+  // one line for the rest — a placeholder on a spec the change never went
+  // near read as the change's own.
+  const focus = opts.focus && opts.focus.length > 0 ? opts.focus : null;
+  const elsewhere = focus ? warnings.filter((w) => {
+    const m = String(w).match(/\.doctrina\/specs\/([^/]+)\//);
+    return m !== null && !focus.includes(m[1]);
+  }) : [];
+  for (const w of warnings) if (!elsewhere.includes(w)) console.log(c.yellow("warn:  ") + w);
+  if (elsewhere.length > 0) {
+    console.log(c.gray(`note:  ${elsewhere.length} warning${elsewhere.length === 1 ? "" : "s"} on specs this change does not touch — carried, not this change's (\`doctrina validate\` lists them)`));
+  }
   for (const e of errors) console.log(c.red("error: ") + e);
 
   console.log("");

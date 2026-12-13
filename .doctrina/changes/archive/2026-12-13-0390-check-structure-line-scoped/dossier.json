@@ -1,0 +1,38 @@
+{
+  "change": "0390-check-structure-line-scoped",
+  "title": "The check's structure verdict says it is only the structure",
+  "lane": "product",
+  "why": "Dogfood 8, item 20. Three comparison runs read `ok ready to apply` under the structure section and `fail 2 areas would block the close` at the end of the same `change check`, and reported it as contradictory advice. Both were true: the first is the structure's verdict only.",
+  "requirements": [
+    {
+      "capability": "gates",
+      "requirement": "When change check finds the structure ready, it shall say that the verdict is the structure's and that the areas the close asks follow."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Scoped structure verdict",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-check-diz-de-que-e-o-ok.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/analyze.js",
+      "packages/doctrina-cli/test/o-check-diz-de-que-e-o-ok.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}
