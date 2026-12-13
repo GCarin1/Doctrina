@@ -67,6 +67,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The test suite passes on Windows: the MCP test waits for its server to exit before deleting the folder it ran in, `eval --save` prints the saved path with forward slashes as every other path, and two tests no longer read what is outside the repository — another project cloned into an ignored folder, and the person's own MCP servers.
 - The secret guard's known gaps (change 0354): the claude hook now runs on `PowerShell`, `Grep` and `Glob` too, deciding a search's path and filter glob (a `Grep` over `.env` handed its lines to the model; `Get-Content .env` passed on Windows); the contract template's example URL is a placeholder, so a new project with a contract passes the `secrets` check; `guard` is a known `config.json` key (validate called a working guard configuration ignored); `doctrina doctor` names an installed adapter without the guard, and `doctrina upgrade --write` merges the hook in, keeping the person's own hooks. This repository runs its own guard: the hook is installed and `guard scan` is its tenth verify check.
 
 ## [0.28.0] — 2026-12-11

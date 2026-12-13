@@ -1,6 +1,7 @@
 // @ts-check
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -121,7 +122,10 @@ test("the contributor pages describe the workflow the repository runs", () => {
 // A test project's AGENTS.md sat under packages/doctrina-cli/ for months;
 // an agent reading the nearest AGENTS.md got its rules.
 test("an AGENTS.md lives only at the root and in the example projects", () => {
-  const found = filesUnder(".", (n) => n === "AGENTS.md").map((f) => f.replace(/^\.\//, ""))
+  // What git tracks, not what the disk holds: another repository cloned into
+  // an ignored folder carries its own AGENTS.md and is none of this one's.
+  const found = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "--", "AGENTS.md", "**/AGENTS.md"], { cwd: repo, encoding: "utf8" })
+    .stdout.split("\n").filter(Boolean)
     .filter((f) => f !== "AGENTS.md" && !/^examples\/[^/]+\/AGENTS\.md$/.test(f));
   assert.deepEqual(found, []);
 });

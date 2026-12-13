@@ -43,7 +43,7 @@ test("an argument is quoted so the shell reads it back verbatim", () => {
 
 function hostileWorkspace() {
   const root = mkdtempSync(path.join(os.tmpdir(), "doctrina-audit4-"));
-  const env = { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: path.join(root, "home"), HOME: path.join(root, "home") };
+  const env = { ...process.env, NO_COLOR: "1", DOCTRINA_HOME: path.join(root, "home"), HOME: path.join(root, "home"), USERPROFILE: path.join(root, "home") };
   delete env.DOCTRINA_WORKSPACE;
   const run = (/** @type {string} */ cwd, /** @type {string[]} */ args) => {
     const r = spawnSync(process.execPath, [cliEntry, ...args], { cwd, encoding: "utf8", env });

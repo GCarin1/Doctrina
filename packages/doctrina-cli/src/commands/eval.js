@@ -1,7 +1,7 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { exists } from "../lib/fs-ops.js";
+import { exists, toPosix } from "../lib/fs-ops.js";
 import { c } from "../lib/colors.js";
 import { flagBool, flagGivenWithoutValue, flagString } from "../lib/args.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
@@ -111,7 +111,7 @@ export async function run(positional, cmdFlags) {
             mkdirSync(dir, { recursive: true });
             const file = path.join(dir, `${name}-${new Date().toISOString().slice(0, 10)}.json`);
             writeFileSync(file, JSON.stringify({ method: { suite: name, agent: command, repeat, modes: suite.modes, cases: suite.cases.map((/** @type {any} */ x) => x.id) }, data: results, result: summary }, null, 2) + "\n");
-            console.log(c.green("saved ") + path.relative(projectRoot, file) + c.gray(" — method, every run and the result per mode, favourable or not"));
+            console.log(c.green("saved ") + toPosix(path.relative(projectRoot, file)) + c.gray(" — method, every run and the result per mode, favourable or not"));
           }
         }
       } else {
