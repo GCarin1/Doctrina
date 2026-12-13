@@ -1,0 +1,18 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Path-free slug",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 124,
+      "fingerprint": "52eec17c9eb0d8c7f9d152e7d7f071d7a8c904f947bf7c05a0454c7dac34a745",
+      "at": "2026-12-13T02:47:23.329Z",
+      "runs": 1
+    }
+  }
+}

@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.68.0
+**Version:** 0.69.0
 
 ## Purpose
 
@@ -265,6 +265,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When doctrina change fill is given --affects, it shall set the proposal's Affects specs header to the capabilities named.
 - When the proposal's Affects specs disagrees with the change's deltas, the refusal shall name change fill --affects with the capabilities the deltas change.
 - When the work playbook prints the context command for a request, it shall quote the request for the shell instead of removing characters from it.
+- When doctrina work derives a change id from a request that names a file path, it shall count the path as the file's name, without its directory and extension words.
 
 ### Unwanted-behavior (must-not)
 
@@ -377,6 +378,7 @@ The authoring commands are v0 spec-compliant when:
 71. change delta builds the ADDED body and the close writes the spec, verified by `packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js`
 72. the mismatch names fill --affects, which corrects it, verified by `packages/doctrina-cli/test/o-affects-tem-comando.test.js`
 73. the suggested context command keeps R$ and runs nothing from the request, verified by `packages/doctrina-cli/test/o-comando-sugerido-guarda-o-cifrao.test.js`
+74. a path counts as its file's name in the id, verified by `packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js`
 
 ## Out of scope for this spec
 
