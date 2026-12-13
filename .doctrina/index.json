@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.81.0",
+        "version": "1.82.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6555,6 +6555,20 @@
           }
         ],
         "lane": "product (confident; signals: requirement, spec)"
+      },
+      {
+        "id": "0388-close-validate-scoped",
+        "title": "The close's validate says the other specs' warnings in one line",
+        "path": ".doctrina/changes/archive/2026-12-13-0388-close-validate-scoped",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

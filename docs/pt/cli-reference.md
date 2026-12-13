@@ -3111,6 +3111,10 @@ Pela mesma razão, um passo sem o que checar diz isso em vez de reportar
 conformidade — «every touched spec's Implementation header matches» sobre
 zero specs é vacuamente verdadeiro — e um passo que checou diz quanto.
 
+Dentro de um close, o `validate` final imprime os avisos das specs que a
+change toca e uma linha contando os demais — herdados, não desta change; o
+`doctrina validate` sozinho continua listando todos (change 0388).
+
 *verified* nomeia o passo verify, nunca uma prova (change 0375): a linha
 também diz quantos critérios a change escreve estão provados — `0 of 3
 criteria this change writes are proven; 3 deferred` numa spec que declara a

@@ -564,7 +564,7 @@ async function closeOne(projectRoot, id, flags) {
     // of its own binary, and a criterion holds it to that.
     "index-drift": { run: () => indexRebuild.run(["rebuild"], new Map([["check", true]])) },
 
-    validate: { run: () => validate.run([], new Map()) },
+    validate: { run: () => validate.run([], new Map(), { focus: touched }) },
   };
 
   const steps = sequence("close").map((step) => {

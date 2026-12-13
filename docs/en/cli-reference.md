@@ -3039,6 +3039,10 @@ reporting conformance — "every touched spec's Implementation header
 matches" over zero specs is vacuously true — and a step that did check
 says how much.
 
+Inside a close, the final `validate` prints the warnings of the specs the
+change touches and one line counting the others — carried, not this
+change's; `doctrina validate` alone still lists every one (change 0388).
+
 *verified* names the verify step, never a proof (change 0375): the line
 also says how many criteria the change writes are proven — `0 of 3
 criteria this change writes are proven; 3 deferred` on a spec that declares
