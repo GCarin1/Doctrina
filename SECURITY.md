@@ -43,7 +43,10 @@ reporting.
     (`doctrina change tick` and `doctrina close`, ADR 0043), and
     the guard hook's log of what it denied or asked —
     `doctrina-guard.log`: time, agent, tool, kind and zone, never
-    a value, a command line or a file's content — and, when the
+    a value, a command line or a file's content —, the hashes of
+    the synthetic copies `doctrina guard fixture` wrote and the
+    random seed their fakes come from (`doctrina-fixtures.json`,
+    `doctrina-fixture-seed`), and, when the
     project sets `"cost": "record"` or you pass `--record`, the
     cost ledger `doctrina-cost.jsonl`: token counts, the model and
     the change id, never a request or an answer (ADR 0044).

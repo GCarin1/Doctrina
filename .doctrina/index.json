@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -206,7 +206,8 @@
           "packages/doctrina-cli/src/lib/secret-guard.js",
           "packages/doctrina-cli/src/lib/adapters.js",
           "packages/doctrina-cli/src/lib/eval-model.js",
-          "packages/doctrina-cli/src/lib/data-packs.js"
+          "packages/doctrina-cli/src/lib/data-packs.js",
+          "packages/doctrina-cli/src/lib/fixture-seal.js"
         ]
       },
       {
@@ -6621,6 +6622,20 @@
         "specs_affected": [
           {
             "capability": "workspace",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0393-guard-fixture-replaces-every",
+        "title": "guard fixture replaces every field it was not told to keep, guard profile marks the fields it does not recognise, and only an unaltered generated copy is exempt from guard.data",
+        "path": ".doctrina/changes/archive/2026-12-13-0393-guard-fixture-replaces-every",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
             "operation": "MODIFIED"
           }
         ],

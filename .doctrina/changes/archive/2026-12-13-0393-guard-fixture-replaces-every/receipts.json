@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "replace every value and report the fields' types",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1832,
+      "fingerprint": "f2177f029243d3badb39b40673de4b93815df5262d9d65b25881ad9531e137ea",
+      "at": "2026-12-13T21:01:27.577Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "recognise a copy by its recorded content",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1717,
+      "fingerprint": "f2177f029243d3badb39b40673de4b93815df5262d9d65b25881ad9531e137ea",
+      "at": "2026-12-13T21:01:29.450Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 365,
+      "fingerprint": "f2177f029243d3badb39b40673de4b93815df5262d9d65b25881ad9531e137ea",
+      "at": "2026-12-13T21:01:31.209Z",
+      "runs": 1
+    }
+  }
+}

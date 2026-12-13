@@ -2516,17 +2516,36 @@ eleven-digit order number is not a person), and a phone with `+55` or an
 area code in parentheses. `guard.data` lists globs of files that hold real
 records; the hook asks the person before the agent reads, searches or names
 one in a command — the records would go to the model provider. `guard
-profile <file>` (CSV, TSV, JSON or text) says which fields hold which kind
-of personal data, with counts and never a value (`--json`); `guard fixture
-<file>` writes `<name>.fixture<ext>` beside it (or `--out <path>`;
-`--force` replaces it) with every e-mail and pack value replaced by a fake
-of the same format that passes the same checks — the same input always
-gives the same fake, so joins across files hold. A `.fixture.` copy is never
-a data zone.
+profile <file>` (CSV, TSV, JSON, JSONL or text) says which fields hold which
+kind of personal data, with counts and never a value (`--json`), and marks
+as `unclassified` the free text no detector recognises: a name and an
+address read the same as a status, so a person looks at those.
+
+`guard fixture <file>` writes `<name>.fixture<ext>` beside it (or `--out
+<path>`; `--force` replaces it) with **every value replaced** (change 0393):
+recognised data by a fake of the same format that passes the same checks, a
+number by another of the same length, a date by one within its column's
+years, text by `<field>-<digits>`, and plain text by its shape alone.
+`--keep <field,field>` copies the fields that identify nobody; personal data
+recognised inside them is replaced all the same. Field names are copied: the
+first row of a CSV is taken for a record, not a header, when it holds a
+number, a date or personal data, and with `--no-header`; the JSON keys a
+detector recognises are replaced. Read the copy once before sharing it when
+the names themselves come from the data. The fakes come from a seed kept in
+the clone's git directory: the same value gives the same fake in this
+checkout, so joins across files hold, and a fake cannot be turned back by
+trying every CPF.
+
+The hook lets the copy through by its content, not its name: the command
+records the hash of what it wrote in the git directory, and an edited copy,
+or a file merely named `.fixture.`, is a data file again. `guard fixture
+<copy> --trust` records one written elsewhere, such as a teammate's
+committed copy; it runs only in an interactive terminal, because it is a
+person's word that no real record is in it.
 
 ```
 doctrina guard profile data/clients.csv
-doctrina guard fixture data/clients.csv   # data/clients.fixture.csv
+doctrina guard fixture data/clients.csv --keep state,plan   # data/clients.fixture.csv
 ```
 
 ## `doctrina verify`

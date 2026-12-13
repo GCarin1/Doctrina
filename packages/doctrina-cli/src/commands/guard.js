@@ -1,12 +1,14 @@
 // @ts-check
 import path from "node:path";
 import process from "node:process";
-import { flagBool, flagString } from "../lib/args.js";
+import { flagAll, flagBool, flagString } from "../lib/args.js";
 import { c } from "../lib/colors.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { emitJson } from "../lib/json-out.js";
 import { guardConfig, hookDecision, inZone, readGuardLog, runSecretHook, scanFiles, scanTargets, scanText } from "../lib/secret-guard.js";
-import { fixtureText, profileData } from "../lib/data-packs.js";
+import { fixtureData, profileData } from "../lib/data-packs.js";
+import { fixtureSeed, sealFixture } from "../lib/fixture-seal.js";
+import { isInteractive } from "../lib/prompt.js";
 import { exists, isFile, read, write } from "../lib/fs-ops.js";
 
 // Secrets, personal data and protected zones (change 0349). `scan` is the
@@ -14,7 +16,7 @@ import { exists, isFile, read, write } from "../lib/fs-ops.js";
 // written into the claude and cursor adapters' settings; `check` asks about
 // one path.
 
-export const flags = { boolean: ["strict", "stdin", "write", "json", "force"], string: ["text", "agent", "out"] };
+export const flags = { boolean: ["strict", "stdin", "write", "json", "force", "no-header", "trust"], string: ["text", "agent", "out", "keep"] };
 
 const SUBCOMMANDS = ["scan", "check", "hook", "log", "profile", "fixture"];
 
@@ -59,7 +61,7 @@ export async function run(positional, flags) {
     }
     const text = read(path.resolve(projectRoot, target));
     if (sub === "profile") {
-      const prof = profileData(target, text, cfg.packs);
+      const prof = profileData(target, text, cfg.packs, { header: !flagBool(flags, "no-header", false) });
       if (flagBool(flags, "json", false)) {
         emitJson("guard profile", { file: target, packs: cfg.packs, ...prof });
         return 0;
@@ -67,12 +69,30 @@ export async function run(positional, flags) {
       console.log(c.bold(`Profile — ${target}`) + c.gray(` · ${prof.rows} record${prof.rows === 1 ? "" : "s"} · packs: ${cfg.packs.length ? cfg.packs.join(", ") : "none (e-mail only; add guard.packs)"}`));
       for (const f of prof.fields) {
         const kinds = Object.entries(f.kinds).map(([k, n]) => `${k} ×${n}`).join(", ");
-        console.log(`  ${(kinds ? c.yellow("personal") : c.gray("—       "))}  ${f.field}${kinds ? c.gray(` — ${kinds} in ${f.values} value${f.values === 1 ? "" : "s"}`) : ""}`);
+        const label = kinds ? "personal" : f.type === "text" ? "unclassified" : f.type;
+        console.log(`  ${(kinds || f.type === "text" ? c.yellow : c.gray)(label.padEnd(12))}  ${f.field}${kinds ? c.gray(` — ${kinds} in ${f.values} value${f.values === 1 ? "" : "s"}`) : ""}`);
       }
       console.log("");
       console.log(prof.personal.length
         ? c.yellow("!") + ` ${prof.personal.length} field${prof.personal.length === 1 ? "" : "s"} hold personal data — work from \`doctrina guard fixture ${target}\`, and name the file under guard.data so the agent hook asks before reading it`
         : c.green("ok") + " no personal data found by the configured detectors");
+      if (prof.unclassified.length > 0) {
+        console.log(c.yellow("!") + ` ${prof.unclassified.length === 1 ? "1 field is" : `${prof.unclassified.length} fields are`} free text no detector recognises (${prof.unclassified.join(", ")}) — a name or an address reads the same as a status: treat as personal until a person has looked`);
+      }
+      return 0;
+    }
+    // A copy this checkout did not write — committed by a teammate, or edited
+    // since — is a data file until a person says otherwise (change 0393).
+    if (flagBool(flags, "trust", false)) {
+      if (!isInteractive()) {
+        console.error(c.red("error:") + " guard fixture --trust records a person's word that a file holds no real data, and runs only in an interactive terminal — nothing was recorded");
+        return EXIT.PRECONDITION;
+      }
+      if (!sealFixture(projectRoot, text)) {
+        console.error(c.red("error:") + " there is no git directory here to record it in");
+        return EXIT.PRECONDITION;
+      }
+      console.log(c.green("trusted ") + `${target} as it is now — the agent hook lets it be read; an edit makes it a data file again`);
       return 0;
     }
     const ext = path.extname(target);
@@ -82,11 +102,24 @@ export async function run(positional, flags) {
       console.error(c.red("error:") + ` ${out} exists — pass --force to replace it, or --out <path>`);
       return EXIT.USAGE;
     }
-    const fx = fixtureText(text, cfg.packs);
+    const keep = flagAll(flags, "keep").flatMap((k) => k.split(",")).map((k) => k.trim()).filter(Boolean);
+    const { seed, kept: seedKept } = fixtureSeed(projectRoot);
+    const fx = fixtureData(target, text, cfg.packs, { keep, seed, header: !flagBool(flags, "no-header", false) });
+    if (fx.unknownKeep.length > 0) {
+      console.error(c.red("error:") + ` --keep names ${fx.unknownKeep.join(", ")}, which ${target} has no field for — nothing was written`);
+      console.error(c.gray("hint: ") + `its fields: ${fx.fields.join(", ")}`);
+      return EXIT.USAGE;
+    }
     write(outAbs, fx.text, { force: true });
+    sealFixture(projectRoot, fx.text);
     const counts = Object.entries(fx.replaced).map(([k, n]) => `${k} ×${n}`).join(", ");
-    console.log(c.green("wrote") + ` ${out} — ${counts || "no personal data found; the copy is identical"}`);
-    console.log(c.gray("The fakes keep each value's format and pass its checks (CPF and CNPJ check digits); the same value always becomes the same fake, so joins across files hold. Review it before committing it."));
+    console.log(c.green("wrote") + ` ${out} — ${counts || "no value to replace"}`);
+    console.log(c.gray(fx.kept.length > 0
+      ? `kept as they are: ${fx.kept.join(", ")} (--keep; recognised personal data in them is replaced all the same)`
+      : "every value was replaced; keep the fields that identify nobody with --keep <field,field>"));
+    if (fx.header) console.log(c.gray(`the first row was read as field names and is in the copy: ${fx.header.join(", ")} (--no-header when it is a record)`));
+    console.log(c.gray("Recognised data keeps its format and passes its checks (CPF and CNPJ check digits); text becomes a label, a number and a date another of the same shape. " +
+      (seedKept ? "The same value becomes the same fake in this checkout, so joins across files hold." : "There is no git directory to keep the seed in, so another run gives other fakes.")));
     return 0;
   }
   // The hook's record of what it refused or put to the person (change
@@ -160,14 +193,16 @@ carry, in a text, for a path, and for an agent's next tool call.
                      \`verify --init\` seeds this as the "secrets" check.
   check <path>       Exit 1 when the path is a protected zone (--write: ask
                      about a write).
-  profile <file>     Which fields of a data file (CSV, TSV, JSON, text) hold
-                     which kind of personal data, with counts — never a
-                     value. --json for the report.
+  profile <file>     Which fields of a data file (CSV, TSV, JSON, JSONL,
+                     text) hold which kind of personal data, with counts,
+                     and which are free text no detector recognises — never
+                     a value. --json for the report.
   fixture <file>     Write a synthetic copy (<name>.fixture<ext>, or --out
-                     <path>; --force replaces it): every e-mail and pack
-                     value replaced by a fake of the same format that
-                     passes the same checks, the same input always giving
-                     the same fake.
+                     <path>; --force replaces it): EVERY value is replaced
+                     by a fake of its type — recognised data by one that
+                     passes the same checks — except in the fields named
+                     with --keep. In this checkout the same value always
+                     gives the same fake.
   hook               Read an agent's PreToolUse payload on stdin and answer
                      in its format (--agent claude|cursor). Denies reading,
                      writing or naming in a command a protected zone, and an
@@ -200,8 +235,10 @@ Config (.doctrina/config.json), every key optional:
 Packs (change 0373): "br" adds CPF and CNPJ (only when their check digits
 hold), and phones with +55 or an area code in parentheses, to the personal
 data scan reports. A file under guard.data holds real records: the hook asks
-the person before the agent reads or searches it — a <name>.fixture<ext>
-copy beside it is exempt.
+the person before the agent reads or searches it. The copy fixture wrote is
+exempt while its content is unaltered; a name with .fixture. in it is not
+enough, and \`guard fixture <copy> --trust\` (a person, in a terminal)
+records one written elsewhere.
 
 Options:
   --strict           With scan, warnings fail too
@@ -211,5 +248,13 @@ Options:
   --json             With log or profile, the report as JSON
   --out <path>       With fixture, where to write the synthetic copy
   --force            With fixture, replace an existing copy
+  --keep <fields>    With fixture, fields copied as they are (repeatable, or
+                     comma-separated); personal data recognised in them is
+                     replaced all the same
+  --no-header        With profile or fixture, the first row of a CSV or TSV
+                     is data (a first row holding a number, a date or
+                     personal data is read as data without it)
+  --trust            With fixture, record a copy as synthetic — a person,
+                     in an interactive terminal
   --agent <name>     With hook, claude (default) or cursor
 `;

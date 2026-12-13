@@ -2579,17 +2579,36 @@ número de pedido de onze dígitos não é uma pessoa), e telefone com `+55` ou
 DDD entre parênteses. `guard.data` lista globs de arquivos com registros
 reais; o hook pergunta à pessoa antes de o agente ler, buscar ou citar um
 deles num comando — os registros iriam para o provedor do modelo. `guard
-profile <arquivo>` (CSV, TSV, JSON ou texto) diz quais campos guardam qual
-tipo de dado pessoal, com contagens e nunca um valor (`--json`); `guard
-fixture <arquivo>` escreve `<nome>.fixture<ext>` ao lado (ou `--out
-<caminho>`; `--force` substitui) com cada e-mail e valor dos pacotes trocado
-por um falso do mesmo formato que passa nas mesmas verificações — a mesma
-entrada sempre dá o mesmo falso, então junções entre arquivos se mantêm. Uma
-cópia `.fixture.` nunca é zona de dados.
+profile <arquivo>` (CSV, TSV, JSON, JSONL ou texto) diz quais campos guardam
+qual tipo de dado pessoal, com contagens e nunca um valor (`--json`), e marca
+como `unclassified` o texto livre que nenhum detector reconhece: um nome e um
+endereço se leem igual a um status, então uma pessoa olha esses campos.
+
+`guard fixture <arquivo>` escreve `<nome>.fixture<ext>` ao lado (ou `--out
+<caminho>`; `--force` substitui) com **todo valor trocado** (mudança 0393): o
+dado reconhecido por um falso do mesmo formato que passa nas mesmas
+verificações, um número por outro do mesmo tamanho, uma data por outra dentro
+dos anos da coluna, texto por `<campo>-<dígitos>`, e texto corrido só pela
+sua forma. `--keep <campo,campo>` copia os campos que não identificam
+ninguém; o dado pessoal reconhecido dentro deles é trocado mesmo assim. Os
+nomes dos campos são copiados: a primeira linha de um CSV é lida como
+registro, e não como cabeçalho, quando tem um número, uma data ou dado
+pessoal, e com `--no-header`; as chaves de JSON que um detector reconhece são
+trocadas. Leia a cópia uma vez antes de compartilhar quando os próprios nomes
+vêm dos dados. Os falsos saem de uma semente guardada no diretório git do
+clone: o mesmo valor dá o mesmo falso neste checkout, então junções entre
+arquivos se mantêm, e um falso não pode ser revertido testando todos os CPFs.
+
+O hook deixa a cópia passar pelo conteúdo, não pelo nome: o comando registra
+no diretório git o hash do que escreveu, e uma cópia editada, ou um arquivo
+que só se chama `.fixture.`, volta a ser arquivo de dados. `guard fixture
+<cópia> --trust` registra uma escrita em outro lugar, como a cópia que um
+colega commitou; só roda num terminal interativo, porque é a palavra de uma
+pessoa de que não há registro real ali.
 
 ```
 doctrina guard profile data/clients.csv
-doctrina guard fixture data/clients.csv   # data/clients.fixture.csv
+doctrina guard fixture data/clients.csv --keep uf,plano   # data/clients.fixture.csv
 ```
 
 ## `doctrina verify`

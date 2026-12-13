@@ -24,6 +24,7 @@ import { PACKS, PACK_IDS } from "./data-packs.js";
 import path from "node:path";
 import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { gitDirOf, isSealedFixture } from "./fixture-seal.js";
 import { gitLines } from "./git.js";
 import { changeScope, hookScopeMiss, inScope, openChangeDirs } from "./task-scope.js";
 import { approvalState } from "./risk-approval.js";
@@ -197,11 +198,12 @@ export function scanText(text, cfg) {
 const toPosix = (/** @type {string} */ p) => String(p).split(path.sep).join("/").replace(/\\/g, "/");
 
 /** Whether a repository-relative path is a data file (guard.data, change 0373). */
-export function inDataZone(relPath, cfg) {
+export function inDataZone(projectRoot, relPath, cfg) {
   const p = toPosix(relPath).replace(/^\.\//, "");
-  // The synthetic copy `guard fixture` writes is what the agent works from.
-  if (/\.fixture\.[^/]+$/.test(p)) return false;
-  return cfg.dataRes.some((re) => re.test(p));
+  if (!cfg.dataRes.some((re) => re.test(p))) return false;
+  // The synthetic copy is what the agent works from — known by its content
+  // (change 0393), never by a `.fixture.` in its name.
+  return !isSealedFixture(projectRoot, p);
 }
 
 /** Whether a repository-relative path is in a protected zone. */
@@ -343,11 +345,12 @@ function globNamesZone(glob, cfg) {
 
 // THE CONTROL ZONE (change 0357). The files that decide what the guard and
 // the gates do: the agents' hook settings, the guard's configuration, the
-// verify checks and git's hooks. An agent stopped by a hook can remove the
+// verify checks, git's hooks and the records the CLI keeps in the git
+// directory (runs, receipts, sealed fixtures). An agent stopped by a hook can remove the
 // hook with no ill intent — it is solving the block in front of it — so a
 // write there is put to the person (`ask`), never decided by the agent.
 // Reading them stays free.
-const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".husky/**"];
+const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".git/doctrina-*", ".husky/**"];
 const CONTROL_RES = CONTROL_FILES.map(globToRegExp);
 const HOME_CONTROL = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json"];
 // The first word of a shell segment that only reads what it names.
@@ -427,7 +430,7 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     if (cfg.dataRes.length === 0 || /[*?[]/.test(target)) return null;
     const abs = path.isAbsolute(target) ? target : path.resolve(projectRoot, target);
     const rel = toPosix(path.relative(projectRoot, abs));
-    return !rel.startsWith("..") && inDataZone(rel, cfg) ? rel : null;
+    return !rel.startsWith("..") && inDataZone(projectRoot, rel, cfg) ? rel : null;
   };
   const dataReason = (/** @type {string} */ rel) => `${rel} holds real records (guard.data) — reading it sends personal data to the model provider; \`doctrina guard fixture ${rel}\` writes a synthetic copy to work from (doctrina guard)`;
 
@@ -543,19 +546,6 @@ export function hookResponse(agent, decision) {
 // pattern id. Never a value, a command line or a file's content.
 const GUARD_LOG = "doctrina-guard.log";
 const LOG_MAX_BYTES = 256 * 1024;
-
-/** The git directory of a project, read from the filesystem (no git process: the hook must be fast). */
-function gitDirOf(projectRoot) {
-  const dotGit = path.join(projectRoot, ".git");
-  try {
-    const st = statSync(dotGit);
-    if (st.isDirectory()) return dotGit;
-    const m = readFileSync(dotGit, "utf8").match(/^gitdir:\s*(.+)$/m);
-    return m ? path.resolve(projectRoot, m[1].trim()) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Append one decision to the local log; silent when there is no git directory. */
 export function logDecision(projectRoot, entry) {

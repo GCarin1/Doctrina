@@ -403,3 +403,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0390-check-structure-line-scoped — The check's structure verdict says it is only the structure (specs: gates MODIFIED)
 - 2026-12-13 — 0391-slug-skips-paths — A change id skips the words of a path (specs: authoring MODIFIED)
 - 2026-12-13 — 0392-workspace-docs-archive-deliveries — workspace list --docs shows the archive and the deliveries (specs: workspace MODIFIED)
+- 2026-12-13 — 0393-guard-fixture-replaces-every — guard fixture replaces every field it was not told to keep, guard profile marks the fields it does not recognise, and only an unaltered generated copy is exempt from guard.data (specs: safeguards MODIFIED)

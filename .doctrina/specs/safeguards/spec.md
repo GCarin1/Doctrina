@@ -5,9 +5,9 @@
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Depends on:** gates, scaffolding
-**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`
+**Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`
 **Last updated:** 2026-12-12
-**Version:** 0.7.0
+**Version:** 0.8.0
 
 ## Purpose
 
@@ -31,7 +31,7 @@ here each one is written by the scaffold that a project already runs:
 - The claude adapter shall install the guard hook on every tool the hook guards (Read, Write, Edit, MultiEdit, NotebookEdit, Bash, PowerShell, Grep, Glob), and `guard` shall be a configuration key `validate`, `doctor` and a preset accept, so that a working guard configuration is never reported as ignored.
 - The guard hook shall read a shell word as the shell would — an escaped character, quotes inside a word, a bracket expression, a variable assigned on the same line, a nested shell or interpreter call — before deciding it, shall deny a payload it cannot read when guard.mode is strict, and shall append every deny and ask to doctrina-guard.log in the git directory with the time, agent, tool, kind and zone and never a value; `doctrina guard log` shall print it.
 - `doctrina eval` shall score a suite of kind guard — each case a tool call and the answer the hook owes it, deny, ask or allow — with no model, and this repository shall keep its attack suite in .doctrina/evals/guard-attacks.json at a floor of 100%.
-- doctrina guard profile shall report which fields of a data file hold which kind of personal data with counts, and doctrina guard fixture shall write a synthetic copy whose fakes keep the format and pass the same checks.
+- doctrina guard profile shall report which fields of a data file hold which kind of personal data, with counts, and which are free text no detector recognises, and never a value; doctrina guard fixture shall write a copy in which every value is replaced by a fake of its type — recognised data by one that keeps the format and passes the same checks — except in the fields the person names with --keep, where recognised personal data is replaced all the same.
 
 ### Event-driven
 
@@ -43,7 +43,7 @@ here each one is written by the scaffold that a project already runs:
 - When an agent's hook call writes — by an edit tool, or by a shell line whose verb is not a read — to a file that configures the guard or the gates (the agents' hook settings in the project or the home, .doctrina/config.json, .doctrina/verify.json, .git/hooks, .husky), the system shall answer ask, so the person decides; reading those files shall stay allowed.
 - When an agent's hook call runs a shell line that leaves the machine — git push, gh pr create or merge, gh release create, npm, pnpm or yarn publish, or a command prefix listed in guard.outbound — the system shall allow it only when no change is open and the last `doctrina verify` passed on the code as it is now, and otherwise answer ask naming what is missing: the open changes, an undeclared gate, a verify that never ran or failed, or code changed since it was green.
 - When guard.packs names br, doctrina guard scan shall report a CPF or a CNPJ only when its check digits hold, and a phone with +55 or an area code in parentheses, as personal data.
-- When an agent reads, searches or names in a command a file under guard.data, the guard hook shall ask the person, naming doctrina guard fixture for that file.
+- When an agent reads, searches or names in a command a file under guard.data, the guard hook shall ask the person, naming doctrina guard fixture for that file; a synthetic copy is exempt only while its content is what doctrina guard fixture recorded in the git directory, or what a person recorded with --trust in an interactive terminal.
 - When doctrina guard scan reports a secret, its hint shall name the placeholder words a test's fake value can carry.
 
 ### State-driven
@@ -53,6 +53,8 @@ here each one is written by the scaffold that a project already runs:
 - If a check declares a timeout that is not a number of seconds above 0, then the system shall not run any check, and shall exit with the usage class naming the check.
 - If guard.packs names a pack that does not exist, then the guard configuration shall report an error and shall not drop it in silence.
 - If a secret-shaped value carries FAKE, DUMMY, EXAMPLE, PLACEHOLDER or CHANGEME, then doctrina guard scan shall not report it as a secret.
+- If a file is only named as a fixture, then the guard hook shall not exempt it from guard.data.
+- If the first row of a data file holds a number, a date or personal data, then doctrina guard profile and doctrina guard fixture shall not read it as field names.
 
 ### Optional
 
@@ -64,9 +66,10 @@ here each one is written by the scaffold that a project already runs:
 4. [verified] Writes to hook settings (project and home), verify.json and git hooks by edit tool or shell line ask while reads and ordinary writes pass; escaped, quoted, bracketed, variable and nested-shell reads of .env are denied; an unreadable payload is allowed by default and denied in strict mode; the log holds kinds and zones without the command or content and guard log reads it; a malformed guard suite is refused and the attack suite passes at 100% — verified by `packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js`
 5. [verified] With no gate, with verify never run, with code changed since a green verify and with an open change a push, a pull request and a publish ask and name the cause; a clean state allows them, reading the repository is never asked, and a guard.outbound prefix asks too — verified by `packages/doctrina-cli/test/nada-sai-sem-estar-verde.test.js`
 6. CPF and CNPJ check digits decide a finding, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
-7. the hook asks before a data file is read and lets the fixture copy through, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
-8. profile prints no value and fixture fakes pass their checks, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
+7. [verified] the hook asks before a data file is read, lets through the copy the command wrote, and asks again when real records are saved under that name; --trust is refused off a terminal — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
+8. [verified] profile prints no value and marks an unrecognised name as unclassified; the copy of a CSV, a TSV, a JSON, a JSONL and a text with names, addresses, balances, dates and notes holds none of the originals, its fakes pass their checks, and the same seed gives the same copy — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 9. a fake value that says so passes and the hint names the words, verified by `packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js`
+10. [verified] --keep copies a field with its recognised personal data replaced and refuses a name the file does not have; a first row that is a record is replaced — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 
 ## Out of scope for this spec
 
