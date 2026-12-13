@@ -26,6 +26,7 @@ import os from "node:os";
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { gitDirOf, isSealedFixture } from "./fixture-seal.js";
 import { gitLines } from "./git.js";
+import { COMMANDS, INTERPRETERS, SHELLS, doctrinaArgs, leavesTheMachine, parseShell, programOf, rolesOf, subcommandOf } from "./shell-line.js";
 import { changeScope, hookScopeMiss, inScope, openChangeDirs } from "./task-scope.js";
 import { approvalState, declaresHigh, riskOf, workingRiskHigh } from "./risk-approval.js";
 import { lastRun, verifyFingerprint } from "./verify-cache.js";
@@ -335,7 +336,9 @@ function commandPaths(command) {
 function globNamesZone(glob, cfg) {
   // A bracket expression (`.[e]nv`) is one character, like `?`.
   const last = (toPosix(glob).split("/").filter(Boolean).pop() ?? "").replace(/\[[^\]]*\]/g, "?");
-  if (!/[^*?]/.test(last)) return false;
+  // `.*` spells no name either: a regular expression ends that way, and a
+  // shell's own `.*` is looked up on disk (change 0397).
+  if (!/[^*?.]/.test(last)) return false;
   const re = globToRegExp(last);
   return DEFAULT_ZONES.concat(cfg.zones).some((z) => {
     const name = z.split("/").pop() ?? z;
@@ -353,8 +356,12 @@ function globNamesZone(glob, cfg) {
 const CONTROL_FILES = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json", ".doctrina/config.json", ".doctrina/verify.json", ".git/hooks/**", ".git/doctrina-*", ".doctrina/changes/*/receipts.json", ".husky/**"];
 const CONTROL_RES = CONTROL_FILES.map(globToRegExp);
 const HOME_CONTROL = [".claude/settings.json", ".claude/settings.local.json", ".cursor/hooks.json"];
-// The first word of a shell segment that only reads what it names.
-const READ_VERBS = /^(?:cat|head|tail|less|more|grep|rg|egrep|wc|ls|stat|file|diff|jq|bat|type|get-content|gc|select-string|test|\[|git(?:\s+(?:diff|show|log|status|blame))?)$/i;
+// The programs that only read what they name.
+const READERS = /^(?:cat|bat|head|tail|tac|nl|less|more|[ef]?grep|rg|ag|wc|ls|dir|stat|file|diff|cmp|comm|jq|yq|sort|uniq|cut|awk|gawk|column|xxd|od|strings|md5sum|sha\d+sum|type|get-content|gc|get-childitem|select-string|test|\[|\[\[|cd|pushd|which|echo|printf|for)$/;
+const GIT_READS = /^(?:diff|show|log|status|blame|grep|ls-files|check-ignore|rev-parse|cat-file|add|commit)$/;
+// Programs that take a file or a folder away, or put another in its place.
+const REMOVERS = /^(?:rm|rmdir|unlink|shred|del|erase|rd|remove-item|ri|mv|move|move-item|mi|ren|rename|rename-item|ln)$/;
+const PLACERS = /^(?:cp|copy|copy-item|cpi|mv|move|move-item|mi|rsync|install|ln)$/;
 
 /** Whether a path, absolute or relative to the project, is in the control zone. */
 function controlOf(projectRoot, target, home) {
@@ -372,14 +379,6 @@ function controlOf(projectRoot, target, home) {
 // project lists in guard.outbound — is let through when the state is clean:
 // no open change, and the last `doctrina verify` passed on the code as it is
 // now. Otherwise it is put to the person (`ask`), saying what is missing.
-const OUTBOUND = /^(?:git\s+push|gh\s+(?:pr\s+(?:create|merge)|release\s+create)|(?:npm|pnpm)\s+publish|yarn\s+(?:npm\s+)?publish)\b/i;
-
-/** Whether a shell segment leaves the machine (built-in, or the project's guard.outbound prefixes). */
-function outbound(/** @type {string} */ segment, /** @type {string[]} */ extra) {
-  const words = segment.trim().replace(/^(?:[A-Za-z_]\w*=\S*\s+)+/, "");
-  return OUTBOUND.test(words) || extra.some((p) => p && words.startsWith(p));
-}
-
 /**
  * What stands between the tree and an outbound action: the open changes, and
  * a verify that has not passed on this code. Empty when the state is clean.
@@ -401,6 +400,43 @@ export function outboundBlockers(projectRoot) {
   else if (!run.ok) missing.push(`the last \`doctrina verify\` failed (${run.failed.join(", ") || "a check"})`);
   else if (now === null || run.fingerprint !== now) missing.push("the code changed since the last green `doctrina verify` — run it again");
   return missing;
+}
+
+/** Whether a folder holds, at any depth, a file that configures the guard or the gates (change 0397). */
+function holdsControl(/** @type {string} */ projectRoot, /** @type {string} */ abs, /** @type {string} */ home) {
+  const inside = (/** @type {string} */ base, /** @type {string[]} */ files) => {
+    const rel = toPosix(path.relative(base, abs));
+    if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+    const hit = files.find((f) => {
+      const lead = f.slice(0, f.search(/[^/]*[*]|$/)).replace(/\/$/, "");
+      const under = rel === "" || f.startsWith(`${rel}/`);
+      return under && existsSync(path.join(base, lead));
+    });
+    return hit ? (rel === "" ? "the project folder" : rel) : null;
+  };
+  const own = inside(projectRoot, CONTROL_FILES);
+  if (own) return own;
+  const atHome = inside(home, HOME_CONTROL);
+  return atHome ? (atHome === "the project folder" ? "the home folder" : `~/${atHome}`) : null;
+}
+
+const UNSEARCHED = new Set([".git", "node_modules", "dist", "build", "target", ".venv", "venv", "vendor", ".next"]);
+
+/** The first file under a folder a test accepts, looking at a bounded number of entries: the hook has to answer fast. */
+function firstUnder(/** @type {string} */ abs, /** @type {(abs: string) => boolean} */ accepts, skip = UNSEARCHED) {
+  let left = 5000;
+  const queue = [abs];
+  while (queue.length && left > 0) {
+    const dir = /** @type {string} */ (queue.shift());
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      if (--left < 0) return null;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!skip.has(e.name)) queue.push(full); } else if (accepts(full)) return full;
+    }
+  }
+  return null;
 }
 
 /**
@@ -435,53 +471,15 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   const dataReason = (/** @type {string} */ rel) => `${rel} holds real records (guard.data) — reading it sends personal data to the model provider; \`doctrina guard fixture ${rel}\` writes a synthetic copy to work from (doctrina guard)`;
 
   if (typeof command === "string" && command) {
-    for (const token of commandPaths(command)) {
-      // A glob a shell expands (`.e*`) is matched against the zones' names.
-      const zone = /[*?[]/.test(token) ? (globNamesZone(token, cfg) ? token : null) : zoneOf(token);
-      if (zone) return answer("deny", "zone", zone, `the command reads ${zone}, a protected zone that holds credentials — read the value from the environment, or ask the person`);
-    }
     const secret = scanText(command, cfg).find((f) => f.kind === "secret");
-    if (secret) return answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`);
-    for (const token of commandPaths(command)) {
-      const data = dataOf(token);
-      if (data) return answer("ask", "data", data, dataReason(data));
-    }
-    // A person's decision is not the agent's to take (changes 0356, 0366):
-    // approving a high-risk plan or lifting a stop, run by the agent, is denied.
-    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
-      if (/\b(?:doctrina|index\.js)\b[^\n]*\bchange\s+(?:approve|unblock)\b/.test(segment)) {
-        return answer("deny", "decision", segment.trim().split(/\s+/).slice(-3).join(" "), "approving a plan or lifting a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
-      }
-    }
-    // So is taking a capability off high risk (change 0395).
-    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
-      const m = segment.match(/\b(?:doctrina|index\.js)\b[^\n]*\bspec\s+set\s+([a-z][a-z0-9-]*)\b[^\n]*--risk[=\s]+["']?normal\b/i);
-      if (m && workingRiskHigh(projectRoot, m[1])) return answer("deny", "decision", `${m[1]} --risk normal`, `${m[1]} is Risk: high, and lowering it is a person's decision — tell the person, who runs it in a terminal (doctrina guard)`);
-    }
-    // An exception to a person's decision is a person's too (change 0394).
-    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
-      if (/\b(?:doctrina|index\.js)\b[^\n]*\b(?:close|change\s+(?:archive|apply))\b/.test(segment) && /\s--force\b/.test(segment) && /\s--reason\b/.test(segment)) {
-        return answer("deny", "decision", "--force --reason", "going past an approval, a review or a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
-      }
-    }
-    // A segment that leaves the machine (change 0360).
-    const extra = Array.isArray(guardOptions(projectRoot).outbound) ? guardOptions(projectRoot).outbound.map(String) : [];
-    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
-      if (!outbound(segment, extra)) continue;
-      const missing = outboundBlockers(projectRoot);
-      if (missing.length) return answer("ask", "outbound", segment.trim().split(/\s+/).slice(0, 3).join(" "), `this leaves the machine, and ${missing.join("; ")} — the person decides (doctrina guard)`);
-    }
-    // A segment that names a control file with anything but a read verb.
-    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
-      const words = segment.trim().split(/\s+/);
-      const verb = /^git$/i.test(words[0] ?? "") ? `git ${words[1] ?? ""}`.trim() : (words[0] ?? "");
-      const writes = /[^<]>/.test(` ${segment}`) || !READ_VERBS.test(verb);
-      if (!writes) continue;
-      for (const token of commandPaths(segment)) {
-        const control = controlOf(projectRoot, token, home);
-        if (control) return answer("ask", "control", control, `the command may change ${control}, which configures the guard or the gates — the person decides (doctrina guard)`);
-      }
-    }
+    const found = commandAnswers(projectRoot, command, {
+      cfg, home, powershell: tool === "PowerShell", zoneOf, dataOf, dataReason, answer,
+    });
+    // A refusal wins over a question, and the zone over the rest.
+    const first = found.find((a) => a.kind === "zone")
+      ?? (secret ? answer("deny", "secret", secret.id, `the command carries a secret (${secret.id}) — read it from the environment instead`) : null)
+      ?? found.find((a) => a.decision === "deny") ?? found[0];
+    if (first) return first;
   }
   if (typeof file === "string" && file && (READ_TOOLS.has(tool) || WRITE_TOOLS.has(tool))) {
     const zone = zoneOf(file);
@@ -495,7 +493,13 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     const zone = searchPath ? zoneOf(searchPath) : null;
     if (zone) return answer("deny", "zone", zone, `${zone} is a protected zone that holds credentials — a search there hands its lines to the model (doctrina guard)`);
     if (glob && globNamesZone(glob, cfg)) return answer("deny", "zone", glob, `the search filter ${glob} names a protected zone that holds credentials (doctrina guard; add zones in .doctrina/config.json guard.zones)`);
-    const data = searchPath ? dataOf(searchPath) : null;
+    let data = searchPath ? dataOf(searchPath) : null;
+    // A search in a folder hands over the lines of every file in it.
+    if (!data && searchPath && tool === "Grep" && cfg.dataRes.length > 0) {
+      const abs = path.resolve(projectRoot, searchPath);
+      const hit = abs === path.resolve(projectRoot) ? null : firstUnder(abs, (f) => (!glob || globToRegExp(glob.split("/").pop() ?? glob).test(path.basename(f))) && dataOf(f) !== null);
+      data = hit ? dataOf(hit) : null;
+    }
     if (data) return answer("ask", "data", data, dataReason(data));
   }
   if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
@@ -541,6 +545,222 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
     }
   }
   return { decision: "allow", allow: true, reason: "", kind: "", zone: "" };
+}
+
+/**
+ * Every objection to a shell line, in the order its commands run (change
+ * 0397). The line is read as the shell reads it — lib/shell-line.js — so a
+ * pattern, a message and the text of a heredoc are not files, and a push
+ * inside `sh -c`, behind `git -C` or after `env` is still a push.
+ * @param {string} projectRoot
+ * @param {string} line
+ * @param {{ cfg: ReturnType<typeof guardConfig>, home: string, powershell: boolean,
+ *   zoneOf: (t: string) => string | null, dataOf: (t: string) => string | null, dataReason: (rel: string) => string,
+ *   answer: (decision: "deny" | "ask", kind: string, zone: string, reason: string) => any }} ctx
+ * @returns {any[]}
+ */
+function commandAnswers(projectRoot, line, ctx) {
+  const { cfg, home, zoneOf, dataOf, dataReason, answer } = ctx;
+  /** @type {any[]} */
+  const out = [];
+  const options = guardOptions(projectRoot);
+  const extra = Array.isArray(options.outbound) ? options.outbound.map(String) : [];
+  const zoneSaid = (/** @type {string} */ zone) => answer("deny", "zone", zone, `the command reads ${zone}, a protected zone that holds credentials — read the value from the environment, or ask the person`);
+  const controlSaid = (/** @type {string} */ control) => answer("ask", "control", control, `the command may change ${control}, which configures the guard or the gates — the person decides (doctrina guard)`);
+  const sendSaid = (/** @type {string} */ said) => {
+    const missing = outboundBlockers(projectRoot);
+    if (missing.length) out.push(answer("ask", "outbound", said, `this leaves the machine, and ${missing.join("; ")} — the person decides (doctrina guard)`));
+  };
+  const at = (/** @type {string} */ base, /** @type {string} */ t) => (path.isAbsolute(t) || /^~(?=\/|$)/.test(t) ? t : path.resolve(base, t));
+  // A name read from a folder the line moved to is asked as itself and from there.
+  const zoneAt = (/** @type {string} */ base, /** @type {string} */ t) => zoneOf(t) ?? (base === projectRoot ? null : zoneOf(at(base, t)));
+
+  /** The zone, the data file or the control file one word of a command names. */
+  const openWord = (/** @type {string} */ base, /** @type {{ raw: string, text: string, quoted: boolean }} */ word, /** @type {boolean} */ looksOnly) => {
+    for (const token of commandPaths(word.raw)) {
+      if (/[*?[]/.test(token)) {
+        if (looksOnly) continue;
+        if (globNamesZone(token, cfg)) { out.push(zoneSaid(token)); continue; }
+        // `cat .*`: the shell names every dotfile of the folder.
+        const last = token.split("/").pop() ?? "";
+        if (!word.quoted && /^\.[*?.]+$/.test(last)) {
+          const dir = at(base, token.slice(0, token.length - last.length) || ".");
+          let names = [];
+          try { names = readdirSync(dir); } catch { /* no such folder: the glob names nothing */ }
+          const hit = names.filter((n) => n.startsWith(".")).map((n) => zoneOf(path.join(dir, n))).find(Boolean);
+          if (hit) out.push(zoneSaid(hit));
+        }
+        continue;
+      }
+      const zone = zoneAt(base, token);
+      // Asking whether `.env` is there reads nothing; the home's stores stay shut.
+      if (zone && !(looksOnly && !zone.startsWith("~/"))) { out.push(zoneSaid(zone)); continue; }
+      const data = looksOnly ? null : dataOf(token) ?? (base === projectRoot ? null : dataOf(at(base, token)));
+      if (data) out.push(answer("ask", "data", data, dataReason(data)));
+    }
+  };
+
+  /** Code given to an interpreter: the files its strings name, and the commands they hold. */
+  const readCode = (/** @type {string} */ code, /** @type {string} */ base, /** @type {number} */ depth, /** @type {boolean} */ ticks) => {
+    const q = ticks ? "'\"`" : "'\"";
+    const writes = /write|unlink|remove|rename|move|copy|truncate|append|rmtree|rmSync|rm\(|["'][wax]b?\+?["']/i.test(code);
+    for (const m of code.matchAll(new RegExp(`(?<=[${q}])[^${q}\\s]+(?=[${q}])`, "g"))) {
+      // A regular expression is not a file name.
+      if (/[|(){}^$+]/.test(m[0]) || /\\[a-zA-Z.*]/.test(m[0]) && !/^[\w.]+[\\/]/.test(m[0])) continue;
+      openWord(base, { raw: m[0], text: m[0], quoted: true }, false);
+      const control = writes ? controlOf(projectRoot, at(base, m[0]), home) : null;
+      if (control) out.push(controlSaid(control));
+    }
+    for (const m of code.matchAll(new RegExp(`(?<=[${q}])([\\w./-]+)\\s[^${q}\\n]*(?=[${q}])`, "g"))) {
+      if (COMMANDS.test(m[1])) walk(m[0], base, depth + 1, true);
+    }
+    // subprocess.run(["git", "push"]): the words one string each.
+    const words = [...code.matchAll(/["']([\w./-]+)["']\s*,\s*\[?\s*["']([\w./-]+)["'](?:\s*,\s*["']([\w./-]+)["'])?(?:\s*,\s*["']([\w./-]+)["'])?/g)];
+    for (const m of words) if (/^(?:git|gh|npm|pnpm|yarn|doctrina)$/.test(m[1])) walk(m.slice(1).filter(Boolean).join(" "), base, depth + 1, true);
+  };
+
+  const walk = (/** @type {string} */ text, /** @type {string} */ from, /** @type {number} */ depth, /** @type {boolean} */ captured, powershell = ctx.powershell) => {
+    if (depth > 6) return;
+    const commands = parseShell(text, { powershell });
+    if (!commands) {
+      // A line whose quotes do not close is read the cautious way: every
+      // piece of it may be a file, and a push anywhere is a push.
+      for (const token of commandPaths(text)) {
+        const zone = /[*?[]/.test(token) ? (globNamesZone(token, cfg) ? token : null) : zoneAt(from, token);
+        if (zone) out.push(zoneSaid(zone));
+        const control = zone ? null : controlOf(projectRoot, token, home);
+        if (control) out.push(controlSaid(control));
+      }
+      if (/\bdoctrina\b[^\n]*\bchange\s+(?:approve|unblock)\b/.test(text)) out.push(decisionSaid(["change", "approve"]));
+      if (/\bgit\b[^\n]*\bpush\b|\bgh\s+pr\s+(?:create|merge)\b|\bpublish\b/.test(text)) sendSaid("a push or a publish");
+      return;
+    }
+    let base = from;
+    commands.forEach((cmd, n) => {
+      const { prog, args, assigns, wrappers, options: wrapped } = programOf(cmd.words);
+      // What the output goes to, through the pipe: text given to a shell or to xargs is no longer text.
+      const after = [];
+      for (let k = n; commands[k]?.piped && commands[k + 1]; k++) after.push(programOf(commands[k + 1].words));
+      const toShell = after.some((p) => SHELLS.test(p.prog));
+      const toCode = after.some((p) => INTERPRETERS.test(p.prog));
+      const used = captured || toShell || toCode || after.some((p) => p.wrappers.includes("xargs") || p.prog === "xargs" || p.prog === "parallel");
+
+      for (const s of cmd.subs) walk(s, base, depth + 1, true, powershell);
+      for (const h of cmd.heredocs) {
+        if (SHELLS.test(prog) || toShell) walk(h, base, depth + 1, false, powershell);
+        else if (INTERPRETERS.test(prog) || toCode) readCode(h, base, depth, /^(?:node|nodejs|bun|deno)$/.test(prog));
+        else if (used || wrappers.includes("xargs")) for (const l of h.split(/\s+/)) openWord(base, { raw: l, text: l, quoted: true }, false);
+      }
+      for (const a of [...assigns, ...wrapped]) openWord(base, a, false);
+
+      const reads = READERS.test(prog) || (prog === "git" && GIT_READS.test(subcommandOf(prog, args).subs[0] ?? "")) || (/^g?sed$/.test(prog) && !args.some((a) => /^-[a-zA-Z]*i|^--in-place/.test(a.text)));
+      for (const { op, target } of cmd.redirects) {
+        openWord(base, target, false);
+        if (op.includes(">") && !/&$/.test(op)) for (const t of commandPaths(target.raw)) { const control = controlOf(projectRoot, at(base, t), home); if (control) out.push(controlSaid(control)); }
+      }
+      const control = (/** @type {string} */ raw) => {
+        if (reads || prog === "") return;
+        for (const t of commandPaths(raw)) { const hit = controlOf(projectRoot, at(base, t), home); if (hit) { out.push(controlSaid(hit)); return; } }
+      };
+      for (const { word, role } of rolesOf(prog, args)) {
+        if (role === "shell") walk(word.text, base, depth + 1, captured, /^(?:pwsh|powershell)$/.test(prog) || (powershell && !SHELLS.test(prog)));
+        else if (role === "code") readCode(word.text, base, depth, /^(?:node|nodejs|bun|deno)$/.test(prog));
+        else if (role === "script") {
+          readCode(word.text, base, depth, false);
+          // sed's own r and w open the file after them.
+          for (const m of word.text.matchAll(/(?:^|[;{}\s\d/$])[rRwW]\s+(\S+)/g)) openWord(base, { raw: m[1], text: m[1], quoted: true }, false);
+        } else if (role === "text") {
+          if (!used) continue;
+          openWord(base, word, false);
+          if (toShell || captured) walk(word.text, base, depth + 1, true, powershell);
+        } else {
+          openWord(base, word, role === "meta" && !used);
+          // `git show HEAD:.env` prints the file a revision holds.
+          const held = prog === "git" ? word.text.match(/^[^:]+:(?!\/\/)(.+)$/)?.[1] : null;
+          if (held) openWord(base, { raw: held, text: held, quoted: true }, false);
+          if (role === "meta") continue;
+          control(word.raw);
+          // A quoted text that starts with a command is one something runs: `ssh host "git push"`.
+          if (word.quoted && /\s/.test(word.text) && COMMANDS.test(programOf(parseShell(word.text, { powershell })?.[0]?.words ?? []).prog)) walk(word.text, base, depth + 1, true, powershell);
+        }
+      }
+
+      // A folder that holds control files, taken away or written over.
+      const gitVerb = prog === "git" ? subcommandOf(prog, args) : null;
+      const gitMoves = gitVerb && /^(?:rm|mv)$/.test(gitVerb.subs[0] ?? "") && !args.some((a) => a.text === "--cached");
+      const finds = prog === "find" && args.some((a, k) => a.text === "-delete" || (/^-(?:exec|execdir|ok)$/.test(a.text) && REMOVERS.test(args[k + 1]?.text ?? "")));
+      const named = (gitMoves && gitVerb ? gitVerb.rest : args).filter((a) => !a.text.startsWith("-")).map((a) => a.text);
+      if (REMOVERS.test(prog) || gitMoves || finds) {
+        const moves = /^(?:mv|move|move-item|mi|ln)$/.test(prog) || gitVerb?.subs[0] === "mv";
+        for (const t of moves ? named.slice(0, -1) : named) {
+          if (/[*?[]/.test(t)) continue;
+          const held = holdsControl(projectRoot, at(base, t.replace(/^~(?=\/|$)/, home)), home);
+          if (held) out.push(answer("ask", "control", held, `the command may remove ${held}, which holds files that configure the guard or the gates — the person decides (doctrina guard)`));
+        }
+      }
+      if (PLACERS.test(prog) && named.length > 1) {
+        const dest = at(base, /** @type {string} */ (named.at(-1)).replace(/^~(?=\/|$)/, home));
+        for (const src of named.slice(0, -1)) {
+          const placed = path.join(dest, path.basename(src));
+          const hit = controlOf(projectRoot, placed, home) ?? (path.basename(src) === "." ? null : holdsControl(projectRoot, placed, home));
+          if (hit) out.push(controlSaid(hit));
+        }
+      }
+
+      // A recursive search prints the lines of every file under the folder,
+      // the protected ones too; `rg` and `git grep` skip hidden and ignored files.
+      const recursive = (/^[ef]?grep$/.test(prog) && args.some((a) => /^-[a-zA-Z]*[rR]|^--(?:dereference-)?recursive$/.test(a.text)))
+        || (/^(?:rg|ag)$/.test(prog) && args.some((a) => /^-[a-tv-z.]*(?:uu|\.)|^--hidden$|^--no-ignore$|^--unrestricted$/.test(a.text)));
+      if (recursive) {
+        const skips = args.flatMap((a, k) => { const m = a.text.match(/^--exclude(?:-dir)?=(.+)$/); return m ? [m[1]] : /^--exclude(?:-dir)?$/.test(a.text) ? [args[k + 1]?.text ?? ""] : /^!/.test(a.text) ? [a.text.slice(1)] : []; });
+        const only = args.flatMap((a, k) => { const m = a.text.match(/^--(?:include|glob)=([^!].*)$/); return m ? [m[1]] : /^(?:-g|--glob)$/.test(a.text) && !args[k + 1]?.text.startsWith("!") ? [args[k + 1]?.text ?? ""] : []; });
+        const covers = (/** @type {string[]} */ globs, /** @type {string} */ f) => {
+          const rel = toPosix(path.relative(projectRoot, f));
+          return globs.some((g) => rel.split("/").some((part) => globToRegExp(g.replace(/\/(?:\*\*)?$/, "").split("/").pop() ?? g).test(part)));
+        };
+        const opened = rolesOf(prog, args).filter((x) => x.role === "path" && !x.word.text.startsWith("-") && !only.includes(x.word.text)).map((x) => x.word.text);
+        for (const t of opened.length ? opened : ["."]) {
+          if (/[*?[]/.test(t)) continue;
+          const hit = firstUnder(at(base, t), (f) => !covers(skips, f) && (only.length === 0 || covers(only, f)) && (zoneOf(f) !== null || dataOf(f) !== null));
+          if (!hit) continue;
+          const rel = toPosix(path.relative(projectRoot, hit));
+          out.push(answer("ask", zoneOf(hit) ? "zone" : "data", rel, `the search reads every file under ${t}, ${rel} among them, which ${zoneOf(hit) ? "holds credentials" : "holds real records"} — use \`git grep\`, or leave it out with --exclude='${path.basename(hit)}' (doctrina guard)`));
+        }
+      }
+
+      // What only a person decides (changes 0356, 0366, 0394, 0395).
+      const own = doctrinaArgs(prog, args);
+      if (own) { const said = decisionOf(own); if (said) out.push(said); }
+      if (leavesTheMachine(prog, args)) sendSaid([prog, ...subcommandOf(prog, args).subs].slice(0, 3).join(" "));
+      else {
+        const plain = [prog, ...args.map((a) => a.text)].join(" ");
+        const typed = cmd.words.slice(assigns.length).map((a) => a.text).join(" ");
+        if (extra.some((p) => p && (plain.startsWith(p) || typed.startsWith(p)))) sendSaid(typed.split(/\s+/).slice(0, 3).join(" "));
+      }
+      if (/^(?:cd|pushd|set-location|sl|chdir)$/.test(prog) && args[0] && !args[0].text.startsWith("-")) {
+        base = at(base, args[0].text.replace(/^~(?=\/|$)/, home));
+      }
+    });
+  };
+
+  const decisionSaid = (/** @type {string[]} */ own) => answer("deny", "decision", own.slice(0, 3).join(" "), "approving a plan or lifting a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
+  const decisionOf = (/** @type {string[]} */ own) => {
+    const [a, b] = own.filter((x) => !x.startsWith("-"));
+    if (a === "change" && (b === "approve" || b === "unblock") && !own.includes("--help")) return decisionSaid(own);
+    const has = (/** @type {string} */ f) => own.some((x) => x === f || x.startsWith(`${f}=`));
+    if (has("--force") && has("--reason") && (a === "close" || (a === "change" && /^(?:archive|apply)$/.test(b ?? "")))) {
+      return answer("deny", "decision", "--force --reason", "going past an approval, a review or a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
+    }
+    const k = own.findIndex((x) => /^--risk(?:=|$)/.test(x));
+    const cap = own.filter((x) => !x.startsWith("-"))[2];
+    if (a === "spec" && b === "set" && k >= 0 && /^normal$/i.test(own[k].split("=")[1] ?? own[k + 1] ?? "") && cap && workingRiskHigh(projectRoot, cap)) {
+      return answer("deny", "decision", `${cap} --risk normal`, `${cap} is Risk: high, and lowering it is a person's decision — tell the person, who runs it in a terminal (doctrina guard)`);
+    }
+    return null;
+  };
+
+  walk(line, projectRoot, 0, false);
+  return out;
 }
 
 /** The hook's answer in the format each agent reads; null means "no objection". */

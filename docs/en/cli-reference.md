@@ -2527,6 +2527,17 @@ Config, every key optional — `.doctrina/config.json`:
 "mode": "strict", "outbound": ["<command prefix>"] }`; a
 pattern that does not compile is refused (exit 2).
 
+The hook reads a shell line as the shell does (change 0397): its commands,
+quotes, redirects, heredocs, substitutions, pipes and the program a wrapper
+starts (`sh -c`, `env`, `sudo`, `xargs`, `git -C`). So a push inside any of
+them is a push, and a pattern (`sed 's/.*//'`), a commit message, the text of
+a heredoc and a question about a name (`test -f .env`, `git check-ignore
+.env`) are not files. It asks before a command that removes or overwrites a
+folder holding the hook or the gates (`rm -rf .claude`), and before a
+recursive search that would print a protected or a data file — use `git
+grep`, or the `--exclude` the question names. It reads what the line says,
+not what a script it starts does.
+
 `guard.packs: ["br"]` (change 0373) adds Brazilian personal data to the
 scan's warnings: a CPF and a CNPJ only when their check digits hold (an
 eleven-digit order number is not a person), and a phone with `+55` or an

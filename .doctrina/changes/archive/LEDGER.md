@@ -407,3 +407,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0394-person-decision-not-forceable — A person's decision is not forceable: the approval of a high-risk change, its mandatory review, a confirmed finding and a stopped task hold change archive and close even with --force (specs: gates MODIFIED, safeguards MODIFIED)
 - 2026-12-13 — 0395-risk-does-not-go-down-by-itself — Risk does not go down by itself (specs: safeguards MODIFIED)
 - 2026-12-13 — 0396-a-stop-follows-the-task-not-its-command — A stop follows the task, not its command (specs: receipts MODIFIED)
+- 2026-12-13 — 0397-the-guard-reads-the-line-as-the-shell-does — The guard reads the line as the shell does (specs: safeguards MODIFIED)

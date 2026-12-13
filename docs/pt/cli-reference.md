@@ -2589,6 +2589,18 @@ Configuração, toda chave opcional — `.doctrina/config.json`:
 "mode": "strict", "outbound": ["<prefixo de comando>"] }`; um
 padrão que não compila é recusado (saída 2).
 
+O hook lê a linha de comando como o shell lê (mudança 0397): os comandos, as
+aspas, os redirecionamentos, os heredocs, as substituições, os pipes e o
+programa que um invólucro inicia (`sh -c`, `env`, `sudo`, `xargs`, `git -C`).
+Assim, um push dentro de qualquer um deles é um push, e um padrão (`sed
+'s/.*//'`), uma mensagem de commit, o texto de um heredoc e uma pergunta sobre
+um nome (`test -f .env`, `git check-ignore .env`) não são arquivos. Ele
+pergunta antes de um comando que remove ou sobrescreve uma pasta que guarda o
+hook ou os gates (`rm -rf .claude`), e antes de uma busca recursiva que
+imprimiria um arquivo protegido ou de dados — use `git grep`, ou o `--exclude`
+que a pergunta nomeia. Ele lê o que a linha diz, não o que faz um script que
+ela inicia.
+
 `guard.packs: ["br"]` (change 0373) acrescenta dados pessoais brasileiros
 aos avisos do scan: CPF e CNPJ só quando os dígitos verificadores batem (um
 número de pedido de onze dígitos não é uma pessoa), e telefone com `+55` ou

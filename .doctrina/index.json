@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.10.0",
+        "version": "0.11.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -208,7 +208,8 @@
           "packages/doctrina-cli/src/lib/eval-model.js",
           "packages/doctrina-cli/src/lib/data-packs.js",
           "packages/doctrina-cli/src/lib/fixture-seal.js",
-          "packages/doctrina-cli/src/lib/person-decisions.js"
+          "packages/doctrina-cli/src/lib/person-decisions.js",
+          "packages/doctrina-cli/src/lib/shell-line.js"
         ]
       },
       {
@@ -6691,6 +6692,20 @@
         "specs_affected": [
           {
             "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0397-the-guard-reads-the-line-as-the-shell-does",
+        "title": "The guard reads the line as the shell does",
+        "path": ".doctrina/changes/archive/2026-12-13-0397-the-guard-reads-the-line-as-the-shell-does",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
             "operation": "MODIFIED"
           }
         ],
