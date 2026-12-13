@@ -17,6 +17,8 @@ import { suggest } from "../lib/suggest.js";
 import { notADoctrinaProject, EXIT } from "../lib/exit-codes.js";
 import { derivedImplementations, implementationMismatch } from "../lib/coverage-model.js";
 import { artifactNameError } from "../lib/names.js";
+import { isInteractive } from "../lib/prompt.js";
+import { declaresHigh } from "../lib/risk-approval.js";
 
 const SUBCOMMANDS = ["new", "list", "set"];
 
@@ -221,6 +223,14 @@ function specSet(args, flags) {
   }
 
   let text = read(specPath);
+  // Raising a risk is anyone's; lowering one lifts the approval of every
+  // change that touches the capability (change 0395), so a person does it.
+  const lowers = risk !== undefined && String(risk).trim().toLowerCase() === "normal" && declaresHigh(text);
+  if (lowers && !isInteractive()) {
+    console.error(c.red("error:") + ` ${capability} is Risk: high, and lowering it is a person's decision: it runs only in an interactive terminal — nothing was written`);
+    console.error(c.gray("hint: ") + `an agent stops here and tells the person, who runs \`doctrina spec set ${capability} --risk normal\``);
+    return EXIT.PRECONDITION;
+  }
   const applied = [];
   const errors = [];
   // An error names what to correct: the INVOCATION (a value out of domain, a
@@ -331,6 +341,7 @@ function specSet(args, flags) {
   const derived = deriveIndex(projectRoot, index);
   derived.last_updated = date;
   idx.save(projectRoot, derived);
+  if (lowers) console.log(c.yellow("note: ") + `an open change still needs its approval until this spec is committed — the higher of the two risks counts`);
   // Echo the SPEC's resulting version, not the framework's — the two look
   // identical in output and the ambiguity was a field-review papercut.
   const specVersion = specHeader(text, "Version") ?? "—";
@@ -393,6 +404,7 @@ Options:
   --risk high|normal     With \`set\`: declare the capability's risk; with high,
                          every change that touches it needs a person's
                          \`doctrina change approve <id>\` (created when absent).
+                         Lowering it runs only in an interactive terminal.
   --bump major|minor|patch  With \`set\`: bump the spec Version.
   --version X.Y.Z        With \`set\`: set the spec Version explicitly
                          (the output echoes the SPEC version, not the CLI's).

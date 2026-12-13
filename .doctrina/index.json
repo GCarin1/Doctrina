@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6661,6 +6661,20 @@
             "capability": "gates",
             "operation": "MODIFIED"
           },
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
+      },
+      {
+        "id": "0395-risk-does-not-go-down-by-itself",
+        "title": "Risk does not go down by itself",
+        "path": ".doctrina/changes/archive/2026-12-13-0395-risk-does-not-go-down-by-itself",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
           {
             "capability": "safeguards",
             "operation": "MODIFIED"

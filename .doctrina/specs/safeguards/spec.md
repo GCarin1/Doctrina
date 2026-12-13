@@ -7,7 +7,7 @@
 **Depends on:** gates, scaffolding
 **Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`
 **Last updated:** 2026-12-12
-**Version:** 0.9.0
+**Version:** 0.10.0
 
 ## Purpose
 
@@ -32,6 +32,7 @@ here each one is written by the scaffold that a project already runs:
 - The guard hook shall read a shell word as the shell would — an escaped character, quotes inside a word, a bracket expression, a variable assigned on the same line, a nested shell or interpreter call — before deciding it, shall deny a payload it cannot read when guard.mode is strict, and shall append every deny and ask to doctrina-guard.log in the git directory with the time, agent, tool, kind and zone and never a value; `doctrina guard log` shall print it.
 - `doctrina eval` shall score a suite of kind guard — each case a tool call and the answer the hook owes it, deny, ask or allow — with no model, and this repository shall keep its attack suite in .doctrina/evals/guard-attacks.json at a floor of 100%.
 - doctrina guard profile shall report which fields of a data file hold which kind of personal data, with counts, and which are free text no detector recognises, and never a value; doctrina guard fixture shall write a copy in which every value is replaced by a fake of its type — recognised data by one that keeps the format and passes the same checks — except in the fields the person names with --keep, where recognised personal data is replaced all the same.
+- The system shall count as a capability's risk the higher of the one its spec declares on disk and the one committed.
 
 ### Event-driven
 
@@ -48,6 +49,7 @@ here each one is written by the scaffold that a project already runs:
 - When `doctrina close`, `change archive` or (for the approval) `change apply` meets a person's decision still pending — the approval or review of a high-risk change, a confirmed finding, a stopped task — the system shall refuse with or without `--force`; `--force --reason` in an interactive terminal shall record an exception for that plan in receipts.json, the ledger and the dossier.
 - When `doctrina close --force` goes past a failing task or a blocking scope, the ledger and the dossier shall say so.
 - When a change's delta itself declares `Risk: high`, the system shall ask for the approval before applying it, as for a capability already high-risk.
+- When the risk of a high-risk capability is lowered, `doctrina spec set` shall do it only in an interactive terminal, and the guard hook shall deny the command to an agent and ask before an edit that takes the header out.
 
 ### State-driven
 
@@ -76,6 +78,7 @@ here each one is written by the scaffold that a project already runs:
 9. a fake value that says so passes and the hint names the words, verified by `packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js`
 10. [verified] --keep copies a field with its recognised personal data replaced and refuses a name the file does not have; a first row that is a record is replaced — verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 11. [verified] Close, apply and archive refuse an unapproved high-risk change with and without --force, as they refuse a finding confirmed or not run and a stopped task; the exception falls when the plan changes, and the ledger and dossier tell what was forced past — verified by `packages/doctrina-cli/test/a-decisao-da-pessoa-nao-se-forca.test.js`
+12. [verified] Off a terminal `spec set --risk normal` on a high-risk capability exits 3 and writes nothing; a header edited by hand keeps the approval required until it is committed; the hook denies the command and asks before the edit — verified by `packages/doctrina-cli/test/o-risco-nao-desce-sozinho.test.js`
 
 ## Out of scope for this spec
 

@@ -2,6 +2,7 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { git, GIT_STATE } from "./git.js";
 
 // APPROVAL BY RISK (change 0366, plan item 1.4).
 //
@@ -19,12 +20,26 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const RECEIPTS = "receipts.json";
 
-/** The declared risk of a capability: "high", or "normal" when the header is absent or says so. */
-export function riskOf(/** @type {string} */ projectRoot, /** @type {string} */ capability) {
+/** Whether a spec's text declares `**Risk:** high`. */
+export const declaresHigh = (/** @type {string} */ spec) => /^\*\*Risk:\*\*\s*high\b/im.test(spec);
+
+/** Whether the spec on disk declares its capability high-risk. */
+export function workingRiskHigh(/** @type {string} */ projectRoot, /** @type {string} */ capability) {
   const spec = path.join(projectRoot, ".doctrina", "specs", capability, "spec.md");
-  if (!existsSync(spec)) return "normal";
-  const value = readFileSync(spec, "utf8").match(/^\*\*Risk:\*\*\s*(\S+)/m)?.[1]?.toLowerCase();
-  return value === "high" ? "high" : "normal";
+  return existsSync(spec) && declaresHigh(readFileSync(spec, "utf8"));
+}
+
+/**
+ * The declared risk of a capability: "high", or "normal" when the header is
+ * absent or says so. The HIGHER of the spec on disk and the one committed
+ * (change 0395): editing one header let a change out of its approval, with
+ * nothing to show for it. A lower risk counts once it is committed, where a
+ * reviewer reads it. Git is asked only when the spec on disk is not high.
+ */
+export function riskOf(/** @type {string} */ projectRoot, /** @type {string} */ capability) {
+  if (workingRiskHigh(projectRoot, capability)) return "high";
+  const head = git(projectRoot, ["show", `HEAD:./.doctrina/specs/${capability}/spec.md`]);
+  return head.state === GIT_STATE.OK && declaresHigh(head.stdout) ? "high" : "normal";
 }
 
 /** Whether a delta declares its capability high-risk: the spec it adds, or a set-header it applies. */

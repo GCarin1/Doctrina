@@ -1048,6 +1048,13 @@ as tarefas serem marcadas ou de ela ser fechada: o `change tick`, o
 `change check` e o `doctrina close` recusam até lá, e o hook do guarda
 pergunta à pessoa antes de uma escrita no escopo da change.
 
+Um risco não desce sozinho (mudança 0395). `spec set <cap> --risk normal` numa
+capability de risco alto só roda num terminal interativo (saída `3` fora
+dele); o hook nega o comando ao agente e pergunta antes de uma edição que tire
+o cabeçalho. A mudança conta o maior entre o risco no disco e o commitado,
+então um cabeçalho editado à mão não derruba aprovação nenhuma até a edição
+ser commitada, onde um revisor a lê.
+
 ```
 doctrina spec set auth --risk high
 doctrina change approve 0042-login-lockout

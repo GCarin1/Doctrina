@@ -1024,6 +1024,13 @@ tasks are ticked or it is closed: `change tick`, `change check` and
 `doctrina close` refuse until then, and the guard hook asks the person
 before a write in the change's scope.
 
+A risk does not go down by itself (change 0395). `spec set <cap> --risk
+normal` on a high-risk capability runs only in an interactive terminal (exit
+`3` otherwise); the hook denies it to the agent and asks before an edit that
+takes the header out. A change counts the higher of the risk on disk and the
+one committed, so a header edited by hand lifts no approval until the edit is
+committed, where a reviewer reads it.
+
 ```
 doctrina spec set auth --risk high
 doctrina change approve 0042-login-lockout

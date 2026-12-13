@@ -27,7 +27,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeF
 import { gitDirOf, isSealedFixture } from "./fixture-seal.js";
 import { gitLines } from "./git.js";
 import { changeScope, hookScopeMiss, inScope, openChangeDirs } from "./task-scope.js";
-import { approvalState } from "./risk-approval.js";
+import { approvalState, declaresHigh, riskOf, workingRiskHigh } from "./risk-approval.js";
 import { lastRun, verifyFingerprint } from "./verify-cache.js";
 
 // Prefixes that are PUBLIC parts of a token format: showing them in a report
@@ -453,6 +453,11 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
         return answer("deny", "decision", segment.trim().split(/\s+/).slice(-3).join(" "), "approving a plan or lifting a stop is a person's decision — tell the person, who runs it in a terminal (doctrina guard)");
       }
     }
+    // So is taking a capability off high risk (change 0395).
+    for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
+      const m = segment.match(/\b(?:doctrina|index\.js)\b[^\n]*\bspec\s+set\s+([a-z][a-z0-9-]*)\b[^\n]*--risk[=\s]+["']?normal\b/i);
+      if (m && workingRiskHigh(projectRoot, m[1])) return answer("deny", "decision", `${m[1]} --risk normal`, `${m[1]} is Risk: high, and lowering it is a person's decision — tell the person, who runs it in a terminal (doctrina guard)`);
+    }
     // An exception to a person's decision is a person's too (change 0394).
     for (const segment of String(command).split(/&&|\|\||[;|\n]/)) {
       if (/\b(?:doctrina|index\.js)\b[^\n]*\b(?:close|change\s+(?:archive|apply))\b/.test(segment) && /\s--force\b/.test(segment) && /\s--reason\b/.test(segment)) {
@@ -496,6 +501,20 @@ export function hookDecision(projectRoot, payload, { home = os.homedir() } = {})
   if ((WRITE_TOOLS.has(tool) || SHELL_TOOLS.has(tool)) && content) {
     const secret = scanText(content, cfg).find((f) => f.kind === "secret");
     if (secret) return answer("deny", "secret", secret.id, `the edit writes a secret (${secret.id}, line ${secret.line}) — reference an environment variable or a secret store instead`);
+  }
+  // An edit that takes a capability off high risk (change 0395): put to the
+  // person. An edit tool says what it takes out; a Write, what is left.
+  if (typeof file === "string" && file && WRITE_TOOLS.has(tool)) {
+    const rel = toPosix(path.relative(projectRoot, path.isAbsolute(file) ? file : path.resolve(projectRoot, file)));
+    const cap = rel.match(/^\.doctrina\/specs\/([^/]+)\/spec\.md$/)?.[1];
+    if (cap && workingRiskHigh(projectRoot, cap)) {
+      const input = payload?.tool_input ?? {};
+      const edits = Array.isArray(input.edits) ? input.edits : [input];
+      const lowers = typeof input.content === "string"
+        ? !declaresHigh(input.content)
+        : edits.some((/** @type {any} */ e) => /risk/i.test(String(e?.old_string ?? "")) && !declaresHigh(String(e?.new_string ?? "")));
+      if (lowers) return answer("ask", "risk", cap, `this edit takes ${cap} off Risk: high, and with it the approval of every change that touches it — the person decides (doctrina guard)`);
+    }
   }
   // A write inside an open high-risk change whose plan no person has
   // approved yet (change 0366): put to the person.
