@@ -1,0 +1,52 @@
+{
+  "change": "0384-secret-hint-names-placeholders",
+  "title": "The secret hint names the placeholder words",
+  "lane": "product",
+  "why": "Dogfood 8, item 8. Two comparison runs wrote a fake key in a test — `\"chave-de-teste\"`, `\"chave-de-teste-fake\"`, `\"sk_test_exemplo_000\"` — and the close failed on the secret scan. Its hint named only guard.allow; the run found the EXAMPLE rule in `guard --help` after three tries.",
+  "requirements": [
+    {
+      "capability": "safeguards",
+      "requirement": "If a secret-shaped value carries FAKE, DUMMY, EXAMPLE, PLACEHOLDER or CHANGEME, then doctrina guard scan shall not report it as a secret."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "When doctrina guard scan reports a secret, its hint shall name the placeholder words a test's fake value can carry."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Placeholder words and hint",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/secret-guard.js",
+      "packages/doctrina-cli/src/commands/guard.js",
+      "packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

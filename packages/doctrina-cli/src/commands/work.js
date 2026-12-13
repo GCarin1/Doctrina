@@ -1,4 +1,5 @@
 // @ts-check
+import { highRiskOf } from "../lib/risk-approval.js";
 import path from "node:path";
 import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
@@ -308,7 +309,11 @@ export async function run(positional, flags) {
   // at once — one scaffolded winner would be the wrong shape there.
   const winner = promptMatches[0];
   const onlySpec = /** @type {any} */ (matches[0])?.only ? matches[0] : null;
-  const guess = winner && winner.margin >= CONFIDENT_MARGIN ? winner : onlySpec;
+  // And only when the request NAMES the capability (change 0377): in the
+  // dogfood comparison ten of twelve requests for a new capability landed in
+  // an existing spec they shared a few words with, and undoing it took a
+  // manual rm -r and a stale Affects header.
+  const guess = winner && winner.margin >= CONFIDENT_MARGIN && winner.named ? winner : onlySpec;
   const scaffolded = chore || !capability || (!pinned && !guess)
     ? null
     : scaffoldDelta(projectRoot, { id, capability, guess, runnerUp: promptMatches[1] ?? null });
@@ -345,6 +350,7 @@ export async function run(positional, flags) {
   if (forDelivery && !consolidate && !chore) {
     console.log(c.bold(`${title} — change ${id}`) + c.gray(` · delivery ${forDelivery}`));
     if (scaffolded) console.log(c.gray(`delta: .doctrina/changes/${id}/specs/${scaffolded.capability}/delta.md (${scaffolded.op})`));
+    else if (matches[0]) console.log(c.gray(`likely capability: ${matches[0].id} — not named in the request, so no delta was written (change 0377); confirm it with \`doctrina change delta ${id} ${matches[0].id} …\`, or name a new one`));
     console.log("");
     console.log(c.bold("In short:") + ` read the context (${c.cyan(`doctrina context --for ${qarg(effPrompt)} --concat`)}) · write the delta with ${c.cyan(`doctrina change delta ${id} ${scaffolded?.capability ?? "<capability>"} …`)} ·`);
     console.log(`write the tasks as cards (${c.cyan(`doctrina change fill ${id} --what "…" --task "…"`)}) · hand each to an executor (${c.cyan(`doctrina change card ${id}`)}) ·`);
@@ -364,8 +370,15 @@ export async function run(positional, flags) {
   // existed only in the terminal, so the person asking saw code appear with
   // no Doctrina trace — and later asked for "the doctrina work" of work
   // already closed. The agent repeats this line; the CLI writes it.
+  // A high-risk capability (change 0376): the approval is said with the
+  // playbook, not discovered at the close.
+  const risky = highRiskOf(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+  if (risky.length > 0) {
+    console.log("");
+    console.log(c.yellow("approval: ") + `${risky.join(", ")} ${risky.length === 1 ? "is" : "are"} Risk: high — write the plan (delta, task cards), then STOP before implementing: a person reads it and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then.`);
+  }
   console.log("");
-  console.log(c.bold("Tell the human: ") + `opened change ${id} — "${title}" (.doctrina/changes/${id}/)`);
+  console.log(c.bold("Tell the human: ") + `opened change ${id} — "${title}" (.doctrina/changes/${id}/)` + (risky.length ? " — it needs your approval of the plan before it is implemented" : ""));
   return 0;
 }
 
@@ -628,7 +641,7 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
     CAPABILITY: capability ?? "<capability>",
     // The read pack already cut to the task (change 0217): `--for` is what
     // slices the spec, and an agent copying a step should copy the cut.
-    FOR: forQuery(prompt),
+    FOR: qarg(forQuery(prompt)),
     FROM_DIFF_NOTE: fromDiff
       ? c.gray("Code-first: write the spec that describes what the working tree already does.")
       : "",
@@ -670,9 +683,10 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
 // The prompt as a `context --for` argument: one line, no double quotes, short
 // enough to read — the slicer only needs its content words.
 export function forQuery(prompt) {
-  // `$` and `\\` too (change 0235): between the double quotes the playbook
-  // prints, `$(…)` in a prompt still ran.
-  const flat = String(prompt ?? "").replace(/["`$\\]/g, "").replace(/\s+/g, " ").trim();
+  // Quoted for the shell by the caller, never stripped (change 0389): taking
+  // `$` out (change 0235) made "R$ 2,00" read "R 2,00". `qarg` single-quotes
+  // a value with `$`, a backtick or a quote, where nothing runs.
+  const flat = String(prompt ?? "").replace(/\s+/g, " ").trim();
   return flat.length > 80 ? flat.slice(0, 80).replace(/\s+\S*$/, "") : flat;
 }
 
@@ -690,9 +704,16 @@ function capabilityBlock(projectRoot, { pinned, matches, fromDiff }) {
     if (matches.length === 1 && /** @type {any} */ (matches[0]).only) {
       return `Likely capability: ${c.cyan(matches[0].id)} ${c.gray("— the project's only spec, guessed though the prompt shares no term with it; a new capability instead: --capability <name>")}`;
     }
-    return [`Likely capabilities (${how} — a hint, not a decision):`,
+    const lines = [`Likely capabilities (${how} — a hint, not a decision):`,
       ...matches.map((m) => `    ${c.cyan(m.id.padEnd(20))} score ${String(m.score).padStart(3)}   ${c.gray(m.path)}`),
-    ].join("\n");
+    ];
+    // Shared words, not the capability's name (change 0377): no delta was
+    // written for it, and the likelier reading is a new capability.
+    if (!fromDiff && !matches.some((m) => /** @type {any} */ (m).named)) {
+      lines.push(c.yellow("    none of these is named in the request — no delta was written for it.") +
+        c.gray(" If the request is a new capability: `doctrina spec new <name>` and a delta for it; if it is one of these: `doctrina change delta <id> <capability> …`."));
+    }
+    return lines.join("\n");
   }
   return c.gray(fromDiff
     ? "No existing spec matches the changed files — likely a new capability."

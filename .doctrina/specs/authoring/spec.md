@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.62.0
+**Version:** 0.69.0
 
 ## Purpose
 
@@ -258,6 +258,14 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `doctrina work` opens a change with `--delivery`, the system shall print the short playbook — the change, its delta, the steps one line each naming `change delta`, `change fill`, `change card` and `close`, and `work --resume <id>` for the whole playbook — since the delivery playbook already gave the orchestration.
 - When `doctrina spec new <capability>` is given --purpose, --requirement "<section>: <text>", --criterion, --realizes, --source, --status or --implementation, the system shall write them into the new spec through the delta ops before the file exists — the first criterion replacing the template's placeholder, a requirement section left empty keeping no bullet, the index recording what was written — and shall name each requirement the EARS check flags, in the spec's language; it shall refuse with nothing written when one cannot be written, or when the bug shape is asked.
 - When `doctrina spec set <capability> --source "<paths>"` runs, the system shall write the Source header, each path or glob in backticks, creating it when the spec has none.
+- When `doctrina decision new "<title>" --light` runs, the system shall write the next ADR from the `decision-light.md.template` template — Context, Decision and Consequences, with the same headers as any ADR.
+- When a task card declares `After: <n>, …`, the system shall hold the task until those tasks are ticked: `change card` shall hand out the first released open task and refuse a numbered one that waits, naming what it waits for; `change tick` shall not tick it before them (a task ticked earlier in the same run counts); and `next` shall name the released tasks and the waiting ones.
+- When doctrina change delta targets a capability with no spec, it shall build an ADDED delta from the spec template with the ops applied, which the close writes as the new spec.
+- When doctrina spec new runs while a change is open, it shall say that a capability the change adds is written inside the change with change delta.
+- When doctrina change fill is given --affects, it shall set the proposal's Affects specs header to the capabilities named.
+- When the proposal's Affects specs disagrees with the change's deltas, the refusal shall name change fill --affects with the capabilities the deltas change.
+- When the work playbook prints the context command for a request, it shall quote the request for the shell instead of removing characters from it.
+- When doctrina work derives a change id from a request that names a file path, it shall count the path as the file's name, without its directory and extension words.
 
 ### Unwanted-behavior (must-not)
 
@@ -290,6 +298,8 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - If `intake --converted` runs while `.doctrina/product.md` still leaves Vision, Problem and Target users unwritten — under their English headings or their Portuguese ones (Visão, Problema, Usuários-alvo) — then the system shall not convert the intake, unless `--force` is given, and shall name the headings it reads.
 - If `spec set --criterion <n>:verified` names a criterion that cites no path in backticks — a bare "verified by <path>" included — then the system shall not set the mark; `<n>:verified:<path,...>` shall set it, quoting a path the criterion already names where it stands and appending "— verified by" with the others.
 - If an open or archived change shares only a two-term title, or only a capability's name — counted as one term whether written whole, hyphenated or by its parts — with a new request, then `doctrina work` shall not hold the request as a duplicate.
+- If an open change's After lines name no task, make a task wait for itself, or form a cycle, then `doctrina validate` shall not pass, and shall report each as an error.
+- If no ranked capability is named in the request and none shares at least half of the request's terms, then doctrina work shall not write a guessed delta and shall say that none is named.
 
 ## Acceptance criteria
 
@@ -362,6 +372,13 @@ The authoring commands are v0 spec-compliant when:
 65. [verified] `spec new` writes Source, Status and Implementation, keeps no bullet in an empty requirement section, names a Portuguese requirement without "deve" in Portuguese and leaves validate with no error; `spec set --source` writes a brace glob whole — verified by `packages/doctrina-cli/test/spec-new-preenche-por-flag.test.js`
 66. [verified] `change fill --task` with `| Files: … | Verify: …` writes the card lines under the box, appends after the last box's lines, keeps a bar with no field in the text, and `change card` runs the Verify line — verified by `packages/doctrina-cli/test/bordas-do-relatorio-aegis.test.js`
 67. [verified] spec set applies two --criterion, derives auto after them, quotes a bare path once, refuses a bare "verified by" as no proof, and names a partial header a verified criterion left behind — verified by `packages/doctrina-cli/test/o-spec-set-aplica-cada-criterio.test.js`
+68. [verified] `decision new --light` writes an ADR whose only sections are Context, Decision and Consequences, and it validates — verified by `packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js`
+69. [verified] After lines parse to task numbers and a just-proven task counts; card hands out the released task and refuses a waiting one with exit 3, tick refuses an early task and ticks in dependency order, next names released and waiting tasks; validate refuses a cycle, a self-wait and a missing task, and card then names that none is released — verified by `packages/doctrina-cli/test/o-cartao-espera-o-anterior.test.js`
+70. a request that only shares words with a spec gets no delta, verified by `packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js`
+71. change delta builds the ADDED body and the close writes the spec, verified by `packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js`
+72. the mismatch names fill --affects, which corrects it, verified by `packages/doctrina-cli/test/o-affects-tem-comando.test.js`
+73. the suggested context command keeps R$ and runs nothing from the request, verified by `packages/doctrina-cli/test/o-comando-sugerido-guarda-o-cifrao.test.js`
+74. a path counts as its file's name in the id, verified by `packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js`
 
 ## Out of scope for this spec
 

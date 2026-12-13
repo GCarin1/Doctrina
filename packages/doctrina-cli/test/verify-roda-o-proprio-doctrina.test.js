@@ -32,7 +32,7 @@ test("the specs gate runs this CLI's doctrina when none is on PATH", { skip: pro
     const r = p.run(["verify"]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.doesNotMatch(r.stdout + r.stderr, /not found/);
-    assert.match(r.stdout, /ok 2\/2 checks passed/);
+    assert.match(r.stdout, /ok 3\/3 checks passed/, "specs, clarity and the secrets scan (change 0349)");
   } finally {
     p.done();
   }

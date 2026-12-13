@@ -1,0 +1,48 @@
+{
+  "change": "0388-close-validate-scoped",
+  "title": "The close's validate says the other specs' warnings in one line",
+  "lane": "product",
+  "why": "Dogfood 8, item 15. Ten comparison runs ended their close on `warn: .doctrina/specs/carrinho/spec.md: acceptance criterion #1 is still the scaffold's placeholder` for a spec their change never touched, and read it as something their change left undone. The close already scopes coverage and verify to the change; its last validate listed the whole tree.",
+  "requirements": [
+    {
+      "capability": "gates",
+      "requirement": "When doctrina close runs its validate step, it shall print the warnings of the specs the change touches and count the warnings of other specs in one line."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Scoped warnings in the close",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-validate-do-close-separa-o-alheio.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/validate.js",
+      "packages/doctrina-cli/src/commands/close.js",
+      "packages/doctrina-cli/test/o-validate-do-close-separa-o-alheio.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

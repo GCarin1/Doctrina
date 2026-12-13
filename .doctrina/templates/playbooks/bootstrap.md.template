@@ -33,6 +33,12 @@ Execute in order, in a single linear pass:
    product spec) says so on each one —
        [[c]]doctrina spec set <cap> --implementation "planned — <where the code lives>"[[/c]]
    — so its unproven criteria read as deferred, not as a gap a close stops at.
+   Ask the person ONCE which capabilities are critical — money, access,
+   personal data — and declare those, so every change to them waits for
+   the person's approval of its plan:
+       [[c]]doctrina spec set <cap> --risk high[[/c]]
+   With nobody to answer in this session, declare the ones that move money
+   or hold access and personal data, and name your choice to the person.
 
 4. No requirement the intake does not state:
    - Every requirement comes from a sentence of the intake. What you
@@ -58,7 +64,8 @@ Execute in order, in a single linear pass:
        [[c]]doctrina validate[[/c]]
        [[c]]doctrina coverage[[/c]]   (and [[c]]doctrina verify --init[[/c]] to declare the build gate)
    If something in the intake is genuinely ambiguous, ask the user
-   before assuming.
+   before assuming — or, with nobody to answer, take the narrower reading
+   and write the question and your choice under product.md's Open questions.
 
 9. Mark the intake consumed — through the CLI, not by hand:
        [[c]]doctrina intake --converted[[/c]]

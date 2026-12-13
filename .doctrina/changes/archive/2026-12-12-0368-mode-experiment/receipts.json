@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Modes, hidden tests, the per-mode report and --save",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-experimento-compara-os-modos.test.js packages/doctrina-cli/test/o-agente-e-julgado-pelo-disco.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 4269,
+      "fingerprint": "1a3f2a44bf847175c95b837ac7c07c4994f825a25059d60054a123857b51604e",
+      "at": "2026-12-12T16:10:57.171Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "The experiment suite",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-experimento-compara-os-modos.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2755,
+      "fingerprint": "1a3f2a44bf847175c95b837ac7c07c4994f825a25059d60054a123857b51604e",
+      "at": "2026-12-12T16:11:01.453Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 307,
+      "fingerprint": "1a3f2a44bf847175c95b837ac7c07c4994f825a25059d60054a123857b51604e",
+      "at": "2026-12-12T16:11:04.217Z",
+      "runs": 1
+    }
+  }
+}

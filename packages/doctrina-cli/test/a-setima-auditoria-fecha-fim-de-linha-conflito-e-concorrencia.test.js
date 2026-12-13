@@ -295,7 +295,7 @@ test("a Python project is seeded with the linter and the type checker it declare
     const seeded = s.run(dir, ["verify", "--init"]).out;
     assert.match(seeded, /poetry run ruff check \., poetry run mypy \., poetry run pytest/, seeded);
     const checks = JSON.parse(readFileSync(path.join(dir, ".doctrina", "verify.json"), "utf8")).checks.map((/** @type {{name: string}} */ c) => c.name);
-    assert.deepEqual(checks, ["lint", "typecheck", "test"]);
+    assert.deepEqual(checks, ["lint", "typecheck", "test", "secrets"], "change 0349: the secrets scan rides every seeded gate");
 
     const bare = path.join(s.root, "bare");
     mkdirSync(path.join(bare, "tests"), { recursive: true });

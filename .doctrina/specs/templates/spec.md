@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/lib/{templates,templates-model,playbook,agent-changelog}.js`, `packages/doctrina-cli/scripts/copy-templates.js`, `.doctrina/templates/**`
 **Last updated:** 2026-09-11
-**Version:** 0.36.0
+**Version:** 0.38.0
 
 ## Purpose
 
@@ -66,6 +66,8 @@ The CLI consumes this spec to drive `doctrina init` and the
 - The system shall run `doctrina validate --fix` among the absorb playbook's gates.
 - The system shall show in every ops example an [unverified] criterion with no citation, name replace-criterion in the delta template, and scaffold product.md with an Open questions section.
 - The bootstrap playbook, `spec new --help` and `change delta --help` shall show each EARS section's shape in English and in Portuguese ("When <trigger>, the system shall …", "The system shall not …"; "Quando …, o sistema deve …", "O sistema não deve …"), and the bootstrap's `spec new` line shall carry `--status active`, so a requirement is written in its shape before the file exists.
+- The work playbook shall tell the agent that a conflict between the request and a stated requirement, or between two given tests, is recorded under Open questions and stops the work, without a special case or an edit to a test the change did not write.
+- Each playbook that asks the person a question shall say what a session with nobody to answer does instead.
 
 ### Event-driven
 
@@ -197,6 +199,8 @@ A repository's `.doctrina/templates/` directory is spec-compliant when:
 40. [verified] `init --agent kiro` installs no file, `kiro` is listed with the agents that read `AGENTS.md` natively, and the packed install drives it like the other twelve — verified by `packages/doctrina-cli/test/templates.test.js` and `scripts/e2e-packed.mjs`.
 41. [verified] No example in the work playbook, change --help or the delta template shows an [unverified] criterion citing proof; the delta names replace-criterion; product.md has an Open questions section — verified by `packages/doctrina-cli/test/exemplos-seguem-as-regras.test.js`.
 42. [verified] `spec --help` and `change --help` show the English and Portuguese EARS shapes; coverage quotes a spec's own deferral header; `change check` names `change fill` for an unwritten What and scaffold tasks — verified by `packages/doctrina-cli/test/as-mensagens-nomeiam-o-que-fizeram.test.js`
+43. the work playbook golden carries the conflict rule, verified by `packages/doctrina-cli/test/playbooks.test.js`
+44. the bootstrap and work goldens carry the no-person guidance, verified by `packages/doctrina-cli/test/playbooks.test.js`
 
 ## Out of scope for this spec
 

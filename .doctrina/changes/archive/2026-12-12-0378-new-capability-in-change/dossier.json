@@ -1,0 +1,59 @@
+{
+  "change": "0378-new-capability-in-change",
+  "title": "A new capability is written inside its change",
+  "lane": "product",
+  "why": "Dogfood 8, item 2. Eight comparison runs created a capability and met a contradiction: the playbook said `spec new`, then an ADDED delta with the full body; `spec new` with content wrote the spec at once, outside the change, and the ADDED delta no longer applied. `change delta` refused a capability with no spec. Each run improvised — a MODIFIED delta over a spec already written, a hand-written ADDED body, `spec new --force` to reset. The change is where a new capability belongs; the command that writes the other deltas now writes this one.",
+  "requirements": [
+    {
+      "capability": "authoring",
+      "requirement": "When doctrina change delta targets a capability with no spec, it shall build an ADDED delta from the spec template with the ops applied, which the close writes as the new spec."
+    },
+    {
+      "capability": "authoring",
+      "requirement": "When doctrina spec new runs while a change is open, it shall say that a capability the change adds is written inside the change with change delta."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "ADDED body from ops, spec new note, playbook",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js packages/doctrina-cli/test/playbooks.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/change-ops.js",
+      "packages/doctrina-cli/src/commands/change.js",
+      "packages/doctrina-cli/src/commands/spec.js",
+      ".doctrina/templates/playbooks/work.md.template",
+      "packages/doctrina-cli/templates/playbooks/work.md.template",
+      "packages/doctrina-cli/test/fixtures/playbooks/work.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/work-ansi.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/pinned.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/thin.txt",
+      "packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

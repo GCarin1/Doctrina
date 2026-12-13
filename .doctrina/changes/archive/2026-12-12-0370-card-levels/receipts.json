@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Levels, the card line and the advice at the second failure",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-recomenda-o-modelo.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1304,
+      "fingerprint": "9f2fe1dbe9e68578c5b9438dc95ca6a1abf445995dce4992883e2fd763413d58",
+      "at": "2026-12-12T16:27:30.705Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "metrics --levels",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-recomenda-o-modelo.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1403,
+      "fingerprint": "9f2fe1dbe9e68578c5b9438dc95ca6a1abf445995dce4992883e2fd763413d58",
+      "at": "2026-12-12T16:27:32.019Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 225,
+      "fingerprint": "9f2fe1dbe9e68578c5b9438dc95ca6a1abf445995dce4992883e2fd763413d58",
+      "at": "2026-12-12T16:27:33.430Z",
+      "runs": 1
+    }
+  }
+}

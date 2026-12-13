@@ -1,0 +1,81 @@
+{
+  "change": "0393-guard-fixture-replaces-every",
+  "title": "guard fixture replaces every field it was not told to keep, guard profile marks the fields it does not recognise, and only an unaltered generated copy is exempt from guard.data",
+  "lane": "product",
+  "why": "A copy called synthetic still held real people: the command replaced what a detector recognised, and a column of names, addresses or balances went through as it was. A scratch run on a file of two clients showed both names in the copy, and the hook let the agent read it, because the exemption was the `.fixture.` in the file name — a real dump saved under that name passed too. Unsalted fakes added a third door: a CPF has a billion possible bases, so a fake derived from the value alone is reversible by trying them all.",
+  "requirements": [
+    {
+      "capability": "safeguards",
+      "requirement": "If a file is only named as a fixture, then the guard hook shall not exempt it from guard.data."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "If the first row of a data file holds a number, a date or personal data, then doctrina guard profile and doctrina guard fixture shall not read it as field names."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "safeguards",
+      "criterion": "--keep copies a field with its recognised personal data replaced and refuses a name the file does not have; a first row that is a record is replaced",
+      "proof": "packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js"
+    },
+    {
+      "capability": "safeguards",
+      "criterion": "the hook asks before a data file is read, lets through the copy the command wrote, and asks again when real records are saved under that name; --trust is refused off a terminal",
+      "proof": "packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js"
+    },
+    {
+      "capability": "safeguards",
+      "criterion": "profile prints no value and marks an unrecognised name as unclassified; the copy of a CSV, a TSV, a JSON, a JSONL and a text with names, addresses, balances, dates and notes holds none of the originals, its fakes pass their checks, and the same seed gives the same copy",
+      "proof": "packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "replace every value and report the fields' types",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 2,
+      "text": "recognise a copy by its recorded content",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    },
+    {
+      "task": 3,
+      "text": "document it",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/data-packs.js",
+      "packages/doctrina-cli/src/commands/guard.js",
+      "packages/doctrina-cli/src/lib/commands.js",
+      "packages/doctrina-cli/src/lib/fixture-seal.js",
+      "packages/doctrina-cli/src/lib/secret-guard.js",
+      "packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "SECURITY.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

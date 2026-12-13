@@ -1,0 +1,18 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Archive and deliveries in --docs",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-orquestrador-ve-os-cartoes.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1654,
+      "fingerprint": "c9ea79525ebfb281b0613296e4b6f051ff5b11b033f7c3a0d17c0e886d3ddae2",
+      "at": "2026-12-13T02:54:30.459Z",
+      "runs": 1
+    }
+  }
+}

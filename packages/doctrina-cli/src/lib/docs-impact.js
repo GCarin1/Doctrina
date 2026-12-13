@@ -393,7 +393,9 @@ export function documentationHomes(projectRoot) {
 // never a path the checked project does not have.
 export function docsRemedy(projectRoot) {
   const homes = documentationHomes(projectRoot);
-  if (homes.length === 0) return "document it in a README, or under docs/";
+  // A project that documents nowhere yet (change 0385): four runs created a
+  // README by guesswork. The file, the card line and the way out.
+  if (homes.length === 0) return "this project documents nowhere yet — create README.md with a section that names it (`## Configuration` for an environment variable) and add README.md to a card's Files: line; for a surface only the code reads, write `- **Documented surface:** n/a — <why>` in the proposal instead";
   if (homes.length === 1) return `document it in ${homes[0]}`;
   const last = homes[homes.length - 1];
   return `document it in ${homes.slice(0, -1).join(", ")} or ${last}` +

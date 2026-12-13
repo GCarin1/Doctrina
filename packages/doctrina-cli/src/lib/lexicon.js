@@ -188,8 +188,18 @@ export const SLUG_WORDS = 4;
 // letter — and the slug inherited that: "cortar a 0.17.0" became `cortar`
 // and "migrar para Node 24" `migrar-node`. The slug reads its own tokens: a
 // version or a number is one word, its dots folded into hyphens.
+// A path is its file's name in an id (change 0391): "src/preco-texto.js"
+// spent three of the four words on `src`, `preco-texto` and `js`.
+const PATH_NOISE = new Set(["src", "lib", "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "md", "json", "go", "rs", "java"]);
+function withoutPaths(/** @type {string} */ text) {
+  return text
+    .replace(/(?:[\w.-]+\/)+([\w-]+)(?:\.\w+)?/g, " $1 ")
+    .replace(/\b([\w-]+)\.(?:m?js|cjs|tsx?|jsx|py|md|json|go|rs|java)\b/gi, " $1 ");
+}
+
 function slugTerms(prompt) {
-  const words = (fold(String(prompt ?? "")).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
+  const words = (fold(withoutPaths(String(prompt ?? ""))).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
+    .filter((w) => !PATH_NOISE.has(w))
     .map((w) => w.replace(/[.-]+$/g, "").replace(/\./g, "-"))
     .filter((w) => (w.length > 1 || /^\d$/.test(w)) && !STOPWORDS.has(w));
   return [...new Set(words)];

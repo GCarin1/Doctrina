@@ -4,9 +4,9 @@
 **Status:** active
 **Implementation:** implemented
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
-**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`
+**Source:** `packages/doctrina-cli/src/commands/{context,search,show,status,prime,handoff,report,why,onboard}.js`, `packages/doctrina-cli/src/lib/{snapshot,views,constitution-model,ledger,git,diff,context-slice,onboard}.js`, `packages/doctrina-cli/src/lib/context-budget.js`, `packages/doctrina-cli/src/lib/cost-ledger.js`, `packages/doctrina-cli/src/lib/precedence.js`, `packages/doctrina-cli/src/lib/failure-log.js`, `packages/doctrina-cli/src/lib/requirements.js`
 **Last updated:** 2026-09-07
-**Version:** 0.25.0
+**Version:** 0.29.0
 
 ## Purpose
 
@@ -44,6 +44,7 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - The system shall list, in `prime`, the changes archived in the last 7 days with their archive paths, and shall name the last one in the pulse when no change is open.
 - The system shall end `prime` with the read for the first open change that carries a delta, as the exact `doctrina context <cap> --for "<title>" --concat` command.
 - The system shall slice a spec without its HTML comments, so a bullet inside a comment is never counted or shown as a requirement.
+- The system shall state one precedence order for conflicting rules — protection of data and secrets, accepted decisions, the capability specs, the change's scope, skills, the agent's own preference — in `prime --rules` with the rule that a request against an accepted decision, or a conflict within one level, stops; and every task card shall carry the order in one line.
 
 ### Event-driven
 
@@ -106,6 +107,9 @@ surface-wide constraints (exit codes, zero-deps, no-network).
 - When all six onboarding steps are done, the system shall print the tour for a newcomer: the commands to read the project with and the path of the last archived change.
 - When a change's archive would be refused, the system shall name the blockers in next and list the unchecked Verification items of its proposal in handoff.
 - When `doctrina context --for` reads an open change, the system shall slice an ADDED delta of the change in focus like a spec — headers, Purpose and the items the task matches, the rest named — and shall read each parked change's proposal without the template's HTML comments, as it reads the change in focus.
+- When `doctrina context --check` runs, the system shall measure what a session opens with, the files an agent loads every turn, the largest rendered task card of an open change and the largest capability pack, each against "context_limits" in .doctrina/config.json, and exit with the gate class when one is over its limit, naming how to cut or raise it; `--write` shall set a missing limit and lower one the use has fallen under, never raising one nor lowering one raised with a reason, and `--raise <scenario>=<n>` shall require a reason and keep it beside the limit.
+- When `doctrina metrics --cost` runs, the system shall report, per change with cost data and per lane, the tokens spent, the tasks accepted at the first run of their Verify and the tokens per proven criterion — read from the local ledger (the console's agent result events, kept when the project sets "cost": "record") and from an agent session log named with --session, whose turns are charged to the change the latest doctrina command named — keeping with --record only token counts, the model and the change id in the git directory, and reporting a change with no data as not measured, never as zero.
+- When a task's Verify fails or a close stops, the system shall log the failure in the git directory under a signature with change ids, paths, numbers and quoted values taken out; when one signature has stopped two changes or more and no person has settled it, `doctrina next` shall name it with the strongest fix in order — a test, a verify check, a rule, a skill — and `doctrina metrics --failures --resolve <key>` shall record it settled --by <kind>:<ref> or --skip with a reason in the versioned .doctrina/recurring.json.
 
 ### State-driven
 
@@ -163,6 +167,10 @@ The read path is spec-compliant when:
 36. [verified] The first-task step lists an unproven criterion and a to-do marker from a code file, never prose or a proven criterion, in text and in `--json`; each later step is ticked as the change is opened, planned, ticked and closed, and the closed project prints the newcomer's tour with the archive path — verified by `packages/doctrina-cli/test/o-onboarding-conduz-o-ciclo-uma-vez.test.js`.
 37. [verified] An applied change whose proposal has unmet Verification boxes is shown by next with the archive's blockers, including how to declare a missing gate, and by handoff with each unchecked item — verified by `packages/doctrina-cli/test/next-e-handoff-nomeiam-o-bloqueio.test.js`.
 38. [verified] An ADDED delta of the change in focus is sliced for the task with the matching item kept and the rest named, a parked change's entry carries no authoring comment, and this repository's gates pack for a task stays within 10k tokens — verified by `packages/doctrina-cli/test/o-pacote-de-contexto-e-enxuto.test.js`
+39. [verified] A new project measures every scenario but the card, --write sets the limits, an AGENTS.md grown past its limit fails naming --raise, --write does not raise it, --raise without a reason is refused and with one passes and records it, and a later --write lowers the limits it set but keeps the raised one — verified by `packages/doctrina-cli/test/o-contexto-tem-orcamento-que-reprova.test.js`
+40. [verified] A session log is split by the change the latest doctrina command named and keeps no text; metrics --cost reads not measured with no data, shows tokens per proven criterion and first-try tasks from a named session without recording it, records it once with --record keeping numbers only, and refuses a missing file; the console's result event carries the usage — verified by `packages/doctrina-cli/test/o-custo-e-por-criterio-provado.test.js`
+41. [verified] The order has six levels from secrets to preference; prime --rules prints it with the stop rule, and a task card carries it in one line — verified by `packages/doctrina-cli/test/a-precedencia-decide-o-conflito.test.js`
+42. [verified] Two occurrences of one failure differing in ids, paths and numbers share a signature; one change's failure is listed once and not named by next, the same failure in a second change is recurring and named by next with the ladder; --resolve refuses a missing --by or --skip, an empty ref and an unknown key, records a settlement that removes it from next; a stopped close is logged — verified by `packages/doctrina-cli/test/a-falha-recorrente-vira-trava.test.js`
 
 ## Out of scope for this spec
 

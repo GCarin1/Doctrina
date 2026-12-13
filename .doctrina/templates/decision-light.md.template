@@ -1,0 +1,29 @@
+# ADR {{DECISION_NUMBER}} — {{DECISION_TITLE}}
+
+- **Status:** proposed
+- **Date:** {{DATE}}
+- **Deciders:**
+- **Supersedes:** —
+- **Superseded by:** —
+- **Evidence:** —
+- **Landed:** —
+
+<!--
+A light ADR (`doctrina decision new --light`): a decision small enough that
+an alternatives list and a long consequences section would be ceremony. It
+is still an ADR — numbered, immutable once accepted, superseded rather than
+edited. Cite its Evidence in backticks once it is implemented, or write
+"n/a — <why>".
+-->
+
+## Context
+
+<!-- Two or three sentences: what forced the choice now. -->
+
+## Decision
+
+<!-- One paragraph, active voice. -->
+
+## Consequences
+
+<!-- What gets easier and what gets harder. -->

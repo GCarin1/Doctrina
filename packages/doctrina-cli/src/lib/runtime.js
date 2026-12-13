@@ -1,6 +1,7 @@
 // @ts-check
 import path from "node:path";
 import { getSection } from "./doc-model.js";
+import { checkPins } from "./pins.js";
 import { isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import { gitLines } from "./git.js";
 
@@ -861,6 +862,9 @@ export function checkStructure(projectRoot, text) {
       file: specRel,
     });
   }
+
+  // CT04/CT05. Pinned files (change 0351) still hash to what was pinned.
+  out.push(...checkPins(projectRoot, text));
   return out;
 }
 

@@ -4,8 +4,8 @@
 
 | Version  | Supported |
 |----------|-----------|
-| `0.28.x` | yes       |
-| `< 0.28` | no        |
+| `0.29.x` | yes       |
+| `< 0.29` | no        |
 
 Doctrina is pre-1.0 and ships from a single line of development: the
 current minor is the supported one, and a fix lands in the next minor
@@ -38,6 +38,18 @@ reporting.
   the command that makes it:
   - `doctrina hooks install` writes `.git/hooks/pre-commit` and
     the merge driver in the clone's `.git/config`.
+  - In the clone's git directory, never in the tree: the record
+    of the last green `verify`, the seals of the task receipts
+    (`doctrina change tick` and `doctrina close`, ADR 0043), and
+    the guard hook's log of what it denied or asked —
+    `doctrina-guard.log`: time, agent, tool, kind and zone, never
+    a value, a command line or a file's content —, the hashes of
+    the synthetic copies `doctrina guard fixture` wrote and the
+    random seed their fakes come from (`doctrina-fixtures.json`,
+    `doctrina-fixture-seed`), and, when the
+    project sets `"cost": "record"` or you pass `--record`, the
+    cost ledger `doctrina-cost.jsonl`: token counts, the model and
+    the change id, never a request or an answer (ADR 0044).
   - `doctrina workspace init|add|attach|detach|tool` write the
     workspace folder you name; a registry of your workspaces at
     `$DOCTRINA_HOME` (default `~/.doctrina`); and, in each
@@ -67,19 +79,35 @@ reporting.
   the `package.json` of another `doctrina-cli` found there; for
   `doctrina ui`, the same directories, to find your agent's
   command-line tool, and `$DOCTRINA_HOME/agents.json`, where
-  you may declare an agent of your own.
+  you may declare an agent of your own; and, for `doctrina
+  metrics --cost --session <file>`, the agent session log you
+  name, of which only token counts, the model and the doctrina
+  commands' change ids are read.
 - **Subprocesses are `git`, or commands the project declared.**
-  The CLI spawns exactly four kinds of process, and no others.
+  The CLI spawns exactly six kinds of process, and no others.
   `git`, always as an argument array and never through a shell —
   to read: `cat-file`, `check-ignore`, `diff`, `for-each-ref`, `log`, `ls-files`,
   `ls-tree`, `merge-base`, `remote`, `rev-parse`, `show`, `status`; to
   write: `config` (the merge driver, by `hooks install`), `init`
-  (a new workspace folder, by `workspace init`), and `add` with
+  (a new workspace folder, by `workspace init`, and the throwaway
+  project of an outcome eval run, where `add` and `commit` make
+  its baseline), and `add` with
   `write-tree` against the scratch index named above — the
   repository's own index and working tree are never staged. The
   `checks[].run` commands of `.doctrina/verify.json`, run by
   `doctrina verify`. And that file's `evidence_runner`, run by
-  `doctrina coverage --run`. `doctrina hooks install` writes a
+  `doctrina coverage --run`. The `Verify:` command of a task card
+  in a change's `tasks.md`, run by `doctrina change tick` and again
+  by `doctrina close` (ADR 0043), printed before it runs and killed
+  past its bound. Each `Repro:` command of a change's `findings.md`,
+  run by `doctrina review --findings` and by `doctrina close`, the
+  same way. For `doctrina eval`: the agent command you pass
+  with `--agent` (or a suite's `"agent"`), with each case's request
+  on its standard input, and an outcome case's `"tests"` command —
+  both from `.doctrina/evals/`, run in a throwaway project in the
+  system's temporary directory, and never by a bare `doctrina
+  eval`; and `doctrina mcp` runs this CLI once per tool call it
+  serves. `doctrina hooks install` writes a
   hook and a merge driver that git later runs; both run this CLI.
   And, from the console only (`doctrina ui`): this CLI, once per
   command you type there; and, for a request you type there,
@@ -110,11 +138,22 @@ repository chose.** Read `.doctrina/verify.json` before running
 either command on code you did not write, exactly as you would
 read a `package.json` before `npm test`.
 
+The suites in `.doctrina/evals/` are executable configuration too:
+an agent or outcome suite names a command `doctrina eval` runs.
+
+A change's `tasks.md` is executable configuration in the same
+sense (ADR 0043): `doctrina change tick` runs the `Verify:` line
+of the card it ticks, and `doctrina close` runs it again when the
+receipt the tick left cannot be taken as it is. A change's
+`findings.md` is too: the close runs each finding's `Repro:` line.
+Read the cards and findings of a change you did not write before
+ticking or closing it.
+
 Every other command — `validate`, `status`, `context`, the whole
 read and scaffold surface — reads and writes files and queries
-`git`. None of them executes a project-declared command, with one
-exception by composition: `doctrina close` runs `verify` as one of
-its steps.
+`git`. None of them executes a project-declared command, with two
+exceptions by composition: `doctrina close` runs `verify` as one of
+its steps, and the task cards' `Verify:` lines.
 
 A workspace's guard (`doctrina workspace guard`) decides MCP calls
 from the tools the workspace declares. It is a guardrail for an
@@ -137,7 +176,7 @@ for anything that must not be written to.
 - Information leakage in error messages (paths, file contents,
   user identifiers).
 - Any path by which a malicious template, spec, or change folder
-  causes the CLI to execute code. Only the three sources named
+  causes the CLI to execute code. Only the sources named
   above may reach a subprocess; a crafted artifact that gets a
   command run through any other command is a bug worth reporting.
 - A `verify.json` command escaping the checks it declares — a
@@ -147,8 +186,9 @@ for anything that must not be written to.
 The following are **not** security issues for Doctrina:
 
 - `doctrina verify` or `doctrina coverage --run` executing what
-  `.doctrina/verify.json` declares. That is what those commands
-  are for; see the trust boundary above.
+  `.doctrina/verify.json` declares, or `doctrina change tick` and
+  `doctrina close` executing a task card's `Verify:` line. That is
+  what those commands are for; see the trust boundary above.
 - The pre-commit hook running `doctrina validate` and blocking a
   commit. That is the documented behaviour.
 - Templates pointing to project-relative paths that the user can

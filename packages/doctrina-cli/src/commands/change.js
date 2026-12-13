@@ -16,23 +16,34 @@ import { c } from "../lib/colors.js";
 import { appendLedgerLine, archivedLine, abandonedLine } from "../lib/ledger.js";
 import { suggest } from "../lib/suggest.js";
 import { confirm, isInteractive } from "../lib/prompt.js";
-import { cardLines, taskCard } from "../lib/task-card.js";
+import { cardFields, cardLines, taskCard, waitingOn } from "../lib/task-card.js";
+import { levelOf, levelUp, modelFor } from "../lib/card-levels.js";
 import { EXIT } from "../lib/exit-codes.js";
 import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { renumberChange } from "../lib/change-numbers.js";
 import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
 import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
-import { afterApplyRefusals } from "../lib/close-preflight.js";
+import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
+import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
+import { approvalRefusal, approvalState, recordApproval } from "../lib/risk-approval.js";
+import { missingReviewRefusal, readFindings } from "../lib/adversarial-review.js";
+import { exceptionGiven, isExcepted, pendingDecisions, recordException } from "../lib/person-decisions.js";
+import { recordFailure } from "../lib/failure-log.js";
+import { changedFiles } from "../lib/git.js";
+import { STOP_AFTER, TICK_TIMEOUT, codeFingerprint, readReceipts, recordUnblock, runVerify, staleReason, stoppedTasks, taskVerifies, writeReceipt } from "../lib/task-receipts.js";
 import { scanText } from "../lib/clarify-scan.js";
 
-const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "abandon", "renumber", "delta", "card", "fill"];
+const SUBCOMMANDS = ["new", "apply", "archive", "check", "tick", "unblock", "scope", "approve", "abandon", "renumber", "delta", "card", "fill"];
 
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task"] };
+/** Set by `doctrina close` around its apply step (change 0380): the next step is the close's own. */
+export const applyContext = { fromClose: false };
+
+export const flags = { boolean: ["json", "all", "chore", "design", "force", "no-spec", "verbose"], string: ["affects", "reason", "requirement", "criterion", "property", "bump", "op", "replace-requirement", "extend-requirement", "replace-criterion", "cite-criterion", "append-header", "append-section", "replace-section", "what", "scope", "task", "add"] };
 
 export async function run(positional, flags) {
   const sub = positional[0];
@@ -48,6 +59,12 @@ export async function run(positional, flags) {
         changeCheck(id, { verbose: flagBool(flags, "verbose", false) }));
     case "tick":
       return changeTick(positional.slice(1), flags);
+    case "unblock":
+      return changeUnblock(positional.slice(1), flags);
+    case "scope":
+      return changeScopeCmd(positional.slice(1), flags);
+    case "approve":
+      return changeApprove(positional.slice(1));
     case "abandon":
       return await changeAbandon(positional.slice(1), flags);
     case "renumber":
@@ -82,8 +99,9 @@ function changeFill(args, flags) {
   const what = flagAll(flags, "what").map(bullet);
   const scope = flagAll(flags, "scope").map(bullet);
   const tasks = flagAll(flags, "task");
-  if (!id || what.length + scope.length + tasks.length === 0) {
-    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task");
+  const affects = flagString(flags, "affects");
+  if (!id || what.length + scope.length + tasks.length === 0 && affects === undefined) {
+    console.error(c.red("error:") + " change fill requires <id> and at least one of --what, --scope, --task, --affects");
     console.error(c.gray("hint: ") + 'example: doctrina change fill 0042-refunds --what "spec billing: refunds" --task "refund endpoint" --task "refund test"');
     return EXIT.USAGE;
   }
@@ -95,6 +113,26 @@ function changeFill(args, flags) {
     return EXIT.USAGE;
   }
   const done = [];
+  // The proposal's Affects specs header, set whole (change 0382): a guessed
+  // capability stayed in it after its delta was removed, and no command
+  // could take it out.
+  if (affects !== undefined) {
+    const caps = affects.split(/[,\s]+/).map((v) => v.replace(/`/g, "").trim()).filter(Boolean);
+    const bad = caps.filter((v) => !/^[a-z0-9][a-z0-9-]*$/.test(v));
+    if (bad.length > 0) {
+      console.error(c.red("error:") + ` --affects takes capability names: ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not one — nothing written`);
+      return EXIT.USAGE;
+    }
+    const proposalPath = path.join(changeDir, "proposal.md");
+    const text = read(proposalPath);
+    const re = /^(-[ \t]+\*\*Affects specs:\*\*)[^\r\n]*/m;
+    if (!re.test(text)) {
+      console.error(c.red("error:") + " proposal.md has no `- **Affects specs:**` header — nothing written");
+      return EXIT.GATE;
+    }
+    write(proposalPath, text.replace(re, `$1 ${caps.length ? caps.join(", ") : "(none)"}`), { force: true });
+    done.push(`Affects specs (${caps.length ? caps.join(", ") : "none"})`);
+  }
   if (what.length + scope.length > 0) {
     const proposalPath = path.join(changeDir, "proposal.md");
     let text = read(proposalPath);
@@ -226,16 +264,30 @@ function enforceTransition(projectRoot, id, changeDir, transition, flags) {
   if (ok) return { ok: true, forced: null };
 
   const label = TRANSITIONS[transition].label;
+  // A person's decision (change 0394): --force alone never waives one.
+  const decisions = blockers.filter((b) => GATES[b.gate].person);
+  const reason = flagString(flags, "reason") ?? "";
+  const given = decisions.length > 0 ? exceptionGiven({ force, reason, interactive: isInteractive() }) : null;
+  if (force && given && !given.ok) {
+    console.error(c.red("error:") + ` refusing to ${transition} "${id}" — ${decisions.length === 1 ? "a decision that is" : `${decisions.length} decisions that are`} a person's, not waived by --force:`);
+    for (const b of decisions) console.error(`  - ${b.message}`);
+    console.error(c.gray("hint: ") + `${given.why} — an agent stops here and tells the person`);
+    return { ok: false, forced: null };
+  }
   if (!force) {
     console.error(c.red("error:") + ` refusing to ${transition} "${id}" — ${blockers.length} blocker${blockers.length === 1 ? "" : "s"}:`);
     for (const b of blockers) console.error(`  - [${b.gate}] ${b.message}`);
     const reruns = [...new Set(blockers.map((b) => GATES[b.gate].rerun(id)))];
-    console.error(c.gray("hint: ") + `fix them (${reruns.join(" · ")}), or pass --force to ${transition} anyway (records the gap)`);
+    console.error(c.gray("hint: ") + `fix them (${reruns.join(" · ")})` + (decisions.length === blockers.length ? "" : `, or pass --force to ${transition} anyway (records the gap${decisions.length > 0 ? "; a person's decision is not waived by it" : ""})`));
     return { ok: false, forced: null };
   }
   console.log(c.yellow("warn:") + ` ${label} "${id}" with ${blockers.length} blocker${blockers.length === 1 ? "" : "s"} (--force):`);
   for (const b of blockers) console.log(c.yellow("  - ") + `[${b.gate}] ${b.message}`);
-  return { ok: true, forced: blockers };
+  if (decisions.length === 0) return { ok: true, forced: blockers };
+  const points = pendingDecisions(projectRoot, changeDir).filter((d) => decisions.some((b) => b.message === d.message));
+  recordException(changeDir, points.map((d) => d.point), reason.trim());
+  console.log(c.yellow("exception ") + `recorded in receipts.json — "${reason.trim()}"`);
+  return { ok: true, forced: [...blockers.filter((b) => !GATES[b.gate].person), ...points.map((d) => ({ gate: d.point, message: `${d.short} — a person's exception: "${reason.trim()}"` }))] };
 }
 
 // Batch driver (operator review 2026-07-19 §3.5/§4.5): apply/archive/check
@@ -488,9 +540,12 @@ function changeApply(args, flags) {
   }
   console.log(c.bold("Apply summary:") + ` ${writes} written, ${manual} manual, ${errors} errors.`);
   if (manual > 0) {
-    console.log(`Resolve manual merges, then run ${c.cyan(`doctrina change archive ${id}`)}.`);
-  } else if (errors === 0) {
-    console.log(`Next: ${c.cyan(`doctrina change archive ${id}`)}.`);
+    console.log(`Resolve manual merges, then run ${c.cyan(`doctrina close ${id}`)} — it skips the apply already done.`);
+  } else if (errors === 0 && !applyContext.fromClose) {
+    // The close, not the archive (change 0380): the archive is the one path
+    // past verify, coverage and the docs gate; and inside a close the next
+    // step is the close's own, so nothing is said.
+    console.log(`Next: ${c.cyan(`doctrina close ${id}`)} — it skips the apply already done and runs the gates.`);
   }
   return errors > 0 ? 1 : 0;
 }
@@ -571,7 +626,10 @@ async function changeCheck(id, { verbose = false } = {}) {
   console.log(c.gray("──── 3/3 archive gate"));
   // Preview through the SAME map the transitions enforce, so `check` can
   // never disagree with what `apply` / `archive` will actually do (C6).
-  const archiveGate = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  const preview = checkTransition(projectRoot, changeDir, "archive", { closeAttests: true });
+  // The person's decisions have lines of their own below, each with its way out.
+  const own = preview.blockers.filter((b) => !GATES[b.gate].person);
+  const archiveGate = { ...preview, blockers: own, ok: own.length === 0, gates: preview.gates.filter((g) => !GATES[g].person) };
   // The boxes the close ticks when its gates pass (change 0307).
   const attested = isFile(path.join(changeDir, "proposal.md"))
     ? parseChecklist(read(path.join(changeDir, "proposal.md")), { section: "Verification" }).filter((b) => !b.checked && attestingGate(projectRoot, b.text))
@@ -582,7 +640,8 @@ async function changeCheck(id, { verbose = false } = {}) {
   } else {
     failures += 1;
     for (const b of archiveGate.blockers) console.log(c.red("✗ ") + `[${b.gate}] ${b.message}`);
-    console.log(c.gray("    check them off as they land, or in bulk: ") + c.cyan(`doctrina change tick ${id} --all`));
+    // Each as its proof passes, never in bulk ahead of it (change 0381).
+    console.log(c.gray("    tick each as its work lands — a card with a Verify: line is ticked only when that command passes: ") + c.cyan(`doctrina change tick ${id} <n>`));
   }
   // What the close asks before it applies (change 0341): the same function,
   // so "ready to close" never meets a close that refuses at coverage.
@@ -592,6 +651,43 @@ async function changeCheck(id, { verbose = false } = {}) {
     if (refusals.length > 0) failures += 1;
     for (const r of refusals) console.log(r.startsWith("  ") ? `    ${r.trim()}` : c.red("✗ ") + `[close] ${r}`);
   }
+  // The receipts (change 0355): what the close will run again, said here
+  // without running it — a check stays a read.
+  const ticked = taskVerifies(changeDir).filter((t) => t.checked);
+  if (ticked.some((t) => t.verify.kind === "run")) {
+    const fp = codeFingerprint(projectRoot);
+    for (const t of ticked) {
+      const why = staleReason(projectRoot, t.receipt, t.verify, fp);
+      if (why) console.log(c.gray("· ") + `task ${t.ordinal}: the close runs its Verify again (${why}) — \`${t.verify.kind === "run" ? t.verify.command : ""}\``);
+    }
+  }
+  {
+    const ar = isExcepted(changeDir, "approval") ? null : approvalRefusal(projectRoot, changeDir, id);
+    if (ar) { failures += 1; console.log(c.red("✗ ") + `[approval] ${ar}`); }
+  }
+  {
+    const mr = isExcepted(changeDir, "review") ? null : missingReviewRefusal(projectRoot, changeDir, id);
+    if (mr) { failures += 1; console.log(c.red("✗ ") + `[review] ${mr}`); }
+    const fd = readFindings(changeDir);
+    const runnable = fd.findings.filter((f) => f.errors.length === 0).length;
+    if (runnable > 0) console.log(c.gray("· ") + `the close runs the review's ${runnable} reproduction${runnable === 1 ? "" : "s"}; one that fails stops it (\`doctrina review --change ${id} --findings\` runs them now)`);
+    for (const f of fd.findings.filter((x) => x.errors.length > 0)) console.log(c.yellow("! ") + `[review] ${f.errors.join("; ")}`);
+  }
+  {
+    const sf = scopeFindings(projectRoot, id);
+    if (sf.block) failures += 1;
+    for (const l of sf.lines) console.log((sf.block ? c.red("✗ ") + "[scope] " : c.yellow("! ")) + l);
+  }
+  for (const t of stoppedTasks(changeDir)) {
+    failures += 1;
+    console.log(c.red("✗ ") + `[stopped] task ${t.task} failed its Verify ${t.failures} times in a row — a person runs \`doctrina change unblock ${id} --reason "<decision>"\``);
+  }
+  const unproven = ticked.filter((t) => t.verify.kind === "none").map((t) => t.ordinal);
+  if (unproven.length) console.log(c.yellow("! ") + `task${unproven.length === 1 ? "" : "s"} ${unproven.join(", ")} ticked with no Verify line — on someone's word, not a run`);
+
+  // Said, never a blocker (change 0353): the person who asked decides them,
+  // and the close repeats them in the sentence for the human.
+  for (const q of openQuestions(changeDir)) console.log(c.yellow("? ") + `open question (the close names it to the human): ${q}`);
 
   // Advisory (never gates): accepted ADRs citing the touched capabilities.
   const caps = [...new Set(deltaFiles.map((p) => parseCapabilityFromDelta(read(p), p)).filter(Boolean))].sort();
@@ -672,7 +768,9 @@ function changeDelta(args, flags) {
   // A delta that rewrites the contract and leaves the version (change 0339,
   // round 6): two changes added requirements and the spec stayed 0.1.0.
   const block = r.block ?? [];
-  if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
+  if (/** @type {any} */ (r).newCapability) {
+    console.log(c.gray(`a new capability: the close writes .doctrina/specs/${capability}/spec.md from this body, at version 0.1.0`));
+  } else if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
     console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
   }
   for (const l of r.advice ? adviceLines(r.advice, `.doctrina/specs/${capability}/spec.md`) : []) console.log(c.yellow("! ") + l);
@@ -696,7 +794,138 @@ function changeDelta(args, flags) {
   return EXIT.OK;
 }
 
-function changeTick(args, flags) {
+// `change unblock <id> [n] --reason "<decision>"` (change 0356): the stop
+// after STOP_AFTER failures of one Verify is lifted by a PERSON. An agent's
+// shell has no terminal, so the command refuses there — the same reason
+// `change abandon` asks before it deletes. Not a signature: a person who
+// runs it for the agent decides, and the reason is on the record.
+function changeUnblock(args, flags) {
+  const [id, rawTask] = args;
+  const reason = (flagString(flags, "reason") ?? "").trim();
+  if (!id || !reason) {
+    console.error(c.red("error:") + ` change unblock requires <id> and --reason "<the decision>"`);
+    console.error(c.gray("hint: ") + `doctrina change unblock <id> [task] --reason "a smaller task: split the parser change out"`);
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const task = rawTask === undefined ? undefined : Number(rawTask);
+  if (task !== undefined && !(Number.isInteger(task) && task > 0)) {
+    console.error(c.red("error:") + ` "${rawTask}" is not a task number`);
+    return EXIT.USAGE;
+  }
+  const stopped = stoppedTasks(changeDir).filter((t) => task === undefined || t.task === task);
+  if (stopped.length === 0) {
+    console.error(c.red("error:") + ` ${task === undefined ? `no task of ${id} is stopped` : `task ${task} of ${id} is not stopped`} — nothing to unblock`);
+    return EXIT.USAGE;
+  }
+  if (!isInteractive()) {
+    console.error(c.red("error:") + ` change unblock records a person's decision and runs only in an interactive terminal — nothing was recorded`);
+    console.error(c.gray("hint: ") + `an agent that hit this stops and tells the person: task${stopped.length === 1 ? "" : "s"} ${stopped.map((t) => t.task).join(", ")} of ${id} failed ${STOP_AFTER} times in a row; they run \`doctrina change unblock ${id} --reason "<decision>"\` themselves`);
+    return EXIT.PRECONDITION;
+  }
+  const covered = recordUnblock(projectRoot, changeDir, { reason, task }) ?? [];
+  console.log(c.green("unblocked ") + `task${covered.length === 1 ? "" : "s"} ${covered.join(", ")} of ${id} — "${reason}" recorded in receipts.json; the count starts again`);
+  console.log(c.gray("next: ") + `change the card or the approach as decided, then \`doctrina change tick ${id} ${covered[0]}\``);
+  return EXIT.OK;
+}
+
+// `change scope <id> [--add <path> --reason "<why>"]` (change 0358): the
+// scope a change's cards declare, what the tree changed outside it, and the
+// way to widen it — a path and the reason, on the record.
+function changeScopeCmd(args, flags) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change scope requires <id>");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const add = flagString(flags, "add");
+  if (add !== undefined) {
+    const reason = (flagString(flags, "reason") ?? "").trim();
+    if (!add.trim() || !reason) {
+      console.error(c.red("error:") + ` change scope --add needs a path and --reason "<why this change writes it>"`);
+      return EXIT.USAGE;
+    }
+    addToScope(changeDir, { path: add.trim(), reason });
+    console.log(c.green("added ") + `${add.trim()} to the scope of ${id} — "${reason}" recorded in receipts.json`);
+    return EXIT.OK;
+  }
+  const scope = changeScope(changeDir);
+  console.log(c.bold(`Scope of ${id}`) + c.gray(" — the cards' Files: lines, and what a person added"));
+  if (!scope.declared) console.log(c.yellow("  no declared scope — no card carries a Files: line, so nothing is checked (write `Files: <paths>` under each task)"));
+  for (const e of scope.entries) console.log(`  ${e}`);
+  for (const a of scope.added) console.log(`  ${a.path}` + c.gray(` — added: ${a.reason}`));
+  const { outside, others } = outsideScope(projectRoot, id, changedFiles(projectRoot, { untracked: true }).files);
+  if (scope.declared) {
+    console.log("");
+    if (outside.length === 0) console.log(c.green("ok") + " every changed file is inside the scope");
+    for (const f of outside) console.log(c.yellow("outside ") + f);
+    if (others.length) console.log(c.gray(`  ${others.length} changed file${others.length === 1 ? " belongs" : "s belong"} to another open change's cards`));
+    if (outside.length) console.log(c.gray("  add one with its reason: ") + c.cyan(`doctrina change scope ${id} --add <path> --reason "<why this change writes it>"`));
+  }
+  return EXIT.OK;
+}
+
+// `change approve <id>` (change 0366): a person's approval of the plan of a
+// change that touches a high-risk capability. It shows what is approved —
+// the cards, the scope, the deltas' ops — and records the plan's
+// fingerprint. Off a terminal it refuses, and the guard hook denies it when
+// the agent runs it.
+function changeApprove(args) {
+  const id = args[0];
+  if (!id) {
+    console.error(c.red("error:") + " change approve requires <id>");
+    return EXIT.USAGE;
+  }
+  const refused = refuseChangeRef(id);
+  if (refused !== null) return refused;
+  const projectRoot = process.cwd();
+  ensureDoctrinaProject(projectRoot);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  if (!isDir(changeDir)) {
+    console.error(c.red("error:") + ` change "${id}" not found at ${relPath(projectRoot, changeDir)}`);
+    return EXIT.USAGE;
+  }
+  const state = approvalState(projectRoot, changeDir);
+  if (!state.needed) {
+    console.log(c.gray(`${id} touches no capability declared **Risk:** high — nothing to approve`));
+    return EXIT.OK;
+  }
+  if (!isInteractive()) {
+    console.error(c.red("error:") + ` change approve records a person's approval and runs only in an interactive terminal — nothing was recorded`);
+    console.error(c.gray("hint: ") + `an agent that hit this stops and tells the person: ${id} touches ${state.capabilities.join(", ")} (Risk: high); they read the plan and run \`doctrina change approve ${id}\` themselves`);
+    return EXIT.PRECONDITION;
+  }
+  console.log(c.bold(`Plan of ${id}`) + c.gray(` — touches ${state.capabilities.join(", ")} (Risk: high)`));
+  const tasks = path.join(changeDir, "tasks.md");
+  if (isFile(tasks)) for (const l of read(tasks).split(/\r?\n/).filter((x) => /^\s*(?:[-*+]\s+\[|Files:|Verify:|After:)/.test(x.trim()) || /^\s*[-*+]\s+\[/.test(x))) console.log(`  ${l}`);
+  for (const a of changeScope(changeDir).added) console.log(`  scope + ${a.path} — ${a.reason}`);
+  for (const cap of state.capabilities) {
+    const d = path.join(changeDir, "specs", cap, "delta.md");
+    if (isFile(d)) for (const op of extractOps(read(d))) console.log(c.gray(`  ${cap}: ${op.verb} `) + String(op.value ?? op.n ?? "").slice(0, 120));
+  }
+  recordApproval(changeDir);
+  console.log(c.green("approved ") + `the plan of ${id} as it stands — a change to its cards, scope or deltas makes the approval fall`);
+  return EXIT.OK;
+}
+
+async function changeTick(args, flags) {
   const id = args[0];
   if (!id) {
     console.error(c.red("error:") + " change tick requires <id> [ordinals... | --all]");
@@ -768,7 +997,7 @@ function changeTick(args, flags) {
     }
     console.log("");
     const sample = open.slice(0, 2).map((b) => boxes.indexOf(b) + 1).join(" ");
-    console.log(c.gray("tick some: ") + c.cyan(`doctrina change tick ${id} ${sample}`) + c.gray(" · all: ") + c.cyan(`doctrina change tick ${id} --all`));
+    console.log(c.gray("tick some: ") + c.cyan(`doctrina change tick ${id} ${sample}`) + c.gray(" · every one a Verify proves: ") + c.cyan(`doctrina change tick ${id} --all`));
     return 0;
   }
 
@@ -828,6 +1057,122 @@ function changeTick(args, flags) {
     return 2;
   }
 
+  // A task is proven by its card's Verify line (change 0355, ADR 0043): the
+  // command runs first, shown before it does, and the box is ticked only
+  // when it exits 0. The first failure stops the run; the tasks proven
+  // before it are ticked. `Verify: manual — <what was seen>` is recorded as
+  // a declaration; a card with no Verify line is ticked on the word of
+  // whoever ticks it, and the close counts it as such.
+  // A high-risk change waits for a person's approval of its plan (change 0366).
+  const unapproved = picked.some((n) => !boxes[n - 1].file.section) ? approvalRefusal(projectRoot, changeDir, id) : null;
+  if (unapproved) {
+    console.error(c.red("error:") + ` nothing ticked — ${unapproved}`);
+    return EXIT.GATE;
+  }
+  const tasks = taskVerifies(changeDir);
+  const fingerprint = picked.some((n) => !boxes[n - 1].file.section && tasks[n - 1]?.verify.kind === "run") ? codeFingerprint(projectRoot) : null;
+  const proven = [];
+  let failed = false;
+  // Set when the run ends on a stop: the "fix it and tick again" hint would
+  // contradict it.
+  let stoppedHere = false;
+  /** @type {number[]} */
+  const undeclared = [];
+  for (const n of picked) {
+    const box = boxes[n - 1];
+    const task = box.file.section ? null : tasks[n - 1];
+    if (!task) { proven.push(n); continue; }
+    // Not before the tasks it waits for (change 0359): `After:` on its card.
+    const waits = waitingOn(tasks, task, proven);
+    if (waits.length) {
+      console.error(c.red("✗ ") + `task ${n} waits for ${waits.map((w) => `task ${w}`).join(", ")} ("After:" on its card) — not ticked; tick ${waits.length === 1 ? "that one" : "those"} first`);
+      failed = true;
+      stoppedHere = true;
+      break;
+    }
+    const at = new Date().toISOString();
+    const v = task.verify;
+    // Stopped (change 0356): the task failed STOP_AFTER times in a row.
+    // Running it a fourth time is not the agent's call, and neither is
+    // ticking it on another command or a declaration (change 0396).
+    const stopped = stoppedTasks(changeDir).find((t) => t.task === n);
+    if (stopped) {
+      console.error(c.red("stopped: ") + `task ${n} failed its Verify ${stopped.failures} times in a row — a person decides what happens next, nothing was run`);
+      if (v.kind !== "run" || v.command !== stopped.command) console.error(`  Its Verify line changed since; that does not start the count again.`);
+      console.error(c.gray("  the person runs, in a terminal: ") + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
+      failed = true;
+      stoppedHere = true;
+      break;
+    }
+    if (v.kind === "manual") {
+      if (!v.seen) {
+        console.error(c.red("error:") + ` task ${n} says \`Verify: manual\` and not what was seen — write \`Verify: manual — <what you saw, and where>\` on its card; not ticked`);
+        failed = true;
+        break;
+      }
+      writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "manual", seen: v.seen, ok: true, at });
+      console.log(c.gray(`note:  task ${n} is a declaration, not a run (Verify: manual — ${v.seen.length > 70 ? v.seen.slice(0, 69) + "…" : v.seen})`));
+      proven.push(n);
+      continue;
+    }
+    if (v.kind === "none") {
+      // Said at the tick, not first at the check (change 0381): a task with
+      // no Verify line is ticked on the agent's word.
+      undeclared.push(n);
+      writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "none", ok: true, at });
+      proven.push(n);
+      continue;
+    }
+    console.log(c.cyan("run   ") + `task ${n}: ${v.command}`);
+    const bound = v.timeout ?? TICK_TIMEOUT;
+    const r = await runVerify(v.command, projectRoot, { sink: process.stdout, timeoutMs: bound * 1000 });
+    const ok = r.exit === 0 && !r.timedOut;
+    const level = levelOf(/** @type {Record<string, string>} */ (cardFields(task.details)));
+    writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "run", command: v.command, ok, exit: r.exit, timedOut: r.timedOut, durationMs: r.durationMs, fingerprint, at, ...(level ? { level } : {}) }, { output: r.output });
+    if (ok) {
+      console.log(c.green("✓ ") + `task ${n} — its Verify passed in ${(r.durationMs / 1000).toFixed(1)}s; receipt recorded`);
+      proven.push(n);
+      continue;
+    }
+    console.error(c.red("✗ ") + `task ${n} — ` + (r.timedOut
+      ? `HANG: its Verify was still running after ${bound}s; its process tree was killed (a test that leaves a server, socket or timer open keeps it alive — close it, or raise \`Timeout: <seconds>\` on the card)`
+      : `its Verify exited ${r.exit ?? "without starting"}`) + `; not ticked`);
+    const after = readReceipts(changeDir)[String(n)];
+    // Logged for the recurring-failure count (change 0367): what the run said.
+    recordFailure(projectRoot, { source: "tick", change: id, text: after?.attempts?.at(-1)?.tail || (r.timedOut ? "hang" : `exit ${r.exit}`) });
+    const failures = after?.failures ?? 1;
+    if (failures >= 2) {
+      console.error(c.yellow(failures >= STOP_AFTER ? "stopped: " : "again: ") + `task ${n} failed ${new Set((after?.attempts ?? []).map((a) => a.command)).size > 1 ? "its Verify" : "the same Verify"} ${failures} times in a row:`);
+      for (const a of after?.attempts ?? []) console.error(c.gray(`  ${a.at.slice(11, 19)}  `) + (a.timedOut ? "HANG" : `exit ${a.exit}`) + (a.tail ? c.gray(` — ${a.tail}`) : ""));
+      if (failures >= STOP_AFTER) {
+        stoppedHere = true;
+        console.error(`  The change stops here: \`change tick\` and \`close\` refuse this task until a person records a decision, in a terminal:`);
+        console.error("  " + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
+      } else {
+        console.error(`  Change the approach before the next try — the same fix will fail the same way; a third failure stops the change until a person decides.`);
+        // One level up, once (change 0370): at the second failure only.
+        const lvl = levelOf(/** @type {Record<string, string>} */ (cardFields(task.details)));
+        const up = levelUp(lvl);
+        if (failures === 2 && up) {
+          const model = modelFor(projectRoot, up);
+          console.error(`  Consider one level up: \`Level: ${up}\` on the card${model ? ` (${model})` : ""} — a stronger model for the third try.`);
+        }
+      }
+    }
+    failed = true;
+    break;
+  }
+  if (undeclared.length > 0) {
+    console.log(c.yellow("note: ") + `task${undeclared.length === 1 ? "" : "s"} ${undeclared.join(", ")} ${undeclared.length === 1 ? "has" : "have"} no Verify line — ticked on your word, not on a run; the close names ${undeclared.length === 1 ? "it" : "them"} to the person. Give the card \`Verify: <command>\` (or \`Verify: manual — <what was seen>\`) to make the tick a proof`);
+  }
+  if (failed) {
+    const rest = picked.slice(proven.length + 1);
+    if (rest.length) console.error(c.gray(`left:  box${rest.length === 1 ? "" : "es"} ${rest.join(", ")} — the run stops at the first failure`));
+    if (!stoppedHere) console.error(c.gray("hint: ") + `fix what the output names, then \`doctrina change tick ${id} ${picked[proven.length]}\` again (it runs the Verify again)`);
+  }
+  picked = proven;
+  if (picked.length === 0) return failed ? EXIT.GATE : 0;
+
   // Group edits per file so each file is read/written once.
   const byPath = new Map();
   for (const n of picked) {
@@ -851,7 +1196,7 @@ function changeTick(args, flags) {
   if (claims.length > 0) {
     console.log(c.yellow("note: ") + `${claims.length} of them ${claims.length === 1 ? "is a Verification claim" : "are Verification claims"} — each says something was proven: run what ${claims.length === 1 ? "it names" : "they name"} (\`doctrina verify\`, \`doctrina coverage\`) if you have not; \`doctrina close ${id}\` runs them again before it archives`);
   }
-  return 0;
+  return failed ? EXIT.GATE : 0;
 }
 
 function changeArchive(args, flags) {
@@ -1176,9 +1521,27 @@ Subcommands:
                          list of accepted ADRs citing the touched capabilities.
                          Everything close would refuse, listed BEFORE it runs.
                          --verbose also prints each delta as it would land.
+  approve <id>           A person's approval of the plan of a change that
+                         touches a capability declared Risk: high: it shows
+                         the cards, scope and deltas and fixes their
+                         fingerprint; a later change to the plan makes it
+                         fall. Runs only in an interactive terminal.
+  scope <id> [--add <path> --reason "<why>"]
+                         The change's scope — its cards' Files: lines — and
+                         the changed files outside it; --add widens it with
+                         a reason on the record. The close warns on writes
+                         outside it (config "scope": "block" refuses).
   tick <id> [n... |--all]  List the unchecked boxes (tasks.md + proposal
                          ## Verification) with ordinals; tick the given ones,
-                         or every one with --all. No args = list only.
+                         or every one with --all. No args = list only. A
+                         task whose card says Verify: <command> is ticked
+                         only when that command passes (ADR 0043); the same
+                         Verify failing 3 times in a row stops the change.
+  unblock <id> [n] --reason "<decision>"
+                         A person's decision on a task stopped after 3
+                         failures of its Verify: recorded in receipts.json,
+                         and the count starts again. Runs only in an
+                         interactive terminal — an agent cannot unblock itself.
   abandon <id>           Delete an open change folder and its index entry, and
                          record the abandonment in the ledger ([--reason "..."]).
   renumber <id>          Give an open change the next free number: the folder
@@ -1222,7 +1585,7 @@ Subcommands:
                          <text>" write a prose section (Purpose, Out of
                          scope, Maturity): append adds a line, replace
                          swaps the body and prints what it took out.
-  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"]
+  fill <id> [--what "<text>"] [--scope "<text>"] [--task "<text>"] [--affects "<caps>"]
                          Write the proposal's What and Scope boundaries (each
                          value one bullet, "- " added) and the tasks
                          without editing markdown: an unwritten
@@ -1230,7 +1593,9 @@ Subcommands:
                          gains the lines; each --task (repeatable) replaces
                          an empty scaffold box, then is appended; the card's
                          lines follow a bar: --task "the endpoint | Files:
-                         src/x.js | Verify: npm test".
+                         src/x.js | Verify: npm test". --affects sets the
+                         proposal's Affects specs header whole, e.g.
+                         --affects "billing, auth".
   card <id> [<n>]        Print task <n> (default: the next open one) as a
                          self-contained card for an executor: the task and the
                          lines indented under it (Files:, Requirement:, Verify:),

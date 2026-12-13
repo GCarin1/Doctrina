@@ -84,6 +84,9 @@ export function projectState(wsDir, project) {
  * @param {any} project
  * @returns {{ specs: { name: string, version: string, implementation: string }[], changes: { id: string, title: string | null }[], decisions: { id: string, title: string, status: string }[] } | null}
  */
+/** How many archived changes `workspace list --docs` names per project. */
+export const ARCHIVED_SHOWN = 5;
+
 export function projectDocs(wsDir, project) {
   if (!isDir(project.path)) return null;
   const doctrina = path.join(artifactRootOf(wsDir, project), ".doctrina");
@@ -105,7 +108,12 @@ export function projectDocs(wsDir, project) {
       return { id: f.slice(0, 4), title, status: listHeader(text, "Status") ?? "?" };
     });
   const changes = openChanges(artifactRootOf(wsDir, project)).map((ch) => ({ id: ch.id, title: ch.title ?? null }));
-  return { specs, changes, decisions };
+  // The archived changes too, newest first (change 0392): the workspace run
+  // found its closed changes only by path.
+  const archiveDir = path.join(doctrina, "changes", "archive");
+  const archivedAll = isDir(archiveDir) ? readdirSync(archiveDir).filter((d) => /^\d{4}-\d{2}-\d{2}-/.test(d) && isDir(path.join(archiveDir, d))).sort().reverse() : [];
+  const archived = archivedAll.slice(0, ARCHIVED_SHOWN).map((d) => ({ folder: d, id: d.slice(11) }));
+  return { specs, changes, decisions, archived, archivedTotal: archivedAll.length };
 }
 
 // ---------------------------------------------------------------------------

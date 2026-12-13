@@ -1,0 +1,48 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Scope from the cards and additions with a reason",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-escopo-vem-dos-cartoes.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2558,
+      "fingerprint": "0a2e0e5bb95f49fd6ae90720ce55cd023d4dc3852bc1067658ae32ff30a976dc",
+      "at": "2026-12-12T14:13:28.355Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "change scope, check, review, close and the hook say the writes outside",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-escopo-vem-dos-cartoes.test.js packages/doctrina-cli/test/o-guarda-nao-se-deixa-desligar.test.js packages/doctrina-cli/test/deprecation.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 4335,
+      "fingerprint": "0a2e0e5bb95f49fd6ae90720ce55cd023d4dc3852bc1067658ae32ff30a976dc",
+      "at": "2026-12-12T14:13:30.924Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs, changelog, counts and the surface block",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 208,
+      "fingerprint": "0a2e0e5bb95f49fd6ae90720ce55cd023d4dc3852bc1067658ae32ff30a976dc",
+      "at": "2026-12-12T14:13:35.270Z"
+    }
+  },
+  "scope": [
+    {
+      "path": "packages/doctrina-cli/test/o-escopo-vem-dos-cartoes.test.js",
+      "reason": "the change's own test, cited by its criterion; left out of the cards by mistake",
+      "at": "2026-12-12T14:13:28.043Z"
+    }
+  ]
+}

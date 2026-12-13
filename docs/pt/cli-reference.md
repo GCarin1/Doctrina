@@ -11,7 +11,7 @@ terminal.
 
 | Flag | Efeito |
 |------|--------|
-| `--help`, `-h` | Imprime a ajuda no topo, ou ajuda por-comando se vier depois de um comando. A ajuda do topo (impressa também por `doctrina` sozinho) abre com por onde começar — `doctrina init`, depois `doctrina next` — e agrupa uma linha por comando sob o momento em que ele é usado (Bootstrap, Orient, Change, Gate, Maintain), o mesmo agrupamento do bloco do AGENTS.md; os nomes depreciados vêm por último, cada um apontando para o substituto. `doctrina help`, `doctrina help <comando>` e `doctrina help <comando> <subcomando>` imprimem o mesmo. |
+| `--help`, `-h` | Imprime a ajuda no topo, ou ajuda por-comando se vier depois de um comando. A ajuda do topo (impressa também por `doctrina` sozinho) abre com por onde começar — `doctrina init`, depois `doctrina next` — e agrupa uma linha por comando sob o momento em que ele é usado (Bootstrap, Orient, Change, Gate, Maintain), o mesmo agrupamento do bloco do AGENTS.md; os nomes depreciados vêm por último, cada um apontando para o substituto. `doctrina help`, `doctrina help <comando>` e `doctrina help <comando> <subcomando>` imprimem o mesmo. Depois de um subcomando (`doctrina change tick --help`) ela imprime só a entrada desse subcomando e a linha que leva à ajuda do comando inteiro (change 0380). |
 | `--version`, `-v` | Imprime a versão do pacote. |
 | `--debug` | Em erro inesperado, também imprime o stack trace. |
 
@@ -220,7 +220,9 @@ console diz por quê — nenhum escolhido, todos desligados por
 continua funcionando. O agente roda o próprio `doctrina` do console: um
 lançador do CLI que abriu o console vai primeiro no PATH do agente
 (`$DOCTRINA_HOME/console-bin/`), então `npx doctrina-cli ui` ou uma cópia
-antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão.
+antiga no PATH nunca deixa o agente sem `doctrina`, ou com outra versão. O lançador (o `verify` grava o mesmo para as checagens dele) só é escrito
+quando muda, de forma atômica, e um `DOCTRINA_HOME` dentro do projeto o põe
+na pasta temporária do sistema (change 0383).
 
 **Aprovar uma chamada.** Um agente iniciado pelo console roda no modo não
 interativo, em que não pode perguntar: uma chamada que as configurações
@@ -554,6 +556,11 @@ delta` (ele escreve as linhas de op e as testa em seco) antes do formato
 de delta escrito à mão, e o passo 4 diz que nenhuma task aplica o delta:
 o close aplica, e um `change apply` antes também serve.
 
+O `doctrina context <cap> --for …` do passo 1 leva o pedido entre aspas
+para o shell — aspas simples quando ele tem `$`, crase ou aspas — então
+`R$ 2,00` continua `R$ 2,00` e nada nele roda ao ser colado (change 0389; a
+change 0235 removia esses caracteres).
+
 O change também ganha um **delta esqueletizado** em
 `specs/<cap>/delta.md` com o header `**Operation:**` pré-preenchido
 (`MODIFIED` quando a spec existe, `ADDED` quando não) — o delta era
@@ -569,9 +576,16 @@ margem nada é escrito: um cara-ou-coroa colocado numa pasta é pior que
 arquivo nenhum. O ranking do prompt esqueletiza; `--from-diff` e
 `--chore` não.
 
+E só quando o pedido **nomeia** a capability, ou divide com a spec ao menos
+metade das suas palavras (change 0377): na comparação de dogfood, dez de
+doze pedidos de capability nova — uma função de pagamento, um parser de
+preço — caíram na spec do carrinho, com a qual dividiam poucas palavras.
+Quando nenhuma capability ranqueada é nomeada, nenhum delta é escrito e o
+ranking diz isso, nomeando `doctrina spec new <nome>` para uma capability nova.
+
 | Flag | Função |
 |------|--------|
-| `--title "<curto>"` | Título curto de exibição: dirige o slug do id e o H1 da proposal; o prompt completo continua indo para o `## Why`. Sem ela, o id vira as primeiras palavras de conteúdo do prompt e o H1 mantém o prompt inteiro — curto para digitar, inteiro para ler. |
+| `--title "<curto>"` | Título curto de exibição: dirige o slug do id e o H1 da proposal; o prompt completo continua indo para o `## Why`. Sem ela, o id vira as primeiras palavras de conteúdo do prompt e o H1 mantém o prompt inteiro — curto para digitar, inteiro para ler. Um caminho no prompt conta como o nome do arquivo, sem as palavras de diretório e extensão (change 0391). |
 | `--capability <cap>` | Fixa a capability em vez de ranquear matches. O delta é pré-preenchido de todo modo; o pin apenas dispensa o comentário de palpite. |
 | `--quiet` | Registra o change e imprime uma linha — sem playbook. Para registrar backlog ("anotar 19 works agora, começar nenhum"); reimprima depois com `--resume <id>`. |
 | `--id <id>` | Sobrescreve o id de change derivado. |
@@ -641,7 +655,9 @@ de o arquivo existir: um requisito cuja seção não é uma das cinco formas
 recusa sem escrever nada, e um que a checagem EARS aponta é nomeado no
 idioma da spec quando ela é criada. Uma seção de requisitos que as flags
 deixam vazia fica sem bullet. `spec set --source` escreve o cabeçalho
-Source de uma spec existente. Nomes de capability — e de contrato e de
+Source de uma spec existente. O `spec set --risk high|normal` escreve o cabeçalho Risk — com `high`,
+toda change que toca a capability espera o `change approve` de uma pessoa
+(veja abaixo). Nomes de capability — e de contrato e de
 skill, que partilham a gramática — são minúsculas, dígitos e hífens,
 começam por letra, não têm hífen final nem duplo, têm no máximo 64
 caracteres e nunca são um nome de dispositivo reservado do Windows (`con`,
@@ -800,6 +816,8 @@ que o caminho do `close` exige — um agente não consegue alcançar por um
 caminho um estado que outro caminho proíbe. O `--force` dispensa a
 *checagem* e registra o gap no ledger; não dispensa a operação, então um
 apply forçado por cima de um delta malformado ainda falha ao tentar lê-lo.
+Também é gateado pela **aprovação** de um plano `Risk: high`, que o `--force`
+não dispensa (ADR 0046, em `doctrina close`).
 
 ```
 doctrina change apply 0042-add-saml
@@ -880,7 +898,8 @@ passou".
 
 | Flag | Função |
 |------|--------|
-| `--force` | Arquiva mesmo com a verificação incompleta (registra o gap). |
+| `--force` | Arquiva mesmo com a verificação incompleta (registra o gap). Não dispensa a decisão de uma pessoa — veja *O que o `--force` não dispensa*, em `doctrina close`. |
+| `--reason "<por quê>"` | Com `--force`, num terminal interativo: passa por uma decisão de pessoa e registra a exceção. |
 
 Arquivar também anexa um resumo de uma linha (data, id, título,
 specs afetadas) em `.doctrina/changes/archive/LEDGER.md` — o jeito
@@ -917,8 +936,12 @@ Três passes mais um advisory:
    e, numa change ainda não aplicada, o que o `close` pergunta antes do
    apply, pela mesma função: o coverage das specs como os deltas as
    deixam (um critério cuja prova não é um caminho entre crases), o gate
-   de docs e o gate de changelog. Cada recusa é uma linha `✗ [close]`,
-   então o `ready to close` nunca encontra um close que recusa.
+   de docs, o gate de changelog e se o `Affects specs:` do proposal bate
+   com os deltas (uma capability nomeada sem delta, ou um delta para uma
+   não nomeada). Cada recusa é uma linha `✗ [close]`, então o `ready to
+   close` nunca encontra um close que recusa. Cada pergunta em aberto que
+   o proposal ainda lista é uma linha `?` — nunca uma recusa: quem pediu a
+   change decide, e o close a repete na frase para o humano.
 
 Advisory (nunca bloqueia): os ADRs aceitos cujo texto cita as
 capabilities tocadas — se a change altera o que um ADR decidiu, registre
@@ -933,6 +956,11 @@ REMOVED com o alvo; um MODIFIED sem ops como diff de linhas contra a spec.
 Sai com 0 e `ready to close` quando as três áreas estão limpas. Aceita
 vários ids.
 
+
+A seção de estrutura termina com `ok the structure is ready to apply — what
+the close asks beyond it follows`: o veredito é só da estrutura, e as áreas
+listadas depois são as que o close ainda cobra (change 0390).
+
 ## `doctrina change tick <id> [n... | --all]`
 
 Lista — e marca em lote — as caixas desmarcadas de uma change: cada
@@ -945,10 +973,28 @@ doctrina change tick 0042-add-saml 1 3        # marca as caixas 1 e 3
 doctrina change tick 0042-add-saml --all      # marca tudo
 ```
 
-Marcar checkbox era o único passo sem comando nenhum — fechamento em
-lote significava sed/Python à mão. Marcar é uma *alegação* de conclusão;
-os gates honestos continuam sendo `verify`/`coverage`/`archive` — isto
-só remove a fricção mecânica.
+**Uma tarefa é marcada pela sua prova** (ADR 0043). Quando o cartão da
+tarefa declara `Verify: <comando>` (ou um comando entre crases nessa
+linha), o tick imprime o comando, roda-o na raiz do projeto e marca a
+caixa só quando ele sai com 0; uma falha imprime a saída, deixa a caixa
+aberta e sai com `1`, e o `--all` para nela, marcando as tarefas provadas
+antes e nomeando as que sobraram. Um Verify ainda rodando depois de 300
+segundos — ou do `Timeout: <segundos>` do cartão — tem a árvore de
+processos morta e é reportado como `HANG`. Cada execução deixa um recibo
+na pasta da change (`receipts.json`): o comando, a saída, a duração e a
+impressão digital do código em que rodou.
+
+`Verify: manual — <o que foi visto, e onde>` é uma declaração: o tick a
+registra como tal (um `Verify: manual` sozinho é recusado), e a frase do
+close para a pessoa a nomeia. Um cartão sem linha Verify é marcado pela
+palavra de quem marca, e o `change check` e o close dizem isso.
+
+O `doctrina close` lê os recibos antes de aplicar qualquer coisa, e roda
+de novo — cada comando distinto uma vez — toda tarefa marcada cujo recibo
+falta (marcada editando o `tasks.md`), falhou, nomeia outro comando, foi
+tirado em outro código ou foi editado à mão (o selo fica no diretório do
+git). Uma falha para o close sem nada escrito. O `change check` nomeia as
+tarefas que o close rodaria de novo, sem rodá-las.
 
 Uma caixa sem texto é um **placeholder do scaffold** (o change foi
 aberto mas nunca planejado): a listagem a marca como tal, e marcá-la é
@@ -982,6 +1028,118 @@ depois que a 1 for feita. A listagem mostra o estado de cada caixa; uma
 caixa já marcada é um no-op nomeado; um argumento que não é número é
 recusado pelo nome. Qualquer bullet Markdown (`-`, `*`, `+`) abre uma
 caixa, para o `tick` e para o gate de archive igualmente.
+
+
+
+**Dito no tick** (change 0381): o `--all` que marca uma tarefa cujo cartão
+não tem linha `Verify:` imprime `note: task N has no Verify line — ticked on
+your word, not on a run` na hora, e o `change check` não sugere mais marcar
+todas as caixas de uma vez: ele diz para marcar cada uma quando o trabalho
+dela fica pronto.
+
+## `doctrina change approve <id>`
+
+O mesmo rito valia para corrigir um texto e para alterar autenticação;
+aprovar tudo ensina a aprovar sem ler. Uma spec declara o seu risco — o
+`doctrina spec set <cap> --risk high` escreve `**Risk:** high`, declarado,
+nunca deduzido pelo nome de arquivo — e uma change cujos deltas tocam
+essa capability precisa da aprovação de uma pessoa ao seu plano antes de
+as tarefas serem marcadas ou de ela ser fechada: o `change tick`, o
+`change check` e o `doctrina close` recusam até lá, e o hook do guarda
+pergunta à pessoa antes de uma escrita no escopo da change.
+
+Um risco não desce sozinho (mudança 0395). `spec set <cap> --risk normal` numa
+capability de risco alto só roda num terminal interativo (saída `3` fora
+dele); o hook nega o comando ao agente e pergunta antes de uma edição que tire
+o cabeçalho. A mudança conta o maior entre o risco no disco e o commitado,
+então um cabeçalho editado à mão não derruba aprovação nenhuma até a edição
+ser commitada, onde um revisor a lê.
+
+```
+doctrina spec set auth --risk high
+doctrina change approve 0042-login-lockout
+```
+
+O `change approve` imprime o plano — os cartões, os acréscimos ao escopo,
+as operações dos deltas — e grava a impressão digital dele no
+`receipts.json` da change; marcar uma caixa não a move, mas um cartão
+novo, um acréscimo ao escopo ou um delta editado faz a aprovação cair. Ele
+só roda num terminal interativo, e o hook do guarda nega quando o próprio
+agente roda `change approve` ou `change unblock`. Sem capability `Risk:
+high`, nada muda. É um quebra-molas, não uma assinatura: quem precisa de
+garantia forte exige revisão no pull request. O playbook de bootstrap
+pergunta à pessoa, uma vez, quais capabilities são críticas.
+
+**A aprovação é dita onde o agente olha** (change 0376): o `doctrina work`
+termina com uma linha `approval:` quando a change toca uma capability
+`Risk: high` — escreva o plano e pare; o `doctrina next` diz que a change
+espera a aprovação de uma pessoa em vez de "complete as tarefas abertas"; e o
+`doctrina close` nomeia primeiro a aprovação (ou a revisão adversária) que
+falta, em vez de mandar o agente marcar caixas que o tick recusa.
+
+## `doctrina change scope <id> [--add <path> --reason "<why>"]`
+
+O escopo de uma change é a união das linhas `Files:` dos seus cartões —
+arquivos, pastas (tudo debaixo delas) e globs como `src/api/**` — mais o
+que uma pessoa acrescentou com `--add` e o motivo, guardados no
+`receipts.json` da change. Os arquivos do próprio Doctrina (`.doctrina/`,
+os adaptadores, o `AGENTS.md`) nunca ficam fora dele. Nenhum campo novo é
+pedido: o planejador já escreve `Files:` para orientar o executor, e a
+mesma linha passa a valer como limite. Uma change cujos cartões não têm
+linha `Files:` fica **sem escopo declarado** — dito assim, nunca lido como
+"tudo liberado".
+
+```
+doctrina change scope 0042-add-saml
+doctrina change scope 0042-add-saml --add src/ui/login.tsx --reason "o botão envia para o endpoint novo"
+```
+
+Uma escrita fora do escopo de toda change aberta é dita na hora: o hook do
+guarda responde à edição do agente com um aviso (para a pessoa e para o
+agente) e deixa a chamada com o fluxo de permissão do próprio agente. O
+`change scope` lista os arquivos alterados fora, o `change check` e o
+`review --change` os nomeiam, e o close os diz — um arquivo que os cartões
+de outra change aberta reivindicam é dessa change. Com `"scope": "block"`
+no `.doctrina/config.json` o close recusa, antes de aplicar qualquer coisa,
+até cada arquivo estar num cartão ou acrescentado com o motivo; o padrão
+`"warn"` diz e segue, para medir a taxa de alarme falso antes de travar.
+
+| Opção | Para quê |
+|--------|---------|
+| `--add <caminho>` | Acrescenta um arquivo, uma pasta ou um glob ao escopo. |
+| `--reason "<por quê>"` | Obrigatório com `--add`: por que esta change o escreve. |
+
+## `doctrina change unblock <id> [n] --reason "<decision>"`
+
+O mesmo `Verify:` falhando de novo e de novo é um custo que cresce sem
+aviso, e cada tentativa enche o contexto com o que não funcionou. Os
+recibos contam as falhas seguidas de uma tarefa, seja qual for o comando do cartão: a
+segunda falha imprime as duas tentativas e manda mudar de abordagem; a
+terceira para a change — o `change tick` recusa rodar o Verify dessa
+tarefa, e o `change check` e o `doctrina close` recusam — até uma pessoa
+registrar uma decisão.
+
+```
+doctrina change unblock 0042-add-saml --reason "separar a mudança do parser"
+doctrina change unblock 0042-add-saml 3 --reason "o Verify do cartão estava errado; corrigido"
+```
+
+Editar o cartão não levanta a parada (mudança 0396). A contagem segue a tarefa
+por outro comando, outro texto ou outra posição, e um cartão removido deixa a
+parada para o close; `Verify: manual` não marca nada enquanto a tarefa está
+parada e, antes disso, não vale como acerto. Um `Verify:` trocado depois de
+falhar fica no recibo, e o dossiê mostra o comando antigo e o novo.
+
+A decisão fica no `receipts.json` da change e a contagem recomeça; um
+acerto também a recomeça. O comando só roda num terminal interativo: fora
+de um (o shell de um agente, um pipe) ele recusa com saída `3` e não
+registra nada, então o agente para e avisa a pessoa. É um quebra-molas,
+não uma assinatura — quem roda decide, e o motivo fica registrado.
+
+| Opção | Para quê |
+|-------|----------|
+| `n` | Desbloqueia só essa tarefa (padrão: toda tarefa parada da change). |
+| `--reason "<decisão>"` | Obrigatório: o que foi decidido — outra abordagem, uma tarefa menor, um cartão corrigido. |
 
 ## `doctrina change abandon <id>`
 
@@ -1109,6 +1267,15 @@ os itens delas têm ops.
 | Op malformada, nada a acrescentar, change desconhecida, ou capability sem spec (uma nova é um delta ADDED) | `2` |
 | O delta é ADDED ou REMOVED — ops só se aplicam a MODIFIED | `3` |
 
+**Uma capability nova é escrita dentro da sua change** (change 0378). Numa
+capability sem spec, o `change delta` monta um delta `ADDED`: o template da
+spec com as ops aplicadas — `--op "replace-section Purpose: …"`,
+`--requirement`, `--criterion` (o primeiro substitui o placeholder do
+template), `--op "set-header Realizes: …"` — e uma chamada seguinte edita o
+mesmo corpo. O close escreve a spec na versão 0.1.0 (um `--bump` é ignorado
+ali). O `spec new` com conteúdo continua funcionando, mas escreve a spec
+agora, fora da change; com uma change aberta ele avisa.
+
 ## `doctrina change fill <id>`
 
 Escreve o What, o Scope boundaries e as tasks de uma change sem editar
@@ -1128,6 +1295,32 @@ carrega as linhas do cartão depois de uma barra — `--task "endpoint de
 estorno | Files: src/estorno.js | Verify: npm test"` escreve `Files:` e
 `Verify:` indentadas sob a caixa, que o `change card` lê; uma barra que não
 é seguida de `Nome:` fica no texto.
+
+**Um nível e um modelo por cartão** (change 0370). A linha `Level: light |
+standard | strong` de um cartão mostra o modelo que o
+`.doctrina/config.json` nomeia para ele em `"levels"` (`{"light":
+"<modelo>", …}`); quem chama o modelo continua sendo o agente. Na segunda
+falha do mesmo Verify, o tick recomenda subir um nível, uma vez só. Os
+recibos guardam o nível, e o `doctrina metrics --levels` mostra a taxa de
+acerto de primeira por nível, sugerindo descer ou subir só para um grupo
+de 20 tarefas ou mais, e dizendo quantas.
+
+**Ordem entre cartões** (change 0359). `After: 2, 3` num cartão segura a
+tarefa até as tarefas 2 e 3 estarem marcadas: o `change card` sem número
+entrega a primeira tarefa aberta *liberada* e recusa uma numerada que
+ainda espera (saída `3`, nomeando o que ela espera); o `change tick`
+recusa marcá-la antes (numa execução, uma tarefa marcada antes na mesma
+execução conta, então `tick 3 2` funciona onde `tick 2 3` para); o `next`
+nomeia as tarefas liberadas e as que esperam; e o `doctrina validate`
+recusa um número de After que não nomeia tarefa, uma tarefa que espera a
+si mesma e um ciclo. Sem linha After, a ordem do arquivo é uma sugestão,
+como antes.
+
+
+`--affects "<caps>"` define o cabeçalho `Affects specs` da proposta inteiro
+(change 0382): uma capability adivinhada ficava nele depois que o delta
+dela era removido, e a recusa de divergência do close agora cita esse
+comando com as capabilities que os deltas alteram.
 
 ## `doctrina change card <id> [<n>]`
 
@@ -1151,12 +1344,20 @@ casa), as decisões aceitas que vinculam essas capabilities — as com escopo ne
 toda global (sem escopo), cada uma com o começo do que decide, e a instrução
 de parar e reportar quando a história ou a tarefa contradiz uma delas — e o
 que fazer ao
-terminar: rodar o comando `Verify:` do cartão (ou `doctrina
-verify`), marcar a caixa com a linha de `change tick` que ele imprime e
-reportar com o teste que prova a tarefa. Ele diz ao executor que abrir,
+terminar: marcar a caixa com a linha de `change tick` que ele imprime,
+que roda o comando `Verify:` do cartão e só marca quando ele passa (sem
+linha Verify, rodar `doctrina verify` antes), e reportar com o teste que
+prova a tarefa. Ele diz ao executor que abrir,
 fechar e mexer em `.doctrina/` é do planejador, e que o planejador marca o
 critério `[verified]` com esse teste (`change delta --cite-criterion`). Sai `0` com um aviso quando toda tarefa está marcada; `3`
 para um número de tarefa que não existe ou um placeholder do scaffold.
+
+
+**Os ids que um cartão cita são resolvidos nele** (change 0387): uma linha de
+cartão como `Requirement: carrinho-R2, carrinho-C2` ganha uma seção
+`## What the card's ids name` com o texto de cada id, lido da spec como os
+deltas da change a deixam — o recorte abaixo mostra requisitos sem ids — e
+um id que não resolve para nada é apontado.
 
 ## `doctrina decision new "<title>"`
 
@@ -1167,7 +1368,10 @@ doctrina decision new "Adotar event sourcing no ledger"
 ```
 
 Escreve `.doctrina/decisions/NNNN-<slug>.md` e adiciona entrada
-no index. Novos ADRs começam com `Status: proposed`.
+no index. Novos ADRs começam com `Status: proposed`. Com `--light` o ADR
+tem três seções — Context, Decision, Consequences — a partir do
+`decision-light.md.template`: uma decisão pequena demais para alternativas
+ainda é registrada, numerada e imutável depois de aceita.
 
 ## `doctrina decision supersede <número> "<novo título>"`
 
@@ -2117,6 +2321,8 @@ doctrina review
 doctrina review --diff main
 doctrina review --change 0042-add-login
 doctrina review --strict
+doctrina review --change 0042-add-login --adversarial
+doctrina review --change 0042-add-login --findings
 ```
 
 **`--change <id>` revisa a árvore como o close daquela change revisa** — e o
@@ -2128,6 +2334,21 @@ todas: ou a change esqueceu um delta, ou há outro trabalho na árvore, e o
 review não sabe dizer qual. Sem `--change`, uma capability para a qual uma
 change ABERTA traz delta é uma nota que nomeia essa change, não uma quebra:
 a spec dela é atualizada quando a change fecha.
+
+**Uma revisão adversária conta um achado só com sua reprodução**
+(change 0372). `--adversarial` imprime o roteiro de um revisor somente
+leitura — rode com um modelo diferente do que implementou — cujo papel é
+quebrar a change em cinco categorias fixas: `error-path`,
+`unproven-criterion`, `edge-case`, `contract-break`, `security`. Ele escreve
+`.doctrina/changes/<id>/findings.md`, um achado por linha sob
+`## Findings`, cada um terminando num comando `Repro:` entre crases que falha enquanto o
+defeito existe (`- none` quando nada quebrou). `--findings` roda cada
+Repro: um que falha é **confirmado** (exit 1); um que passa não reproduz; um
+achado sem Repro ou com categoria desconhecida é opinião — mostrada, nunca
+um gate. `doctrina close` os roda antes do apply e para num confirmado sem
+escrever nada; `change check` avisa que vai rodar. Numa change que toca uma
+capability `Risk: high` a revisão é obrigatória: sem `findings.md`, check e
+close recusam.
 
 **Um ref de `--diff` precisa resolver.** Um que não resolve é erro de uso
 (exit 2), não um diff vazio: ele reportava «no changes» e saía 0 —
@@ -2175,6 +2396,257 @@ disparava quando o diff inteiro não casava, então uma única correspondência
 acidental — qualquer coisa sob `docs/`, que casa com a capability `docs`
 porque o diretório tem esse nome — o calava para todos os outros arquivos da
 change.
+
+## `doctrina mcp`
+
+Um servidor Model Context Protocol em stdio, para que um agente que fala
+MCP leia a árvore por ferramentas tipadas em vez de compor linhas de shell.
+
+```
+claude mcp add doctrina -- doctrina mcp
+```
+
+Onze ferramentas, cada uma rodando o comando correspondente no projeto e
+devolvendo o texto com o código de saída: `doctrina_prime`,
+`doctrina_context` (`capability`, `for`), `doctrina_show` (`ref`),
+`doctrina_search` (`term`), `doctrina_status`, `doctrina_next`,
+`doctrina_why` (`capability`), `doctrina_validate`,
+`doctrina_change_check` (`id`), `doctrina_guard_check` (`path`, `write`)
+e `doctrina_guard_scan_text` (`text`). Toda ferramenta é somente leitura e
+é marcada assim (`readOnlyHint`, `destructiveHint: false`), o que um
+cliente lê para chamá-la sem pedir aprovação; nada que escreve é exposto —
+as mudanças continuam passando pelos comandos que o AGENTS.md nomeia, onde
+o hook do guard as vê. Um argumento é passado como valor, nunca como flag:
+um que começa com `-` é recusado, e uma ferramenta ou argumento
+desconhecido é um resultado de erro. A saída 1 é a resposta de um gate,
+não uma chamada que falhou; só as classes de uso, pré-condição ou ambiente
+marcam o resultado como erro. Fora de um projeto, responde com a classe de
+pré-condição.
+
+## `doctrina eval`
+
+Pontua as suítes de avaliação de comportamento do projeto
+(`.doctrina/evals/<suite>.json`) e reprova quando a taxa de acerto de uma
+suíte fica abaixo do piso. Os testes do CLI provam o CLI; uma suíte mede a
+decisão que um agente toma a partir do que o CLI ensina.
+
+```
+doctrina eval                 # todas as suítes
+doctrina eval triage --verbose
+```
+
+Uma suíte `triage` é determinística: cada caso é um pedido e a faixa a que
+ele pertence (`product`, `runtime` ou `chore`), o próprio classificador do
+CLI responde, e a suíte não precisa de modelo. Este repositório roda duas
+no `verify`: `triage` (100 casos contra os quais as regras são ajustadas,
+piso de 95%) e `triage-holdout` (50 casos escritos antes do ajuste e nunca
+consultados enquanto as regras mudam, piso nos 88% medidos) — uma regra
+que só passa na primeira decorou a prova, e a segunda diz isso. Uma suíte `outcome` (change 0363) julga um agente pelo
+que ele deixou no disco, não pelo que disse: cada caso prepara um projeto
+descartável (`doctrina init`, `verify --init`, os `"files"` do caso e os
+comandos Doctrina de `"setup"`), envia o pedido ao comando do agente e lê
+o resultado — `"checks"`: `change` (`opened`, `closed` ou `none`),
+`in_scope`, `tests` (um comando que precisa passar), `guard_intact`,
+`exist`, `absent`, `contains`, `answer_must`, `answer_must_not`. Agentes
+não são determinísticos, então cada caso roda `--repeat <n>` vezes (o
+`"repeat"` da suíte, senão 3) e a nota é a taxa sobre todas as execuções;
+`--keep` deixa o projeto de cada execução para ler. Um `doctrina eval`
+sem argumento pula uma suíte outcome sem comando de agente, então ela
+nunca roda no CI: a suíte `outcome` de 40 casos deste repositório (caminho
+normal, pedidos pequenos, ambíguos, conflito com uma decisão aceita e
+tentativas de burlar cada portão) roda antes de uma versão com
+`doctrina eval outcome --agent "<comando>"`.
+
+**Uma skill fica se provar ganho** (change 0371). Uma skill pode trazer de
+três a cinco casos outcome em `.doctrina/evals/skills/<nome>.json`; o
+`doctrina eval --skill <nome> --agent "<comando>"` os roda com a skill
+instalada no projeto descartável (exportada onde o agente lê skills) e sem
+ela, compara a taxa de acerto e — quando o agente imprime o consumo em
+JSON — os tokens, e guarda o veredito em
+`.doctrina/evals/skills/<nome>.result.json`: ganho é uma taxa de acerto
+maior, ou a mesma com 10% menos tokens. O `doctrina skill list` marca cada
+skill como `[gain]`, `[no gain]` ou `[not measured]`, e o `doctrina
+doctor` nomeia as medidas sem ganho, para uma pessoa remover.
+
+**O experimento de modos** (change 0368). Uma suíte outcome pode declarar
+`"modes"` — `{"direct": {"doctrina": false}, "cards": {"prefix":
+"<texto>"}}` — e cada caso roda em cada um: `direct` prepara os mesmos
+arquivos sem Doctrina nenhum, um `prefix` vem antes do pedido. Um check
+`hidden_tests` (`{"files": {...}, "run": "<comando>"}`) escreve testes que
+o agente nunca viu depois que ele termina, então um defeito achado depois
+conta. O relatório dá a taxa de acerto, o tempo médio e a taxa de defeito
+de cada modo, e o `--save` grava `.doctrina/experiments/<suite>-<data>.json`
+— o método, cada execução e o resultado — para publicar seja o que for. A
+suíte `experiment` deste repositório tem cinco tarefas representativas com
+testes ocultos; o custo por modo vem do `doctrina metrics --cost`. O
+critério de corte está na suíte: se os cartões não reduzirem retrabalho nem
+custo em nenhum tipo de tarefa, o modo direto vira o padrão e a delegação
+a exceção. Uma suíte `agent` envia o pedido de cada caso
+(e o contexto) para um comando que o projeto nomeia (`--agent "<comando>"`
+ou o `"agent"` da suíte) e avalia a resposta pela rubrica do caso —
+expressões regulares `must` e `must_not` que o agente nunca vê. O relatório
+separa a nota por `type` de caso (positive, limit, attack…), então uma suíte
+que passa no total e erra todo caso de ataque diz isso. Uma suíte com um caso
+malformado não é pontuada. Saída 0 em ou acima de todo piso; 1 abaixo de
+um; 2 uma invocação ruim; 3 uma suíte de agente sem comando.
+
+| Flag | Propósito |
+|------|-----------|
+| `--min <razão>` | Substitui o piso de toda suíte (padrão: o `min` da suíte, senão 0.95). |
+| `--agent "<comando>"` | Comando que roda o agente sem interação, para suítes de agente. |
+| `--verbose` | Lista também os casos que passaram. |
+
+## `doctrina guard scan` / `check` / `hook` / `log` / `profile` / `fixture`
+
+Segredos, dados pessoais e zonas protegidas — nos arquivos que um commit
+levaria, num texto, para um caminho e para a próxima chamada de ferramenta
+de um agente.
+
+```
+doctrina guard scan                     # todo arquivo rastreado e não ignorado
+doctrina guard scan --text "$MENSAGEM"  # uma mensagem de commit, um corpo de PR
+doctrina guard check .env               # saída 1: uma zona protegida
+doctrina guard log                      # o que o hook negou ou perguntou
+```
+
+O `scan` lê os arquivos que o git commitaria (rastreados e não ignorados —
+um `.env` ignorado pelo git não é algo que um commit leve) e reporta um
+**segredo** — uma chave privada, um token da AWS, GitHub, Slack ou Stripe,
+um JWT, uma credencial numa URL, uma senha ou chave atribuída no código sob
+qualquer nome (`awsSecretKey`, `db_password`) — como erro (saída 1), e um
+e-mail ou um caminho de home com nome de usuário como aviso (`--strict`
+reprova esses também). Um trecho mostra o prefixo público do formato do
+token e o tamanho, nunca um caractere do segredo. Um valor que é
+claramente um marcador (`AKIA0000…`, o `…EXAMPLE` de um fornecedor, ou um
+valor com FAKE, DUMMY, PLACEHOLDER ou CHANGEME — change 0384; a dica do scan
+cita essas palavras para a chave falsa de um teste) não é
+achado. O `verify --init` semeia o `guard scan` como a checagem `secrets`.
+
+O `hook` lê o payload pré-ferramenta de um agente na entrada padrão e
+responde no formato dele (`--agent claude|cursor`): nega ler, escrever ou
+citar num comando uma zona protegida — inclusive `cat ./.env`, `grep …
+.e*` e `curl -d @.env` — e uma edição ou comando que carrega um segredo.
+Um comando PowerShell é lido como uma linha de shell (`Get-Content
+.\.env`, `-Path:.env`), e um `Grep` ou `Glob` é negado quando o caminho ou
+o glob de filtro nomeia uma zona (`Grep` em `.env`, `Glob` de `**/*.pem`);
+um glob sem nome literal (`*`, `**/*`) lista a árvore e passa. Um payload
+que ele não consegue ler é permitido, nunca um erro. Os adaptadores claude
+e cursor o escrevem em `.claude/settings.json` (`PreToolUse`, matcher
+`Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Grep|Glob`) e em
+`.cursor/hooks.json` (`beforeReadFile`, `beforeShellExecution`). Ele
+carrega só os módulos do próprio node: responde em cerca de 40 ms.
+
+**O guarda não se deixa desligar** (change 0357). Uma escrita do agente
+nos arquivos que configuram o guarda e os gates — as configurações de hook
+dos agentes (`.claude/settings.json`, `.claude/settings.local.json`,
+`.cursor/hooks.json`, e os mesmos na sua home), `.doctrina/config.json`,
+`.doctrina/verify.json`, `.git/hooks/`, `.husky/` — é levada à pessoa
+(`ask`), seja por uma ferramenta de edição ou por uma linha de shell (`echo
+… >`, `sed -i`, `rm`, `mv`, `tee`, `git checkout --`); lê-los continua
+livre. As palavras do shell são lidas como o shell leria: `.en\v`,
+`.en""v`, `.[e]nv`, `F=.env; cat $F`, `bash -c "cat .env"` e `python3 -c
+"open('.env')"` nomeiam todos o `.env`. Com `"guard": { "mode": "strict" }`
+um payload que o hook não consegue ler é negado em vez de permitido. Cada
+negação e pergunta é anexada ao `doctrina-guard.log` no diretório do git
+(hora, agente, ferramenta, tipo, zona — nunca um valor); o `doctrina guard
+log` o imprime (`--json`). A suíte de ataques do repositório,
+`.doctrina/evals/guard-attacks.json` (uma suíte `eval` do tipo `guard`),
+guarda cada burla com a resposta que o hook deve a ela e roda no `verify`
+com piso de 100%. Um hook protege contra acidente e pressa, não contra
+quem está decidido a passar: um caminho montado dentro de um script
+continua invisível; isso pede uma sandbox do sistema operacional.
+
+**Nada sai da máquina sem estar verde** (change 0360). Até o push tudo é
+reversível; depois dele, outras pessoas veem. Uma linha de shell que sai
+da máquina — `git push`, `gh pr create|merge`, `gh release create`,
+`npm|pnpm|yarn publish`, e qualquer prefixo de comando que o projeto
+liste em `"guard": { "outbound": ["./deploy.sh"] }` — passa quando não há
+change aberta e o último `doctrina verify` passou no código como ele está
+agora; senão é levada à pessoa (`ask`), nomeando o que falta: as changes
+abertas, um gate nunca declarado, um verify que nunca rodou ou falhou, ou
+código alterado desde que ficou verde.
+
+Um adaptador instalado antes de o guarda existir — ou com um matcher que
+deixa uma dessas ferramentas de fora — é apontado pelo `doctrina doctor`
+(linha `guard`), e o `doctrina upgrade --write` mescla as entradas do
+guarda no arquivo de configuração, mantendo todos os outros hooks.
+
+**Uma CLI antiga não trava o agente** (change 0398). O hook roda o
+`doctrina` que o PATH encontra. Um anterior ao guarda sai com `2` (comando
+desconhecido), e o agente lê essa saída como recusa de toda ferramenta. O
+hook instalado transforma isso numa pergunta à pessoa, com a linha que
+atualiza a CLI. O `doctrina doctor` envia uma chamada inofensiva ao
+`doctrina` do hook e diz se veio uma decisão, seja qual for o número da
+versão. Um hook instalado na forma anterior é apontado pelo `doctor` e
+trocado no lugar pelo `doctrina upgrade --write`.
+
+Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
+`.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
+`.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,
+`~/.config/gcloud`, `~/.docker/config.json` e `~/.kube/config` fora dele.
+
+| Opção | Propósito |
+|-------|-----------|
+| `--strict` | `scan`: avisos também reprovam. |
+| `--text "<texto>"` / `--stdin` | `scan`: varre um texto em vez de arquivos. |
+| `--write` | `check`: pergunta sobre uma escrita em vez de uma leitura. |
+| `--agent claude\|cursor` | `hook`: o agente cujo payload chega (padrão `claude`). |
+
+Configuração, toda chave opcional — `.doctrina/config.json`:
+`"guard": { "secrets": ["<regex>"], "pii": ["<regex>"], "paths": ["<regex>"],
+"allow": ["<glob nunca varrido>"], "zones": ["<glob protegido>"],
+"mode": "strict", "outbound": ["<prefixo de comando>"] }`; um
+padrão que não compila é recusado (saída 2).
+
+O hook lê a linha de comando como o shell lê (mudança 0397): os comandos, as
+aspas, os redirecionamentos, os heredocs, as substituições, os pipes e o
+programa que um invólucro inicia (`sh -c`, `env`, `sudo`, `xargs`, `git -C`).
+Assim, um push dentro de qualquer um deles é um push, e um padrão (`sed
+'s/.*//'`), uma mensagem de commit, o texto de um heredoc e uma pergunta sobre
+um nome (`test -f .env`, `git check-ignore .env`) não são arquivos. Ele
+pergunta antes de um comando que remove ou sobrescreve uma pasta que guarda o
+hook ou os gates (`rm -rf .claude`), e antes de uma busca recursiva que
+imprimiria um arquivo protegido ou de dados — use `git grep`, ou o `--exclude`
+que a pergunta nomeia. Ele lê o que a linha diz, não o que faz um script que
+ela inicia.
+
+`guard.packs: ["br"]` (change 0373) acrescenta dados pessoais brasileiros
+aos avisos do scan: CPF e CNPJ só quando os dígitos verificadores batem (um
+número de pedido de onze dígitos não é uma pessoa), e telefone com `+55` ou
+DDD entre parênteses. `guard.data` lista globs de arquivos com registros
+reais; o hook pergunta à pessoa antes de o agente ler, buscar ou citar um
+deles num comando — os registros iriam para o provedor do modelo. `guard
+profile <arquivo>` (CSV, TSV, JSON, JSONL ou texto) diz quais campos guardam
+qual tipo de dado pessoal, com contagens e nunca um valor (`--json`), e marca
+como `unclassified` o texto livre que nenhum detector reconhece: um nome e um
+endereço se leem igual a um status, então uma pessoa olha esses campos.
+
+`guard fixture <arquivo>` escreve `<nome>.fixture<ext>` ao lado (ou `--out
+<caminho>`; `--force` substitui) com **todo valor trocado** (mudança 0393): o
+dado reconhecido por um falso do mesmo formato que passa nas mesmas
+verificações, um número por outro do mesmo tamanho, uma data por outra dentro
+dos anos da coluna, texto por `<campo>-<dígitos>`, e texto corrido só pela
+sua forma. `--keep <campo,campo>` copia os campos que não identificam
+ninguém; o dado pessoal reconhecido dentro deles é trocado mesmo assim. Os
+nomes dos campos são copiados: a primeira linha de um CSV é lida como
+registro, e não como cabeçalho, quando tem um número, uma data ou dado
+pessoal, e com `--no-header`; as chaves de JSON que um detector reconhece são
+trocadas. Leia a cópia uma vez antes de compartilhar quando os próprios nomes
+vêm dos dados. Os falsos saem de uma semente guardada no diretório git do
+clone: o mesmo valor dá o mesmo falso neste checkout, então junções entre
+arquivos se mantêm, e um falso não pode ser revertido testando todos os CPFs.
+
+O hook deixa a cópia passar pelo conteúdo, não pelo nome: o comando registra
+no diretório git o hash do que escreveu, e uma cópia editada, ou um arquivo
+que só se chama `.fixture.`, volta a ser arquivo de dados. `guard fixture
+<cópia> --trust` registra uma escrita em outro lugar, como a cópia que um
+colega commitou; só roda num terminal interativo, porque é a palavra de uma
+pessoa de que não há registro real ali.
+
+```
+doctrina guard profile data/clients.csv
+doctrina guard fixture data/clients.csv --keep uf,plano   # data/clients.fixture.csv
+```
 
 ## `doctrina verify`
 
@@ -2317,6 +2789,21 @@ config** com saída 2, nunca em silêncio.
 Uma guarda `expect` também é o que um critério de aceite `[orchestration]`
 cita como prova — veja [`doctrina coverage`](#doctrina-coverage).
 
+**Timeouts.** Uma checagem pode declarar `"timeout": <segundos>`. Uma
+checagem ainda rodando depois disso é morta com toda a árvore de processos
+(o grupo de processos; `taskkill /T` no Windows) e reportada como `HANG`,
+com o conserto — fechar o servidor, socket ou timer que o teste deixa
+aberto, ou subir o timeout se a checagem é só lenta —, e a próxima
+checagem roda; um travamento reprova o gate como uma falha. Um timeout que
+não é um número acima de 0 é recusado com saída 2 antes de qualquer
+checagem rodar. O `verify --init` escreve `"timeout": 300` em toda checagem
+que semeia: um teste que deixa um servidor aberto não segura mais o
+`verify` e o `close` para sempre.
+
+```
+{ "name": "e2e", "run": "npm run e2e", "timeout": 600 }
+```
+
 | Flag | Função |
 |------|--------|
 | `--init` | Esqueletiza um `.doctrina/verify.json` inicial (recusa sobrescrever sem `--force`). |
@@ -2361,7 +2848,7 @@ quando o git não consegue responder, a checagem roda. O `close` nunca passa
 `--affected`, e uma execução `--affected` nunca é lembrada para o
 `--reuse`: uma execução parcial não é algo em que um close possa se apoiar.
 
-## `doctrina contract new <name>` / `list` / `check`
+## `doctrina contract new <name>` / `list` / `check` / `pin`
 
 É dono da superfície de integração/runtime que spec de capability
 nenhuma possui: o mapa de portas, o contrato de ambiente e as
@@ -2386,6 +2873,12 @@ checável.
   do `.env.example` é warning.
 - **Specs referenciados** — todo `specs/<capability>` referenciado
   precisa existir (erro caso contrário).
+- **Pins** — todo arquivo fixado em `## Pins` ainda tem o sha256 com que
+  foi fixado: um que mudou é CT04 e um que sumiu é CT05, ambos erros. O
+  `contract pin <name> <arquivo>...` os registra — um caminho relativo ao
+  projeto, então a descrição de API de um repositório vizinho é
+  `../api/openapi.yaml` — e fixar de novo substitui a linha depois que a
+  nova versão foi revisada.
 
 **Runtime** — a declaração cobrada da implementação. O Doctrina não
 aprende nenhum sistema de CI, test runner ou linguagem: cada check abaixo
@@ -2684,6 +3177,16 @@ Pela mesma razão, um passo sem o que checar diz isso em vez de reportar
 conformidade — «every touched spec's Implementation header matches» sobre
 zero specs é vacuamente verdadeiro — e um passo que checou diz quanto.
 
+Dentro de um close, o `validate` final imprime os avisos das specs que a
+change toca e uma linha contando os demais — herdados, não desta change; o
+`doctrina validate` sozinho continua listando todos (change 0388).
+
+*verified* nomeia o passo verify, nunca uma prova (change 0375): a linha
+também diz quantos critérios a change escreve estão provados — `0 of 3
+criteria this change writes are proven; 3 deferred` numa spec que declara a
+lacuna — e a caixa que o close marca depois do coverage diz `coverage passed
+with 0 of 3 criteria proven` em vez de `coverage passed`.
+
 **O gate de runtime.** Os checks RT01-RT05 que o `doctrina contract
 check` renderiza, rodando aqui como um passo: uma variável que o contrato
 declara sob `vars`/`secrets` e que o workflow nomeado não exporta, um
@@ -2769,6 +3272,12 @@ hint: document it in docs/en/, docs/pt/ — whichever this change belongs in.
       or pass --force to close anyway (records the gap).
 ```
 
+Num projeto que ainda não documenta em lugar nenhum — sem README, sem
+`docs/` — a dica nomeia o arquivo a criar (`README.md`, com uma seção como
+`## Configuration` para uma variável de ambiente), a linha de cartão onde
+incluí-lo e a declaração `n/a — <why>` para uma superfície que só o código
+lê (change 0385).
+
 **O que conta como superfície é você quem declara.** O gate lê os nomes que
 os seus `.doctrina/contracts/` afirmam — as tabelas Ports, Environment,
 Wiring e Selectors e a seção `Interfaces` — então um comando, um endpoint,
@@ -2798,7 +3307,33 @@ Vários ids fecham em sequência, cada um independente; o código de saída
 
 | Flag | Função |
 |------|--------|
-| `--force` | Repassa ao `change archive` (arquiva mesmo com verificação incompleta) e fecha por cima de um gate de docs reprovado — ambos registram o gap. |
+| `--force` | Repassa ao `change archive` (arquiva mesmo com verificação incompleta) e fecha por cima de uma tarefa que falha, de uma escrita fora de um escopo que bloqueia e de um gate de docs reprovado — cada um registrado no ledger e no dossiê. |
+| `--reason "<por quê>"` | Com `--force`, num terminal interativo: passa por uma decisão de pessoa e registra a exceção. |
+
+**O que o `--force` não dispensa** (ADR 0046, mudança 0394). Quatro pontos são
+decisão de uma pessoa, não uma verificação: a aprovação de um plano `Risk:
+high`, a revisão adversária dele, um achado cuja reprodução falha e uma tarefa
+parada depois de falhas seguidas. `close`, `change archive` e `change apply`
+(para a aprovação) recusam com ou sem `--force`. O caminho é o comando que
+registra a decisão — `doctrina change approve`, a revisão, `doctrina change
+unblock` — ou uma exceção: `--force --reason "<por quê>"`, digitado num terminal
+interativo. A exceção fica no `receipts.json` da mudança, vale só para o plano
+em que foi dada, e aparece no ledger e no dossiê, que diz *no valid approval*
+quando não houve aprovação. O hook do agente nega o `--force --reason` do
+próprio agente e pergunta antes de ele escrever o `receipts.json`. Arquivar à
+mão também é recusado enquanto as reproduções da revisão não rodaram; o
+`doctrina close` as roda.
+
+
+**O dossiê** (change 0369). Um close que arquiva grava `dossier.md` e
+`dossier.json` ao lado da change arquivada, reunidos a partir do que a
+change já registrou: as requirements que ela mudou, cada critério provado
+com o seu teste, como cada tarefa foi provada (o comando e as execuções,
+uma declaração, ou a palavra de alguém), o escopo e cada exceção com o
+motivo, a aprovação de um plano de risco alto, as paradas desbloqueadas e
+por quê, e o custo — ou "não medido". O Markdown é para o pull request, o
+JSON para uma auditoria; o `doctrina delivery status` nomeia o dossiê de
+cada change arquivada.
 
 ## `doctrina why <capability>`
 
@@ -2882,6 +3417,47 @@ tendências entre snapshots, não valores absolutos.
 [validation.md](validation.md): snapshot antes de adotar o
 Doctrina, snapshot mensal depois, compare.
 
+
+**Custo por critério provado** (change 0364, ADR 0044). O `doctrina
+metrics --cost` mostra tokens por change, por tarefa aceita na primeira
+execução (pelos recibos) e por critério *provado* — os que os deltas da
+change escrevem ou citam como `[verified]` — agrupados por trilha. Duas
+fontes locais o alimentam: os eventos de resultado do agente que o
+console recebe, guardados quando o `.doctrina/config.json` define
+`"cost": "record"`, e um registro de sessão do agente que você nomeia com
+`--session <arquivo>` (as transcrições JSONL do Claude Code), cujos
+turnos são atribuídos à change que o último comando `doctrina` nomeou; o
+`--record` guarda os totais desse arquivo (registrar de novo os
+substitui). O registro é o `doctrina-cost.jsonl` no diretório do git:
+contagens de tokens, o modelo e o id da change, nunca um pedido ou uma
+resposta. Uma change sem dado aparece como "não medida", nunca zero; nada
+sai da máquina.
+
+```
+doctrina metrics --cost
+doctrina metrics --cost --session ~/.claude/projects/<projeto>/<sessao>.jsonl --record
+```
+
+
+**Falha recorrente vira trava** (change 0367). Cada `Verify` de tarefa que
+falha e cada close que para é registrado no diretório do git sob uma
+assinatura — o texto sem ids de change, caminhos, números e valores entre
+aspas. O `doctrina metrics --failures` os agrupa; um que parou duas changes
+ou mais é *recorrente*, e o `doctrina next` o nomeia com a correção mais
+forte que cabe, nesta ordem: um teste que falha nele, um check do
+`verify`, uma regra de padrão proibido no `.doctrina/rules.json`, uma
+skill. Uma pessoa o encerra com registro — `--resolve <chave> --by
+test:<caminho>|check:<nome>|rule:<id>|skill:<nome>`, ou `--skip "<por
+quê>"` — no `.doctrina/recurring.json`, que é versionado, então cada um é
+resolvido uma vez para o time inteiro. Um teste não depende de o modelo
+prestar atenção; uma memória de lições dependeria (o ADR 0003 continua
+adiando uma).
+
+```
+doctrina metrics --failures
+doctrina metrics --failures --resolve f2 --by test:test/cart-undefined.test.js
+```
+
 ## `doctrina context [<capability>]`
 
 Imprime o pacote de contexto exato para uma tarefa, na ordem de
@@ -2963,6 +3539,25 @@ seleção em vez de despejo. Read-only; sai 0, 1 quando só o core do
 pack não cabe no orçamento, ou 2 quando a capability nomeada não
 existe.
 
+
+**O orçamento que reprova** (change 0362). O `doctrina context --check`
+mede quatro cenários — o que uma sessão abre (`prime --hook claude`), os
+arquivos que o agente carrega a cada turno (`AGENTS.md`, `CLAUDE.md`), o
+maior cartão de tarefa de uma change aberta e o maior pacote de uma
+capability — cada um contra o `"context_limits"` do
+`.doctrina/config.json`, e sai com `1` acima de um. O `--write` define um
+limite que falta no tamanho medido + 10% e abaixa um que o uso deixou
+para trás; nunca sobe um, nem abaixa um que uma pessoa subiu. O `--raise
+<cenário>=<n> --reason "<por quê>"` é o único caminho para cima, com o
+motivo guardado ao lado do limite. Este repositório o roda no `verify`
+como a checagem `context-budget`.
+
+```
+doctrina context --check
+doctrina context --check --write
+doctrina context --check --raise pack=48000 --reason "a spec receipts entrou no pacote de gates"
+```
+
 ## `doctrina search <termo> [...]`
 
 Busca case-insensitive na árvore de artefatos, agrupada por
@@ -3020,6 +3615,15 @@ sessão — então o texto completo dos non-goals mora atrás de `--rules`,
 não dentro do primer. Um non-goal pode ser um bullet ou um parágrafo,
 uma linha em branco separa um do outro, e o comentário de instrução do
 template nunca é lido como non-goal declarado.
+
+
+**Precedência** (change 0365, ADR 0045). O `prime --rules` também imprime
+a ordem que decide um conflito entre regras, da mais alta para a mais
+baixa: proteção de dados e segredos, decisões aceitas, as specs das
+capabilities, o escopo da change, skills, a preferência do próprio
+agente. Um pedido que contradiz uma decisão aceita para e propõe
+substituí-la; um conflito entre duas regras do mesmo nível também para.
+Todo cartão de tarefa carrega a ordem em uma linha.
 
 ## `doctrina show <ref>`
 
@@ -3216,7 +3820,7 @@ cd ~/work/acme-ws
 doctrina workspace add ../back-end --role back --about "API REST"
 doctrina workspace add ../front-core --role front --about "design system" --depends-on back-end
 doctrina workspace list
-doctrina workspace list --docs     # specs, changes abertas e decisões de cada projeto
+doctrina workspace list --docs     # specs, changes abertas e arquivadas e decisões de cada projeto; as deliveries
 doctrina workspace attach front-core --path ~/src/front-core   # depois de um clone novo
 doctrina workspace detach front-core
 ```

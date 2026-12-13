@@ -73,7 +73,7 @@ same idea for a whole company: a folder its repositories start from.
 
 ```
 acme-preset/
-  preset.json      { "name": "acme", "description": "…", "config": { … } }
+  preset.json      { "name": "acme", "version": "1.0.0", "description": "…", "config": { … } }
   templates/       → .doctrina/templates/   (the overrides above)
   decisions/       → .doctrina/decisions/   (decisions that bind every repository)
   skills/          → .doctrina/skills/
@@ -81,10 +81,15 @@ acme-preset/
 ```
 
 `config` takes the keys of `.doctrina/config.json` — `language`,
-`context_budget`, `rules`, `surface`. `doctrina init --preset <dir>` lays it
+`context_budget`, `rules`, `surface`, `guard`, `scope`. `doctrina init --preset <dir>` lays it
 over a new project and `doctrina upgrade --preset <dir> [--write]` over one
 that exists. It is additive: a file the project has is kept, a config key
 it declares is kept, a decision whose number the project already uses is
 not copied, and the plan names each. A preset's `verify.json` declares
 commands `doctrina verify` will run, so they are printed when it is copied.
-The preset's name is recorded as `"preset"` in the project's config.
+The preset is recorded in the project's config as `"preset": { "name",
+"version", "origin" }` — `version` from the preset's `preset.json` (`"1.4.0"`),
+`origin` its folder relative to the project. `doctrina doctor` reads the
+`preset.json` at the origin and warns when it carries a newer version, naming
+`doctrina upgrade --preset <origin> --write`, which lays it over again
+(additive, as above) and records the new version (change 0374).

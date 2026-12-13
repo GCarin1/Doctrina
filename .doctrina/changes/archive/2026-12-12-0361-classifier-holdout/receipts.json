@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Held-out suite first, then symptom and opening-verb rules",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-classificador-le-o-sintoma.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 110,
+      "fingerprint": "14538e34f45a9394b17eb6520cb10a5614b25acacd23be560674b8f2e378c401",
+      "at": "2026-12-12T14:40:44.384Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "Both suites hold their floors in eval",
+      "kind": "run",
+      "command": "node packages/doctrina-cli/src/index.js eval",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 113,
+      "fingerprint": "14538e34f45a9394b17eb6520cb10a5614b25acacd23be560674b8f2e378c401",
+      "at": "2026-12-12T14:40:44.504Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 163,
+      "fingerprint": "14538e34f45a9394b17eb6520cb10a5614b25acacd23be560674b8f2e378c401",
+      "at": "2026-12-12T14:40:44.626Z"
+    }
+  }
+}

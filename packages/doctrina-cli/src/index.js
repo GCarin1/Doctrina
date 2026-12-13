@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
+import { subcommandHelp } from "./lib/help-text.js";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,6 +28,9 @@ const COMMANDS = {
   decision: () => import("./commands/decision.js"),
   validate: () => import("./commands/validate.js"),
   hooks: () => import("./commands/hooks.js"),
+  guard: () => import("./commands/guard.js"),
+  mcp: () => import("./commands/mcp.js"),
+  eval: () => import("./commands/eval.js"),
   analyze: () => import("./commands/analyze.js"),
   clarify: () => import("./commands/clarify.js"),
   templates: () => import("./commands/templates.js"),
@@ -122,6 +126,14 @@ async function main(argv) {
     const { runGuard } = await import("./lib/workspace-guard.js");
     return runGuard(hook);
   }
+  // The secret guard's hook door (change 0349): it answers before every tool
+  // call an agent makes, so it loads its own module only.
+  if (argv[0] === "guard" && argv[1] === "hook" && !argv.some((a) => /^(--help|-h|--json|--debug)$/.test(a))) {
+    const at = argv.indexOf("--agent");
+    const agent = at >= 0 ? argv[at + 1] : argv.find((a) => a.startsWith("--agent="))?.slice("--agent=".length);
+    const { runSecretHook } = await import("./lib/secret-guard.js");
+    return runSecretHook(agent ?? "claude");
+  }
   // `--version` is only "print the CLI version" when NO command is given.
   // With a command it is that command's flag to consume — the old global
   // intercept made `doctrina spec set x --version 0.10.0` print the CLI
@@ -204,6 +216,15 @@ async function main(argv) {
   }
 
   if (flags.get("help") || flags.get("h")) {
+    // `doctrina change tick --help` (change 0380): the subcommand's own
+    // entry, not the whole command's help — four dogfood runs read past the
+    // other twelve subcommands to find the one they asked for.
+    const sub = positional[1];
+    const own = sub && command.help ? subcommandHelp(command.help, sub) : null;
+    if (own) {
+      process.stdout.write(`Usage: doctrina ${commandName} ${own.trimEnd()}\n\nEvery ${commandName} subcommand: doctrina ${commandName} --help\n`);
+      return 0;
+    }
     process.stdout.write(command.help ?? `(no help for ${commandName})\n`);
     return 0;
   }
@@ -393,3 +414,4 @@ main(process.argv.slice(2)).then((code) => {
   // tail of a pipe is the one way to break that promise.
   process.exitCode = code ?? 0;
 });
+

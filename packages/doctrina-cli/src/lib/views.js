@@ -1,4 +1,6 @@
 // @ts-check
+import { qarg } from "./shell.js";
+import { CONFLICT_RULE, PRECEDENCE } from "./precedence.js";
 import { c } from "./colors.js";
 import { today } from "./dates.js";
 import { churnByCapability } from "./ledger.js";
@@ -218,7 +220,7 @@ export function prime(s) {
   if (focus) {
     const query = String(focus.title ?? focus.id).replace(/["`]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
     out.push(c.bold("Read for ") + c.cyan(focus.id) + ": " +
-      c.cyan(`doctrina context ${focus.capabilities[0]} --for "${query}" --concat`) +
+      c.cyan(`doctrina context ${focus.capabilities[0]} --for ${qarg(query)} --concat`) +
       (focus.capabilities.length > 1 ? c.gray(` (also: ${focus.capabilities.slice(1).join(", ")})`) : ""));
   }
   out.push(c.gray("Read deeper: `doctrina context <cap> --for \"<task>\" --concat` · `doctrina why <cap>` · `doctrina show <ref>`"));
@@ -335,6 +337,11 @@ export function rules(s) {
   } else {
     for (const a of s.adrs) out.push(`    ${c.cyan("ADR " + a.id)}  ${a.title}`);
   }
+  out.push("");
+  // What wins when two rules disagree (change 0365, ADR 0045).
+  out.push(c.bold("  Precedence") + c.gray("  (highest first — ADR 0045)"));
+  PRECEDENCE.forEach((p, i) => out.push(`    ${i + 1}. ${p}`));
+  out.push(`    ${c.gray(CONFLICT_RULE)}`);
   out.push("");
   out.push(c.bold("  Non-goals") + c.gray("  (.doctrina/product.md)"));
   if (s.nonGoals.length === 0) {

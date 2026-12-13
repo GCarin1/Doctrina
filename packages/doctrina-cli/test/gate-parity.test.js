@@ -288,5 +288,6 @@ test("every gate a transition names exists in the gate map", () => {
   }
   // archive must keep BOTH: the structural questions that survive an apply,
   // and the verification ones.
-  assert.deepEqual(TRANSITIONS.archive.gates, ["integrity", "verification"]);
+  assert.deepEqual(TRANSITIONS.archive.gates, ["integrity", "verification", "decision"]);
+  assert.deepEqual(TRANSITIONS.apply.gates, ["structure", "approval"]);
 });

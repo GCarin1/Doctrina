@@ -22,11 +22,11 @@ export const COMMAND_NAMES = [
   // read / orient
   "prime", "context", "show", "search", "status", "next", "why", "handoff",
   // gates
-  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "close", "doctor",
+  "analyze", "clarify", "validate", "coverage", "trace", "review", "verify", "guard", "eval", "close", "doctor",
   // orchestrate
   "workspace", "delivery",
   // maintenance
-  "templates", "hooks", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
+  "templates", "hooks", "mcp", "index", "watch", "metrics", "report", "completion", "upgrade", "ci",
 ];
 
 // The full operation surface — every `doctrina <command> [<subcommand>]` a
@@ -53,7 +53,10 @@ export const OPERATIONS = [
   ["change apply", "Apply spec deltas (ops blocks mechanically; batch ids ok)"],
   ["change archive", "Archive an applied change (batch ids ok)"],
   ["change check", "Pre-close dry-run: everything close would refuse, listed first"],
-  ["change tick", "List/tick the unchecked boxes (tasks + verification; --all)"],
+  ["change tick", "List/tick the unchecked boxes (tasks + verification; --all); a task's Verify runs first"],
+  ["change unblock", "A person's decision on a task stopped after 3 failed Verify runs (terminal only)"],
+  ["change scope", "The change's scope from its cards' Files: lines, the writes outside it, --add with a reason"],
+  ["change approve", "A person's approval of the plan of a change on a Risk: high capability (terminal only)"],
   ["change abandon", "Discard an open change cleanly (recorded in the ledger)"],
   ["change renumber", "Give an open change the next free number (two branches took the same one)"],
   ["change delta", "Add a requirement/criterion/bump to a change's delta (ops written for you)"],
@@ -62,6 +65,7 @@ export const OPERATIONS = [
   ["contract new", "Own the integration surface (ports, env, interfaces)"],
   ["contract list", "List contracts with status and last-updated date"],
   ["contract check", "Verify port collisions, env drift, referenced specs"],
+  ["contract pin", "Pin the sha256 of a file a contract depends on; check fails once it changes"],
   ["decision new", "Create the next sequentially numbered ADR"],
   ["decision accept", "Flip a proposed ADR to accepted"],
   ["decision land", "Record that an accepted ADR is now implemented (non-mutating)"],
@@ -88,6 +92,14 @@ export const OPERATIONS = [
   ["trace", "Report intent provenance: product intent → specs (--strict gates)"],
   ["review", "Conformance review of your changes vs specs/ADRs/contracts"],
   ["verify", "Run project-declared typecheck/test/build checks (the real gate)"],
+  ["mcp", "Serve the tree to an agent as read-only MCP tools (stdio)"],
+  ["eval", "Score behavioural eval suites against their floor (.doctrina/evals)"],
+  ["guard scan", "Scan the files a commit would carry, or a text, for secrets and personal data"],
+  ["guard check", "Whether a path is a protected zone (credentials)"],
+  ["guard hook", "Agent pre-tool-use hook: deny protected zones and secrets; ask before the guard's own configuration changes"],
+  ["guard log", "What the hook denied or asked, from the git directory — kind and zone, never a value"],
+  ["guard profile", "Which fields of a data file hold which personal data — counts, never a value"],
+  ["guard fixture", "Write a synthetic copy of a data file: every value replaced, but the fields named with --keep"],
   ["close", "Run the whole close sequence for a change in one pass"],
   ["doctor", "Aggregate diagnostic with per-finding remediation (a driver)"],
   ["status", "One-glance project health dashboard"],
@@ -172,6 +184,9 @@ export const COMMAND_META = {
   trace:        { moment: "Gate",       when: "checking that product intent still maps to capabilities", purpose: "intent provenance across the tree" },
   review:       { moment: "Gate",       when: "before handing work back, to self-review it", purpose: "conformance of your changes vs specs/ADRs/contracts" },
   verify:       { moment: "Gate",       when: "the real build gate must run", purpose: "the project's declared typecheck/test/build checks" },
+  mcp:          { moment: "Maintain",   when: "wiring an agent that speaks MCP to read the tree through typed tools", purpose: "serve the tree as read-only MCP tools on stdio" },
+  eval:         { moment: "Maintain",   when: "an AGENTS.md rule, a playbook or the lane classifier changed and behaviour must still hold", purpose: "score behavioural eval suites against their floor" },
+  guard:        { moment: "Gate",       when: "before a commit or a publish, and on every agent tool call through the hook", purpose: "secrets, personal data and protected zones" },
   close:        { moment: "Gate",       when: "a change is implemented and ready to finish", purpose: "the whole closing sequence in one attested pass" },
   doctor:       { moment: "Gate",       when: "something looks wrong and you do not know which gate to ask", purpose: "aggregate diagnostic with per-finding remedies" },
 
@@ -588,6 +603,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.29.0": [
+    "`doctrina change tick <id> <n>` runs the card's `Verify:` and ticks on its pass. After a second failure change the approach; after a third stop and tell the person — editing the card does not clear it.",
+    "A person's decision is theirs: approving a `Risk: high` change, lowering a risk and going past a stopped task run only in their terminal. Say what waits for them; never pass `--force --reason`.",
+    "The guard hook denies secrets and asks before a push, a file of real records or a gate's configuration: read its reason, do not look for another way to the same file, and work from the copy `doctrina guard fixture <file>` writes.",
+  ],
   "0.28.0": [
     "Record a delivery's ## Observability with `doctrina delivery observe <id> \"<monitor or query, window, what it showed>\"` — or `--na \"<reason>\"` when nothing was deployed to watch. Never append it with `cat >>`.",
     "`doctrina change check <id>` asks what the close asks before its apply (coverage, docs, changelog): fix each `✗ [close]` line it prints, then close.",

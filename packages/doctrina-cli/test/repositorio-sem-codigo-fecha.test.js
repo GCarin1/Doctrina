@@ -30,7 +30,7 @@ test("in a repository with no code, verify --init declares a gate over the specs
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /no code here: the gate checks the specs/);
     const config = JSON.parse(readFileSync(path.join(p.dir, ".doctrina", "verify.json"), "utf8"));
-    assert.deepEqual(config.checks.map((/** @type {any} */ ch) => ch.name), ["specs", "clarity"]);
+    assert.deepEqual(config.checks.map((/** @type {any} */ ch) => ch.name), ["specs", "clarity", "secrets"]);
     assert.match(config.checks[0].run, /doctrina validate$/);
     assert.match(config.checks[1].run, /doctrina clarify --all$/);
     assert.ok(config.checks.every((/** @type {any} */ ch) => ch.run !== "exit 1"));
@@ -42,7 +42,7 @@ test("in a repository with no code, verify --init declares a gate over the specs
     writeFileSync(path.join(q.dir, "app.py"), "print(1)\n");
     q.run(["verify", "--init"]);
     const config = JSON.parse(readFileSync(path.join(q.dir, ".doctrina", "verify.json"), "utf8"));
-    assert.deepEqual(config.checks, [{ name: "example", run: "exit 1" }], "code with no known build: a gate nobody declared must not pass");
+    assert.deepEqual(config.checks[0], { name: "example", run: "exit 1", timeout: 300 }, "code with no known build: a gate nobody declared must not pass");
   } finally {
     q.done();
   }

@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "The order, in prime --rules and on every card",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-precedencia-decide-o-conflito.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 549,
+      "fingerprint": "5df21968a2d5d887312f5bb0a0b534824d25d9059ff854b85d2760a7956d6885",
+      "at": "2026-12-12T15:43:01.853Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "ADR, docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 184,
+      "fingerprint": "5df21968a2d5d887312f5bb0a0b534824d25d9059ff854b85d2760a7956d6885",
+      "at": "2026-12-12T15:43:02.413Z",
+      "runs": 1
+    }
+  }
+}

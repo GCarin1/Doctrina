@@ -1,7 +1,10 @@
 // @ts-check
+import { MIN_GROUP, levelReport } from "../lib/card-levels.js";
+import { LADDER, failureGroups, resolveFailure } from "../lib/failure-log.js";
+import { changeOutcomes, costRecording, costReport, parseClaudeSession, readCost, recordCost, sessionKey } from "../lib/cost-ledger.js";
 import path from "node:path";
 import process from "node:process";
-import { readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { exists, isDir, isFile, read, relPath, write } from "../lib/fs-ops.js";
 import { today } from "../lib/dates.js";
 import { flagBool, flagString } from "../lib/args.js";
@@ -22,7 +25,7 @@ import { cdThen } from "../lib/shell.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "save", "commands", "trend"], string: ["since"] };
+export const flags = { boolean: ["json", "save", "commands", "trend", "cost", "record", "failures", "levels"], string: ["since", "session", "resolve", "by", "skip"] };
 
 export async function run(_positional, flags) {
   const projectRoot = process.cwd();
@@ -46,6 +49,9 @@ export async function run(_positional, flags) {
   // the command surface are actually reached for (M8). Separate report,
   // separate source, so it never dilutes the adoption metrics.
   if (flagBool(flags, "commands", false)) return commandUsage();
+  if (flagBool(flags, "cost", false)) return costUsage(flags);
+  if (flagBool(flags, "failures", false)) return failureUsage(flags);
+  if (flagBool(flags, "levels", false)) return levelUsage();
   // --trend reads the SERIES of saved snapshots rather than git. The
   // snapshots are a time series versioned in the repository, and for two
   // releases the only thing that read them was a delta against the most
@@ -249,8 +255,108 @@ function commandUsage() {
   return 0;
 }
 
+// `metrics --cost` (change 0364, ADR 0044): what each proven criterion
+// cost, from local sources only.
+function costUsage(flags) {
+  const projectRoot = process.cwd();
+  const sessionFile = flagString(flags, "session");
+  const outcomes = changeOutcomes(projectRoot);
+  let entries = readCost(projectRoot);
+  if (sessionFile !== undefined) {
+    if (!existsSync(sessionFile)) {
+      console.error(c.red("error:") + ` no session log at ${sessionFile}`);
+      return EXIT.USAGE;
+    }
+    const parsed = parseClaudeSession(readFileSync(sessionFile, "utf8"));
+    if (parsed.measured === 0) {
+      console.log(c.yellow("not measured") + ` — ${sessionFile} holds no turn with usage (${parsed.lines} line${parsed.lines === 1 ? "" : "s"} read; Claude Code's JSONL transcripts are understood)`);
+      return EXIT.OK;
+    }
+    const at = new Date().toISOString();
+    const session = sessionKey(sessionFile);
+    const fresh = parsed.entries.map((e) => ({ at, source: "session", session, ...e }));
+    if (flagBool(flags, "record", false)) {
+      if (!recordCost(projectRoot, fresh)) console.log(c.yellow("not recorded") + " — no git directory to keep the ledger in");
+      else console.log(c.green("recorded ") + `${parsed.measured} turn${parsed.measured === 1 ? "" : "s"} from the session log (numbers, model and change id only)`);
+      entries = readCost(projectRoot);
+    } else {
+      entries = [...entries.filter((e) => e.session !== session), ...fresh];
+    }
+  }
+  const report = costReport(entries, outcomes);
+  console.log(c.bold("Cost per proven criterion") + c.gray(" — tokens (input, output and cache), from local sources only"));
+  if (report.rows.length === 0) {
+    console.log(c.yellow("not measured") + ` — no change has cost data (${costRecording(projectRoot) ? "recording is on; run the agent from \`doctrina ui\`, or" : "set \"cost\": \"record\" in .doctrina/config.json, or"} read a session log with \`metrics --cost --session <file> --record\`)`);
+    return EXIT.OK;
+  }
+  for (const r of report.rows) {
+    console.log(`  ${r.id.padEnd(36)} ${String(r.tokens).padStart(10)} tok  ${r.criteria ? `${String(r.perCriterion).padStart(8)} per criterion (${r.criteria})` : c.gray("no proven criterion".padStart(27))}  ${r.tasks ? `first try ${r.firstTry}/${r.tasks}` : c.gray("no run receipt")}`);
+  }
+  console.log("");
+  for (const [lane, l] of Object.entries(report.byLane)) {
+    console.log(`  ${lane.padEnd(10)} ${l.changes} change${l.changes === 1 ? "" : "s"}, ${l.tokens} tok, ${l.perCriterion === null ? "no proven criterion" : `${l.perCriterion} tok per proven criterion`}, first try ${l.tasks ? `${l.firstTry}/${l.tasks}` : "not measured"}`);
+  }
+  console.log(c.gray(`not measured: ${report.notMeasured} change${report.notMeasured === 1 ? "" : "s"} with no cost data${report.unattributed ? `; ${report.unattributed} tok charged to no change` : ""}`));
+  return EXIT.OK;
+}
+
+// `metrics --failures` (change 0367): the failures the CLI logged, grouped;
+// the recurring ones, and how each was settled.
+function failureUsage(flags) {
+  const projectRoot = process.cwd();
+  const groups = failureGroups(projectRoot);
+  const key = flagString(flags, "resolve");
+  if (key !== undefined) {
+    const g = groups.find((x) => x.key === key);
+    const by = flagString(flags, "by");
+    const skip = flagString(flags, "skip");
+    if (!g) {
+      console.error(c.red("error:") + ` no failure "${key}" — \`doctrina metrics --failures\` lists the keys`);
+      return EXIT.USAGE;
+    }
+    if ((by === undefined) === (skip === undefined) || (by !== undefined && !/^(test|check|rule|skill):\S+/.test(by)) || (skip !== undefined && !skip.trim())) {
+      console.error(c.red("error:") + ` --resolve takes --by test:<path> | check:<name> | rule:<id> | skill:<name>, or --skip "<why>" — one of them`);
+      return EXIT.USAGE;
+    }
+    resolveFailure(projectRoot, g.signature, by !== undefined ? { by } : { skip: skip?.trim() });
+    console.log(c.green("settled ") + `"${g.signature}" — ${by !== undefined ? `by ${by}` : `skipped: ${skip}`} (recorded in .doctrina/recurring.json)`);
+    return EXIT.OK;
+  }
+  console.log(c.bold("Failures") + c.gray(" — logged by change tick and close, grouped by signature"));
+  if (groups.length === 0) {
+    console.log(c.gray("  none logged in this checkout"));
+    return EXIT.OK;
+  }
+  for (const g of groups) {
+    const state = g.resolution ? c.green(g.resolution.by ? `settled by ${g.resolution.by}` : `skipped: ${g.resolution.skip}`) : g.recurring ? c.red("RECURRING") : c.gray("once");
+    console.log(`  ${g.key.padEnd(4)} ${String(g.count).padStart(3)}× in ${g.changes.length} change${g.changes.length === 1 ? "" : "s"}  ${state}`);
+    console.log(c.gray(`       ${g.signature}`));
+  }
+  const open = groups.filter((g) => g.recurring && !g.resolution);
+  if (open.length) console.log(c.yellow("next: ") + `the strongest fix first — ${LADDER.join(", ")}; then \`doctrina metrics --failures --resolve ${open[0].key} --by test:<path>\``);
+  return EXIT.OK;
+}
+
+// `metrics --levels` (change 0370): which level suffices, from this
+// project's own receipts.
+function levelUsage() {
+  const rows = levelReport(process.cwd());
+  console.log(c.bold("First try by card level") + c.gray(" — tasks whose Verify passed at its first run"));
+  if (rows.length === 0) {
+    console.log(c.gray("  not measured — no task receipt yet (a card's Verify runs on `doctrina change tick`)"));
+    return EXIT.OK;
+  }
+  for (const r of rows) {
+    console.log(`  ${r.level.padEnd(9)} ${String(r.firstTry).padStart(4)}/${String(r.tasks).padEnd(4)} ${(r.rate * 100).toFixed(0).padStart(3)}%  ${r.suggestion ? c.yellow(r.suggestion) : c.gray(r.tasks < MIN_GROUP ? `no suggestion under ${MIN_GROUP} tasks (${r.tasks})` : "")}`);
+  }
+  return EXIT.OK;
+}
+
 export const help = `
 Usage: doctrina metrics [--since <days|date>] [--save] [--commands]
+       doctrina metrics --cost [--session <file> [--record]]
+       doctrina metrics --failures [--resolve <key> --by <kind>:<ref> | --skip "<why>"]
+       doctrina metrics --levels
 
 Derive adoption metrics from LOCAL git history: commit count, revert
 count and rate, Conventional-Commit fix share, top-churn files, a
@@ -259,6 +365,28 @@ code commits that carried a change (touched .doctrina/changes/ or named
 one). No network calls; nothing leaves the repo.
 
 Flags:
+  --cost             Tokens per change, per task accepted at its first run
+                     and per PROVEN criterion, by lane — from the local cost
+                     ledger (the console's agent results, when
+                     .doctrina/config.json sets "cost": "record"). A change
+                     with no data is "not measured", never zero.
+  --session <file>   With --cost, read an agent's session log (Claude Code's
+                     JSONL transcript): each turn is charged to the change
+                     the latest doctrina command named.
+  --record           With --session, keep its totals in the ledger (in the
+                     git directory; recording the same file again replaces
+                     it). Only numbers, the model and the change id.
+  --failures         The failures logged by change tick and close, grouped by
+                     signature (ids, paths and numbers taken out); one that
+                     stopped two changes is RECURRING, and next names it.
+  --resolve <key>    With --failures: record how a recurring failure was
+                     settled, --by test:<path> | check:<name> | rule:<id> |
+                     skill:<name> (the strongest that fits, in that order),
+                     or --skip "<why nothing will be done>". Kept in
+                     .doctrina/recurring.json, which is versioned.
+  --levels           First-try rate per card Level (light, standard, strong),
+                     from the receipts; a suggestion to move a level only for
+                     a group of 20 tasks or more, naming how many.
   --commands         Report which operations were actually invoked, from the
                      opt-in usage log, and how many context, close and prime
                      runs there were per work. Recording is OFF unless DOCTRINA_USAGE_LOG

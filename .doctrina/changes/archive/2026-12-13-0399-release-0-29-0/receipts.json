@@ -1,0 +1,18 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "stamp 0.29.0 and write its changelogs",
+      "kind": "run",
+      "command": "node scripts/release.mjs --check",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 130,
+      "fingerprint": "68000659e041450a6b9bb2493298034698133f51eb3ddd2b16765316503f78f7",
+      "at": "2026-12-13T22:48:19.045Z",
+      "runs": 1
+    }
+  }
+}

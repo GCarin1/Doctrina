@@ -1,0 +1,31 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Placeholder words and hint",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 389,
+      "fingerprint": "68399be867dbb14b96f41bcb5defe936afae5b2235434d68f5f459942e2209f0",
+      "at": "2026-12-13T01:28:56.443Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 167,
+      "fingerprint": "68399be867dbb14b96f41bcb5defe936afae5b2235434d68f5f459942e2209f0",
+      "at": "2026-12-13T01:28:56.620Z",
+      "runs": 1
+    }
+  }
+}

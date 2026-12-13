@@ -1,4 +1,6 @@
 // @ts-check
+import { costRecording, recordCost } from "../lib/cost-ledger.js";
+import { openChangeDirs } from "../lib/task-scope.js";
 import process from "node:process";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -338,7 +340,15 @@ export function session(cwd, done, { inp = process.stdin, out = process.stdout, 
     if (proc.stdout) {
       byLine(proc.stdout, (line) => {
         for (const ev of spec.parse(line)) {
-          if (ev.type === "result") job.finished = true;
+          if (ev.type === "result") {
+            job.finished = true;
+            // The turn's consumption, kept locally when the project records
+            // cost (change 0364, ADR 0044): numbers, the model, the change.
+            if (ev.usage && costRecording(cwd)) {
+              const open = openChangeDirs(cwd);
+              recordCost(cwd, [{ at: new Date().toISOString(), source: "console", change: open.length === 1 ? open[0].id : null, ...ev.usage }]);
+            }
+          }
           state = agentEvent(state, ev);
         }
         schedule();

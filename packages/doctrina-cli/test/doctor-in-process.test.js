@@ -61,6 +61,17 @@ test("doctor holds no way to start a process at all", () => {
     "that failure path existed only because doctor parsed its own subprocess output");
 });
 
+test("the one process doctor starts is the hook's own doctrina, and it answers no gate", () => {
+  // Change 0398. Whether ANOTHER binary answers the agent's hook is a question
+  // no collector holds. The usage log above does not show this process (a
+  // probe is not a use), so the exception is pinned here: one call, of the
+  // runner the hook names, for `guard hook` and nothing else.
+  const text = src("lib/guard-probe.js");
+  const calls = [...text.matchAll(/spawnSync\(([^,]*),/g)].map((m) => m[1]);
+  assert.deepEqual(calls, ["`${runner} guard hook --agent cursor`"]);
+  assert.doesNotMatch(text, /process\.execPath/, "it never re-runs this binary");
+});
+
 test("the three collectors answer what their commands answer", () => {
   // Equivalence in both directions, on a project that is clean and then
   // broken: a collector that disagreed with the command rendering it would

@@ -1,0 +1,41 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "After: parsing, release and cycle detection",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-espera-o-anterior.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1603,
+      "fingerprint": "cd13a485651e7d9157c7badd12096b4d6a96135bd3520df3e9214ed52e529972",
+      "at": "2026-12-12T14:21:36.578Z"
+    },
+    "2": {
+      "task": 2,
+      "text": "card, tick, next and validate honour the order",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-cartao-espera-o-anterior.test.js packages/doctrina-cli/test/a-entrega-atravessa-repositorios.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 5758,
+      "fingerprint": "cd13a485651e7d9157c7badd12096b4d6a96135bd3520df3e9214ed52e529972",
+      "at": "2026-12-12T14:21:38.191Z"
+    },
+    "3": {
+      "task": 3,
+      "text": "Docs and changelog",
+      "kind": "run",
+      "command": "node scripts/check-docs.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 202,
+      "fingerprint": "cd13a485651e7d9157c7badd12096b4d6a96135bd3520df3e9214ed52e529972",
+      "at": "2026-12-12T14:21:43.958Z"
+    }
+  }
+}

@@ -18,13 +18,13 @@ const SUBCOMMANDS = ["new", "supersede", "accept", "land", "list", "scope"];
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "write"], string: [] };
+export const flags = { boolean: ["json", "write", "light"], string: [] };
 
 export async function run(positional, cmdFlags) {
   const sub = positional[0];
   switch (sub) {
     case "new":
-      return decisionNew(positional.slice(1));
+      return decisionNew(positional.slice(1), cmdFlags);
     case "supersede":
       return decisionSupersede(positional.slice(1));
     case "accept":
@@ -45,7 +45,7 @@ export async function run(positional, cmdFlags) {
   }
 }
 
-function decisionNew(args) {
+function decisionNew(args, flags = new Map()) {
   const title = args.join(" ").trim();
   if (!title) {
     console.error(c.red("error:") + " decision new requires \"<title>\"");
@@ -64,7 +64,10 @@ function decisionNew(args) {
     return 1;
   }
 
-  const tpl = readTemplate(projectRoot, "decision.md.template").body;
+  // --light (change 0353, from the study branch's 0201): a small decision —
+  // Context, Decision, Consequences — still numbered and immutable once
+  // accepted. Small decisions went unrecorded when each cost five sections.
+  const tpl = readTemplate(projectRoot, flagBool(flags, "light", false) ? "decision-light.md.template" : "decision.md.template").body;
   const body = substitute(tpl, {
     DECISION_NUMBER: next,
     DECISION_TITLE: title,
@@ -527,7 +530,9 @@ export const help = `
 Usage: doctrina decision <subcommand> [args]
 
 Subcommands:
-  new "<title>"                        Create the next sequentially numbered ADR
+  new "<title>" [--light]              Create the next sequentially numbered ADR
+                                       (--light: Context, Decision and
+                                       Consequences only, for a small decision)
   accept <number>                      Flip a proposed ADR to accepted (rewrites
                                        only the Status: header) and update the index
   land <number> [path ...]             Stamp an accepted ADR as implemented:
