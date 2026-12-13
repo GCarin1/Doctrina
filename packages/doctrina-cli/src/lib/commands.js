@@ -603,6 +603,11 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.29.0": [
+    "`doctrina change tick <id> <n>` runs the card's `Verify:` and ticks on its pass. After a second failure change the approach; after a third stop and tell the person — editing the card does not clear it.",
+    "A person's decision is theirs: approving a `Risk: high` change, lowering a risk and going past a stopped task run only in their terminal. Say what waits for them; never pass `--force --reason`.",
+    "The guard hook denies secrets and asks before a push, a file of real records or a gate's configuration: read its reason, do not look for another way to the same file, and work from the copy `doctrina guard fixture <file>` writes.",
+  ],
   "0.28.0": [
     "Record a delivery's ## Observability with `doctrina delivery observe <id> \"<monitor or query, window, what it showed>\"` — or `--na \"<reason>\"` when nothing was deployed to watch. Never append it with `cat >>`.",
     "`doctrina change check <id>` asks what the close asks before its apply (coverage, docs, changelog): fix each `✗ [close]` line it prints, then close.",

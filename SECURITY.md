@@ -4,8 +4,8 @@
 
 | Version  | Supported |
 |----------|-----------|
-| `0.28.x` | yes       |
-| `< 0.28` | no        |
+| `0.29.x` | yes       |
+| `< 0.29` | no        |
 
 Doctrina is pre-1.0 and ships from a single line of development: the
 current minor is the supported one, and a fix lands in the next minor

@@ -409,3 +409,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0396-a-stop-follows-the-task-not-its-command — A stop follows the task, not its command (specs: receipts MODIFIED)
 - 2026-12-13 — 0397-the-guard-reads-the-line-as-the-shell-does — The guard reads the line as the shell does (specs: safeguards MODIFIED)
 - 2026-12-13 — 0398-an-older-cli-does-not-lock-the-agent — An older CLI does not lock the agent (specs: gates MODIFIED, safeguards MODIFIED)
+- 2026-12-13 — 0399-release-0-29-0 — release 0.29.0

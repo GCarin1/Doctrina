@@ -17,6 +17,19 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-13
+
+### Upgrading from 0.28
+
+- Update the CLI on every machine BEFORE the project's hooks:
+  `npm i -g doctrina-cli@0.29.0`. The 0.28.0 on npm has no `guard`; a hook
+  that runs it asks the person on every call until it is updated.
+- Then `doctrina upgrade --write` in each project: it adds the secret guard to
+  the agents' settings, keeping every other hook, and rewrites AGENTS.md's
+  generated blocks. `doctrina doctor` says whether the hook was answered.
+- A synthetic copy written by an earlier `guard fixture` is a data file again:
+  write it once more with `doctrina guard fixture <file> --force`.
+
 ### Added
 
 - A `doctrina verify` check may declare `"timeout"` (seconds): past it the check's whole process tree is killed and the check is reported as `HANG`, naming the fix, and the next check runs. `verify --init` writes `"timeout": 300` on every check it seeds — a test that leaves a server open no longer holds `verify` and the close open for good. Reimplemented on 0.28 from the study branch `estudo/comparativo-orquestracao` (change 0348).
