@@ -2484,7 +2484,9 @@ qualquer nome (`awsSecretKey`, `db_password`) — como erro (saída 1), e um
 e-mail ou um caminho de home com nome de usuário como aviso (`--strict`
 reprova esses também). Um trecho mostra o prefixo público do formato do
 token e o tamanho, nunca um caractere do segredo. Um valor que é
-claramente um marcador (`AKIA0000…`, o `…EXAMPLE` de um fornecedor) não é
+claramente um marcador (`AKIA0000…`, o `…EXAMPLE` de um fornecedor, ou um
+valor com FAKE, DUMMY, PLACEHOLDER ou CHANGEME — change 0384; a dica do scan
+cita essas palavras para a chave falsa de um teste) não é
 achado. O `verify --init` semeia o `guard scan` como a checagem `secrets`.
 
 O `hook` lê o payload pré-ferramenta de um agente na entrada padrão e

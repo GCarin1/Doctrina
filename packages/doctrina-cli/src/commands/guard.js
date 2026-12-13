@@ -139,7 +139,7 @@ export async function run(positional, flags) {
   const fail = secrets > 0 || (strict && warnings > 0);
   console.log("");
   console.log((fail ? c.red("fail") : c.green("ok")) + ` ${scanned} file${scanned === 1 ? "" : "s"} scanned — ${secrets} secret${secrets === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}${zoned ? `, ${zoned} in a protected zone` : ""}`);
-  if (secrets > 0) console.log(c.gray("hint: ") + "move the value to an environment variable or a secret store, and rotate it if it was ever committed or shown; a placeholder that only looks like a key goes under guard.allow in .doctrina/config.json");
+  if (secrets > 0) console.log(c.gray("hint: ") + "move the value to an environment variable or a secret store, and rotate it if it was ever committed or shown; a test's fake value is not a finding when it says so — put EXAMPLE, FAKE, DUMMY, PLACEHOLDER or CHANGEME in it (\"sk_live_EXAMPLE…\", \"chave-FAKE\") — and a file of fixtures goes under guard.allow in .doctrina/config.json");
   return fail ? 1 : 0;
 }
 

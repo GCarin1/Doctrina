@@ -138,9 +138,16 @@ export function guardConfig(projectRoot) {
 // characters (`AKIA0000000000000000`, `sk_test_xxxxxxxx`) or the vendors'
 // own documentation examples. A fixture that only LOOKS like a key should
 // not fail the gate.
+/**
+ * Words that say a value is not a credential (change 0384 adds FAKE and
+ * DUMMY): a test's fake key carrying one stays out of the scan, and the
+ * scan's hint names them.
+ */
+export const PLACEHOLDER_WORDS = /EXAMPLE|PLACEHOLDER|REDACTED|CHANGEME|YOUR[_-]|FAKE|DUMMY/i;
+
 function placeholder(value) {
   const body = value.replace(PUBLIC_PREFIX, "");
-  if (/EXAMPLE|PLACEHOLDER|REDACTED|CHANGEME|YOUR[_-]/i.test(value)) return true;
+  if (PLACEHOLDER_WORDS.test(value)) return true;
   const distinct = new Set(body.replace(/[^A-Za-z0-9]/g, "")).size;
   return distinct <= 2;
 }

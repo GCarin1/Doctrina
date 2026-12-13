@@ -192,7 +192,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6494,6 +6494,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0384-secret-hint-names-placeholders",
+        "title": "The secret hint names the placeholder words",
+        "path": ".doctrina/changes/archive/2026-12-13-0384-secret-hint-names-placeholders",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: allow)"
       }
     ],
     "skills": [

@@ -2422,7 +2422,9 @@ credential in a URL, a password or key assigned in code under any name
 address or a home path with a user name as a warning (`--strict` fails on
 those too). An excerpt shows the public prefix of a token format and the
 length, never a character of the secret. A value that is plainly a
-placeholder (`AKIA0000…`, a vendor's `…EXAMPLE`) is not a finding.
+placeholder (`AKIA0000…`, a vendor's `…EXAMPLE`, or a value carrying
+FAKE, DUMMY, PLACEHOLDER or CHANGEME — change 0384) is not a finding, and
+the scan's hint names those words for a test's fake key.
 `verify --init` seeds `guard scan` as the `secrets` check.
 
 `hook` reads an agent's pre-tool-use payload on stdin and answers in its

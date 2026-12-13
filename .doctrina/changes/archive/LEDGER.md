@@ -394,3 +394,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0381-tick-all-needs-proof — tick --all ticks only what a check proves (specs: cli MODIFIED, receipts MODIFIED)
 - 2026-12-13 — 0383-launcher-written-safely — The console launcher is written safely (specs: console MODIFIED)
 - 2026-12-13 — 0382-affects-by-command — Affects specs is corrected by a command (specs: authoring MODIFIED)
+- 2026-12-13 — 0384-secret-hint-names-placeholders — The secret hint names the placeholder words (specs: safeguards MODIFIED)

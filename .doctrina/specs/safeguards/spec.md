@@ -7,7 +7,7 @@
 **Depends on:** gates, scaffolding
 **Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`
 **Last updated:** 2026-12-12
-**Version:** 0.6.0
+**Version:** 0.7.0
 
 ## Purpose
 
@@ -44,6 +44,7 @@ here each one is written by the scaffold that a project already runs:
 - When an agent's hook call runs a shell line that leaves the machine — git push, gh pr create or merge, gh release create, npm, pnpm or yarn publish, or a command prefix listed in guard.outbound — the system shall allow it only when no change is open and the last `doctrina verify` passed on the code as it is now, and otherwise answer ask naming what is missing: the open changes, an undeclared gate, a verify that never ran or failed, or code changed since it was green.
 - When guard.packs names br, doctrina guard scan shall report a CPF or a CNPJ only when its check digits hold, and a phone with +55 or an area code in parentheses, as personal data.
 - When an agent reads, searches or names in a command a file under guard.data, the guard hook shall ask the person, naming doctrina guard fixture for that file.
+- When doctrina guard scan reports a secret, its hint shall name the placeholder words a test's fake value can carry.
 
 ### State-driven
 
@@ -51,6 +52,7 @@ here each one is written by the scaffold that a project already runs:
 
 - If a check declares a timeout that is not a number of seconds above 0, then the system shall not run any check, and shall exit with the usage class naming the check.
 - If guard.packs names a pack that does not exist, then the guard configuration shall report an error and shall not drop it in silence.
+- If a secret-shaped value carries FAKE, DUMMY, EXAMPLE, PLACEHOLDER or CHANGEME, then doctrina guard scan shall not report it as a secret.
 
 ### Optional
 
@@ -64,6 +66,7 @@ here each one is written by the scaffold that a project already runs:
 6. CPF and CNPJ check digits decide a finding, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 7. the hook asks before a data file is read and lets the fixture copy through, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
 8. profile prints no value and fixture fakes pass their checks, verified by `packages/doctrina-cli/test/o-guarda-conhece-dado-pessoal.test.js`
+9. a fake value that says so passes and the hint names the words, verified by `packages/doctrina-cli/test/o-segredo-falso-diz-que-e.test.js`
 
 ## Out of scope for this spec
 
