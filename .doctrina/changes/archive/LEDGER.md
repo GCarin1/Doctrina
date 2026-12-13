@@ -396,3 +396,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0382-affects-by-command — Affects specs is corrected by a command (specs: authoring MODIFIED)
 - 2026-12-13 — 0384-secret-hint-names-placeholders — The secret hint names the placeholder words (specs: safeguards MODIFIED)
 - 2026-12-13 — 0385-docs-gate-names-the-file — The docs gate names the file to create (specs: gates MODIFIED)
+- 2026-12-13 — 0386-no-person-to-ask — The playbooks say what to do with nobody to ask (specs: templates MODIFIED)

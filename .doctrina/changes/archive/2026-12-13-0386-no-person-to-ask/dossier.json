@@ -1,0 +1,45 @@
+{
+  "change": "0386-no-person-to-ask",
+  "title": "The playbooks say what to do with nobody to ask",
+  "lane": "product",
+  "why": "Dogfood 8, item 12. Three dogfood runs met a playbook line asking the person — which capabilities are critical, the open questions before closing the absorb, an independent reviewer — in a session where nobody was there to answer. Each decided on its own and logged it as friction; the playbook can say what to do instead.",
+  "requirements": [
+    {
+      "capability": "templates",
+      "requirement": "Each playbook that asks the person a question shall say what a session with nobody to answer does instead."
+    }
+  ],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Playbook guidance and goldens",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/playbooks.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      ".doctrina/templates/playbooks/bootstrap.md.template",
+      ".doctrina/templates/playbooks/absorb.md.template",
+      ".doctrina/templates/playbooks/work.md.template",
+      "packages/doctrina-cli/templates/playbooks/bootstrap.md.template",
+      "packages/doctrina-cli/templates/playbooks/absorb.md.template",
+      "packages/doctrina-cli/templates/playbooks/work.md.template",
+      "packages/doctrina-cli/test/fixtures/playbooks/bootstrap.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/work.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/work-ansi.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/pinned.txt",
+      "packages/doctrina-cli/test/fixtures/playbooks/thin.txt",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "unblocks": [],
+  "cost": null
+}

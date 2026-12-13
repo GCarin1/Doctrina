@@ -271,7 +271,7 @@
         "id": "templates",
         "path": ".doctrina/specs/templates/spec.md",
         "status": "active",
-        "version": "0.37.0",
+        "version": "0.38.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6522,6 +6522,20 @@
           }
         ],
         "lane": "product (signals: document, change)"
+      },
+      {
+        "id": "0386-no-person-to-ask",
+        "title": "The playbooks say what to do with nobody to ask",
+        "path": ".doctrina/changes/archive/2026-12-13-0386-no-person-to-ask",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "templates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

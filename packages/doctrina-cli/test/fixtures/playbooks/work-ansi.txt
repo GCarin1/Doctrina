@@ -68,7 +68,9 @@ Execute in order, in a single linear pass:
 
 5. Implement task by task, checking each box as it lands. Advance the
    spec's Implementation: planned → partial → implemented as code lands.
-   If the prompt is genuinely ambiguous, ask the user before assuming.
+   If the prompt is genuinely ambiguous, ask the user before assuming —
+   with nobody to answer, take the narrower reading and write the question
+   and your choice under the proposal's ## Open questions.
    If it contradicts a requirement the spec states ("shall not …"), or two
    tests you were given contradict each other, do not make them pass with
    a special case and do not edit a test this change did not write: write
