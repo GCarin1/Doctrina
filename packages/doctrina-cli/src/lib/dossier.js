@@ -49,6 +49,7 @@ export function buildDossier(projectRoot, changeDir, id, waived = []) {
   const receipts = json(path.join(changeDir, "receipts.json")) ?? {};
   const tasks = Object.values(receipts.tasks ?? {}).map((/** @type {any} */ r) => ({
     task: r.task, text: r.text, kind: r.kind, command: r.command ?? null, seen: r.seen ?? null, ok: r.ok, runs: r.runs ?? (r.kind === "run" ? 1 : null),
+    ...(r.verifyChanged?.length ? { verifyChanged: r.verifyChanged } : {}),
   }));
   const scopeEntries = [];
   if (existsSync(path.join(changeDir, "tasks.md"))) {
@@ -89,6 +90,8 @@ export function dossierMarkdown(/** @type {ReturnType<typeof buildDossier>} */ d
       L.push(`| ${t.task}. ${String(t.text).replace(/\|/g, "\\|")} | ${how.replace(/\|/g, "\\|")} | ${t.runs ?? "—"} |`);
     }
   }
+  // A Verify rewritten after it failed is what a reviewer looks at first.
+  for (const t of d.tasks) for (const v of t.verifyChanged ?? []) L.push("", `Task ${t.task}'s Verify changed after ${v.failures} failure${v.failures === 1 ? "" : "s"}: \`${v.from}\` → \`${v.to}\``);
   L.push("", "## Scope", "");
   if (!d.scope.declared) L.push("- no declared scope (no card had a Files: line)");
   for (const e of d.scope.entries) L.push(`- ${e}`);

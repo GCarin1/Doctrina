@@ -158,7 +158,7 @@
         "id": "receipts",
         "path": ".doctrina/specs/receipts/spec.md",
         "status": "active",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6681,6 +6681,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0396-a-stop-follows-the-task-not-its-command",
+        "title": "A stop follows the task, not its command",
+        "path": ".doctrina/changes/archive/2026-12-13-0396-a-stop-follows-the-task-not-its-command",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "receipts",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

@@ -1113,7 +1113,7 @@ até cada arquivo estar num cartão ou acrescentado com o motivo; o padrão
 
 O mesmo `Verify:` falhando de novo e de novo é um custo que cresce sem
 aviso, e cada tentativa enche o contexto com o que não funcionou. Os
-recibos contam as falhas seguidas de uma tarefa (o mesmo comando): a
+recibos contam as falhas seguidas de uma tarefa, seja qual for o comando do cartão: a
 segunda falha imprime as duas tentativas e manda mudar de abordagem; a
 terceira para a change — o `change tick` recusa rodar o Verify dessa
 tarefa, e o `change check` e o `doctrina close` recusam — até uma pessoa
@@ -1123,6 +1123,12 @@ registrar uma decisão.
 doctrina change unblock 0042-add-saml --reason "separar a mudança do parser"
 doctrina change unblock 0042-add-saml 3 --reason "o Verify do cartão estava errado; corrigido"
 ```
+
+Editar o cartão não levanta a parada (mudança 0396). A contagem segue a tarefa
+por outro comando, outro texto ou outra posição, e um cartão removido deixa a
+parada para o close; `Verify: manual` não marca nada enquanto a tarefa está
+parada e, antes disso, não vale como acerto. Um `Verify:` trocado depois de
+falhar fica no recibo, e o dossiê mostra o comando antigo e o novo.
 
 A decisão fica no `receipts.json` da change e a contagem recomeça; um
 acerto também a recomeça. O comando só roda num terminal interativo: fora

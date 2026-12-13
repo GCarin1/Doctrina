@@ -64,7 +64,7 @@ test("the dossier names the approval, the stops lifted, the scope exceptions and
     writeFileSync(path.join(ch, "proposal.md"), "# Change 0002-login — Lock the account\n\n- **Lane:** product\n\n## Why\n\nBrute force.\n\n## What\n");
     writeFileSync(path.join(ch, "tasks.md"), "# Tasks\n\n- [x] lock\n  Files: src/auth.js\n");
     writeFileSync(path.join(ch, "receipts.json"), JSON.stringify({
-      tasks: { 1: { task: 1, text: "lock", kind: "run", command: "npm test", ok: true, runs: 4 }, 2: { task: 2, text: "look", kind: "manual", seen: "the lock page shows", ok: true } },
+      tasks: { 1: { task: 1, text: "lock", kind: "run", command: "npm test", ok: true, runs: 4, verifyChanged: [{ at: "2026-01-01", from: "npm test -- lock", to: "npm test", failures: 2 }] }, 2: { task: 2, text: "look", kind: "manual", seen: "the lock page shows", ok: true } },
       scope: [{ path: "src/session.js", reason: "the lock clears the session", at: "2026-01-01" }],
       approval: { fingerprint: "x", at: "2026-01-02T10:00:00Z" },
       unblocks: [{ task: 1, reason: "split the parser", at: "2026-01-02", failures: 3 }],
@@ -76,5 +76,6 @@ test("the dossier names the approval, the stops lifted, the scope exceptions and
     assert.match(md, /- src\/session\.js — added: the lock clears the session/);
     assert.match(md, /the plan was approved by a person at a terminal on 2026-01-02 \(Risk: high\)/);
     assert.match(md, /task 1 was stopped after 3 failures and unblocked: "split the parser"/);
+    assert.match(md, /Task 1's Verify changed after 2 failures: `npm test -- lock` → `npm test`/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

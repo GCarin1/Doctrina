@@ -1092,6 +1092,18 @@ async function changeTick(args, flags) {
     }
     const at = new Date().toISOString();
     const v = task.verify;
+    // Stopped (change 0356): the task failed STOP_AFTER times in a row.
+    // Running it a fourth time is not the agent's call, and neither is
+    // ticking it on another command or a declaration (change 0396).
+    const stopped = stoppedTasks(changeDir).find((t) => t.task === n);
+    if (stopped) {
+      console.error(c.red("stopped: ") + `task ${n} failed its Verify ${stopped.failures} times in a row — a person decides what happens next, nothing was run`);
+      if (v.kind !== "run" || v.command !== stopped.command) console.error(`  Its Verify line changed since; that does not start the count again.`);
+      console.error(c.gray("  the person runs, in a terminal: ") + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
+      failed = true;
+      stoppedHere = true;
+      break;
+    }
     if (v.kind === "manual") {
       if (!v.seen) {
         console.error(c.red("error:") + ` task ${n} says \`Verify: manual\` and not what was seen — write \`Verify: manual — <what you saw, and where>\` on its card; not ticked`);
@@ -1110,16 +1122,6 @@ async function changeTick(args, flags) {
       writeReceipt(projectRoot, changeDir, { task: n, text: task.text, kind: "none", ok: true, at });
       proven.push(n);
       continue;
-    }
-    // Stopped (change 0356): the same Verify failed STOP_AFTER times in a
-    // row. Running it a fourth time is not the agent's call.
-    const stopped = stoppedTasks(changeDir).find((t) => t.task === n && t.command === v.command);
-    if (stopped) {
-      console.error(c.red("stopped: ") + `task ${n} failed its Verify ${stopped.failures} times in a row — a person decides what happens next, nothing was run`);
-      console.error(c.gray("  the person runs, in a terminal: ") + c.cyan(`doctrina change unblock ${id} --reason "<the decision: a new approach, a smaller task, a changed card>"`));
-      failed = true;
-      stoppedHere = true;
-      break;
     }
     console.log(c.cyan("run   ") + `task ${n}: ${v.command}`);
     const bound = v.timeout ?? TICK_TIMEOUT;
@@ -1140,7 +1142,7 @@ async function changeTick(args, flags) {
     recordFailure(projectRoot, { source: "tick", change: id, text: after?.attempts?.at(-1)?.tail || (r.timedOut ? "hang" : `exit ${r.exit}`) });
     const failures = after?.failures ?? 1;
     if (failures >= 2) {
-      console.error(c.yellow(failures >= STOP_AFTER ? "stopped: " : "again: ") + `task ${n} failed the same Verify ${failures} times in a row:`);
+      console.error(c.yellow(failures >= STOP_AFTER ? "stopped: " : "again: ") + `task ${n} failed ${new Set((after?.attempts ?? []).map((a) => a.command)).size > 1 ? "its Verify" : "the same Verify"} ${failures} times in a row:`);
       for (const a of after?.attempts ?? []) console.error(c.gray(`  ${a.at.slice(11, 19)}  `) + (a.timedOut ? "HANG" : `exit ${a.exit}`) + (a.tail ? c.gray(` — ${a.tail}`) : ""));
       if (failures >= STOP_AFTER) {
         stoppedHere = true;

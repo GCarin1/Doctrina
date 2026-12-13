@@ -1089,7 +1089,7 @@ stopped.
 
 The same `Verify:` failing again and again is a cost that grows with no
 warning, and every try fills the context with what did not work. The
-receipts count a task's failures in a row (the same command): the second
+receipts count a task's failures in a row, whatever command its card names: the second
 failure prints both attempts and says to change the approach; the third
 stops the change — `change tick` refuses to run that task's Verify, and
 `change check` and `doctrina close` refuse — until a person records a
@@ -1099,6 +1099,13 @@ decision.
 doctrina change unblock 0042-add-saml --reason "split the parser change out"
 doctrina change unblock 0042-add-saml 3 --reason "the card's Verify was wrong; fixed it"
 ```
+
+Editing the card does not lift the stop (change 0396). The count follows the
+task through another command, another text or another position, and a card
+that is removed leaves its stop for the close; `Verify: manual` ticks nothing
+while the task is stopped and is not a pass before that. A `Verify:` changed
+after it failed is kept in the receipt, and the dossier shows the old command
+and the new one.
 
 The decision is kept in the change's `receipts.json` and the count starts
 again; a pass starts it again too. The command runs only in an

@@ -406,3 +406,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0393-guard-fixture-replaces-every — guard fixture replaces every field it was not told to keep, guard profile marks the fields it does not recognise, and only an unaltered generated copy is exempt from guard.data (specs: safeguards MODIFIED)
 - 2026-12-13 — 0394-person-decision-not-forceable — A person's decision is not forceable: the approval of a high-risk change, its mandatory review, a confirmed finding and a stopped task hold change archive and close even with --force (specs: gates MODIFIED, safeguards MODIFIED)
 - 2026-12-13 — 0395-risk-does-not-go-down-by-itself — Risk does not go down by itself (specs: safeguards MODIFIED)
+- 2026-12-13 — 0396-a-stop-follows-the-task-not-its-command — A stop follows the task, not its command (specs: receipts MODIFIED)

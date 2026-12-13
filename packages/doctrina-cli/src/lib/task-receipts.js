@@ -70,8 +70,44 @@ export function codeFingerprint(projectRoot) {
  * @typedef {{ task: number, text: string, kind: "run" | "manual" | "none",
  *   command?: string, seen?: string, ok: boolean, exit?: number | null,
  *   timedOut?: boolean, durationMs?: number, fingerprint?: string | null, at: string,
- *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string }>, runs?: number, level?: string }} Receipt
+ *   failures?: number, attempts?: Array<{ at: string, exit: number | null, timedOut: boolean, tail: string, command?: string }>, runs?: number, level?: string,
+ *   verifyChanged?: Array<{ at: string, from: string, to: string, failures: number }> }} Receipt
  */
+
+/**
+ * Receipts are kept by ordinal, and cards move (change 0396): a card put
+ * above another gave its failures to its neighbour and left its own behind.
+ * Each receipt goes to the ordinal its text has now; one whose text is gone
+ * (the card was reworded) keeps its ordinal; a failing one whose ordinal was
+ * taken is kept beside, so removing a card does not remove its failures.
+ * @param {string} changeDir
+ * @param {Record<string, Receipt>} tasks
+ * @returns {Record<string, Receipt>}
+ */
+function placed(changeDir, tasks) {
+  const file = path.join(changeDir, "tasks.md");
+  if (!isFile(file) || Object.keys(tasks).length === 0) return tasks;
+  const texts = new Map(taskBoxes(read(file)).map((b) => [String(b.ordinal), b.text]));
+  /** @type {Record<string, Receipt>} */
+  const out = {};
+  /** @type {Array<[string, Receipt]>} */
+  const rest = [];
+  for (const [key, r] of Object.entries(tasks)) {
+    if (texts.get(key) === r.text) out[key] = r;
+    else rest.push([key, r]);
+  }
+  for (const [key, r] of rest) {
+    const moved = [...texts].find(([n, text]) => text === r.text && !out[n])?.[0];
+    const own = /^\d+$/.test(key) ? key : String(r.task);
+    if (moved) out[moved] = r;
+    else if (!out[own]) out[own] = r;
+    else if ((r.failures ?? 0) > 0) out[`was-${r.task}`] = r;
+  }
+  return out;
+}
+
+/** The task a receipt's key names: its ordinal, or the one it had before its card went away. */
+const ordinalOf = (/** @type {string} */ key, /** @type {Receipt} */ r) => (/^\d+$/.test(key) ? Number(key) : r.task);
 
 /**
  * The whole receipts file: the receipts by task ordinal, and the decisions
@@ -85,7 +121,7 @@ export function readReceiptsFile(changeDir) {
   try {
     const data = JSON.parse(read(file));
     return {
-      tasks: data && typeof data.tasks === "object" && data.tasks ? data.tasks : {},
+      tasks: placed(changeDir, data && typeof data.tasks === "object" && data.tasks ? data.tasks : {}),
       unblocks: Array.isArray(data?.unblocks) ? data.unblocks : [],
     };
   } catch {
@@ -119,10 +155,11 @@ function saveReceiptsFile(changeDir, /** @type {ReturnType<typeof readReceiptsFi
 
 // THE STOP (change 0356). The same Verify failing again and again is a cost
 // that grows with no warning, and each try fills the context with what did
-// not work. The receipts count the failures in a row of one task's Verify
-// (the same command): the second says to change the approach, the third
-// stops the tick and the close until a person records a decision with
-// `change unblock`. A pass, or a decision, starts the count again.
+// not work. The receipts count the failures in a row of one TASK: the second
+// says to change the approach, the third stops the tick and the close until a
+// person records a decision with `change unblock`. A pass, or a decision,
+// starts the count again. Another command does not (change 0396): counted per
+// command, an agent edited the Verify line and went on for ever.
 /** The failures in a row that stop a change. */
 export const STOP_AFTER = 3;
 const TAIL_CHARS = 300;
@@ -166,19 +203,26 @@ export function writeReceipt(projectRoot, changeDir, receipt, { output, attempt 
   // at its first run is the "first try" `metrics --cost` reports. The close's
   // re-check is a verification, not a try, and keeps the count.
   if (receipt.kind === "run") {
-    const same = prev && prev.kind === "run" && prev.command === receipt.command;
+    const same = prev && prev.kind === "run";
     receipt = { ...receipt, runs: (same ? (prev.runs ?? 1) : 0) + (attempt || !same ? 1 : 0) };
   }
+  // The failures so far; a decision (`recordUnblock`) sets them to 0.
+  const before = prev?.failures ?? (prev && prev.kind === "run" && !prev.ok ? 1 : 0);
+  // What the card asked when it failed and what it asks now, kept through a
+  // pass: the dossier shows it (change 0396).
+  const asks = receipt.kind === "run" ? receipt.command ?? "" : receipt.kind === "manual" ? `manual — ${receipt.seen ?? ""}` : "no Verify line";
+  const changed = [...(prev?.verifyChanged ?? []), ...(prev && before > 0 && prev.command !== undefined && prev.command !== asks ? [{ at: receipt.at, from: prev.command, to: asks, failures: before }] : [])];
+  if (changed.length > 0) receipt = { ...receipt, verifyChanged: changed };
   if (receipt.kind === "run" && !receipt.ok) {
-    // A decision recorded after the last failure starts the count again.
-    const decided = data.unblocks.some((u) => u.task === receipt.task && (!prev || u.at >= prev.at));
-    const inARow = prev && prev.kind === "run" && !prev.ok && prev.command === receipt.command && !decided;
-    const attempt = { at: receipt.at, exit: receipt.exit ?? null, timedOut: Boolean(receipt.timedOut), tail: outputTail(output ?? "") };
+    const attempt = { at: receipt.at, exit: receipt.exit ?? null, timedOut: Boolean(receipt.timedOut), tail: outputTail(output ?? ""), command: receipt.command };
     receipt = {
       ...receipt,
-      failures: inARow ? (prev.failures ?? 1) + 1 : 1,
-      attempts: [...(inARow ? prev.attempts ?? [] : []), attempt].slice(-STOP_AFTER),
+      failures: before + 1,
+      attempts: [...(before > 0 ? prev?.attempts ?? [] : []), attempt].slice(-STOP_AFTER),
     };
+  } else if (receipt.kind !== "run" && before > 0) {
+    // A declaration is not a pass: the count goes on if a Verify comes back.
+    receipt = { ...receipt, failures: before, attempts: prev?.attempts ?? [] };
   }
   data.tasks[key] = receipt;
   saveReceiptsFile(changeDir, data);
@@ -307,13 +351,13 @@ export async function recheckReceipts(projectRoot, changeDir, { sink, announce }
  * The tasks a change is stopped on: a Verify that failed STOP_AFTER times
  * in a row with no decision recorded since.
  * @param {string} changeDir
- * @returns {Array<{ task: number, text: string, command: string, failures: number, attempts: NonNullable<Receipt["attempts"]> }>}
+ * @returns {Array<{ key: string, task: number, text: string, command: string, failures: number, attempts: NonNullable<Receipt["attempts"]> }>}
  */
 export function stoppedTasks(changeDir) {
   const { tasks } = readReceiptsFile(changeDir);
-  return Object.values(tasks)
-    .filter((r) => r.kind === "run" && !r.ok && (r.failures ?? 0) >= STOP_AFTER)
-    .map((r) => ({ task: r.task, text: r.text, command: r.command ?? "", failures: r.failures ?? 0, attempts: r.attempts ?? [] }));
+  return Object.entries(tasks)
+    .filter(([, r]) => r.kind === "run" && !r.ok && (r.failures ?? 0) >= STOP_AFTER)
+    .map(([key, r]) => ({ key, task: ordinalOf(key, r), text: r.text, command: r.command ?? "", failures: r.failures ?? 0, attempts: r.attempts ?? [] }));
 }
 
 /**
@@ -331,8 +375,7 @@ export function recordUnblock(projectRoot, changeDir, { reason, task }) {
   const at = new Date().toISOString();
   for (const t of stopped) {
     data.unblocks.push({ task: t.task, reason, at, failures: t.failures });
-    const r = data.tasks[String(t.task)];
-    data.tasks[String(t.task)] = { ...r, failures: 0 };
+    data.tasks[t.key] = { ...data.tasks[t.key], failures: 0 };
   }
   saveReceiptsFile(changeDir, data);
   return stopped.map((t) => t.task);

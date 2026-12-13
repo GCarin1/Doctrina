@@ -5,7 +5,7 @@
 // `change tick` and `close` until a person records a decision with `change
 // unblock` — which runs only in an interactive terminal, so an agent's
 // shell cannot lift its own stop. A pass, or the decision, starts the count
-// again.
+// again; another command, text or position does not (change 0396).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -30,7 +30,7 @@ function project() {
   return { dir, run, ch };
 }
 
-test("the count: a pass resets it, another command starts again, a decision starts again", () => {
+test("the count: a pass resets it, a decision starts again, another command does not", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "stop-unit-"));
   try {
     const fail = (/** @type {string} */ command, /** @type {string} */ at) => writeReceipt(dir, dir, { task: 1, text: "t", kind: "run", command, ok: false, exit: 1, at }, { output: "line one\nboom\n" });
@@ -39,9 +39,8 @@ test("the count: a pass resets it, another command starts again, a decision star
     assert.equal(readReceiptsFile(dir).tasks["1"].failures, 2);
     assert.equal(readReceiptsFile(dir).tasks["1"].attempts?.[1].tail, "line one | boom");
     fail("b", "2026-01-01T00:00:03Z");
-    assert.equal(readReceiptsFile(dir).tasks["1"].failures, 1, "another command is another count");
-    fail("b", "2026-01-01T00:00:04Z");
-    fail("b", "2026-01-01T00:00:05Z");
+    assert.equal(readReceiptsFile(dir).tasks["1"].failures, 3, "the count is the task's, not the command's");
+    assert.deepEqual(readReceiptsFile(dir).tasks["1"].verifyChanged, [{ at: "2026-01-01T00:00:03Z", from: "a", to: "b", failures: 2 }]);
     assert.deepEqual(stoppedTasks(dir).map((t) => t.task), [1]);
     assert.deepEqual(recordUnblock(dir, dir, { reason: "split the parser" }), [1]);
     assert.equal(stoppedTasks(dir).length, 0);
@@ -51,6 +50,11 @@ test("the count: a pass resets it, another command starts again, a decision star
     assert.equal(readReceiptsFile(dir).tasks["1"].failures, 1, "the decision starts the count again");
     writeReceipt(dir, dir, { task: 1, text: "t", kind: "run", command: "b", ok: true, exit: 0, at: "2026-01-01T00:00:07Z" });
     assert.equal(readReceiptsFile(dir).tasks["1"].failures, undefined, "a pass clears it");
+    assert.equal(readReceiptsFile(dir).tasks["1"].verifyChanged?.length, 1, "and keeps what was changed");
+    fail("b", "2026-01-01T00:00:08Z");
+    writeReceipt(dir, dir, { task: 1, text: "t", kind: "manual", seen: "looks fine", ok: true, at: "2026-01-01T00:00:09Z" });
+    fail("c", "2026-01-01T00:00:10Z");
+    assert.equal(readReceiptsFile(dir).tasks["1"].failures, 2, "a declaration is not a pass");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -98,5 +102,41 @@ test("in a terminal, a person's unblock is recorded and the next tick runs the V
     assert.match(tty.stdout, /unblocked task 1 of 0001-tidy — "split the parser" recorded/);
     assert.equal(readReceiptsFile(p.ch).unblocks[0].reason, "split the parser");
     assert.match(p.run(["change", "tick", "0001-tidy", "1"]).stdout, /^run {3}task 1:/m);
+  } finally { rmSync(p.dir, { recursive: true, force: true }); }
+});
+
+test("editing the card does not lift the stop: not its command, not its text, not its position, not its removal", () => {
+  const p = project();
+  const PASS = 'node -e "process.exit(0)"';
+  const card = (/** @type {string} */ text, /** @type {string} */ verify) => `- [ ] ${text}\n  Verify: ${verify}\n`;
+  const write = (/** @type {string[]} */ ...cards) => writeFileSync(path.join(p.ch, "tasks.md"), `# Tasks\n\n${cards.join("")}`);
+  try {
+    p.run(["change", "tick", "0001-tidy", "1"]);
+    write(card("flaky", FAIL.replace("boom", "bang")));
+    const second = p.run(["change", "tick", "0001-tidy", "1"]);
+    assert.match(second.stderr, /again: task 1 failed its Verify 2 times in a row:/, "the edited command carries the count");
+    p.run(["change", "tick", "0001-tidy", "1"]);
+
+    for (const [what, cards, n] of /** @type {Array<[string, string[], string]>} */ ([
+      ["another command", [card("flaky", PASS)], "1"],
+      ["a declaration", [card("flaky", "manual — it looks fine")], "1"],
+      ["another text", [card("steady", PASS)], "1"],
+      ["another position", [card("first", PASS), card("flaky", PASS)], "2"],
+    ])) {
+      write(...cards);
+      const r = p.run(["change", "tick", "0001-tidy", n]);
+      assert.equal(r.status, 1, what);
+      assert.match(r.stderr, new RegExp(`stopped: task ${n} failed its Verify 3 times in a row`), what);
+      assert.match(r.stderr, /does not start the count again/, what);
+      assert.doesNotMatch(r.stdout, /^run /m, what);
+    }
+    // The neighbour is not stopped by it.
+    assert.equal(p.run(["change", "tick", "0001-tidy", "1"]).status, 0);
+    // The card goes away: the close still waits for the decision.
+    write(card("first", PASS));
+    assert.match(p.run(["close", "0001-tidy"]).stderr, /failed its Verify 3 times in a row — a person decides/);
+    // A person decides: the count starts again and the dossier data keeps both commands.
+    assert.equal(recordUnblock(p.dir, p.ch, { reason: "drop the flaky check" })?.length, 1);
+    assert.equal(stoppedTasks(p.ch).length, 0);
   } finally { rmSync(p.dir, { recursive: true, force: true }); }
 });
