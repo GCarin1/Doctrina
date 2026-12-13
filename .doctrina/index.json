@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.82.0",
+        "version": "1.83.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6583,6 +6583,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0390-check-structure-line-scoped",
+        "title": "The check's structure verdict says it is only the structure",
+        "path": ".doctrina/changes/archive/2026-12-13-0390-check-structure-line-scoped",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

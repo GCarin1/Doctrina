@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`, `packages/doctrina-cli/src/lib/adversarial-review.js`, `packages/doctrina-cli/src/lib/coverage-model.js`
 **Last updated:** 2026-09-11
-**Version:** 1.82.0
+**Version:** 1.83.0
 
 ## Purpose
 
@@ -220,6 +220,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - When doctrina close is run on a change missing its approval or a mandatory adversarial review, it shall name that first and stop with nothing written.
 - When the docs gate refuses in a project with no README and no docs folder, its hint shall name README.md to create, the card line to add it to, and the Documented surface n/a declaration.
 - When doctrina close runs its validate step, it shall print the warnings of the specs the change touches and count the warnings of other specs in one line.
+- When change check finds the structure ready, it shall say that the verdict is the structure's and that the areas the close asks follow.
 
 ### State-driven
 
@@ -399,6 +400,7 @@ The gate surface is spec-compliant when:
 116. work, next and close name the approval first, verified by `packages/doctrina-cli/test/a-aprovacao-e-dita-cedo.test.js`
 117. the remedy names the file, the card line and the n/a way out, verified by `packages/doctrina-cli/test/o-gate-de-docs-nomeia-o-arquivo.test.js`
 118. the close's validate counts other specs' warnings in one line, verified by `packages/doctrina-cli/test/o-validate-do-close-separa-o-alheio.test.js`
+119. the structure's ok says it is only the structure, verified by `packages/doctrina-cli/test/o-check-diz-de-que-e-o-ok.test.js`
 
 ## Out of scope for this spec
 

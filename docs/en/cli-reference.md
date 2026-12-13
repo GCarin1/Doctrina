@@ -932,6 +932,11 @@ target; a MODIFIED delta without ops as a line diff against the spec.
 Exits 0 with `ready to close` when all three areas are clear. Accepts
 multiple ids.
 
+
+The structure section ends with `ok the structure is ready to apply — what
+the close asks beyond it follows`: its verdict is the structure's, and the
+areas listed after it are the ones the close still asks (change 0390).
+
 ## `doctrina change tick <id> [n... | --all]`
 
 List — and check off in bulk — the unchecked boxes of a change: every

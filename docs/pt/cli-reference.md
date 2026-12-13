@@ -953,6 +953,11 @@ REMOVED com o alvo; um MODIFIED sem ops como diff de linhas contra a spec.
 Sai com 0 e `ready to close` quando as três áreas estão limpas. Aceita
 vários ids.
 
+
+A seção de estrutura termina com `ok the structure is ready to apply — what
+the close asks beyond it follows`: o veredito é só da estrutura, e as áreas
+listadas depois são as que o close ainda cobra (change 0390).
+
 ## `doctrina change tick <id> [n... | --all]`
 
 Lista — e marca em lote — as caixas desmarcadas de uma change: cada

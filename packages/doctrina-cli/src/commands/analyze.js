@@ -57,7 +57,10 @@ export async function run(positional, _flags) {
 
   const failed = results.filter((r) => r.kind === "fail").length;
   if (failed === 0) {
-    console.log(c.green("ok") + (applied ? " already applied — resuming: the integrity checks pass" : ` ready to apply`));
+    // The structure's verdict, said as such (change 0390): "ready to apply"
+    // above a closing "fail 2 areas would block the close" read as a
+    // contradiction.
+    console.log(c.green("ok") + (applied ? " already applied — resuming: the integrity checks pass" : " the structure is ready to apply — what the close asks beyond it follows"));
   } else {
     console.log(c.red("fail") + ` ${failed} issue${failed === 1 ? "" : "s"}`);
   }
