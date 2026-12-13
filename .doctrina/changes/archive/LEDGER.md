@@ -399,3 +399,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0386-no-person-to-ask — The playbooks say what to do with nobody to ask (specs: templates MODIFIED)
 - 2026-12-13 — 0387-card-resolves-requirement-ids — The card resolves the requirement ids it names (specs: insight MODIFIED, workspace MODIFIED)
 - 2026-12-13 — 0388-close-validate-scoped — The close's validate says the other specs' warnings in one line (specs: gates MODIFIED)
+- 2026-12-13 — 0389-for-query-keeps-dollar — The suggested context command keeps the request intact (specs: authoring MODIFIED)

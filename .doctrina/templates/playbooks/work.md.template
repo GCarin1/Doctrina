@@ -14,7 +14,7 @@ no task says "apply". The steps below say how.
 Execute in order, in a single linear pass:
 
 1. Read the context pack and confirm (or correct) the capability:
-       [[c]]doctrina context {{CAPABILITY}} --for "{{FOR}}" --concat[[/c]]
+       [[c]]doctrina context {{CAPABILITY}} --for {{FOR}} --concat[[/c]]
 
 2. If the capability has no spec yet, write it inside this change — the
    same command as step 3 builds its ADDED delta, and the close writes it:

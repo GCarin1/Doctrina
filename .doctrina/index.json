@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.67.0",
+        "version": "0.68.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -6569,6 +6569,20 @@
           }
         ],
         "lane": "product (signals: change)"
+      },
+      {
+        "id": "0389-for-query-keeps-dollar",
+        "title": "The suggested context command keeps the request intact",
+        "path": ".doctrina/changes/archive/2026-12-13-0389-for-query-keeps-dollar",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

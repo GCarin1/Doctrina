@@ -641,7 +641,7 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
     CAPABILITY: capability ?? "<capability>",
     // The read pack already cut to the task (change 0217): `--for` is what
     // slices the spec, and an agent copying a step should copy the cut.
-    FOR: forQuery(prompt),
+    FOR: qarg(forQuery(prompt)),
     FROM_DIFF_NOTE: fromDiff
       ? c.gray("Code-first: write the spec that describes what the working tree already does.")
       : "",
@@ -683,9 +683,10 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
 // The prompt as a `context --for` argument: one line, no double quotes, short
 // enough to read — the slicer only needs its content words.
 export function forQuery(prompt) {
-  // `$` and `\\` too (change 0235): between the double quotes the playbook
-  // prints, `$(…)` in a prompt still ran.
-  const flat = String(prompt ?? "").replace(/["`$\\]/g, "").replace(/\s+/g, " ").trim();
+  // Quoted for the shell by the caller, never stripped (change 0389): taking
+  // `$` out (change 0235) made "R$ 2,00" read "R 2,00". `qarg` single-quotes
+  // a value with `$`, a backtick or a quote, where nothing runs.
+  const flat = String(prompt ?? "").replace(/\s+/g, " ").trim();
   return flat.length > 80 ? flat.slice(0, 80).replace(/\s+\S*$/, "") : flat;
 }
 

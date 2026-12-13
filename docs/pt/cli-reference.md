@@ -556,6 +556,11 @@ delta` (ele escreve as linhas de op e as testa em seco) antes do formato
 de delta escrito à mão, e o passo 4 diz que nenhuma task aplica o delta:
 o close aplica, e um `change apply` antes também serve.
 
+O `doctrina context <cap> --for …` do passo 1 leva o pedido entre aspas
+para o shell — aspas simples quando ele tem `$`, crase ou aspas — então
+`R$ 2,00` continua `R$ 2,00` e nada nele roda ao ser colado (change 0389; a
+change 0235 removia esses caracteres).
+
 O change também ganha um **delta esqueletizado** em
 `specs/<cap>/delta.md` com o header `**Operation:**` pré-preenchido
 (`MODIFIED` quando a spec existe, `ADDED` quando não) — o delta era

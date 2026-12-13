@@ -544,6 +544,11 @@ lines and dry-runs them) before the hand-written delta format, and step 4
 says no task applies the delta: the close applies it, and an earlier
 `change apply` is fine too.
 
+Step 1's `doctrina context <cap> --for …` carries the request quoted for
+the shell — single quotes when it holds `$`, a backtick or a quote — so
+`R$ 2,00` stays `R$ 2,00` and nothing in it runs when pasted (change 0389;
+change 0235 had stripped those characters).
+
 The change also gets a **scaffolded delta** at `specs/<cap>/delta.md`
 with the `**Operation:**` header prefilled (`MODIFIED` when the spec
 exists, `ADDED` when it does not) — the delta was historically the only
