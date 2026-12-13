@@ -3195,6 +3195,12 @@ hint: document it in docs/en/, docs/pt/ — whichever this change belongs in.
       or pass --force to close anyway (records the gap).
 ```
 
+Num projeto que ainda não documenta em lugar nenhum — sem README, sem
+`docs/` — a dica nomeia o arquivo a criar (`README.md`, com uma seção como
+`## Configuration` para uma variável de ambiente), a linha de cartão onde
+incluí-lo e a declaração `n/a — <why>` para uma superfície que só o código
+lê (change 0385).
+
 **O que conta como superfície é você quem declara.** O gate lê os nomes que
 os seus `.doctrina/contracts/` afirmam — as tabelas Ports, Environment,
 Wiring e Selectors e a seção `Interfaces` — então um comando, um endpoint,

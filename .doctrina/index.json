@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.80.0",
+        "version": "1.81.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6508,6 +6508,20 @@
           }
         ],
         "lane": "product (signals: allow)"
+      },
+      {
+        "id": "0385-docs-gate-names-the-file",
+        "title": "The docs gate names the file to create",
+        "path": ".doctrina/changes/archive/2026-12-13-0385-docs-gate-names-the-file",
+        "status": "applied",
+        "applied": "2026-12-13",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: document, change)"
       }
     ],
     "skills": [

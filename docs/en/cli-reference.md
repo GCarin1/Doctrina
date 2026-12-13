@@ -3120,6 +3120,12 @@ hint: document it in docs/en/, docs/pt/ — whichever this change belongs in.
       or pass --force to close anyway (records the gap).
 ```
 
+In a project that documents nowhere yet — no README, no `docs/` — the hint
+names the file to create (`README.md`, with a section such as
+`## Configuration` for an environment variable), the card line to add it to,
+and the `n/a — <why>` declaration for a surface only the code reads
+(change 0385).
+
 **What counts as surface is yours to declare.** The gate reads the names
 your `.doctrina/contracts/` state — the Ports, Environment, Wiring and
 Selectors tables and the `Interfaces` section — so a command, an endpoint,
