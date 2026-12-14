@@ -249,7 +249,7 @@
         "id": "spec-deltas",
         "path": ".doctrina/specs/spec-deltas/spec.md",
         "status": "active",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "last_updated": "2026-12-10",
         "implementation": "implemented",
         "depends_on": [
@@ -6784,6 +6784,20 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0403-a-capability-nova-nao-fica-com-o-modelo",
+        "title": "A new capability does not keep the template's placeholders",
+        "path": ".doctrina/changes/archive/2026-12-14-0403-a-capability-nova-nao-fica-com-o-modelo",
+        "status": "applied",
+        "applied": "2026-12-14",
+        "specs_affected": [
+          {
+            "capability": "spec-deltas",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (confident; signals: new capability)"
       }
     ],
     "skills": [

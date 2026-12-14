@@ -1289,6 +1289,10 @@ mesmo corpo. O close escreve a spec na versão 0.1.0 (um `--bump` é ignorado
 ali). O `spec new` com conteúdo continua funcionando, mas escreve a spec
 agora, fora da change; com uma change aberta ele avisa.
 
+Um Realizes ou um Purpose ainda com o texto do template é nomeado quando o
+delta é escrito, com o `--op` que o substitui, e o `change check` e o close
+recusam a change até que seja substituído (change 0403).
+
 ## `doctrina change fill <id>`
 
 Escreve o What, o Scope boundaries e as tasks de uma change sem editar

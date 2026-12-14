@@ -38,6 +38,9 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   coverage message says only `Implementation: planned — <why>` defers a
   proof; the check's structure line no longer reads "ready" above a failing
   verdict (change 0402).
+- A new capability's delta that keeps the spec template's Realizes or empty
+  Purpose is named when written, with the `--op` that replaces it, and
+  refused by `change check` and the close until then (change 0403).
 
 ## [0.29.0] — 2026-12-13
 

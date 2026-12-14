@@ -1261,6 +1261,10 @@ same body. The close writes the spec at version 0.1.0 (a `--bump` is
 ignored there). `spec new` with content still works, but it writes the spec
 now, outside the change; with a change open it says so.
 
+A Realizes or a Purpose still the template's text is named when the delta is
+written, with the `--op` that replaces it, and `change check` and the close
+refuse the change until it is replaced (change 0403).
+
 ## `doctrina change fill <id>`
 
 Write a change's What, Scope boundaries and tasks without editing markdown.
