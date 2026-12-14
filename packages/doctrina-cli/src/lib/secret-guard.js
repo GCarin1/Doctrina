@@ -689,7 +689,10 @@ function commandAnswers(projectRoot, line, ctx) {
       const gitVerb = prog === "git" ? subcommandOf(prog, args) : null;
       const gitMoves = gitVerb && /^(?:rm|mv)$/.test(gitVerb.subs[0] ?? "") && !args.some((a) => a.text === "--cached");
       const finds = prog === "find" && args.some((a, k) => a.text === "-delete" || (/^-(?:exec|execdir|ok)$/.test(a.text) && REMOVERS.test(args[k + 1]?.text ?? "")));
-      const named = (gitMoves && gitVerb ? gitVerb.rest : args).filter((a) => !a.text.startsWith("-")).map((a) => a.text);
+      // A PowerShell path separates with a backslash; on a Linux or macOS
+      // host `.\.claude` named no folder until it was read as `./.claude`.
+      const named = (gitMoves && gitVerb ? gitVerb.rest : args).filter((a) => !a.text.startsWith("-"))
+        .map((a) => (powershell ? a.text.replace(/\\/g, "/") : a.text));
       if (REMOVERS.test(prog) || gitMoves || finds) {
         const moves = /^(?:mv|move|move-item|mi|ln)$/.test(prog) || gitVerb?.subs[0] === "mv";
         for (const t of moves ? named.slice(0, -1) : named) {
