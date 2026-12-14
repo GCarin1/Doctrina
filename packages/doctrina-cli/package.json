@@ -1,6 +1,6 @@
 {
   "name": "doctrina-cli",
-  "version": "0.29.0",
+  "version": "0.29.1",
   "description": "Doctrina CLI — spec-driven, AGENTS.md-native framework for multi-agent AI development.",
   "license": "MIT",
   "keywords": [
@@ -18,7 +18,7 @@
     "doctrina": "src/index.js"
   },
   "scripts": {
-    "test": "node --test --test-timeout=180000",
+    "test": "node --test --test-timeout=300000",
     "prepack": "node scripts/copy-templates.js",
     "test:e2e": "node ../../scripts/e2e-packed.mjs"
   },

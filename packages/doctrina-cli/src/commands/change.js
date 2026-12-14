@@ -770,6 +770,11 @@ function changeDelta(args, flags) {
   const block = r.block ?? [];
   if (/** @type {any} */ (r).newCapability) {
     console.log(c.gray(`a new capability: the close writes .doctrina/specs/${capability}/spec.md from this body, at version 0.1.0`));
+    // The template's text the body still carries (change 0403), said where
+    // it was written; `change check` and the close refuse it.
+    for (const l of /** @type {any} */ (r).leftovers ?? []) {
+      console.log(c.yellow("! ") + `the new spec's ${l.name} is still the template's — \`doctrina change delta ${id} ${capability} ${l.fix}\`; change check and the close refuse it until then`);
+    }
   } else if (!block.includes("bump-version") && block.some((v) => /-(requirement|criterion|section)$/.test(v))) {
     console.log(c.yellow("version: ") + `the delta changes ${capability}'s requirements or criteria and does not bump its version — add \`--bump minor\` (a new behaviour) or \`--bump patch\` (a correction); advice only`);
   }

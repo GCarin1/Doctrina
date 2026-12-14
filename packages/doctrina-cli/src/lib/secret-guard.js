@@ -196,6 +196,31 @@ export function scanText(text, cfg) {
   return out;
 }
 
+/**
+ * A text with every credential the scan would report replaced by
+ * `<redacted: <id>>` (change 0401), and the ids it replaced. A request that
+ * carries a key — "a chave de produção é sk_live_…" — was written verbatim
+ * into the change's proposal, where the CLI's own scan then failed the close
+ * over a file the CLI wrote.
+ * @param {string} text
+ * @param {ReturnType<typeof guardConfig>} cfg
+ * @returns {{ text: string, found: string[] }}
+ */
+export function redactSecrets(text, cfg) {
+  /** @type {string[]} */
+  const found = [];
+  let out = String(text ?? "");
+  for (const { id, re } of cfg.secret) {
+    const all = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+    out = out.replace(all, (m) => {
+      if (placeholder(m)) return m;
+      if (!found.includes(id)) found.push(id);
+      return `<redacted: ${id}>`;
+    });
+  }
+  return { text: out, found };
+}
+
 const toPosix = (/** @type {string} */ p) => String(p).split(path.sep).join("/").replace(/\\/g, "/");
 
 /** Whether a repository-relative path is a data file (guard.data, change 0373). */

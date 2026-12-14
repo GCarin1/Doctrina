@@ -1,0 +1,44 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Hint and step 1 for a new capability",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js packages/doctrina-cli/test/o-palpite-precisa-do-nome.test.js packages/doctrina-cli/test/templates.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 630,
+      "fingerprint": "aad5e30153a3973045c98df937198408099ef47ddfad13d79e1f4899d928f02c",
+      "at": "2026-12-14T13:15:06.919Z",
+      "runs": 1
+    },
+    "2": {
+      "task": 2,
+      "text": "Approval before the steps and the card in step 4",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-aprovacao-e-dita-cedo.test.js packages/doctrina-cli/test/playbooks.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 2138,
+      "fingerprint": "aad5e30153a3973045c98df937198408099ef47ddfad13d79e1f4899d928f02c",
+      "at": "2026-12-14T13:15:07.558Z",
+      "runs": 1
+    },
+    "3": {
+      "task": 3,
+      "text": "Id without repeated words",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 606,
+      "fingerprint": "aad5e30153a3973045c98df937198408099ef47ddfad13d79e1f4899d928f02c",
+      "at": "2026-12-14T13:15:09.703Z",
+      "runs": 1
+    }
+  }
+}

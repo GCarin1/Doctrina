@@ -61,9 +61,14 @@ Execute in order, in a single linear pass:
 
 4. Replace the placeholder tasks in .doctrina/changes/0003-pinned/tasks.md
    with small, checkable implementation tasks (a few hours each, max),
-   and record the change's What/Scope in its proposal.md. Do this BEFORE
-   implementing — `change check` and close refuse a change whose scaffold
-   placeholders were never replaced, and `change tick` will not tick them.
+   and record the change's What/Scope in its proposal.md — one command
+   writes both, a card per task:
+       doctrina change fill 0003-pinned --what "..." --task "<task> | Files: <paths> | Verify: <command>"
+   A card's Verify: is what `change tick` runs to tick it; a task with no
+   Verify: is ticked on your word, and the close says so.
+   Do this BEFORE implementing — `change check` and close refuse a change
+   whose scaffold placeholders were never replaced, and `change tick` will
+   not tick them.
    No task for applying the delta: the close applies it (an earlier
    doctrina change apply is fine too — the close skips what is applied).
 

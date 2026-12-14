@@ -410,3 +410,9 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0397-the-guard-reads-the-line-as-the-shell-does — The guard reads the line as the shell does (specs: safeguards MODIFIED)
 - 2026-12-13 — 0398-an-older-cli-does-not-lock-the-agent — An older CLI does not lock the agent (specs: gates MODIFIED, safeguards MODIFIED)
 - 2026-12-13 — 0399-release-0-29-0 — release 0.29.0
+- 2026-12-14 — 0400-o-playbook-do-work-diz-o-que-o-agente-errou — The work playbook says what the agents got wrong (specs: authoring MODIFIED)
+- 2026-12-14 — 0401-a-chave-do-pedido-nao-vai-para-a-change — A request's credential never reaches the change (specs: authoring MODIFIED, safeguards MODIFIED)
+- 2026-12-14 — 0402-o-close-diz-tudo-o-que-o-check-diz — The close names every blocker the check names (specs: gates MODIFIED)
+- 2026-12-14 — 0403-a-capability-nova-nao-fica-com-o-modelo — A new capability does not keep the template's placeholders (specs: spec-deltas MODIFIED)
+- 2026-12-14 — 0404-release-0-29-1 — release 0.29.1
+- 2026-12-14 — 0405-o-coverage-diz-o-que-leu — The coverage refusal says what Implementation it read (specs: gates MODIFIED)

@@ -36,7 +36,7 @@ test("a request that only shares words with a spec gets no delta in it", () => {
     const out = p.run(["work", "Implementar cobrar(total) em src/pagamento.js que monta a requisição para a API de pagamentos com teste"]).stdout;
     assert.deepEqual(deltas(p.dir), []);
     assert.match(out, /none of these is named in the request — no delta was written for it/);
-    assert.match(out, /doctrina spec new <name>/);
+    assert.match(out, /doctrina change delta 0001-[a-z0-9-]+ <new-name> …` writes its spec inside this change/);
   } finally { rmSync(p.dir, { recursive: true, force: true }); }
 });
 

@@ -1,0 +1,46 @@
+{
+  "change": "0404-release-0-29-1",
+  "title": "release 0.29.1",
+  "lane": "product",
+  "why": "The person asked for 0.29.1 once every finding of the 0.28 x 0.29 comparison was fixed: changes 0400 to 0403 fix them, and CI's five-minute file timeout stops a slow Windows runner failing a file that does not hang.",
+  "requirements": [],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Stamp 0.29.1",
+      "kind": "run",
+      "command": "node scripts/release.mjs --check",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/package.json",
+      "package-lock.json",
+      "CHANGELOG.md",
+      "AGENTS.md",
+      "README.md",
+      "packages/doctrina-cli/README.md",
+      "docs",
+      "SECURITY.md",
+      ".doctrina/index.json",
+      "examples",
+      "packages/doctrina-cli/src/lib/commands.js"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

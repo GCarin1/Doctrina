@@ -50,6 +50,8 @@ loops in it.
 | `{{THIN_WARNING}}` | The thin-prompt clarification block | empty |
 | `{{CAPABILITY_BLOCK}}` | The pinned capability, the ranked hints, or "no match" | required in `work` |
 | `{{DIFF_MATCHES}}` | Capabilities the working tree touched | empty |
+| `{{APPROVAL}}` | The approval a Risk: high capability waits for, said before the steps | empty |
+| `{{CONTEXT_CAP}}` | The capability step 1 reads (pinned, scaffolded or named in the request), followed by a space | empty |
 | `{{STEP3_INTRO}}` | The delta step's opening, pinned or not | required in `work` |
 | `{{FOR}}` | The task, as the read pack's `--for` query, quoted for the shell (80 chars at most) | required in `work` |
 | `{{SHAPE}}` | The spec's measured size — lines, requirements per EARS subsection, criteria | required in `consolidate` |

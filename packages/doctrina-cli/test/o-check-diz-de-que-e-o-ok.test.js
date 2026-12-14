@@ -22,7 +22,7 @@ test("the structure's ok says it is only the structure", () => {
     run(["change", "delta", "0001-lock", "auth", "--requirement", "event: When a login fails five times, the system shall lock the account."]);
     run(["change", "fill", "0001-lock", "--what", "Lock.", "--task", "lock | Files: src/auth.js"]);
     const out = run(["change", "check", "0001-lock"]).stdout;
-    assert.match(out, /ok the structure is ready to apply — what the close asks beyond it follows/);
+    assert.match(out, /ok the deltas apply cleanly — that is the structure only; whether the close passes is said below/);
     assert.match(out, /would block the close/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

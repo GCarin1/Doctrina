@@ -531,6 +531,11 @@ doctrina work "tighten password rules" --capability auth
 doctrina work "rework billing" --id 0042-billing-overhaul
 ```
 
+A credential in the request or in `--title` never reaches the change
+(change 0401): the proposal, the index and the playbook record it as
+`<redacted: <id>>`, the id leaves it out, and a `secret:` line says to keep
+the value out of every file and rotate it.
+
 The slug is truncated at a word boundary (never mid-token), and the
 playbook closes with `doctrina close <id>` (the attested one-pass close)
 after an explicit ADR checkpoint — "does this change decide something
@@ -936,9 +941,18 @@ Exits 0 with `ready to close` when all three areas are clear. Accepts
 multiple ids.
 
 
-The structure section ends with `ok the structure is ready to apply — what
-the close asks beyond it follows`: its verdict is the structure's, and the
-areas listed after it are the ones the close still asks (change 0390).
+The structure section ends with `ok the deltas apply cleanly — that is the
+structure only; whether the close passes is said below`: its verdict is the
+structure's, and the areas listed after it are the ones the close still asks
+(changes 0390, 0402).
+
+A close that stops at its unchecked boxes names, under them, every refusal
+the check names after them — coverage, Affects specs, docs, changelog — so
+ticking the boxes is not followed by a second refusal (change 0402). A
+criterion the change writes waits for its proof only while its spec says
+`Implementation: planned — <why>`: `partial` and `implemented` ask for it.
+The refusal names what the spec's Implementation reads once the delta lands,
+and says a bare `planned` defers nothing (change 0405).
 
 ## `doctrina change tick <id> [n... | --all]`
 
@@ -1046,9 +1060,10 @@ That is a speed bump, not a signature: whoever needs a strong guarantee
 requires a review on the pull request. The bootstrap playbook asks the
 person, once, which capabilities are critical.
 
-**The approval is said where the agent looks** (change 0376): `doctrina work`
-ends with an `approval:` line when the change touches a `Risk: high`
-capability — write the plan, then stop; `doctrina next` names the change as
+**The approval is said where the agent looks** (changes 0376, 0400): the
+`doctrina work` playbook opens with an `approval first:` line, before its
+steps, when the change touches a `Risk: high` capability — do steps 1–4 (the
+plan), then stop before step 5; `doctrina next` names the change as
 waiting for a person's approval instead of "complete the open tasks"; and
 `doctrina close` names the missing approval (or adversarial review) first,
 instead of telling the agent to tick boxes the tick refuses.
@@ -1247,6 +1262,10 @@ placeholder), `--op "set-header Realizes: …"` — and a later call edits the
 same body. The close writes the spec at version 0.1.0 (a `--bump` is
 ignored there). `spec new` with content still works, but it writes the spec
 now, outside the change; with a change open it says so.
+
+A Realizes or a Purpose still the template's text is named when the delta is
+written, with the `--op` that replaces it, and `change check` and the close
+refuse the change until it is replaced (change 0403).
 
 ## `doctrina change fill <id>`
 
