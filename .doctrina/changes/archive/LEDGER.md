@@ -414,3 +414,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-14 — 0401-a-chave-do-pedido-nao-vai-para-a-change — A request's credential never reaches the change (specs: authoring MODIFIED, safeguards MODIFIED)
 - 2026-12-14 — 0402-o-close-diz-tudo-o-que-o-check-diz — The close names every blocker the check names (specs: gates MODIFIED)
 - 2026-12-14 — 0403-a-capability-nova-nao-fica-com-o-modelo — A new capability does not keep the template's placeholders (specs: spec-deltas MODIFIED)
+- 2026-12-14 — 0404-release-0-29-1 — release 0.29.1
