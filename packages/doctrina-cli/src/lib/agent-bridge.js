@@ -2,7 +2,7 @@
 import process from "node:process";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { accessSync, chmodSync, constants, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { isDir, isFile, read } from "./fs-ops.js";
 import { doctrinaHome } from "./workspace-locate.js";
@@ -576,7 +576,11 @@ export function withConsoleCli(env, { execPath, cli, platform = process.platform
   // DOCTRINA_HOME pointing at it put a launcher with the host's paths in
   // the tree, which the secret scan then reported.
   const home = doctrinaHome(env);
-  const rel = path.relative(process.cwd(), home);
+  // Real paths on both sides: on macOS the temporary folder is reached as
+  // /var/… and /private/var/…, and the plain comparison read one inside
+  // the other as outside it.
+  const real = (/** @type {string} */ p) => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+  const rel = path.relative(real(process.cwd()), real(home));
   const inProject = rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
   const dir = path.join(inProject ? path.join(os.tmpdir(), "doctrina-home") : home, "console-bin", hash);
   try {

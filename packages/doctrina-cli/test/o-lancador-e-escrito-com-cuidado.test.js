@@ -5,7 +5,7 @@
 // the tree. Written only when it differs, atomically, never in the project.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import process from "node:process";
@@ -36,7 +36,7 @@ test("a DOCTRINA_HOME inside the project puts the launcher outside it", () => {
     process.chdir(project);
     const env = withConsoleCli({ DOCTRINA_HOME: project, PATH: "/bin" }, at);
     const dir = String(env.PATH).split(path.delimiter)[0];
-    assert.equal(path.relative(project, dir).startsWith(".."), true, dir);
+    assert.equal(path.relative(realpathSync(project), realpathSync(dir)).startsWith(".."), true, dir);
     assert.deepEqual(readdirSync(project), ["package.json"]);
   } finally { process.chdir(cwd); rmSync(project, { recursive: true, force: true }); }
 });
