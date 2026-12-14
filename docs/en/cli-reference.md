@@ -531,6 +531,11 @@ doctrina work "tighten password rules" --capability auth
 doctrina work "rework billing" --id 0042-billing-overhaul
 ```
 
+A credential in the request or in `--title` never reaches the change
+(change 0401): the proposal, the index and the playbook record it as
+`<redacted: <id>>`, the id leaves it out, and a `secret:` line says to keep
+the value out of every file and rotate it.
+
 The slug is truncated at a word boundary (never mid-token), and the
 playbook closes with `doctrina close <id>` (the attested one-pass close)
 after an explicit ADR checkpoint — "does this change decide something

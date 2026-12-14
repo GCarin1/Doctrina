@@ -411,3 +411,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-13 — 0398-an-older-cli-does-not-lock-the-agent — An older CLI does not lock the agent (specs: gates MODIFIED, safeguards MODIFIED)
 - 2026-12-13 — 0399-release-0-29-0 — release 0.29.0
 - 2026-12-14 — 0400-o-playbook-do-work-diz-o-que-o-agente-errou — The work playbook says what the agents got wrong (specs: authoring MODIFIED)
+- 2026-12-14 — 0401-a-chave-do-pedido-nao-vai-para-a-change — A request's credential never reaches the change (specs: authoring MODIFIED, safeguards MODIFIED)

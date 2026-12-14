@@ -198,7 +198,9 @@ function withoutPaths(/** @type {string} */ text) {
 }
 
 function slugTerms(prompt) {
-  const words = (fold(withoutPaths(String(prompt ?? ""))).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
+  // A redacted credential (change 0401) is no word of the request.
+  const said = String(prompt ?? "").replace(/<redacted:[^>]*>/g, " ");
+  const words = (fold(withoutPaths(said)).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
     .filter((w) => !PATH_NOISE.has(w))
     .map((w) => w.replace(/[.-]+$/g, "").replace(/\./g, "-"))
     .filter((w) => (w.length > 1 || /^\d$/.test(w)) && !STOPWORDS.has(w));

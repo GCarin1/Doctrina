@@ -543,6 +543,11 @@ doctrina work "endurecer regras de senha" --capability auth
 doctrina work "refazer billing" --id 0042-billing-overhaul
 ```
 
+Uma credencial no pedido ou no `--title` nunca chega à change (change 0401):
+a proposal, o índice e o playbook a registram como `<redacted: <id>>`, o id
+a deixa de fora, e uma linha `secret:` diz para manter o valor fora de todo
+arquivo e rotacioná-lo.
+
 O slug é truncado em fronteira de palavra (nunca no meio de um token), e
 o playbook fecha com `doctrina close <id>` (o fechamento atestado em uma
 passada) depois de um checkpoint explícito de ADR — "esta change decide

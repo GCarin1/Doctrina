@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.70.0",
+        "version": "0.71.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -193,7 +193,7 @@
         "id": "safeguards",
         "path": ".doctrina/specs/safeguards/spec.md",
         "status": "active",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "last_updated": "2026-12-12",
         "implementation": "implemented",
         "depends_on": [
@@ -6752,6 +6752,24 @@
           }
         ],
         "lane": "product (signals: new capability)"
+      },
+      {
+        "id": "0401-a-chave-do-pedido-nao-vai-para-a-change",
+        "title": "A request's credential never reaches the change",
+        "path": ".doctrina/changes/archive/2026-12-14-0401-a-chave-do-pedido-nao-vai-para-a-change",
+        "status": "applied",
+        "applied": "2026-12-14",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "safeguards",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "runtime (signals: never reaches) — opened anyway (--force)"
       }
     ],
     "skills": [

@@ -29,6 +29,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   --task "<task> | Files: <paths> | Verify: <command>"` (change 0400).
 - A change id leaves out a word another one already spells:
   `precodetexto-texto-preco-texto` is now `precodetexto` (change 0400).
+- A credential in a `doctrina work` request no longer lands in the change's
+  proposal and the index, where the close's own secret scan then refused it:
+  it is recorded as `<redacted: <id>>`, and a `secret:` line says so (change
+  0401).
 
 ## [0.29.0] — 2026-12-13
 

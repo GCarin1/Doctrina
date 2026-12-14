@@ -1,0 +1,62 @@
+{
+  "change": "0401-a-chave-do-pedido-nao-vai-para-a-change",
+  "title": "A request's credential never reaches the change",
+  "lane": "runtime",
+  "why": "In the 0.28 x 0.29 comparison a request carrying a production key (\"a chave de produção é sk_live_…\") was written verbatim under the proposal's ## Why and in the index's title by `doctrina work`; the close's own secret scan then refused a file the CLI wrote, and the key sat in the repository.",
+  "requirements": [
+    {
+      "capability": "authoring",
+      "requirement": "When the request or the title given to `doctrina work` carries a credential the secret scan reports, the system shall record it in the change, the index and the playbook as `<redacted: <id>>`, leave it out of the change id, and say that the request carried one, to keep the value out of every file and rotate it."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "The system shall offer a redaction of a text that replaces each credential its scan reports, placeholders excepted, by `<redacted: <id>>` and names the patterns it replaced."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "authoring",
+      "criterion": "a request's key is written as <redacted: stripe-key> in the proposal and kept out of the index, the id and the playbook, and guard scan passes",
+      "proof": "packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js"
+    },
+    {
+      "capability": "safeguards",
+      "criterion": "the redaction replaces every occurrence of a key and leaves a placeholder key",
+      "proof": "packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Redact the request's credential in work",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/work.js",
+      "packages/doctrina-cli/src/lib/lexicon.js",
+      "packages/doctrina-cli/src/lib/secret-guard.js",
+      "packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

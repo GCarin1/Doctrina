@@ -1,5 +1,6 @@
 // @ts-check
 import { highRiskOf } from "../lib/risk-approval.js";
+import { guardConfig, redactSecrets } from "../lib/secret-guard.js";
 import path from "node:path";
 import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
@@ -64,9 +65,22 @@ export async function run(positional, flags) {
     flags.set("force", true);
     if (!flags.has("title")) flags.set("title", `consolidate ${consolidate}`);
   }
-  const prompt = consolidate
+  const asked = consolidate
     ? `Consolidate the ${consolidate} spec: merge requirements and criteria that say the same thing, drop what a later one superseded — no behaviour changes.`
     : positional.join(" ").trim();
+  // A credential in the request never reaches the change (change 0401): the
+  // prompt lands under ## Why and the title in the H1, where the close's own
+  // secret scan then refused a file the CLI wrote.
+  const cfgGuard = guardConfig(projectRoot);
+  const guardedPrompt = redactSecrets(asked, cfgGuard);
+  const prompt = guardedPrompt.text;
+  const titleFlag = flagString(flags, "title");
+  const guardedTitle = titleFlag ? redactSecrets(titleFlag, cfgGuard) : null;
+  if (guardedTitle) flags.set("title", guardedTitle.text);
+  const redacted = [...new Set([...guardedPrompt.found, ...(guardedTitle?.found ?? [])])];
+  if (redacted.length > 0) {
+    console.log(c.yellow("secret: ") + `the request carries a credential (${redacted.join(", ")}) — the change records it as <redacted: …>. Keep the value out of every file: read it from an environment variable or a secret store, and rotate it, since it was shown.`);
+  }
 
   // --delivery <id> (change 0222): the change is this repository's part of a
   // workspace delivery. Checked BEFORE anything is scaffolded, so a typo or a
@@ -217,7 +231,7 @@ export async function run(positional, flags) {
   // and the H1's title half is the prompt, so the two halves stop being the
   // same sentence twice.
   const slug = flags.has("title")
-    ? slugify(title)
+    ? slugify(title.replace(/<redacted:[^>]*>/g, " "))
     : (prompt ? slugFromPrompt(prompt) : "backfill");
   // The number is read and the folder created under one lock (change 0250):
   // read apart, eight parallel `work` opened three changes numbered 0003.
