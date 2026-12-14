@@ -17,6 +17,19 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `doctrina work` no longer contradicts itself on a new capability: when no
+  ranked spec is named in the request, the hint says `doctrina change delta
+  <id> <new-name>` (not `spec new`), and step 1 reads the context cut by the
+  task alone instead of a spec the request never named (change 0400).
+- The approval a `Risk: high` capability waits for opens the work playbook,
+  before its steps, instead of following step 5's "implement" (change 0400).
+- Step 4 of the work playbook shows the card a tick runs: `change fill <id>
+  --task "<task> | Files: <paths> | Verify: <command>"` (change 0400).
+- A change id leaves out a word another one already spells:
+  `precodetexto-texto-preco-texto` is now `precodetexto` (change 0400).
+
 ## [0.29.0] — 2026-12-13
 
 ### Upgrading from 0.28

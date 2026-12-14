@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.69.0
+**Version:** 0.70.0
 
 ## Purpose
 
@@ -55,6 +55,8 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - The system shall scaffold a spec whose example acceptance criterion cites no proof, with the advice to cite a test only once it exists, the Portuguese EARS forms and the Source header.
 - The system shall leave the files its adapters write out of the code inventory and out of the review's files with no capability, and shall name the top-level folders holding code when the inventory finds no conventional area.
 - The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
+- The system shall show, in the work playbook's tasks step, the `change fill` card a tick runs — `--task "<task> | Files: <paths> | Verify: <command>"` — and say that a task with no `Verify:` is ticked on the agent's word.
+- The system shall leave out of a change id derived from the prompt a word whose every part another word already taken spells.
 
 ### Event-driven
 
@@ -266,6 +268,8 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When the proposal's Affects specs disagrees with the change's deltas, the refusal shall name change fill --affects with the capabilities the deltas change.
 - When the work playbook prints the context command for a request, it shall quote the request for the shell instead of removing characters from it.
 - When doctrina work derives a change id from a request that names a file path, it shall count the path as the file's name, without its directory and extension words.
+- When `doctrina work` ranks capabilities and the request names none of them, the system shall name `doctrina change delta <id> <new-name>` as the way to write a new capability inside the change, and step 1 of the playbook shall read the context cut by the task alone, naming only a capability that was pinned, scaffolded or named in the request.
+- When `doctrina work` opens a change that touches a `Risk: high` capability, the system shall say the approval it waits for before the playbook's steps, once, naming the steps that make the plan and the step it stops before.
 
 ### Unwanted-behavior (must-not)
 
@@ -379,6 +383,9 @@ The authoring commands are v0 spec-compliant when:
 72. the mismatch names fill --affects, which corrects it, verified by `packages/doctrina-cli/test/o-affects-tem-comando.test.js`
 73. the suggested context command keeps R$ and runs nothing from the request, verified by `packages/doctrina-cli/test/o-comando-sugerido-guarda-o-cifrao.test.js`
 74. a path counts as its file's name in the id, verified by `packages/doctrina-cli/test/o-id-ignora-o-caminho.test.js`
+75. [verified] for a new capability the work hint names change delta, not spec new, and step 1 reads no ranked spec the request does not name — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
+76. [verified] a Risk: high change's playbook says the approval once, before In short, and step 4 shows the card with Files: and Verify: — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
+77. [verified] an id leaves out a word another one already spells (precodetexto-texto-preco-texto becomes funcao-precodetexto-converte-escrito) — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
 
 ## Out of scope for this spec
 

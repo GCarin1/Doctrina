@@ -373,7 +373,8 @@ export async function run(positional, flags) {
   // A high-risk capability (change 0376): the approval is said with the
   // playbook, not discovered at the close.
   const risky = highRiskOf(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
-  if (risky.length > 0) {
+  const approvalAtTop = !(forDelivery && !consolidate && !chore) && !consolidate && !chore;
+  if (risky.length > 0 && !approvalAtTop) {
     console.log("");
     console.log(c.yellow("approval: ") + `${risky.join(", ")} ${risky.length === 1 ? "is" : "are"} Risk: high — write the plan (delta, task cards), then STOP before implementing: a person reads it and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then.`);
   }
@@ -639,6 +640,14 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
     CHANGE_ID: id,
     PROMPT: prompt,
     CAPABILITY: capability ?? "<capability>",
+    // Step 1 reads the capability the CLI can name (change 0400): a ranked
+    // one the request never names sent two agents to read `carrinho` for a
+    // new capability. Unnamed, the pack is cut by the task alone.
+    CONTEXT_CAP: contextCapability({ pinned, matches, capability, scaffolded }),
+    // A high-risk capability's approval, said before the steps (change
+    // 0400): at the playbook's foot, three agents read it after step 5 told
+    // them to implement.
+    APPROVAL: approvalLine(projectRoot, id),
     // The read pack already cut to the task (change 0217): `--for` is what
     // slices the spec, and an agent copying a step should copy the cut.
     FOR: qarg(forQuery(prompt)),
@@ -654,7 +663,7 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
       ? ["", c.yellow("⚠ thin prompt — clarify with the user before writing spec deltas:"),
          ...clarity.reasons.map((r) => `    - ${r}`)].join("\n")
       : "",
-    CAPABILITY_BLOCK: capabilityBlock(projectRoot, { pinned, matches, fromDiff }),
+    CAPABILITY_BLOCK: capabilityBlock(projectRoot, { id, pinned, matches, fromDiff }),
     // Extra signal (review F10): even for a prompt-driven change, show which
     // capabilities the working tree touched — often the truer hint.
     DIFF_MATCHES: !fromDiff && diffMatches.length > 0
@@ -680,6 +689,23 @@ function printPlaybook(projectRoot, { id, prompt, pinned, matches, capability, c
   });
 }
 
+// The capability step 1 reads (change 0400): one the person pinned, the
+// delta was scaffolded for, or the request names — never a ranked guess the
+// request does not name, which pointed an agent at the wrong spec.
+function contextCapability({ pinned, matches, capability, scaffolded }) {
+  const named = pinned ?? scaffolded?.capability
+    ?? (matches.some((m) => /** @type {any} */ (m).named || /** @type {any} */ (m).only) ? capability : null);
+  return named ? `${named} ` : "";
+}
+
+// The approval a high-risk capability waits for, as the playbook's first
+// instruction (change 0400), or nothing.
+function approvalLine(projectRoot, id) {
+  const risky = highRiskOf(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+  if (risky.length === 0) return "";
+  return "\n" + c.yellow("approval first: ") + `${risky.join(", ")} ${risky.length === 1 ? "is" : "are"} Risk: high — do steps 1–4 (the plan: context, delta, task cards), then STOP before step 5: a person reads the plan and runs \`doctrina change approve ${id}\` in a terminal; the tick and the close refuse until then.`;
+}
+
 // The prompt as a `context --for` argument: one line, no double quotes, short
 // enough to read — the slicer only needs its content words.
 export function forQuery(prompt) {
@@ -693,7 +719,7 @@ export function forQuery(prompt) {
 // Which capability the change is about, as far as the CLI can tell: pinned by
 // the operator, ranked by term overlap, or nothing — a hint in every case,
 // never a decision (ADR 0005).
-function capabilityBlock(projectRoot, { pinned, matches, fromDiff }) {
+function capabilityBlock(projectRoot, { id = "<id>", pinned, matches, fromDiff }) {
   if (pinned) {
     const hasSpec = isFile(path.join(projectRoot, ".doctrina", "specs", pinned, "spec.md"));
     return `Capability (pinned): ${c.cyan(pinned)}` +
@@ -711,7 +737,7 @@ function capabilityBlock(projectRoot, { pinned, matches, fromDiff }) {
     // written for it, and the likelier reading is a new capability.
     if (!fromDiff && !matches.some((m) => /** @type {any} */ (m).named)) {
       lines.push(c.yellow("    none of these is named in the request — no delta was written for it.") +
-        c.gray(" If the request is a new capability: `doctrina spec new <name>` and a delta for it; if it is one of these: `doctrina change delta <id> <capability> …`."));
+        c.gray(` If the request is a new capability: \`doctrina change delta ${id} <new-name> …\` writes its spec inside this change (not \`spec new\`); if it is one of these: \`doctrina change delta ${id} <capability> …\`.`));
     }
     return lines.join("\n");
   }

@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.29.0",
-  "last_updated": "2026-12-13",
+  "last_updated": "2026-12-14",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.69.0",
+        "version": "0.70.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -6738,6 +6738,20 @@
         "applied": "2026-12-13",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0400-o-playbook-do-work-diz-o-que-o-agente-errou",
+        "title": "The work playbook says what the agents got wrong",
+        "path": ".doctrina/changes/archive/2026-12-14-0400-o-playbook-do-work-diz-o-que-o-agente-errou",
+        "status": "applied",
+        "applied": "2026-12-14",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: new capability)"
       }
     ],
     "skills": [
