@@ -17,6 +17,35 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.1] — 2026-12-14
+
+### Fixed
+
+- `doctrina work` no longer contradicts itself on a new capability: when no
+  ranked spec is named in the request, the hint says `doctrina change delta
+  <id> <new-name>` (not `spec new`), and step 1 reads the context cut by the
+  task alone instead of a spec the request never named (change 0400).
+- The approval a `Risk: high` capability waits for opens the work playbook,
+  before its steps, instead of following step 5's "implement" (change 0400).
+- Step 4 of the work playbook shows the card a tick runs: `change fill <id>
+  --task "<task> | Files: <paths> | Verify: <command>"` (change 0400).
+- A change id leaves out a word another one already spells:
+  `precodetexto-texto-preco-texto` is now `precodetexto` (change 0400).
+- A credential in a `doctrina work` request no longer lands in the change's
+  proposal and the index, where the close's own secret scan then refused it:
+  it is recorded as `<redacted: <id>>`, and a `secret:` line says so (change
+  0401).
+- A close stopped at its unchecked boxes also names the refusals `change
+  check` names after them (coverage, Affects specs, docs, changelog), and the
+  coverage message says only `Implementation: planned — <why>` defers a
+  proof; the check's structure line no longer reads "ready" above a failing
+  verdict (change 0402).
+- A new capability's delta that keeps the spec template's Realizes or empty
+  Purpose is named when written, with the `--op` that replaces it, and
+  refused by `change check` and the close until then (change 0403).
+- The coverage refusal names what each spec's Implementation reads once the
+  delta lands, and says a bare `planned` defers nothing (change 0405).
+
 ## [0.29.0] — 2026-12-13
 
 ### Upgrading from 0.28

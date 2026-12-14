@@ -5,6 +5,7 @@ Prompt: "{{PROMPT}}"
 {{THIN_WARNING}}
 {{CAPABILITY_BLOCK}}
 {{DIFF_MATCHES}}
+{{APPROVAL}}
 
 [[b]]In short:[[/b]] read the context · write the delta with [[c]]doctrina change delta[[/c]] ·
 replace the placeholder tasks and the proposal's What · implement, ticking
@@ -14,7 +15,7 @@ no task says "apply". The steps below say how.
 Execute in order, in a single linear pass:
 
 1. Read the context pack and confirm (or correct) the capability:
-       [[c]]doctrina context {{CAPABILITY}} --for {{FOR}} --concat[[/c]]
+       [[c]]doctrina context {{CONTEXT_CAP}}--for {{FOR}} --concat[[/c]]
 
 2. If the capability has no spec yet, write it inside this change — the
    same command as step 3 builds its ADDED delta, and the close writes it:
@@ -57,9 +58,14 @@ Execute in order, in a single linear pass:
 
 4. Replace the placeholder tasks in .doctrina/changes/{{CHANGE_ID}}/tasks.md
    with small, checkable implementation tasks (a few hours each, max),
-   and record the change's What/Scope in its proposal.md. Do this BEFORE
-   implementing — `change check` and close refuse a change whose scaffold
-   placeholders were never replaced, and `change tick` will not tick them.
+   and record the change's What/Scope in its proposal.md — one command
+   writes both, a card per task:
+       [[c]]doctrina change fill {{CHANGE_ID}} --what "..." --task "<task> | Files: <paths> | Verify: <command>"[[/c]]
+[[g]]   A card's Verify: is what `change tick` runs to tick it; a task with no[[/g]]
+[[g]]   Verify: is ticked on your word, and the close says so.[[/g]]
+   Do this BEFORE implementing — `change check` and close refuse a change
+   whose scaffold placeholders were never replaced, and `change tick` will
+   not tick them.
    No task for applying the delta: the close applies it (an earlier
    [[c]]doctrina change apply[[/c]] is fine too — the close skips what is applied).
 

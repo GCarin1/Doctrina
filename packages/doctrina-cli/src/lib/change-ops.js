@@ -19,7 +19,7 @@ import { c } from "./colors.js";
 import { ensureDoctrinaProject, isChangeId, resolveWithinProject } from "./project.js";
 import { changeEntry } from "./scan.js";
 import { withProjectLock } from "./lock.js";
-import { parseOp, insertOps, extractOps, applyOps } from "./spec-ops.js";
+import { parseOp, insertOps, extractOps, applyOps, templateLeftovers } from "./spec-ops.js";
 import { parseCapabilityFromDelta, parseOperation } from "./doc-model.js";
 import { substitute } from "./templates.js";
 import { EXIT } from "./exit-codes.js";
@@ -442,5 +442,5 @@ function addToNewCapability(projectRoot, id, capability, lines) {
   mkdirp(path.dirname(deltaPath));
   write(deltaPath, delta, { force: true });
   addAffectedSpec(projectRoot, id, capability);
-  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: ["ADDED", ...fixed.map((/** @type {any} */ o) => o.verb)], newCapability: true, numbers: newNumbers(capability, next, lines) };
+  return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: ["ADDED", ...fixed.map((/** @type {any} */ o) => o.verb)], newCapability: true, numbers: newNumbers(capability, next, lines), leftovers: templateLeftovers(next) };
 }

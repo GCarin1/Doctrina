@@ -4,7 +4,7 @@ import { exists, isDir, isFile, read, relPath, walk } from "./fs-ops.js";
 import { c } from "./colors.js";
 import { checklistProgress, isUntouchedScaffold } from "./doc-model.js";
 import { collectBudgets } from "./runtime.js";
-import { extractOps, applyOps } from "./spec-ops.js";
+import { extractOps, applyOps, templateLeftovers } from "./spec-ops.js";
 
 // The structural ANALYSIS of a change folder, as data.
 //
@@ -126,6 +126,10 @@ export function collectAnalysis(projectRoot, changeDir) {
           results.push(pass(`  ${cap} (ADDED) → ${targetRel} (replaces the untouched scaffold)`));
         } else {
           results.push(pass(`  ${cap} (ADDED) → ${targetRel} (new)`));
+        }
+        // A new spec written with the template's text in it (change 0403).
+        for (const l of templateLeftovers(text)) {
+          results.push(fail(`  ${cap} (ADDED): the new spec's ${l.name} is still the template's — \`doctrina change delta ${path.basename(changeDir)} ${cap} ${l.fix}\``, "pre-apply"));
         }
       } else if (op === "MODIFIED") {
         if (!exists(targetSpec)) {

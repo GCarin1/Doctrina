@@ -543,6 +543,11 @@ doctrina work "endurecer regras de senha" --capability auth
 doctrina work "refazer billing" --id 0042-billing-overhaul
 ```
 
+Uma credencial no pedido ou no `--title` nunca chega à change (change 0401):
+a proposal, o índice e o playbook a registram como `<redacted: <id>>`, o id
+a deixa de fora, e uma linha `secret:` diz para manter o valor fora de todo
+arquivo e rotacioná-lo.
+
 O slug é truncado em fronteira de palavra (nunca no meio de um token), e
 o playbook fecha com `doctrina close <id>` (o fechamento atestado em uma
 passada) depois de um checkpoint explícito de ADR — "esta change decide
@@ -957,9 +962,18 @@ Sai com 0 e `ready to close` quando as três áreas estão limpas. Aceita
 vários ids.
 
 
-A seção de estrutura termina com `ok the structure is ready to apply — what
-the close asks beyond it follows`: o veredito é só da estrutura, e as áreas
-listadas depois são as que o close ainda cobra (change 0390).
+A seção de estrutura termina com `ok the deltas apply cleanly — that is the
+structure only; whether the close passes is said below`: o veredito é só da
+estrutura, e as áreas listadas depois são as que o close ainda cobra
+(changes 0390, 0402).
+
+Um close que para nas caixas desmarcadas nomeia, abaixo delas, toda recusa
+que o check nomeia depois delas — coverage, Affects specs, docs, changelog —
+para que marcar as caixas não seja seguido de uma segunda recusa (change
+0402). Um critério que a change escreve espera a prova só enquanto a spec diz
+`Implementation: planned — <why>`: `partial` e `implemented` a cobram. A
+recusa nomeia o que o Implementation da spec diz depois que o delta entra, e
+avisa que um `planned` sem motivo não adia nada (change 0405).
 
 ## `doctrina change tick <id> [n... | --all]`
 
@@ -1070,9 +1084,10 @@ high`, nada muda. É um quebra-molas, não uma assinatura: quem precisa de
 garantia forte exige revisão no pull request. O playbook de bootstrap
 pergunta à pessoa, uma vez, quais capabilities são críticas.
 
-**A aprovação é dita onde o agente olha** (change 0376): o `doctrina work`
-termina com uma linha `approval:` quando a change toca uma capability
-`Risk: high` — escreva o plano e pare; o `doctrina next` diz que a change
+**A aprovação é dita onde o agente olha** (changes 0376, 0400): o playbook do
+`doctrina work` abre com uma linha `approval first:`, antes dos passos,
+quando a change toca uma capability `Risk: high` — faça os passos 1–4 (o
+plano) e pare antes do passo 5; o `doctrina next` diz que a change
 espera a aprovação de uma pessoa em vez de "complete as tarefas abertas"; e o
 `doctrina close` nomeia primeiro a aprovação (ou a revisão adversária) que
 falta, em vez de mandar o agente marcar caixas que o tick recusa.
@@ -1275,6 +1290,10 @@ template), `--op "set-header Realizes: …"` — e uma chamada seguinte edita o
 mesmo corpo. O close escreve a spec na versão 0.1.0 (um `--bump` é ignorado
 ali). O `spec new` com conteúdo continua funcionando, mas escreve a spec
 agora, fora da change; com uma change aberta ele avisa.
+
+Um Realizes ou um Purpose ainda com o texto do template é nomeado quando o
+delta é escrito, com o `--op` que o substitui, e o `change check` e o close
+recusam a change até que seja substituído (change 0403).
 
 ## `doctrina change fill <id>`
 

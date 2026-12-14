@@ -7,7 +7,7 @@
 **Depends on:** cli, authoring
 **Source:** `packages/doctrina-cli/src/lib/{change-ops,applied-deltas,spec-ops,delta-advice}.js`
 **Last updated:** 2026-12-10
-**Version:** 0.4.0
+**Version:** 0.5.0
 
 ## Purpose
 
@@ -63,6 +63,7 @@ that read and apply it.
 - When `change delta` writes ops that change a spec's requirements, criteria or sections and no `bump-version`, the system shall note, as advice, that the version is not bumped and name `--bump minor` and `--bump patch`; and its note on a requirement that reads as a property shall say it is advice the close does not ask for.
 - When `change delta` appends a requirement or a criterion, the system shall print the number it will have once the delta lands — `<cap>-R<n>` with its section and number, `<cap>-C<n>` — as `show` and a task card read them.
 - When `change check` or `close` reads a change not yet applied, the system shall refuse before the apply, naming the fix, a proposal whose `Affects specs:` names a capability the change has no delta for or omits one a delta changes, and shall list each open question of the proposal without refusing it, the close repeating them in its sentence for the human.
+- When `change delta` writes a new capability's ADDED delta whose Realizes header or Purpose section is still the spec template's, the system shall name each with the `--op` that replaces it, and `change check` and the close shall refuse the change until it is replaced.
 
 ### Unwanted-behavior (must-not)
 
@@ -95,6 +96,7 @@ that read and apply it.
 19. [verified] append-header joins a clause to Implementation's note after " — ", refuses a new state naming set-header; the EARS advice names `unwanted 1` and the replace op; a [verified] criterion citing no backticked path, or a file not on disk, is named when the delta is written — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-o-close-dira.test.js`
 20. [verified] change delta prints `new <cap>-R<n> · <section> <n>` and `new <cap>-C<n>` for each line it appends, and append-requirement into an empty section keeps a blank line before the next heading — verified by `packages/doctrina-cli/test/o-delta-diz-o-que-o-close-dira.test.js`
 21. [verified] Affects specs naming a capability with no delta stops change check and the close before the apply with the fix named and nothing applied; an open question passes, is listed by change check and repeated in the close's sentence for the human — verified by `packages/doctrina-cli/test/o-preflight-ve-o-que-o-adversario-via.test.js`
+22. [verified] a new capability's template Realizes and Purpose are named on write and refused by change check until replaced — verified by `packages/doctrina-cli/test/a-capability-nova-nao-fica-com-o-modelo.test.js`
 
 ## Out of scope for this spec
 

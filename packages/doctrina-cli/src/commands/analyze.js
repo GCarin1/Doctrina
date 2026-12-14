@@ -60,7 +60,7 @@ export async function run(positional, _flags) {
     // The structure's verdict, said as such (change 0390): "ready to apply"
     // above a closing "fail 2 areas would block the close" read as a
     // contradiction.
-    console.log(c.green("ok") + (applied ? " already applied — resuming: the integrity checks pass" : " the structure is ready to apply — what the close asks beyond it follows"));
+    console.log(c.green("ok") + (applied ? " already applied — resuming: the integrity checks pass" : " the deltas apply cleanly — that is the structure only; whether the close passes is said below"));
   } else {
     console.log(c.red("fail") + ` ${failed} issue${failed === 1 ? "" : "s"}`);
   }

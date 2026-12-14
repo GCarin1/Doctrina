@@ -1,0 +1,51 @@
+{
+  "change": "0405-o-coverage-diz-o-que-leu",
+  "title": "The coverage refusal says what Implementation it read",
+  "lane": "product",
+  "why": "Re-running the contradictory-tests scenario on 0.29.1, a Haiku agent wrote a bare `Implementation: planned` in its new capability's delta and could not tell why the close still asked for \"planned — <why>\": the refusal never said what it had read.",
+  "requirements": [
+    {
+      "capability": "gates",
+      "requirement": "The system shall name, under a coverage refusal before the apply, what each refused spec's Implementation header reads once the change's deltas land, and say that a bare `planned` defers no proof."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "gates",
+      "criterion": "the coverage refusal names the Implementation the spec reads and says a bare planned defers nothing",
+      "proof": "packages/doctrina-cli/test/o-coverage-diz-o-que-leu.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Name the Implementation the refusal read",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-coverage-diz-o-que-leu.test.js packages/doctrina-cli/test/o-close-diz-tudo-o-que-o-check-diz.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/close-preflight.js",
+      "packages/doctrina-cli/test/o-coverage-diz-o-que-leu.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

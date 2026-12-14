@@ -7,7 +7,7 @@
 **Depends on:** gates, scaffolding
 **Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`, `packages/doctrina-cli/src/lib/shell-line.js`, `packages/doctrina-cli/src/lib/guard-probe.js`
 **Last updated:** 2026-12-12
-**Version:** 0.12.0
+**Version:** 0.13.0
 
 ## Purpose
 
@@ -34,6 +34,7 @@ here each one is written by the scaffold that a project already runs:
 - doctrina guard profile shall report which fields of a data file hold which kind of personal data, with counts, and which are free text no detector recognises, and never a value; doctrina guard fixture shall write a copy in which every value is replaced by a fake of its type — recognised data by one that keeps the format and passes the same checks — except in the fields the person names with --keep, where recognised personal data is replaced all the same.
 - The system shall count as a capability's risk the higher of the one its spec declares on disk and the one committed.
 - The guard hook shall read a shell line as its commands, quotes, redirects, heredocs, substitutions and pipes, and shall decide the program a wrapper, a nested shell or an interpreter's string starts as it decides that program on its own.
+- The system shall offer a redaction of a text that replaces each credential its scan reports, placeholders excepted, by `<redacted: <id>>` and names the patterns it replaced.
 
 ### Event-driven
 
@@ -87,6 +88,7 @@ here each one is written by the scaffold that a project already runs:
 12. [verified] Off a terminal `spec set --risk normal` on a high-risk capability exits 3 and writes nothing; a header edited by hand keeps the approval required until it is committed; the hook denies the command and asks before the edit — verified by `packages/doctrina-cli/test/o-risco-nao-desce-sozinho.test.js`
 13. [verified] Over 30 wrapped pushes, pull requests and publishes ask; removing or overwriting .claude, .doctrina or .git asks; grep -r over a folder with a .env or a data file asks and an --exclude passes; .env is denied by 20 other ways to open it; over 70 ordinary commands pass — verified by `packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js`
 14. [verified] with an older doctrina first on the PATH the claude and the cursor hook exit 0 and ask, naming the update, and with a current one they deny .env; doctor tells the two apart by the answer; an earlier hook is replaced once and a person's wrapper stays — verified by `packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js`
+15. [verified] the redaction replaces every occurrence of a key and leaves a placeholder key — verified by `packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js`
 
 ## Out of scope for this spec
 

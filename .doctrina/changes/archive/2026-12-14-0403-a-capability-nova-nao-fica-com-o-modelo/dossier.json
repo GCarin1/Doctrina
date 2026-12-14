@@ -1,0 +1,54 @@
+{
+  "change": "0403-a-capability-nova-nao-fica-com-o-modelo",
+  "title": "A new capability does not keep the template's placeholders",
+  "lane": "product",
+  "why": "In the 0.28 x 0.29 comparison `change delta` on a new capability kept the spec template's Realizes (`<product.md success-criteria anchors…>`) and empty Purpose without a word; two agents found them by reading the file, and one hand-edited the delta.",
+  "requirements": [
+    {
+      "capability": "spec-deltas",
+      "requirement": "When `change delta` writes a new capability's ADDED delta whose Realizes header or Purpose section is still the spec template's, the system shall name each with the `--op` that replaces it, and `change check` and the close shall refuse the change until it is replaced."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "spec-deltas",
+      "criterion": "a new capability's template Realizes and Purpose are named on write and refused by change check until replaced",
+      "proof": "packages/doctrina-cli/test/a-capability-nova-nao-fica-com-o-modelo.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Name and refuse template leftovers in a new capability",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-capability-nova-nao-fica-com-o-modelo.test.js packages/doctrina-cli/test/a-capability-nova-nasce-na-change.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/lib/spec-ops.js",
+      "packages/doctrina-cli/src/lib/change-ops.js",
+      "packages/doctrina-cli/src/lib/analysis.js",
+      "packages/doctrina-cli/src/commands/change.js",
+      "packages/doctrina-cli/test/a-capability-nova-nao-fica-com-o-modelo.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

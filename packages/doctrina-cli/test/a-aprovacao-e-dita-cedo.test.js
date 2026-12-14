@@ -23,7 +23,7 @@ test("work, next and close name the approval a high-risk change waits for", () =
     run(["spec", "new", "pagamento"]);
     run(["spec", "set", "pagamento", "--risk", "high"]);
     const work = run(["work", "--capability", "pagamento", "taxa de conveniencia", "--id", "0001-taxa"]);
-    assert.match(work.stdout, /approval: pagamento is Risk: high — write the plan \(delta, task cards\), then STOP before implementing/);
+    assert.match(work.stdout, /approval first: pagamento is Risk: high — do steps 1–4 \(the plan: context, delta, task cards\), then STOP before step 5/);
     assert.match(work.stdout, /it needs your approval of the plan before it is implemented/);
 
     const ch = path.join(dir, ".doctrina", "changes", "0001-taxa");

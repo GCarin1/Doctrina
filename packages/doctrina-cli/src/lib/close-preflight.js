@@ -6,7 +6,7 @@ import path from "node:path";
 import { readdirSync } from "node:fs";
 import { isDir, isFile, read } from "./fs-ops.js";
 import { getSection } from "./doc-model.js";
-import { listHeader } from "./scan.js";
+import { listHeader, specHeader } from "./scan.js";
 
 /**
  * The gates that can stop a close AFTER its apply, asked before it (change
@@ -25,10 +25,18 @@ import { listHeader } from "./scan.js";
 export function afterApplyRefusals(projectRoot, changeDir) {
   /** @type {string[]} */
   const refusals = [];
-  const gaps = closeCoverageGaps(projectRoot, changeDir, { texts: projectedSpecs(projectRoot, changeDir) });
+  const projected = projectedSpecs(projectRoot, changeDir);
+  const gaps = closeCoverageGaps(projectRoot, changeDir, { texts: projected });
   if (gaps.length > 0) {
     const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
-    refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a path in backticks: a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>"; write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
+    refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a path in backticks: a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>" (only planned defers a proof — partial and implemented ask for it; a proof that cannot pass, like a test that contradicts another, is the person's to decide: write it under ## Open questions and stop); write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
+    // What the spec says once the delta lands (change 0405): an agent wrote
+    // a bare "planned" in its delta and read "declare planned — <why>" as
+    // already done.
+    for (const cap of new Set(gaps.map((g) => g.cap))) {
+      const impl = (specHeader(projected.get(cap) ?? "", "Implementation") ?? "").trim();
+      if (impl) refusals.push(`  ${cap} reads "Implementation: ${impl}" once the delta lands` + (/^planned\s*$/i.test(impl) ? ` — a bare planned defers nothing: write "planned — <why>"` : ""));
+    }
   }
   // The proposal's Affects specs agree with the deltas (change 0353; the
   // study branch's adversary found it material): a capability named and

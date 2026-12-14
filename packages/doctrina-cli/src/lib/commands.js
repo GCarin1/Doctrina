@@ -603,6 +603,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  "0.29.1": [
+    "On a `Risk: high` capability the playbook opens with `approval first:` — write the plan, then stop. A new capability is `change delta <id> <new-name>`, never `spec new`; a refused close lists every blocker — fix them all.",
+  ],
   "0.29.0": [
     "`doctrina change tick <id> <n>` runs the card's `Verify:` and ticks on its pass. After a second failure change the approach; after a third stop and tell the person — editing the card does not clear it.",
     "A person's decision is theirs: approving a `Risk: high` change, lowering a risk and going past a stopped task run only in their terminal. Say what waits for them; never pass `--force --reason`.",

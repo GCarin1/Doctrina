@@ -932,3 +932,20 @@ export function specShape(text) {
   const crit = locateCriteria(text);
   return { lines: text.split(/\r?\n/).length, requirements, sections, criteria: crit ? crit.items.length : 0 };
 }
+
+/**
+ * What a new capability's body still carries from the spec template (change
+ * 0403): a Realizes header that is the template's `<…>` text, a Purpose with
+ * nothing but the template's comment. The close would write either into the
+ * spec as is — two agents found them only by reading the file.
+ * @param {string} body
+ * @returns {Array<{ name: string, fix: string }>}
+ */
+export function templateLeftovers(body) {
+  const out = [];
+  const realizes = String(body).match(/^\*\*Realizes:\*\*\s*(.*)$/m)?.[1] ?? "";
+  if (/^<.*>$/.test(realizes.trim())) out.push({ name: "Realizes", fix: `--op "set-header Realizes: <a product.md anchor, or n/a — why>"` });
+  const purpose = String(body).match(/^##\s+Purpose\s*\r?\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1];
+  if (purpose !== undefined && purpose.replace(/<!--[\s\S]*?-->/g, "").trim() === "") out.push({ name: "Purpose", fix: `--op "replace-section Purpose: <one paragraph>"` });
+  return out;
+}

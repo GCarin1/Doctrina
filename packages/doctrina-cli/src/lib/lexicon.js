@@ -198,15 +198,32 @@ function withoutPaths(/** @type {string} */ text) {
 }
 
 function slugTerms(prompt) {
-  const words = (fold(withoutPaths(String(prompt ?? ""))).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
+  // A redacted credential (change 0401) is no word of the request.
+  const said = String(prompt ?? "").replace(/<redacted:[^>]*>/g, " ");
+  const words = (fold(withoutPaths(said)).match(/[a-z0-9][a-z0-9.-]*/g) ?? [])
     .filter((w) => !PATH_NOISE.has(w))
     .map((w) => w.replace(/[.-]+$/g, "").replace(/\./g, "-"))
     .filter((w) => (w.length > 1 || /^\d$/.test(w)) && !STOPWORDS.has(w));
   return [...new Set(words)];
 }
 
+// A word another one already says adds nothing to an id (change 0400):
+// "precoDeTexto(texto) em src/preco-texto.js" made
+// `precodetexto-texto-preco-texto` — each of `texto`, `preco-texto` and
+// `preco` is spelled inside `precodetexto`. A word whose every part is
+// inside a word already taken is left out.
+function saidAlready(word, taken) {
+  const parts = word.split("-").filter(Boolean);
+  return parts.length > 0 && parts.every((p) => taken.some((t) => t.replace(/-/g, "").includes(p)));
+}
+
 export function slugFromPrompt(prompt, { words = SLUG_WORDS } = {}) {
-  const content = slugTerms(prompt).slice(0, words);
+  /** @type {string[]} */
+  const content = [];
+  for (const w of slugTerms(prompt)) {
+    if (content.length >= words) break;
+    if (!saidAlready(w, content)) content.push(w);
+  }
   const slug = slugify(content.join(" "));
   // A prompt of nothing but stopwords ("do it now") still needs an id.
   return slug || slugify(prompt).split("-").slice(0, words).join("-");

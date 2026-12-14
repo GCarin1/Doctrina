@@ -60,9 +60,14 @@ Execute in order, in a single linear pass:
 
 4. Replace the placeholder tasks in .doctrina/changes/0001-billing-invoice-export/tasks.md
    with small, checkable implementation tasks (a few hours each, max),
-   and record the change's What/Scope in its proposal.md. Do this BEFORE
-   implementing — `change check` and close refuse a change whose scaffold
-   placeholders were never replaced, and `change tick` will not tick them.
+   and record the change's What/Scope in its proposal.md — one command
+   writes both, a card per task:
+       [36mdoctrina change fill 0001-billing-invoice-export --what "..." --task "<task> | Files: <paths> | Verify: <command>"[39m
+[90m   A card's Verify: is what `change tick` runs to tick it; a task with no[39m
+[90m   Verify: is ticked on your word, and the close says so.[39m
+   Do this BEFORE implementing — `change check` and close refuse a change
+   whose scaffold placeholders were never replaced, and `change tick` will
+   not tick them.
    No task for applying the delta: the close applies it (an earlier
    [36mdoctrina change apply[39m is fine too — the close skips what is applied).
 

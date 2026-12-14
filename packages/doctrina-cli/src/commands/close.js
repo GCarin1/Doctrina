@@ -198,6 +198,14 @@ async function closeOne(projectRoot, id, flags) {
     if (blockers.length > 0) {
       console.error(c.red("error:") + ` close stopped before applying anything — the archive would refuse "${id}":`);
       for (const b of blockers) console.error(`  - ${b}`);
+      // Every blocker `change check` names, not only the first gate's
+      // (change 0402): two agents ticked the boxes the close named and met
+      // the coverage refusal on the next close.
+      const later = afterApplyRefusals(projectRoot, path.join(projectRoot, ".doctrina", "changes", id));
+      if (later.length > 0) {
+        console.error("  and once those are ticked, the close would also stop at:");
+        for (const r of later) console.error(r.startsWith("  ") ? `    ${r.trim()}` : `  - ${r}`);
+      }
       console.error(c.gray("hint: ") + `prove each box and tick it (\`doctrina change tick ${id}\` lists them; \`doctrina change check ${id}\` lists every blocker), then \`doctrina close ${id}\` again — nothing was written`);
       return EXIT.GATE;
     }
