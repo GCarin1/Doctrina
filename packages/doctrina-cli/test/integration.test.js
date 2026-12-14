@@ -471,7 +471,7 @@ test("analyze passes on a well-formed change", () => {
     planTasks(tmp, "0001-good");
     const r = runCli(["analyze", "0001-good"], { cwd: tmp });
     assert.equal(r.status, 0, r.stderr || r.stdout);
-    assert.match(r.stdout, /ready to apply/);
+    assert.match(r.stdout, /the deltas apply cleanly/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

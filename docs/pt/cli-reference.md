@@ -962,9 +962,16 @@ Sai com 0 e `ready to close` quando as três áreas estão limpas. Aceita
 vários ids.
 
 
-A seção de estrutura termina com `ok the structure is ready to apply — what
-the close asks beyond it follows`: o veredito é só da estrutura, e as áreas
-listadas depois são as que o close ainda cobra (change 0390).
+A seção de estrutura termina com `ok the deltas apply cleanly — that is the
+structure only; whether the close passes is said below`: o veredito é só da
+estrutura, e as áreas listadas depois são as que o close ainda cobra
+(changes 0390, 0402).
+
+Um close que para nas caixas desmarcadas nomeia, abaixo delas, toda recusa
+que o check nomeia depois delas — coverage, Affects specs, docs, changelog —
+para que marcar as caixas não seja seguido de uma segunda recusa (change
+0402). Um critério que a change escreve espera a prova só enquanto a spec diz
+`Implementation: planned — <why>`: `partial` e `implemented` a cobram.
 
 ## `doctrina change tick <id> [n... | --all]`
 

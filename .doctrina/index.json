@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.84.1",
+        "version": "1.85.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6770,6 +6770,20 @@
           }
         ],
         "lane": "runtime (signals: never reaches) — opened anyway (--force)"
+      },
+      {
+        "id": "0402-o-close-diz-tudo-o-que-o-check-diz",
+        "title": "The close names every blocker the check names",
+        "path": ".doctrina/changes/archive/2026-12-14-0402-o-close-diz-tudo-o-que-o-check-diz",
+        "status": "applied",
+        "applied": "2026-12-14",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
       }
     ],
     "skills": [

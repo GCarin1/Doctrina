@@ -28,7 +28,7 @@ export function afterApplyRefusals(projectRoot, changeDir) {
   const gaps = closeCoverageGaps(projectRoot, changeDir, { texts: projectedSpecs(projectRoot, changeDir) });
   if (gaps.length > 0) {
     const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
-    refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a path in backticks: a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>"; write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
+    refusals.push(`coverage would stop at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — a criterion this change writes needs a cited proof (a path in backticks: a test, a signed-off [manual] check), or its spec declares "Implementation: planned — <why>" (only planned defers a proof — partial and implemented ask for it; a proof that cannot pass, like a test that contradicts another, is the person's to decide: write it under ## Open questions and stop); write it in the delta (\`change delta --replace-criterion\`) or in ${files}`);
   }
   // The proposal's Affects specs agree with the deltas (change 0353; the
   // study branch's adversary found it material): a capability named and

@@ -33,6 +33,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   proposal and the index, where the close's own secret scan then refused it:
   it is recorded as `<redacted: <id>>`, and a `secret:` line says so (change
   0401).
+- A close stopped at its unchecked boxes also names the refusals `change
+  check` names after them (coverage, Affects specs, docs, changelog), and the
+  coverage message says only `Implementation: planned — <why>` defers a
+  proof; the check's structure line no longer reads "ready" above a failing
+  verdict (change 0402).
 
 ## [0.29.0] — 2026-12-13
 

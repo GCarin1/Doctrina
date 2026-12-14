@@ -941,9 +941,16 @@ Exits 0 with `ready to close` when all three areas are clear. Accepts
 multiple ids.
 
 
-The structure section ends with `ok the structure is ready to apply — what
-the close asks beyond it follows`: its verdict is the structure's, and the
-areas listed after it are the ones the close still asks (change 0390).
+The structure section ends with `ok the deltas apply cleanly — that is the
+structure only; whether the close passes is said below`: its verdict is the
+structure's, and the areas listed after it are the ones the close still asks
+(changes 0390, 0402).
+
+A close that stops at its unchecked boxes names, under them, every refusal
+the check names after them — coverage, Affects specs, docs, changelog — so
+ticking the boxes is not followed by a second refusal (change 0402). A
+criterion the change writes waits for its proof only while its spec says
+`Implementation: planned — <why>`: `partial` and `implemented` ask for it.
 
 ## `doctrina change tick <id> [n... | --all]`
 

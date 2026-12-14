@@ -238,7 +238,7 @@ export function computeActions(projectRoot, gates = {}) {
         const reasons = blocked.map((b) => b.message);
         if (gaps.length > 0) {
           const files = [...new Set(gaps.map((g) => g.spec))].join(", ");
-          reasons.push(`its coverage step stops at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — the criteria it writes need a cited proof (a test, a signed-off [manual] check), or the spec declares "Implementation: planned — <why>"; edit ${files}`);
+          reasons.push(`its coverage step stops at ${gaps.map((g) => `${g.cap} #${g.n}`).join(", ")} — the criteria it writes need a cited proof (a test, a signed-off [manual] check), or the spec declares "Implementation: planned — <why>" (only planned defers a proof — partial and implemented ask for it); edit ${files}`);
         }
         actions.push(action({
           id: "change-archive-pending",
