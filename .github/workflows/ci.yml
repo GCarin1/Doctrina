@@ -55,9 +55,11 @@ jobs:
         run: npm run typecheck
 
       - name: Run CLI test suite
-        # A test that hangs fails with its name after three minutes, instead
-        # of holding the job until GitHub's six-hour limit.
-        run: node --test --test-timeout=180000
+        # A test file that hangs fails with its name after five minutes,
+        # instead of holding the job until GitHub's six-hour limit. Three
+        # minutes was the slowest file's own time on a slow Windows runner
+        # (integration.test.js, Node 20.12), so it timed out without hanging.
+        run: node --test --test-timeout=300000
         working-directory: packages/doctrina-cli
 
       - name: Self-validate (doctrina validate against own .doctrina/)
