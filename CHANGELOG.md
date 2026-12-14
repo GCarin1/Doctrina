@@ -43,6 +43,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A new capability's delta that keeps the spec template's Realizes or empty
   Purpose is named when written, with the `--op` that replaces it, and
   refused by `change check` and the close until then (change 0403).
+- The coverage refusal names what each spec's Implementation reads once the
+  delta lands, and says a bare `planned` defers nothing (change 0405).
 
 ## [0.29.0] — 2026-12-13
 

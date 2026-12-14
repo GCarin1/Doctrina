@@ -971,7 +971,9 @@ Um close que para nas caixas desmarcadas nomeia, abaixo delas, toda recusa
 que o check nomeia depois delas — coverage, Affects specs, docs, changelog —
 para que marcar as caixas não seja seguido de uma segunda recusa (change
 0402). Um critério que a change escreve espera a prova só enquanto a spec diz
-`Implementation: planned — <why>`: `partial` e `implemented` a cobram.
+`Implementation: planned — <why>`: `partial` e `implemented` a cobram. A
+recusa nomeia o que o Implementation da spec diz depois que o delta entra, e
+avisa que um `planned` sem motivo não adia nada (change 0405).
 
 ## `doctrina change tick <id> [n... | --all]`
 

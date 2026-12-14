@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.85.0",
+        "version": "1.86.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6807,6 +6807,20 @@
         "applied": "2026-12-14",
         "specs_affected": [],
         "lane": "product — opened as chore"
+      },
+      {
+        "id": "0405-o-coverage-diz-o-que-leu",
+        "title": "The coverage refusal says what Implementation it read",
+        "path": ".doctrina/changes/archive/2026-12-14-0405-o-coverage-diz-o-que-leu",
+        "status": "applied",
+        "applied": "2026-12-14",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: spec)"
       }
     ],
     "skills": [

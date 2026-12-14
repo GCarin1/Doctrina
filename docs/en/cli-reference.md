@@ -951,6 +951,8 @@ the check names after them — coverage, Affects specs, docs, changelog — so
 ticking the boxes is not followed by a second refusal (change 0402). A
 criterion the change writes waits for its proof only while its spec says
 `Implementation: planned — <why>`: `partial` and `implemented` ask for it.
+The refusal names what the spec's Implementation reads once the delta lands,
+and says a bare `planned` defers nothing (change 0405).
 
 ## `doctrina change tick <id> [n... | --all]`
 
