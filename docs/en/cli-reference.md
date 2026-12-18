@@ -531,6 +531,13 @@ doctrina work "tighten password rules" --capability auth
 doctrina work "rework billing" --id 0042-billing-overhaul
 ```
 
+The plan can be written as the change opens (change 0406): `--what`,
+`--scope` and `--task` (repeatable, `"<task> | Files: <paths> | Verify:
+<command>"`) write the proposal's What, Scope boundaries and tasks the way
+`change fill` does. Without them, `--quiet` says the plan is still the
+scaffold's. A `tasks.md` with no task fails `change check` — it is not read
+as finished.
+
 A credential in the request or in `--title` never reaches the change
 (change 0401): the proposal, the index and the playbook record it as
 `<redacted: <id>>`, the id leaves it out, and a `secret:` line says to keep

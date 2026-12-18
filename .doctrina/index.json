@@ -2,7 +2,7 @@
   "$schema_version": "0.1.0",
   "project": "Doctrina",
   "framework_version": "0.29.1",
-  "last_updated": "2026-12-14",
+  "last_updated": "2026-12-18",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -15,7 +15,7 @@
         "id": "authoring",
         "path": ".doctrina/specs/authoring/spec.md",
         "status": "active",
-        "version": "0.71.0",
+        "version": "0.72.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "depends_on": [
@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.86.0",
+        "version": "1.87.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6821,6 +6821,24 @@
           }
         ],
         "lane": "product (signals: spec)"
+      },
+      {
+        "id": "0406-a-change-nasce-preenchida",
+        "title": "A change is filled as it is opened",
+        "path": ".doctrina/changes/archive/2026-12-18-0406-a-change-nasce-preenchida",
+        "status": "applied",
+        "applied": "2026-12-18",
+        "specs_affected": [
+          {
+            "capability": "authoring",
+            "operation": "MODIFIED"
+          },
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product (signals: change)"
       }
     ],
     "skills": [

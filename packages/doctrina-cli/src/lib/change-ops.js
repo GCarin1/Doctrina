@@ -10,7 +10,7 @@ import { parseAcceptanceCriteria, isVerified } from "./criteria.js";
 import { loadConfig } from "./config.js";
 import path from "node:path";
 import process from "node:process";
-import { exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, write } from "./fs-ops.js";
+import { eolOf, exists, isDir, isFile, lineCount, mkdirp, move, read, relPath, remove, walk, withEol, write } from "./fs-ops.js";
 import { locateTemplatesDir, loadTemplateTree, materialiseEntry, readTemplate } from "./templates.js";
 import * as idx from "./index-json.js";
 import { today } from "./dates.js";
@@ -443,4 +443,102 @@ function addToNewCapability(projectRoot, id, capability, lines) {
   write(deltaPath, delta, { force: true });
   addAffectedSpec(projectRoot, id, capability);
   return { code: EXIT.OK, deltaRel: relPath(projectRoot, deltaPath), created, block: ["ADDED", ...fixed.map((/** @type {any} */ o) => o.verb)], newCapability: true, numbers: newNumbers(capability, next, lines), leftovers: templateLeftovers(next) };
+}
+
+/**
+ * Write a change's What, Scope boundaries, Affects specs header and tasks
+ * (`change fill`, and `work --what/--task` as the change opens — change
+ * 0406). Each file keeps its own line ending. A task may carry its card's
+ * lines after a bar (change 0337): "write the endpoint | Files: src/x.js |
+ * Verify: npm test"; a bar not followed by a "Name:" stays in the text.
+ * @param {string} projectRoot
+ * @param {string} id
+ * @param {{ what?: string[], scope?: string[], tasks?: string[], affects?: string }} values
+ * @returns {{ code: number, done: string[], error?: string }}
+ */
+export function fillChange(projectRoot, id, { what = [], scope = [], tasks = [], affects = undefined }) {
+  const bullet = (/** @type {string} */ v) => (/^\s*[-*]\s/.test(v) ? v : `- ${v}`);
+  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
+  /** @type {string[]} */
+  const done = [];
+  if (!isFile(path.join(changeDir, "proposal.md"))) {
+    return { code: EXIT.USAGE, done, error: `no open change "${id}" (.doctrina/changes/${id}/proposal.md)` };
+  }
+  const proposalPath = path.join(changeDir, "proposal.md");
+  // The proposal's Affects specs header, set whole (change 0382).
+  if (affects !== undefined) {
+    const caps = affects.split(/[,\s]+/).map((v) => v.replace(/`/g, "").trim()).filter(Boolean);
+    const bad = caps.filter((v) => !/^[a-z0-9][a-z0-9-]*$/.test(v));
+    if (bad.length > 0) return { code: EXIT.USAGE, done, error: `--affects takes capability names: ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not one — nothing written` };
+    const text = read(proposalPath);
+    const re = /^(-[ \t]+\*\*Affects specs:\*\*)[^\r\n]*/m;
+    if (!re.test(text)) return { code: EXIT.GATE, done, error: "proposal.md has no `- **Affects specs:**` header — nothing written" };
+    write(proposalPath, text.replace(re, `$1 ${caps.length ? caps.join(", ") : "(none)"}`), { force: true });
+    done.push(`Affects specs (${caps.length ? caps.join(", ") : "none"})`);
+  }
+  if (what.length + scope.length > 0) {
+    const original = read(proposalPath);
+    let text = original;
+    for (const [heading, values] of /** @type {[string, string[]][]} */ ([["What", what.map(bullet)], ["Scope boundaries", scope.map(bullet)]])) {
+      if (values.length === 0) continue;
+      const filled = fillSection(text, heading, values);
+      if (filled === null) return { code: EXIT.GATE, done, error: `proposal.md has no "## ${heading}" section — nothing written` };
+      text = filled;
+      done.push(`${heading} (${values.length} line${values.length === 1 ? "" : "s"})`);
+    }
+    write(proposalPath, withEol(text, eolOf(original)), { force: true });
+  }
+  if (tasks.length > 0) {
+    const tasksPath = path.join(changeDir, "tasks.md");
+    const tasksText = isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`;
+    const lines = tasksText.split(/\r?\n/);
+    const taskLines = (/** @type {string} */ t) => {
+      const parts = t.split(/\s*\|\s*(?=[A-Za-z][A-Za-z ]{0,20}:)/);
+      return [`- [ ] ${parts[0].trim()}`, ...parts.slice(1).map((d) => `  ${d.trim()}`)];
+    };
+    const queue = [...tasks];
+    for (let i = 0; i < lines.length && queue.length > 0; i++) {
+      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) {
+        const block = taskLines(/** @type {string} */ (queue.shift()));
+        lines.splice(i, 1, ...block);
+        i += block.length - 1;
+      }
+    }
+    if (queue.length > 0) {
+      let last = -1;
+      lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
+      let at = last >= 0 ? last + 1 : lines.length;
+      while (last >= 0 && at < lines.length && /^\s+\S/.test(lines[at])) at++;
+      lines.splice(at, 0, ...queue.flatMap(taskLines));
+    }
+    // A scaffold box left empty is a placeholder the tasks given did not
+    // need: `change tick` refuses it and the archive counts it (change 0318).
+    for (let i = lines.length - 1; i >= 0; i--) if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines.splice(i, 1);
+    write(tasksPath, withEol(lines.join("\n").replace(/\n*$/, "\n"), eolOf(tasksText)), { force: true });
+    done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
+  }
+  return { code: EXIT.OK, done };
+}
+
+/**
+ * Replace a section's unwritten body (its placeholder comment, or nothing)
+ * with `values`, or append them to a body already written. Null when the
+ * section is absent.
+ * @param {string} text
+ * @param {string} heading
+ * @param {string[]} values
+ */
+function fillSection(text, heading, values) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(l));
+  if (start < 0) return null;
+  let end = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  if (end < 0) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  const written = body.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+  const next = written
+    ? [...body.slice(0, body.length - (body.length - body.findLastIndex((l) => l.trim() !== "")) + 1), ...values, ""]
+    : ["", ...values, ""];
+  lines.splice(start + 1, end - start - 1, ...next);
+  return lines.join("\n");
 }

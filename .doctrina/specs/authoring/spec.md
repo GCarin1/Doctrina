@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.71.0
+**Version:** 0.72.0
 
 ## Purpose
 
@@ -57,6 +57,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - The system shall say, where it asks for a step an agent working alone cannot meet or prints a record nothing gates on, what that step or record asks of the agent.
 - The system shall show, in the work playbook's tasks step, the `change fill` card a tick runs — `--task "<task> | Files: <paths> | Verify: <command>"` — and say that a task with no `Verify:` is ticked on the agent's word.
 - The system shall leave out of a change id derived from the prompt a word whose every part another word already taken spells.
+- The system shall keep the line ending of a proposal or tasks file that `change fill` writes.
 
 ### Event-driven
 
@@ -271,6 +272,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - When `doctrina work` ranks capabilities and the request names none of them, the system shall name `doctrina change delta <id> <new-name>` as the way to write a new capability inside the change, and step 1 of the playbook shall read the context cut by the task alone, naming only a capability that was pinned, scaffolded or named in the request.
 - When `doctrina work` opens a change that touches a `Risk: high` capability, the system shall say the approval it waits for before the playbook's steps, once, naming the steps that make the plan and the step it stops before.
 - When the request or the title given to `doctrina work` carries a credential the secret scan reports, the system shall record it in the change, the index and the playbook as `<redacted: <id>>`, leave it out of the change id, and say that the request carried one, to keep the value out of every file and rotate it.
+- When `doctrina work` is given `--what`, `--scope` or `--task`, the system shall write the proposal's What and Scope boundaries and the tasks as `change fill` does, in the same run that opens the change; without them, `--quiet` shall say the plan is still the scaffold's and name the command that writes it.
 
 ### Unwanted-behavior (must-not)
 
@@ -388,6 +390,7 @@ The authoring commands are v0 spec-compliant when:
 76. [verified] a Risk: high change's playbook says the approval once, before In short, and step 4 shows the card with Files: and Verify: — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
 77. [verified] an id leaves out a word another one already spells (precodetexto-texto-preco-texto becomes funcao-precodetexto-converte-escrito) — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
 78. [verified] a request's key is written as <redacted: stripe-key> in the proposal and kept out of the index, the id and the playbook, and guard scan passes — verified by `packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js`
+79. [verified] work --what --task writes the plan as it opens; the quiet line names the missing plan; change fill keeps CRLF — verified by `packages/doctrina-cli/test/a-change-nasce-preenchida.test.js`
 
 ## Out of scope for this spec
 
