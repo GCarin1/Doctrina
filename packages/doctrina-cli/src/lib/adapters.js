@@ -194,6 +194,14 @@ const BARE_GUARD = new RegExp(`^(${RUNNER}) guard hook --agent \\w+$`);
 // sh, cmd or PowerShell and no operator means the same in the three.
 const ANSWERED_GUARD = new RegExp(`^node -e .*spawnSync\\('(${RUNNER}) guard hook --agent \\w+'`);
 
+// The wrapper as change 0398 wrote it answered only an older CLI's exit 2,
+// and passed any other failure on: a doctrina missing from the hook's PATH
+// exits 127 (1 under cmd), which Copilot reads as an errored hook and denies
+// every tool call — `doctrina prime` included (change 0410). The wrapper
+// this CLI writes says "did not start" for that case; one without it is
+// outdated, and `upgrade --write` replaces it.
+const OUTDATED_GUARD = (/** @type {string} */ command) => BARE_GUARD.test(command) || (ANSWERED_GUARD.test(command) && !command.includes("did not start"));
+
 /** How an installed guard hook of ours runs Doctrina, or null for another command. */
 const guardRunner = (/** @type {string} */ command) => (BARE_GUARD.exec(command) ?? ANSWERED_GUARD.exec(command))?.[1] ?? null;
 
@@ -242,7 +250,7 @@ export function guardHookGaps(projectRoot) {
     const commands = hookCommands(text);
     if (!commands.some((cmd) => DOCTRINA_HOOK.test(cmd))) continue;
     if (!commands.some((cmd) => GUARD_HOOK.test(cmd))) { out.push({ rel, agent, missing: /** @type {const} */ ("hook") }); continue; }
-    const bare = () => { if (commands.some((cmd) => BARE_GUARD.test(cmd))) out.push({ rel, agent, missing: /** @type {const} */ ("answer") }); };
+    const bare = () => { if (commands.some((cmd) => OUTDATED_GUARD(cmd))) out.push({ rel, agent, missing: /** @type {const} */ ("answer") }); };
     if (agent !== "claude") { bare(); continue; }
     const groups = Array.isArray(json?.hooks?.PreToolUse) ? json.hooks.PreToolUse : [];
     const guarded = groups.filter((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === "string" && GUARD_HOOK.test(h.command)));
@@ -296,7 +304,7 @@ export function repairGuardHook(projectRoot, gap, tokens, root = projectRoot) {
   const answer = (/** @type {any} */ v) => {
     if (Array.isArray(v)) v.forEach(answer);
     else if (isPlainObject(v)) {
-      if (command && typeof v.command === "string" && BARE_GUARD.test(v.command)) v.command = command;
+      if (command && typeof v.command === "string" && OUTDATED_GUARD(v.command)) v.command = command;
       Object.values(v).forEach(answer);
     }
   };

@@ -17,6 +17,18 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A secret-guard hook whose `doctrina` does not start (missing from the
+  hook's PATH, or crashing) asks the person and exits 0. It exited 127 (1
+  under cmd), and GitHub Copilot — which runs the hooks in
+  `.claude/settings.json` — read that as an errored hook and denied every
+  tool call, `doctrina prime` included. `doctrina upgrade --write` replaces
+  the wrapper 0.29 wrote (change 0410).
+- The guard reads GitHub Copilot's tools: a `view` of `.env` is denied like
+  a `Read`, and `create`/`edit` like `Write`/`Edit`, in both payload shapes
+  (change 0410).
+
 ## [0.29.2] — 2026-12-21
 
 ### Fixed
