@@ -1,0 +1,46 @@
+{
+  "change": "0411-release-0-29-3",
+  "title": "release 0.29.3",
+  "lane": "chore",
+  "why": "The person asked for 0.29.3 once the Copilot lockout was fixed: change 0410 makes a hook that cannot run doctrina ask instead of letting Copilot deny every tool, and the guard read Copilot's view of .env.",
+  "requirements": [],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Stamp 0.29.3",
+      "kind": "run",
+      "command": "node scripts/release.mjs --check",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/package.json",
+      "package-lock.json",
+      "CHANGELOG.md",
+      "AGENTS.md",
+      "README.md",
+      "README.pt.md",
+      "packages/doctrina-cli/README.md",
+      "SECURITY.md",
+      ".doctrina/index.json",
+      "examples",
+      "packages/doctrina-cli/src/lib/commands.js"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

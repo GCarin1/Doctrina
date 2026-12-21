@@ -603,6 +603,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  // 0.29.3 changes nothing an agent must do differently: a hook that cannot
+  // run doctrina asks, and the question names its fix.
+  "0.29.3": [],
   // 0.29.2 changes nothing an agent must do differently: the `plan:` line
   // names its own command (AGENTS.md's 150-line budget keeps the block at four).
   "0.29.2": [],

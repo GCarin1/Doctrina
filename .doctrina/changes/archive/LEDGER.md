@@ -420,3 +420,5 @@ One line per archived change, newest last. Appended by
 - 2026-12-21 — 0407-a-chore-se-diz-chore — A chore's lane says chore first (specs: authoring MODIFIED)
 - 2026-12-21 — 0408-o-work-volta-sem-flags-novas — work drops its new flags for a patch release (specs: authoring MODIFIED)
 - 2026-12-21 — 0409-release-0-29-2 — release 0.29.2
+- 2026-12-21 — 0410-o-hook-nao-trava-o-agente — A hook that cannot run doctrina does not lock the agent (specs: safeguards MODIFIED)
+- 2026-12-21 — 0411-release-0-29-3 — release 0.29.3

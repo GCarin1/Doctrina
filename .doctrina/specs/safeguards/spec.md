@@ -7,7 +7,7 @@
 **Depends on:** gates, scaffolding
 **Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`, `packages/doctrina-cli/src/lib/shell-line.js`, `packages/doctrina-cli/src/lib/guard-probe.js`
 **Last updated:** 2026-12-12
-**Version:** 0.13.0
+**Version:** 0.14.0
 
 ## Purpose
 
@@ -35,6 +35,7 @@ here each one is written by the scaffold that a project already runs:
 - The system shall count as a capability's risk the higher of the one its spec declares on disk and the one committed.
 - The guard hook shall read a shell line as its commands, quotes, redirects, heredocs, substitutions and pipes, and shall decide the program a wrapper, a nested shell or an interpreter's string starts as it decides that program on its own.
 - The system shall offer a redaction of a text that replaces each credential its scan reports, placeholders excepted, by `<redacted: <id>>` and names the patterns it replaced.
+- The system shall read GitHub Copilot's tool calls in the guard hook — `view`, `create` and `edit` on `path`, as `Read`, `Write` and `Edit` — in the snake_case and the camelCase (`toolName`, `toolArgs`) payloads.
 
 ### Event-driven
 
@@ -56,6 +57,7 @@ here each one is written by the scaffold that a project already runs:
 - When a recursive search, or a Grep in a named folder, reaches a protected or a data file, the guard hook shall ask, naming the file and how to leave it out.
 - When the doctrina an installed guard hook runs has no guard command, the hook shall ask the person on each call, naming the command that updates it, in sh, cmd and PowerShell alike.
 - When `doctrina doctor` runs on a project with the guard hook installed, the system shall send a harmless call to the doctrina the hook runs, and shall warn with the update command when no decision comes back; a hook of the earlier form is named with `doctrina upgrade --write`, which replaces it in place.
+- When `doctrina upgrade --write` finds a secret-guard wrapper that does not answer a doctrina that fails to start, the system shall replace it with the one this CLI writes.
 
 ### State-driven
 
@@ -69,6 +71,7 @@ here each one is written by the scaffold that a project already runs:
 - If a high-risk change has no valid approval, then its dossier shall not say none was required.
 - If an agent's close, archive or apply carries --force and --reason, then the guard hook shall not let it run.
 - If a name stands in a pattern, a message, the text of a heredoc or a question about whether it exists, then the guard hook shall not take it for a file the command opens.
+- If the `doctrina` an installed secret-guard hook runs does not start or exits with anything but 0, then the system shall not exit the hook with anything but 0, which an agent reads as an errored hook and denies every tool call: it shall answer with a question to the person naming the exit and the install line.
 
 ### Optional
 
@@ -89,6 +92,7 @@ here each one is written by the scaffold that a project already runs:
 13. [verified] Over 30 wrapped pushes, pull requests and publishes ask; removing or overwriting .claude, .doctrina or .git asks; grep -r over a folder with a .env or a data file asks and an --exclude passes; .env is denied by 20 other ways to open it; over 70 ordinary commands pass — verified by `packages/doctrina-cli/test/o-guarda-le-a-linha-como-o-shell.test.js`
 14. [verified] with an older doctrina first on the PATH the claude and the cursor hook exit 0 and ask, naming the update, and with a current one they deny .env; doctor tells the two apart by the answer; an earlier hook is replaced once and a person's wrapper stays — verified by `packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js`
 15. [verified] the redaction replaces every occurrence of a key and leaves a placeholder key — verified by `packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js`
+16. [verified] a hook whose doctrina fails or is missing asks and exits 0; Copilot's view of .env is denied in both payload shapes; upgrade --write replaces the 0.29 wrapper — verified by `packages/doctrina-cli/test/o-hook-nao-trava-o-agente.test.js`
 
 ## Out of scope for this spec
 

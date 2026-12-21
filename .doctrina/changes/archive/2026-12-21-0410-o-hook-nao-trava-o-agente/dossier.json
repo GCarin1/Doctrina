@@ -1,0 +1,65 @@
+{
+  "change": "0410-o-hook-nao-trava-o-agente",
+  "title": "A hook that cannot run doctrina does not lock the agent",
+  "lane": "product",
+  "why": "A person's GitHub Copilot session (2026-12-21) was locked: every tool call, `doctrina prime` included, was \"Denied by preToolUse hook from repo settings (hook errored)\" until they deleted .claude/settings.json. Copilot runs the hooks in .claude/settings.json, denies a preToolUse hook that exits with anything but 0 or 2, and the 0.29 wrapper passed a doctrina missing from the hook's PATH on as exit 127 (1 under cmd). The guard also let Copilot's `view` of .env through.",
+  "requirements": [
+    {
+      "capability": "safeguards",
+      "requirement": "If the `doctrina` an installed secret-guard hook runs does not start or exits with anything but 0, then the system shall not exit the hook with anything but 0, which an agent reads as an errored hook and denies every tool call: it shall answer with a question to the person naming the exit and the install line."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "The system shall read GitHub Copilot's tool calls in the guard hook — `view`, `create` and `edit` on `path`, as `Read`, `Write` and `Edit` — in the snake_case and the camelCase (`toolName`, `toolArgs`) payloads."
+    },
+    {
+      "capability": "safeguards",
+      "requirement": "When `doctrina upgrade --write` finds a secret-guard wrapper that does not answer a doctrina that fails to start, the system shall replace it with the one this CLI writes."
+    }
+  ],
+  "criteria": [
+    {
+      "capability": "safeguards",
+      "criterion": "a hook whose doctrina fails or is missing asks and exits 0; Copilot's view of .env is denied in both payload shapes; upgrade --write replaces the 0.29 wrapper",
+      "proof": "packages/doctrina-cli/test/o-hook-nao-trava-o-agente.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Wrapper asks on a doctrina that does not start; guard reads Copilot's tools",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/o-hook-nao-trava-o-agente.test.js packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      ".doctrina/templates/adapters/claude/.claude/settings.json.template",
+      ".doctrina/templates/adapters/cursor/.cursor/hooks.json.template",
+      "packages/doctrina-cli/templates",
+      "packages/doctrina-cli/src/lib/adapters.js",
+      "packages/doctrina-cli/src/lib/secret-guard.js",
+      "packages/doctrina-cli/test/o-hook-nao-trava-o-agente.test.js",
+      ".claude/settings.json",
+      ".cursor/hooks.json",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}
