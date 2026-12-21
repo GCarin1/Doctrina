@@ -2613,6 +2613,11 @@ com `0`. O guarda também lê as ferramentas do Copilot: `view`, `create` e
 `edit` (em `path`) são checadas como `Read`, `Write` e `Edit`, nos payloads
 snake_case e camelCase (`toolName`, `toolArgs`).
 
+Um guarda que lança erro faz o mesmo (change 0412): pergunta, com a
+mensagem do erro, e sai com `0`. O `doctrina doctor` mostra o que um hook
+que não respondeu disse e, para uma CLI atual, pede o erro inteiro em vez de
+mandar atualizar.
+
 Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
 `.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,

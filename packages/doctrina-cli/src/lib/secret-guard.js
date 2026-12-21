@@ -873,6 +873,22 @@ export function readGuardLog(projectRoot) {
  * @param {string} agent
  */
 export async function runSecretHook(agent) {
+  // A guard that throws exits 1, and an agent reads exit 1 from a
+  // preToolUse hook as an errored hook: Copilot then denies the call, and
+  // every call after it (change 0412, a person's Windows session). The
+  // error is put to the person instead, with its message, and the hook
+  // answers.
+  try {
+    return await answerHook(agent);
+  } catch (err) {
+    const why = `the guard failed before deciding (${String(/** @type {any} */ (err)?.message ?? err).split("\n")[0]}), so nothing checked this call — run \`doctrina doctor\`, and report the message if it repeats`;
+    process.stderr.write(`doctrina guard: ${why}\n`);
+    process.stdout.write(JSON.stringify(hookResponse(agent, { decision: "ask", allow: false, reason: why })) + "\n");
+    return 0;
+  }
+}
+
+async function answerHook(/** @type {string} */ agent) {
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
   const root = findRoot(process.cwd());

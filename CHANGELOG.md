@@ -17,6 +17,14 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A secret-guard hook that throws asks the person with the error's message
+  and exits 0; it exited 1, which GitHub Copilot reads as an errored hook
+  and answers by denying the call. `doctrina doctor` prints what a hook that
+  did not answer said, and no longer tells a current CLI to update (change
+  0412).
+
 ## [0.29.3] — 2026-12-21
 
 ### Fixed

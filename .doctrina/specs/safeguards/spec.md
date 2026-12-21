@@ -7,7 +7,7 @@
 **Depends on:** gates, scaffolding
 **Source:** `packages/doctrina-cli/src/commands/verify.js`, `packages/doctrina-cli/src/commands/guard.js`, `packages/doctrina-cli/src/lib/secret-guard.js`, `packages/doctrina-cli/src/lib/adapters.js`, `packages/doctrina-cli/src/lib/eval-model.js`, `packages/doctrina-cli/src/lib/data-packs.js`, `packages/doctrina-cli/src/lib/fixture-seal.js`, `packages/doctrina-cli/src/lib/person-decisions.js`, `packages/doctrina-cli/src/lib/shell-line.js`, `packages/doctrina-cli/src/lib/guard-probe.js`
 **Last updated:** 2026-12-12
-**Version:** 0.14.0
+**Version:** 0.14.1
 
 ## Purpose
 
@@ -36,6 +36,7 @@ here each one is written by the scaffold that a project already runs:
 - The guard hook shall read a shell line as its commands, quotes, redirects, heredocs, substitutions and pipes, and shall decide the program a wrapper, a nested shell or an interpreter's string starts as it decides that program on its own.
 - The system shall offer a redaction of a text that replaces each credential its scan reports, placeholders excepted, by `<redacted: <id>>` and names the patterns it replaced.
 - The system shall read GitHub Copilot's tool calls in the guard hook — `view`, `create` and `edit` on `path`, as `Read`, `Write` and `Edit` — in the snake_case and the camelCase (`toolName`, `toolArgs`) payloads.
+- The system shall print, in `doctrina doctor`, the first line a guard hook that did not answer wrote, and shall name the update only for a CLI that has no guard command.
 
 ### Event-driven
 
@@ -72,6 +73,7 @@ here each one is written by the scaffold that a project already runs:
 - If an agent's close, archive or apply carries --force and --reason, then the guard hook shall not let it run.
 - If a name stands in a pattern, a message, the text of a heredoc or a question about whether it exists, then the guard hook shall not take it for a file the command opens.
 - If the `doctrina` an installed secret-guard hook runs does not start or exits with anything but 0, then the system shall not exit the hook with anything but 0, which an agent reads as an errored hook and denies every tool call: it shall answer with a question to the person naming the exit and the install line.
+- If the guard hook throws before it decides, then the system shall not exit the hook with a failure, which an agent reads as an errored hook: it shall ask the person, naming the error's message, and exit 0.
 
 ### Optional
 
@@ -93,6 +95,7 @@ here each one is written by the scaffold that a project already runs:
 14. [verified] with an older doctrina first on the PATH the claude and the cursor hook exit 0 and ask, naming the update, and with a current one they deny .env; doctor tells the two apart by the answer; an earlier hook is replaced once and a person's wrapper stays — verified by `packages/doctrina-cli/test/uma-cli-antiga-nao-trava-o-agente.test.js`
 15. [verified] the redaction replaces every occurrence of a key and leaves a placeholder key — verified by `packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js`
 16. [verified] a hook whose doctrina fails or is missing asks and exits 0; Copilot's view of .env is denied in both payload shapes; upgrade --write replaces the 0.29 wrapper — verified by `packages/doctrina-cli/test/o-hook-nao-trava-o-agente.test.js`
+17. [verified] a guard that throws asks with its error and exits 0; doctor prints what a failing hook said and asks a current CLI for its error, not an update — verified by `packages/doctrina-cli/test/o-guard-que-falha-diz-por-que.test.js`
 
 ## Out of scope for this spec
 

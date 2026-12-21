@@ -422,3 +422,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-21 — 0409-release-0-29-2 — release 0.29.2
 - 2026-12-21 — 0410-o-hook-nao-trava-o-agente — A hook that cannot run doctrina does not lock the agent (specs: safeguards MODIFIED)
 - 2026-12-21 — 0411-release-0-29-3 — release 0.29.3
+- 2026-12-21 — 0412-o-guard-que-falha-diz-por-que — A guard that fails says why (specs: safeguards MODIFIED)

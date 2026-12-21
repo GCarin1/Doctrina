@@ -45,10 +45,16 @@ export function askGuards(projectRoot, env = process.env) {
     }
     const r = asked.get(runner);
     const which = own ? "the project's own" : `${first?.bin}, ${first?.version ?? "version unknown"}`;
+    // What the hook itself said (change 0412): "exited 1 with no decision"
+    // beside "update the CLI" sent a person with the current CLI to
+    // reinstall it; the error line is the one that says what to fix.
+    const said = String(r.stderr ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => l) ?? "";
     const why = r.status === 2 ? `it has no guard command (${which}), so no call is checked`
       : r.status === null ? `it did not finish (${which})`
-        : `it exited ${r.status} with no decision (${which})`;
-    out.push({ rel, runner, answered: r.status === 0 && holdsDecision(r.stdout), why, fix: own ? "npm install -D doctrina-cli@latest" : "npm install -g doctrina-cli@latest   (0.29.0 or later)" });
+        : `it exited ${r.status} with no decision (${which})${said ? ` — it said: ${said}` : ""}`;
+    const update = own ? "npm install -D doctrina-cli@latest" : "npm install -g doctrina-cli@latest   (0.29.0 or later)";
+    const rerun = `${runner} guard hook --agent cursor, given ${PROBE} on stdin, shows the whole error`;
+    out.push({ rel, runner, answered: r.status === 0 && holdsDecision(r.stdout), why, fix: r.status === 2 ? update : rerun });
   }
   return out;
 }
