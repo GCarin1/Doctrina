@@ -204,7 +204,8 @@ recording it:
   printed and thrown away.
 - The classifier gains a set of right and wrong answers. **Disagreements are
   recorded too** — `— opened anyway (--force)` when the operator overrode a
-  hold, `— opened as chore` when they chose a different lane. Recording only
+  hold, `chore — the classifier read product (…)` when they chose another
+  lane, which comes first so reports count it right (change 0407). Recording only
   the agreements would build a calibration set made entirely of the cases
   that need no calibrating.
 

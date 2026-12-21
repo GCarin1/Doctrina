@@ -416,3 +416,7 @@ One line per archived change, newest last. Appended by
 - 2026-12-14 — 0403-a-capability-nova-nao-fica-com-o-modelo — A new capability does not keep the template's placeholders (specs: spec-deltas MODIFIED)
 - 2026-12-14 — 0404-release-0-29-1 — release 0.29.1
 - 2026-12-14 — 0405-o-coverage-diz-o-que-leu — The coverage refusal says what Implementation it read (specs: gates MODIFIED)
+- 2026-12-18 — 0406-a-change-nasce-preenchida — A change is filled as it is opened (specs: authoring MODIFIED, gates MODIFIED)
+- 2026-12-21 — 0407-a-chore-se-diz-chore — A chore's lane says chore first (specs: authoring MODIFIED)
+- 2026-12-21 — 0408-o-work-volta-sem-flags-novas — work drops its new flags for a patch release (specs: authoring MODIFIED)
+- 2026-12-21 — 0409-release-0-29-2 — release 0.29.2

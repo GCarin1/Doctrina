@@ -1,0 +1,46 @@
+{
+  "change": "0408-o-work-volta-sem-flags-novas",
+  "title": "work drops its new flags for a patch release",
+  "lane": "product",
+  "why": "The person chose a 0.29.2 with no addition. Change 0406 gave `doctrina work` three new flags (--what, --scope, --task); they leave until a minor release, and what fixes the report stays: --quiet says the plan is still the scaffold's and names `change fill`.",
+  "requirements": [],
+  "criteria": [
+    {
+      "capability": "authoring",
+      "criterion": "work --quiet names the missing plan and its change fill, work takes no --what, and change fill keeps CRLF",
+      "proof": "packages/doctrina-cli/test/a-change-nasce-preenchida.test.js"
+    }
+  ],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Drop the flags from work",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-change-nasce-preenchida.test.js",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/src/commands/work.js",
+      "packages/doctrina-cli/test/a-change-nasce-preenchida.test.js",
+      "docs/en/cli-reference.md",
+      "docs/pt/cli-reference.md",
+      "CHANGELOG.md"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}

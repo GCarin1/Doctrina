@@ -1,0 +1,18 @@
+{
+  "$comment": "Written by `doctrina change tick`, `doctrina close` and `doctrina change unblock` (ADR 0043): what each task's Verify ran, and on which code. Do not edit — a receipt that does not match its seal is run again.",
+  "tasks": {
+    "1": {
+      "task": 1,
+      "text": "Fill on open, empty tasks fail, CRLF kept",
+      "kind": "run",
+      "command": "node --test packages/doctrina-cli/test/a-change-nasce-preenchida.test.js",
+      "ok": true,
+      "exit": 0,
+      "timedOut": false,
+      "durationMs": 1610,
+      "fingerprint": "828a68cee86f22f69656de26e29ea693826a0d24fdf43e5ff273b8005a0caa57",
+      "at": "2026-12-18T14:20:28.536Z",
+      "runs": 2
+    }
+  }
+}
