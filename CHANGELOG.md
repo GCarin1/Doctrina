@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.4] — 2026-12-21
+
 ### Fixed
 
 - A secret-guard hook that throws asks the person with the error's message

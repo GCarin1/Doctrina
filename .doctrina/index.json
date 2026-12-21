@@ -1,7 +1,7 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.29.3",
+  "framework_version": "0.29.4",
   "last_updated": "2026-12-21",
   "artifacts": {
     "product": {
@@ -6913,6 +6913,15 @@
           }
         ],
         "lane": "product"
+      },
+      {
+        "id": "0413-release-0-29-4",
+        "title": "release 0.29.4",
+        "path": ".doctrina/changes/archive/2026-12-21-0413-release-0-29-4",
+        "status": "applied",
+        "applied": "2026-12-21",
+        "specs_affected": [],
+        "lane": "chore — the classifier read product"
       }
     ],
     "skills": [

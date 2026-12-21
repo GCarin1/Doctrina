@@ -603,6 +603,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  // 0.29.4 changes nothing an agent must do differently: a guard that fails
+  // asks, naming its error.
+  "0.29.4": [],
   // 0.29.3 changes nothing an agent must do differently: a hook that cannot
   // run doctrina asks, and the question names its fix.
   "0.29.3": [],
