@@ -7,7 +7,7 @@
 **Depends on:** cli
 **Source:** `packages/doctrina-cli/src/commands/{intake,work,spec,change,decision,contract,skill,intent}.js`, `packages/doctrina-cli/src/lib/{change-numbers,work-model,intake-model,code-inventory,lexicon,adr-guard,criteria,names}.js`
 **Last updated:** 2026-09-11
-**Version:** 0.72.0
+**Version:** 0.73.0
 
 ## Purpose
 
@@ -58,6 +58,7 @@ The delta's ops grammar and the commands that write, preview and apply it (`chan
 - The system shall show, in the work playbook's tasks step, the `change fill` card a tick runs — `--task "<task> | Files: <paths> | Verify: <command>"` — and say that a task with no `Verify:` is ticked on the agent's word.
 - The system shall leave out of a change id derived from the prompt a word whose every part another word already taken spells.
 - The system shall keep the line ending of a proposal or tasks file that `change fill` writes.
+- The system shall record a change opened in a lane other than the classifier's as that lane first, followed by what the classifier read, so a reader of the header's first word counts the change in the lane it was opened in.
 
 ### Event-driven
 
@@ -391,6 +392,7 @@ The authoring commands are v0 spec-compliant when:
 77. [verified] an id leaves out a word another one already spells (precodetexto-texto-preco-texto becomes funcao-precodetexto-converte-escrito) — verified by `packages/doctrina-cli/test/o-playbook-diz-o-que-o-agente-errou.test.js`
 78. [verified] a request's key is written as <redacted: stripe-key> in the proposal and kept out of the index, the id and the playbook, and guard scan passes — verified by `packages/doctrina-cli/test/a-chave-do-pedido-nao-vai-para-a-change.test.js`
 79. [verified] work --what --task writes the plan as it opens; the quiet line names the missing plan; change fill keeps CRLF — verified by `packages/doctrina-cli/test/a-change-nasce-preenchida.test.js`
+80. [verified] a chore's Lane header leads with chore, keeps the classifier's verdict, and no delta is written — verified by `packages/doctrina-cli/test/a-chore-se-diz-chore.test.js`
 
 ## Out of scope for this spec
 

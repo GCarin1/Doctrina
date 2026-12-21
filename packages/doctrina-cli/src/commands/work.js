@@ -483,8 +483,12 @@ function laneRecord(verdict, { forced, chore, fromDiff }) {
   // The operator disagreed with the classifier, or overrode its hold. That is
   // the row calibration actually needs: recording only the agreements would
   // make the set exactly the one that needs no calibrating.
-  if (override) line += ` — opened as ${override}`;
-  else if (forced && verdict.lane === "runtime") line += " — opened anyway (--force)";
+  // The lane the change was opened in comes first (change 0407): "product
+  // (confident…) — opened as chore" read as a contradiction, and every
+  // reader of the header's first word (the dossier, the cost ledger, the
+  // lane mix) counted the chore as product.
+  if (override) return `${override} — the classifier read ${line}`;
+  if (forced && verdict.lane === "runtime") line += " — opened anyway (--force)";
   return line;
 }
 

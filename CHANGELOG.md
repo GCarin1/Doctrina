@@ -28,6 +28,9 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A `tasks.md` with no task fails `change check` instead of reading "no
   unchecked tasks (already done?)", and `change fill` keeps a CRLF file
   CRLF (change 0406).
+- A chore's `Lane:` header leads with `chore` and says what the classifier
+  read after it; it read "product … — opened as chore", and the index, the
+  dossier and the cost ledger counted the chore as product (change 0407).
 
 ## [0.29.1] — 2026-12-14
 

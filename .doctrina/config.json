@@ -17,7 +17,9 @@
       "raised": "2026-12-12"
     },
     "pack": {
-      "limit": 43700
+      "limit": 45000,
+      "reason": "authoring and gates gained the requirements of the 0.29.1 field reports (0400-0407); receipts depends on both",
+      "raised": "2026-12-18"
     }
   }
 }

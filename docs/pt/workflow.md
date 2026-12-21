@@ -203,7 +203,9 @@ comportamento nenhum. Duas coisas decorrem de registrá-lo:
   impresso e descartado.
 - O classificador ganha acertos e erros. **Os desacordos também são
   registrados** — `— opened anyway (--force)` quando o operador passou por
-  cima de uma retenção, `— opened as chore` quando escolheu outra lane.
+  cima de uma retenção, `chore — the classifier read product (…)` quando
+  escolheu outra lane: a lane em que a change foi aberta vem primeiro, e
+  todo relatório a conta pelo que ela é (change 0407).
   Registrar só as concordâncias formaria um conjunto de calibração feito
   dos casos que não precisam dela.
 

@@ -62,7 +62,7 @@ test("the operator's DISAGREEMENT is recorded, which is the row calibration need
     // Opened as a chore instead of the lane the classifier read.
     runCli(["work", "--chore", "tidy the CI matrix", "--quiet"], dir);
     const chore = laneOf(dir, changeMatching(dir, "ci-matrix"));
-    assert.match(chore, /opened as chore/);
+    assert.match(chore, /^chore — the classifier read /);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
