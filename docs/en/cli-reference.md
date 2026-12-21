@@ -2541,6 +2541,16 @@ call and reports whether a decision came back, whatever its version number
 says. A hook installed in the earlier form is named by `doctor` and replaced
 in place by `doctrina upgrade --write`.
 
+**A hook that cannot run `doctrina` asks; it never denies every call**
+(change 0410). GitHub Copilot runs the hooks in `.claude/settings.json` too,
+and reads a hook that exits with anything but `0` or `2` as errored: it
+denies the tool call. A `doctrina` missing from the PATH the agent runs its
+hooks with now gets the same answer as an older CLI — a question to the
+person, naming the exit and the install line — and the hook exits `0`. The
+guard also reads Copilot's own tools: `view`, `create` and `edit` (on
+`path`) are checked like `Read`, `Write` and `Edit`, in the snake_case and
+the camelCase (`toolName`, `toolArgs`) payloads.
+
 Protected zones by default: `.env` and `.env.*` (not `.env.example` or
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and
 `.netrc` in the repository, and `~/.ssh`, `~/.aws`, `~/.gnupg`,

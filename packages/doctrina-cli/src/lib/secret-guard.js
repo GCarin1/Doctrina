@@ -314,11 +314,24 @@ export const CLAUDE_HOOK_MATCHER = [...READ_TOOLS].filter((t) => t !== "Notebook
  * A PreToolUse payload from either agent as `{ tool, file, command, content }`.
  * @param {any} payload
  */
+// GitHub Copilot runs the hooks in `.claude/settings.json` too (its runtime
+// reads them), with its own tool names: `view` reads a file, `create` and
+// `edit` write one, all under `path` (change 0410). Read as Claude's, a
+// `view` of `.env` went through unchecked.
+const COPILOT_TOOLS = new Map([["view", "Read"], ["create", "Write"], ["edit", "Edit"], ["str_replace", "Edit"],
+  ["bash", "Bash"], ["powershell", "PowerShell"], ["grep", "Grep"], ["glob", "Glob"]]);
+
 export function readHookPayload(payload) {
   const p = payload ?? {};
-  const input = p.tool_input ?? {};
+  // Copilot's camelCase payload carries `toolName` and `toolArgs`, the
+  // arguments as JSON text or an object.
+  let args = p.tool_input ?? p.toolArgs ?? {};
+  if (typeof args === "string") { try { args = JSON.parse(args); } catch { args = {}; } }
   const event = p.hook_event_name ?? "";
-  let tool = p.tool_name ?? "";
+  const named = p.tool_name ?? p.toolName ?? "";
+  let tool = COPILOT_TOOLS.get(named) ?? named;
+  const copilotFile = COPILOT_TOOLS.has(named) && /^(?:Read|Write|Edit)$/.test(tool) && typeof args?.path === "string";
+  const input = copilotFile ? { ...args, file_path: args.file_path ?? args.path, content: args.content ?? args.file_text, new_string: args.new_string ?? args.new_str } : (args ?? {});
   if (!tool && /ShellExecution/i.test(event)) tool = "Bash";
   if (!tool && /ReadFile/i.test(event)) tool = "Read";
   if (!tool && /FileEdit|WriteFile/i.test(event)) tool = "Write";
@@ -868,7 +881,7 @@ export async function runSecretHook(agent) {
   try {
     payload = JSON.parse(raw || "{}");
   } catch { /* handled below */ }
-  const readable = payload && typeof payload === "object" && (payload.tool_name || payload.hook_event_name);
+  const readable = payload && typeof payload === "object" && (payload.tool_name || payload.hook_event_name || payload.toolName);
   if (!readable) {
     if (strict) {
       process.stderr.write("doctrina guard: the hook payload cannot be read — denied (guard.mode is strict)\n");

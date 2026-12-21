@@ -2603,6 +2603,16 @@ atualiza a CLI. O `doctrina doctor` envia uma chamada inofensiva ao
 versão. Um hook instalado na forma anterior é apontado pelo `doctor` e
 trocado no lugar pelo `doctrina upgrade --write`.
 
+**Um hook que não consegue rodar o `doctrina` pergunta; nunca nega toda
+chamada** (change 0410). O GitHub Copilot também roda os hooks do
+`.claude/settings.json` e lê um hook que sai com algo diferente de `0` ou `2`
+como erro: nega a chamada da ferramenta. Um `doctrina` ausente do PATH com
+que o agente roda seus hooks agora recebe a mesma resposta de uma CLI antiga
+— uma pergunta à pessoa, com a saída e a linha de instalação — e o hook sai
+com `0`. O guarda também lê as ferramentas do Copilot: `view`, `create` e
+`edit` (em `path`) são checadas como `Read`, `Write` e `Edit`, nos payloads
+snake_case e camelCase (`toolName`, `toolArgs`).
+
 Zonas protegidas por padrão: `.env` e `.env.*` (não `.env.example` nem
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` e
 `.netrc` no repositório, e `~/.ssh`, `~/.aws`, `~/.gnupg`,
