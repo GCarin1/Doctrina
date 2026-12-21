@@ -543,6 +543,10 @@ doctrina work "endurecer regras de senha" --capability auth
 doctrina work "refazer billing" --id 0042-billing-overhaul
 ```
 
+O `--quiet` avisa quando o plano ainda é o do esqueleto e nomeia o `change
+fill` que o escreve (change 0406). Um `tasks.md` sem nenhuma tarefa reprova
+o `change check` — não é lido como terminado.
+
 Uma credencial no pedido ou no `--title` nunca chega à change (change 0401):
 a proposal, o índice e o playbook a registram como `<redacted: <id>>`, o id
 a deixa de fora, e uma linha `secret:` diz para manter o valor fora de todo

@@ -345,6 +345,7 @@ export async function run(positional, flags) {
   // on the very next command (change 0076).
   reindexChange(projectRoot, id);
 
+
   // --quiet: registering backlog, not starting now (operator review §3.7 — 19
   // works printed 19 identical 50-line playbooks). One line per change; the
   // playbook is reprintable on demand with --resume.
@@ -352,6 +353,10 @@ export async function run(positional, flags) {
     console.log("");
     console.log(c.green("opened ") + c.cyan(id) +
       c.gray(` — playbook on demand: doctrina work --resume ${id}`));
+    // The plan is still the scaffold's, said where the change is opened
+    // (change 0406): nothing else said it until a `change check` someone
+    // had to remember, and a change sat hollow for hours.
+    console.log(c.yellow("plan: ") + `What and the tasks are still the scaffold's — \`doctrina change fill ${id} --what "…" --task "<task> | Files: <paths> | Verify: <command>"\`; check and close refuse it until then`);
     return 0;
   }
 
@@ -467,8 +472,12 @@ function laneRecord(verdict, { forced, chore, fromDiff }) {
   // The operator disagreed with the classifier, or overrode its hold. That is
   // the row calibration actually needs: recording only the agreements would
   // make the set exactly the one that needs no calibrating.
-  if (override) line += ` — opened as ${override}`;
-  else if (forced && verdict.lane === "runtime") line += " — opened anyway (--force)";
+  // The lane the change was opened in comes first (change 0407): "product
+  // (confident…) — opened as chore" read as a contradiction, and every
+  // reader of the header's first word (the dossier, the cost ledger, the
+  // lane mix) counted the chore as product.
+  if (override) return `${override} — the classifier read ${line}`;
+  if (forced && verdict.lane === "runtime") line += " — opened anyway (--force)";
   return line;
 }
 

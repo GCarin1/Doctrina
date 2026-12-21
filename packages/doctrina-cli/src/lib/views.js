@@ -50,7 +50,7 @@ function laneMix(records) {
     }
     const lane = String(raw).split(/[\s(]/)[0] || "unknown";
     counts.set(lane, (counts.get(lane) ?? 0) + 1);
-    if (/opened as|opened anyway/.test(raw)) overridden += 1;
+    if (/opened as|opened anyway|the classifier read/.test(raw)) overridden += 1;
   }
   return { total, overridden, rows: [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
 }

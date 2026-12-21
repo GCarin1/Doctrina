@@ -603,6 +603,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  // 0.29.2 changes nothing an agent must do differently: the `plan:` line
+  // names its own command (AGENTS.md's 150-line budget keeps the block at four).
+  "0.29.2": [],
   "0.29.1": [
     "On a `Risk: high` capability the playbook opens with `approval first:` — write the plan, then stop. A new capability is `change delta <id> <new-name>`, never `spec new`; a refused close lists every blocker — fix them all.",
   ],

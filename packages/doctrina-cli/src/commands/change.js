@@ -23,7 +23,7 @@ import { ensureDoctrinaProject, refuseChangeRef } from "../lib/project.js";
 import { renumberChange } from "../lib/change-numbers.js";
 import { appliedDeltas, deltaFingerprint, deltaKey, pendingOps, recordAppliedDeltas } from "../lib/applied-deltas.js";
 import { parseOperation, parseCapabilityFromDelta, isUntouchedScaffold } from "../lib/doc-model.js";
-import { changeNew, addDeltaOps, adviceLines, deltaAdvice } from "../lib/change-ops.js";
+import { changeNew, addDeltaOps, adviceLines, deltaAdvice, fillChange } from "../lib/change-ops.js";
 import { afterApplyRefusals, openQuestions } from "../lib/close-preflight.js";
 import { propertyShape } from "../lib/properties.js";
 import { addToScope, changeScope, outsideScope, scopeFindings } from "../lib/task-scope.js";
@@ -95,9 +95,8 @@ function changeFill(args, flags) {
   const id = args[0];
   // Each value is a bullet: "- " is added (a value starting with "-" would
   // read as a flag, so the text is passed without it).
-  const bullet = (/** @type {string} */ v) => (/^\s*[-*]\s/.test(v) ? v : `- ${v}`);
-  const what = flagAll(flags, "what").map(bullet);
-  const scope = flagAll(flags, "scope").map(bullet);
+  const what = flagAll(flags, "what");
+  const scope = flagAll(flags, "scope");
   const tasks = flagAll(flags, "task");
   const affects = flagString(flags, "affects");
   if (!id || what.length + scope.length + tasks.length === 0 && affects === undefined) {
@@ -107,106 +106,14 @@ function changeFill(args, flags) {
   }
   const projectRoot = process.cwd();
   ensureDoctrinaProject(projectRoot);
-  const changeDir = path.join(projectRoot, ".doctrina", "changes", id);
-  if (!isFile(path.join(changeDir, "proposal.md"))) {
-    console.error(c.red("error:") + ` no open change "${id}" (.doctrina/changes/${id}/proposal.md)`);
-    return EXIT.USAGE;
+  const r = fillChange(projectRoot, id, { what, scope, tasks, affects });
+  if (r.error) {
+    console.error(c.red("error:") + ` ${r.error}`);
+    return r.code;
   }
-  const done = [];
-  // The proposal's Affects specs header, set whole (change 0382): a guessed
-  // capability stayed in it after its delta was removed, and no command
-  // could take it out.
-  if (affects !== undefined) {
-    const caps = affects.split(/[,\s]+/).map((v) => v.replace(/`/g, "").trim()).filter(Boolean);
-    const bad = caps.filter((v) => !/^[a-z0-9][a-z0-9-]*$/.test(v));
-    if (bad.length > 0) {
-      console.error(c.red("error:") + ` --affects takes capability names: ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not one — nothing written`);
-      return EXIT.USAGE;
-    }
-    const proposalPath = path.join(changeDir, "proposal.md");
-    const text = read(proposalPath);
-    const re = /^(-[ \t]+\*\*Affects specs:\*\*)[^\r\n]*/m;
-    if (!re.test(text)) {
-      console.error(c.red("error:") + " proposal.md has no `- **Affects specs:**` header — nothing written");
-      return EXIT.GATE;
-    }
-    write(proposalPath, text.replace(re, `$1 ${caps.length ? caps.join(", ") : "(none)"}`), { force: true });
-    done.push(`Affects specs (${caps.length ? caps.join(", ") : "none"})`);
-  }
-  if (what.length + scope.length > 0) {
-    const proposalPath = path.join(changeDir, "proposal.md");
-    let text = read(proposalPath);
-    for (const [heading, values] of /** @type {[string, string[]][]} */ ([["What", what], ["Scope boundaries", scope]])) {
-      if (values.length === 0) continue;
-      const filled = fillSection(text, heading, values);
-      if (filled === null) {
-        console.error(c.red("error:") + ` proposal.md has no "## ${heading}" section — nothing written`);
-        return EXIT.GATE;
-      }
-      text = filled;
-      done.push(`${heading} (${values.length} line${values.length === 1 ? "" : "s"})`);
-    }
-    write(proposalPath, text, { force: true });
-  }
-  if (tasks.length > 0) {
-    const tasksPath = path.join(changeDir, "tasks.md");
-    const lines = (isFile(tasksPath) ? read(tasksPath) : `# Tasks — Change ${id}\n`).split(/\r?\n/);
-    // A task may carry its card's lines after a bar (change 0337, round 6):
-    // "write the endpoint | Files: src/x.js | Verify: npm test". Both
-    // workspace runs wrote that, and got one long line. A bar not followed by
-    // a "Name:" stays part of the text.
-    const taskLines = (/** @type {string} */ t) => {
-      const parts = t.split(/\s*\|\s*(?=[A-Za-z][A-Za-z ]{0,20}:)/);
-      return [`- [ ] ${parts[0].trim()}`, ...parts.slice(1).map((d) => `  ${d.trim()}`)];
-    };
-    const queue = [...tasks];
-    for (let i = 0; i < lines.length && queue.length > 0; i++) {
-      if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) {
-        const block = taskLines(/** @type {string} */ (queue.shift()));
-        lines.splice(i, 1, ...block);
-        i += block.length - 1;
-      }
-    }
-    if (queue.length > 0) {
-      let last = -1;
-      lines.forEach((l, i) => { if (/^\s*-\s+\[[ xX]\]/.test(l)) last = i; });
-      // After the last box and the card lines indented under it.
-      let at = last >= 0 ? last + 1 : lines.length;
-      while (last >= 0 && at < lines.length && /^\s+\S/.test(lines[at])) at++;
-      lines.splice(at, 0, ...queue.flatMap(taskLines));
-    }
-    // A scaffold box left empty is a placeholder the tasks given did not
-    // need: `change tick` refuses it and the archive counts it (change 0318).
-    for (let i = lines.length - 1; i >= 0; i--) if (/^\s*-\s+\[ \]\s*$/.test(lines[i])) lines.splice(i, 1);
-    write(tasksPath, lines.join("\n").replace(/\n*$/, "\n"), { force: true });
-    done.push(`${tasks.length} task${tasks.length === 1 ? "" : "s"}`);
-  }
-  console.log(c.green("filled ") + `${id}: ${done.join(", ")}`);
+  console.log(c.green("filled ") + `${id}: ${r.done.join(", ")}`);
   console.log(c.gray("next: ") + `doctrina change check ${id}`);
   return EXIT.OK;
-}
-
-/**
- * Replace a section's unwritten body (its placeholder comment, or nothing)
- * with `values`, or append them to a body already written. Null when the
- * section is absent.
- * @param {string} text
- * @param {string} heading
- * @param {string[]} values
- */
-function fillSection(text, heading, values) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(l));
-  if (start < 0) return null;
-  let end = lines.findIndex((l, i) => i > start && /^##\s/.test(l));
-  if (end < 0) end = lines.length;
-  const body = lines.slice(start + 1, end);
-  const written = body.join("\n").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
-  const next = written
-    ? [...body.slice(0, body.length - (body.length - body.findLastIndex((l) => l.trim() !== "")) + 1), ...values, ""]
-    : ["", ...values, ""];
-  lines.splice(start + 1, end - start - 1, ...next);
-  return lines.join("\n");
 }
 
 // `change card <id> [<n>]` (change 0222, ADR 0030): one task as an executor

@@ -531,6 +531,10 @@ doctrina work "tighten password rules" --capability auth
 doctrina work "rework billing" --id 0042-billing-overhaul
 ```
 
+`--quiet` says when the plan is still the scaffold's and names the `change
+fill` that writes it (change 0406). A `tasks.md` with no task fails `change
+check` — it is not read as finished.
+
 A credential in the request or in `--title` never reaches the change
 (change 0401): the proposal, the index and the playbook record it as
 `<redacted: <id>>`, the id leaves it out, and a `secret:` line says to keep

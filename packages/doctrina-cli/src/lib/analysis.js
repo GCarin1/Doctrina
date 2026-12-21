@@ -83,8 +83,12 @@ export function collectAnalysis(projectRoot, changeDir) {
     if (placeholders > 0) {
       results.push(fail(`tasks.md still carries ${placeholders} scaffold placeholder task${placeholders === 1 ? "" : "s"} ("- [ ]" with no text) — plan the change before implementing: \`doctrina change fill ${path.basename(changeDir)} --task "<task>"\` replaces them (or delete the lines)`));
     }
-    if (/^\s*-\s*\[\s\]/m.test(text)) results.push(pass("tasks.md has at least one unchecked task"));
-    else results.push(info("tasks.md has no unchecked tasks (already done?)"));
+    // A file with no task at all is not a finished one (change 0406): an
+    // emptied tasks.md read "no unchecked tasks (already done?)".
+    const progress = checklistProgress(text);
+    if (progress.total === 0) results.push(fail(`tasks.md lists no task — it is empty or every task line was removed: \`doctrina change fill ${path.basename(changeDir)} --task "<task> | Verify: <command>"\` writes them`));
+    else if (/^\s*-\s*\[\s\]/m.test(text)) results.push(pass("tasks.md has at least one unchecked task"));
+    else results.push(info(`every task in tasks.md is ticked (${progress.done} of ${progress.total})`));
   }
 
   // design.md (optional)
