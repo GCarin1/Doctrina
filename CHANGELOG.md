@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.3] — 2026-12-21
+
 ### Fixed
 
 - A secret-guard hook whose `doctrina` does not start (missing from the
