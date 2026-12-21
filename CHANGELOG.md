@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.2] — 2026-12-21
+
 ### Fixed
 
 - `doctrina work --quiet` says when the change's plan is still the
