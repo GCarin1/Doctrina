@@ -418,3 +418,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-14 — 0405-o-coverage-diz-o-que-leu — The coverage refusal says what Implementation it read (specs: gates MODIFIED)
 - 2026-12-18 — 0406-a-change-nasce-preenchida — A change is filled as it is opened (specs: authoring MODIFIED, gates MODIFIED)
 - 2026-12-21 — 0407-a-chore-se-diz-chore — A chore's lane says chore first (specs: authoring MODIFIED)
+- 2026-12-21 — 0408-o-work-volta-sem-flags-novas — work drops its new flags for a patch release (specs: authoring MODIFIED)

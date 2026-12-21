@@ -543,12 +543,9 @@ doctrina work "endurecer regras de senha" --capability auth
 doctrina work "refazer billing" --id 0042-billing-overhaul
 ```
 
-O plano pode ser escrito na abertura da change (change 0406): `--what`,
-`--scope` e `--task` (repetível, `"<task> | Files: <paths> | Verify:
-<command>"`) escrevem o What, o Scope boundaries e as tarefas da proposal
-como o `change fill` faz. Sem eles, o `--quiet` avisa que o plano ainda é o
-do esqueleto. Um `tasks.md` sem nenhuma tarefa reprova o `change check` —
-não é lido como terminado.
+O `--quiet` avisa quando o plano ainda é o do esqueleto e nomeia o `change
+fill` que o escreve (change 0406). Um `tasks.md` sem nenhuma tarefa reprova
+o `change check` — não é lido como terminado.
 
 Uma credencial no pedido ou no `--title` nunca chega à change (change 0401):
 a proposal, o índice e o playbook a registram como `<redacted: <id>>`, o id

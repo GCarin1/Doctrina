@@ -17,14 +17,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- `doctrina work --what "<text>" --task "<task> | Files: … | Verify: …"`
-  writes the plan as the change opens; without it, `work --quiet` says the
-  plan is still the scaffold's (change 0406).
-
 ### Fixed
 
+- `doctrina work --quiet` says when the change's plan is still the
+  scaffold's and names the `change fill` that writes it (changes 0406, 0408).
 - A `tasks.md` with no task fails `change check` instead of reading "no
   unchecked tasks (already done?)", and `change fill` keeps a CRLF file
   CRLF (change 0406).

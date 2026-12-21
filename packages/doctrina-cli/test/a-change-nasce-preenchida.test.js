@@ -23,20 +23,18 @@ function project() {
   return { dir, run };
 }
 
-test("work --what --task writes the plan as the change opens; without them the quiet line says the plan is missing", () => {
+test("work --quiet says the plan is still the scaffold's, and change fill writes it", () => {
   const { dir, run } = project();
   try {
-    const filled = run(["work", "cupom aceita", "--capability", "cupom", "--quiet", "--id", "0001-cupom", "--what", "A coupon gives a discount.", "--task", "apply it | Files: src/ | Verify: node -e \"\"", "--task", "test it"]);
-    assert.equal(filled.status, 0, filled.stderr);
+    const hollow = run(["work", "cupom aceita", "--capability", "cupom", "--quiet", "--id", "0001-cupom"]);
+    assert.equal(hollow.status, 0, hollow.stderr);
+    assert.match(hollow.stdout, /plan: What and the tasks are still the scaffold's — `doctrina change fill 0001-cupom --what/);
+    assert.equal(run(["work", "x", "--id", "0002-x", "--what", "w", "--quiet", "--force"]).status, 2, "work takes no --what in a patch release");
+    const filled = run(["change", "fill", "0001-cupom", "--what", "A coupon gives a discount.", "--task", "apply it | Files: src/ | Verify: node -e \"\"", "--task", "test it"]);
     assert.match(filled.stdout, /filled 0001-cupom: What \(1 line\), 2 tasks/);
-    assert.doesNotMatch(filled.stdout, /^plan: /m);
     const tasks = readFileSync(path.join(dir, ".doctrina", "changes", "0001-cupom", "tasks.md"), "utf8");
     assert.match(tasks, /- \[ \] apply it\n  Files: src\/\n  Verify: node -e ""\n- \[ \] test it/);
-    assert.doesNotMatch(tasks, /^- \[ \]\s*$/m);
-    assert.doesNotMatch(run(["change", "check", "0001-cupom"]).stdout, /scaffold placeholder|What is not written/);
-
-    const hollow = run(["work", "outra", "--capability", "cupom", "--quiet", "--id", "0002-outra", "--force"]);
-    assert.match(hollow.stdout, /plan: What and the tasks are still the scaffold's — `doctrina change fill 0002-outra --what/);
+    assert.doesNotMatch(run(["change", "check", "0001-cupom"]).stdout, /scaffold placeholder/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

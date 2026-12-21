@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { eolOf, exists, isDir, isFile, mkdirp, read, relPath, withEol, write } from "../lib/fs-ops.js";
 import { readdirSync } from "node:fs";
-import { flagString, flagBool, flagAll } from "../lib/args.js";
+import { flagString, flagBool } from "../lib/args.js";
 import { qarg } from "../lib/shell.js";
 import * as idx from "../lib/index-json.js";
 import { c } from "../lib/colors.js";
@@ -15,7 +15,7 @@ import { findWorkspace, projectAt, readWorkspace } from "../lib/workspace.js";
 import { readDelivery, resolveDeliveryId, sectionText } from "../lib/delivery.js";
 import { EXIT, notADoctrinaProject } from "../lib/exit-codes.js";
 import { listHeader } from "../lib/scan.js";
-import { changeNew, reindexChange, addAffectedSpec, fillChange } from "../lib/change-ops.js";
+import { changeNew, reindexChange, addAffectedSpec } from "../lib/change-ops.js";
 import { classify, directSignals, trackLines } from "../lib/triage-model.js";
 import { printPlaybookTemplate } from "../lib/playbook.js";
 import { specShape } from "../lib/spec-ops.js";
@@ -38,7 +38,7 @@ export { rankCapabilities, rankCapabilitiesByDiff } from "../lib/work-model.js";
 // Flags this command accepts. Declared HERE, with the command, so
 // adding a command never requires editing the entrypoint — the gap that
 // let six flags ship undeclared and silently swallow a positional (C3).
-export const flags = { boolean: ["json", "chore", "design", "force", "from-diff", "no-spec", "quiet"], string: ["capability", "consolidate", "delivery", "id", "resume", "title", "what", "scope", "task"] };
+export const flags = { boolean: ["json", "chore", "design", "force", "from-diff", "no-spec", "quiet"], string: ["capability", "consolidate", "delivery", "id", "resume", "title"] };
 
 export async function run(positional, flags) {
   const projectRoot = process.cwd();
@@ -345,20 +345,6 @@ export async function run(positional, flags) {
   // on the very next command (change 0076).
   reindexChange(projectRoot, id);
 
-  // The plan written as the change opens (change 0406, field report
-  // 2026-12-18): `work` left an empty What and three empty boxes, nothing
-  // said so until a `change check` someone had to remember, and a change
-  // sat hollow for hours. --what / --scope / --task write them now, the
-  // same way `change fill` does.
-  const filling = ["what", "scope", "task"].some((f) => flagAll(flags, f).length > 0);
-  if (filling) {
-    const filled = fillChange(projectRoot, id, { what: flagAll(flags, "what"), scope: flagAll(flags, "scope"), tasks: flagAll(flags, "task") });
-    if (filled.error) {
-      console.error(c.red("error:") + ` ${filled.error}`);
-      return filled.code;
-    }
-    console.log(c.green("filled ") + `${id}: ${filled.done.join(", ")}`);
-  }
 
   // --quiet: registering backlog, not starting now (operator review §3.7 — 19
   // works printed 19 identical 50-line playbooks). One line per change; the
@@ -367,7 +353,10 @@ export async function run(positional, flags) {
     console.log("");
     console.log(c.green("opened ") + c.cyan(id) +
       c.gray(` — playbook on demand: doctrina work --resume ${id}`));
-    if (!filling) console.log(c.yellow("plan: ") + `What and the tasks are still the scaffold's — \`doctrina change fill ${id} --what "…" --task "<task> | Files: <paths> | Verify: <command>"\` (or pass --what and --task to work); check and close refuse it until then`);
+    // The plan is still the scaffold's, said where the change is opened
+    // (change 0406): nothing else said it until a `change check` someone
+    // had to remember, and a change sat hollow for hours.
+    console.log(c.yellow("plan: ") + `What and the tasks are still the scaffold's — \`doctrina change fill ${id} --what "…" --task "<task> | Files: <paths> | Verify: <command>"\`; check and close refuse it until then`);
     return 0;
   }
 
@@ -805,10 +794,6 @@ already open, work suggests resuming it instead of opening a junk change
 named after that word (review G1). Use --resume to do so directly.
 
 Options:
-  --what "<text>"      Write the proposal's What as the change opens (with
-                       --scope and --task, the same as \`change fill\`):
-                       --task "<task> | Files: <paths> | Verify: <command>",
-                       repeatable — so the change is never left hollow
   --title "<short>"    Short display title: drives the slug and the proposal
                        H1; the full prompt still lands under ## Why
   --capability <cap>   Pin the capability instead of ranking matches, and
