@@ -2551,6 +2551,11 @@ guard also reads Copilot's own tools: `view`, `create` and `edit` (on
 `path`) are checked like `Read`, `Write` and `Edit`, in the snake_case and
 the camelCase (`toolName`, `toolArgs`) payloads.
 
+A guard that throws does the same (change 0412): it asks, with the error's
+message, and exits `0`. `doctrina doctor` prints what a hook that did not
+answer said, and asks a current CLI for its whole error instead of telling
+it to update.
+
 Protected zones by default: `.env` and `.env.*` (not `.env.example` or
 `.sample`), `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc` and
 `.netrc` in the repository, and `~/.ssh`, `~/.aws`, `~/.gnupg`,
