@@ -1,0 +1,45 @@
+{
+  "change": "0415-release-0-29-5",
+  "title": "release 0.29.5",
+  "lane": "chore",
+  "why": "The person asked for 0.29.5: change 0414 stops `coverage` from refusing .NET tests named `*Tests.cs`.",
+  "requirements": [],
+  "criteria": [],
+  "tasks": [
+    {
+      "task": 1,
+      "text": "Stamp 0.29.5",
+      "kind": "run",
+      "command": "node scripts/release.mjs --check",
+      "seen": null,
+      "ok": true,
+      "runs": 1
+    }
+  ],
+  "scope": {
+    "declared": true,
+    "entries": [
+      "packages/doctrina-cli/package.json",
+      "package-lock.json",
+      "CHANGELOG.md",
+      "AGENTS.md",
+      "README.md",
+      "README.pt.md",
+      "packages/doctrina-cli/README.md",
+      ".doctrina/index.json",
+      "examples",
+      "packages/doctrina-cli/src/lib/commands.js"
+    ],
+    "added": []
+  },
+  "approval": null,
+  "risk": {
+    "high": [],
+    "approved": false,
+    "stale": false
+  },
+  "exceptions": [],
+  "waived": [],
+  "unblocks": [],
+  "cost": null
+}
