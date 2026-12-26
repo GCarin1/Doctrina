@@ -646,6 +646,9 @@ function looksLikeTestFile(token) {
   if (/(?:^|\/)(?:tests?|__tests__|specs?|e2e)\//i.test(token)) return true;
   if (/(?:\.|_|-)(?:test|spec|e2e)\.[a-z0-9]+$/i.test(token)) return true;
   if (/(?:^|\/)test_[^/]+\.py$/i.test(token)) return true;
+  // .NET names the class, not the folder: `Core.Tests/BodyTests.cs`. The case
+  // is the marker — `Contest.cs` and `Latest.cs` are not tests (change 0414).
+  if (/Tests?\.(?:cs|fs|vb)$/.test(token)) return true;
   // An end-to-end harness named for it: `scripts/e2e-packed.mjs`.
   if (/(?:^|\/)e2e[-_][^/]+\.[a-z0-9]+$/i.test(token)) return true;
   return false;

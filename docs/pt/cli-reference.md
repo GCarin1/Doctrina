@@ -754,7 +754,10 @@ lista é um erro do `validate`, não um estado que o `prime` reporta.
 provado só por um arquivo de teste, um arquivo que uma verificação do
 verify executa, ou uma verificação que ele nomeia (`verify:<check>`); um
 provado por qualquer outro arquivo é apontado como *verified by no test*,
-e o `coverage --strict` falha. Quando ler o arquivo É a prova — um
+e o `coverage --strict` falha. Um arquivo de teste é reconhecido pelo
+caminho: uma pasta `test`, `tests`, `__tests__`, `spec` ou `e2e`, um nome como
+`x.test.js`, `x_test.go` ou `test_x.py`, ou um nome .NET terminado em `Test`
+ou `Tests` (`BodyTests.cs`, também `.fs` e `.vb`). Quando ler o arquivo É a prova — um
 manifesto de pacote, um modelo, uma página de docs — marque o critério
 `[inspected]`: ele é coberto, e contado à parte. Uma
 nota depois da palavra continua válida (`planned — adiado, ver ADR

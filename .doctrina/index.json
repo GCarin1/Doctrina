@@ -1,8 +1,8 @@
 {
   "$schema_version": "0.1.0",
   "project": "Doctrina",
-  "framework_version": "0.29.4",
-  "last_updated": "2026-12-21",
+  "framework_version": "0.29.5",
+  "last_updated": "2026-12-26",
   "artifacts": {
     "product": {
       "path": ".doctrina/product.md",
@@ -118,7 +118,7 @@
         "id": "gates",
         "path": ".doctrina/specs/gates/spec.md",
         "status": "active",
-        "version": "1.87.0",
+        "version": "1.88.0",
         "last_updated": "2026-09-11",
         "implementation": "implemented",
         "source": [
@@ -6920,6 +6920,29 @@
         "path": ".doctrina/changes/archive/2026-12-21-0413-release-0-29-4",
         "status": "applied",
         "applied": "2026-12-21",
+        "specs_affected": [],
+        "lane": "chore — the classifier read product"
+      },
+      {
+        "id": "0414-coverage-recognises-net-test",
+        "title": "coverage recognises .NET test files named *Tests.cs as tests",
+        "path": ".doctrina/changes/archive/2026-12-26-0414-coverage-recognises-net-test",
+        "status": "applied",
+        "applied": "2026-12-26",
+        "specs_affected": [
+          {
+            "capability": "gates",
+            "operation": "MODIFIED"
+          }
+        ],
+        "lane": "product"
+      },
+      {
+        "id": "0415-release-0-29-5",
+        "title": "release 0.29.5",
+        "path": ".doctrina/changes/archive/2026-12-26-0415-release-0-29-5",
+        "status": "applied",
+        "applied": "2026-12-26",
         "specs_affected": [],
         "lane": "chore — the classifier read product"
       }

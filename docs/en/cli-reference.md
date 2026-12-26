@@ -737,7 +737,10 @@ the spec untouched, and a value typed by hand outside the list is a
 `[property]`) claims a test: `coverage` counts it proven only by a test
 file, a file a verify check runs, or a verify check it names
 (`verify:<check>`); one proven by any other file is reported as *verified
-by no test*, and `coverage --strict` fails. When reading the file IS the
+by no test*, and `coverage --strict` fails. A test file is known by its
+path: a `test`, `tests`, `__tests__`, `spec` or `e2e` folder, a name such as
+`x.test.js`, `x_test.go` or `test_x.py`, or a .NET name ending in `Test` or
+`Tests` (`BodyTests.cs`, also `.fs` and `.vb`). When reading the file IS the
 proof — a package manifest, a template, a page of docs — mark the
 criterion `[inspected]`: it is covered, and counted apart. A note after the
 word stays legal (`planned — deferred, see ADR 0007`): only the word is
