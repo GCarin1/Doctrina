@@ -603,6 +603,9 @@ export const AGENT_CHANGELOG = {
   // Each entry lists only ITS OWN delta. The series carries the rest
   // forward (see agentChangelogEntries), so a patch never has to restate
   // the minor that introduced the commands, and never silently erases it.
+  // 0.29.5 changes nothing an agent must do differently: coverage reads a
+  // .NET `*Tests.cs` file as the test it is.
+  "0.29.5": [],
   // 0.29.4 changes nothing an agent must do differently: a guard that fails
   // asks, naming its error.
   "0.29.4": [],

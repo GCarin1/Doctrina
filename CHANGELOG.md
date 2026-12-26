@@ -17,6 +17,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.29.5] — 2026-12-26
+
 ### Fixed
 
 - `doctrina coverage` reads a .NET file named `*Test` or `*Tests` (`.cs`,
