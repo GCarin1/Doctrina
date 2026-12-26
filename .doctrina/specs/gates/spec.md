@@ -6,7 +6,7 @@
 **Realizes:** n/a — internal framework capability; product success criteria measure adopting-team outcomes, not the tool's own surface
 **Source:** `packages/doctrina-cli/src/commands/{coverage,trace,review,verify,analyze,clarify,close,doctor,ci}.js`, `packages/doctrina-cli/src/lib/{gates,coverage-model,trace-model,analysis,clarity,clarify-scan,reproducibility,signoff,docs-impact,verify-cache,install,properties}.js`, `scripts/bench.js`, `scripts/e2e-packed.mjs`, `scripts/release.mjs`, `scripts/github-releases.mjs`, `scripts/dogfood/**`, `action.yml`, `packages/doctrina-cli/src/lib/apply-undo.js`, `packages/doctrina-cli/src/lib/verify-scope.js`, `packages/doctrina-cli/src/lib/close-preflight.js`, `packages/doctrina-cli/src/lib/adversarial-review.js`, `packages/doctrina-cli/src/lib/coverage-model.js`
 **Last updated:** 2026-09-11
-**Version:** 1.87.0
+**Version:** 1.88.0
 
 ## Purpose
 
@@ -71,6 +71,7 @@ The checks that hold a contract to the code and workflows it names — `contract
 - The system shall end the structure section of `change check` with a verdict that names itself the structure's and says the close's verdict follows.
 - The system shall name, under a coverage refusal before the apply, what each refused spec's Implementation header reads once the change's deltas land, and say that a bare `planned` defers no proof.
 - The system shall fail `change check` and the close on a `tasks.md` that lists no task, naming `change fill --task`, instead of reading it as finished.
+- The system shall read a cited .NET file whose name ends in `Test` or `Tests` before `.cs`, `.fs` or `.vb` as a test, whatever folder it sits in, and shall not read one whose name only contains those letters otherwise as a test.
 
 ### Event-driven
 
@@ -409,6 +410,7 @@ The gate surface is spec-compliant when:
 120. [verified] a close stopped at an unchecked task also names the coverage refusal, the coverage message says only planned defers a proof, and the check's structure line says it is the structure's — verified by `packages/doctrina-cli/test/o-close-diz-tudo-o-que-o-check-diz.test.js`
 121. [verified] the coverage refusal names the Implementation the spec reads and says a bare planned defers nothing — verified by `packages/doctrina-cli/test/o-coverage-diz-o-que-leu.test.js`
 122. [verified] an empty tasks.md fails change check and is not called done — verified by `packages/doctrina-cli/test/a-change-nasce-preenchida.test.js`
+123. [verified] A [verified] criterion citing `BodyTests.cs` under a `Core.Tests` project is covered and is runnable evidence, and one citing Contest.cs, Latest.cs or TestData.cs is still verified by no test — verified by `packages/doctrina-cli/test/coverage-reconhece-testes-dotnet.test.js`.
 
 ## Out of scope for this spec
 

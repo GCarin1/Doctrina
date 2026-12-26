@@ -17,6 +17,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `doctrina coverage` reads a .NET file named `*Test` or `*Tests` (`.cs`,
+  `.fs`, `.vb`) as a test. A `[verified]` criterion citing
+  `Core.Tests/BodyTests.cs` was reported as "verified by no test" (change
+  0414).
+
 ## [0.29.4] — 2026-12-21
 
 ### Fixed

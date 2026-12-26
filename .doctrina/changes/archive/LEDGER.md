@@ -424,3 +424,4 @@ One line per archived change, newest last. Appended by
 - 2026-12-21 — 0411-release-0-29-3 — release 0.29.3
 - 2026-12-21 — 0412-o-guard-que-falha-diz-por-que — A guard that fails says why (specs: safeguards MODIFIED)
 - 2026-12-21 — 0413-release-0-29-4 — release 0.29.4
+- 2026-12-26 — 0414-coverage-recognises-net-test — coverage recognises .NET test files named *Tests.cs as tests (specs: gates MODIFIED)
